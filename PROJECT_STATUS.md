@@ -2,7 +2,7 @@
 
 - Phase 0: PASS — 개발 규칙 및 마스터 계획 등록.
 - 개발 환경: IMPLEMENTED — Windows 소스/Git 관리 + GitHub 표준 Ubuntu 러너 빌드/검증으로 전환.
-- 기준 main: 8c177fa 반영 완료. AGENTS.md/마스터 계획 재확인, Debian 13 Stable 기본 커널과 Backports 기본 비활성화 확정.
+- 기준 main: 618b561 반영 완료. AGENTS.md/마스터 계획 재확인, Debian 13 Stable 기본 커널과 Backports 기본 비활성화 확정.
 - Phase 1: IMPLEMENTED — 최소 Debian 13 amd64 ISO, 공식 텍스트 설치 프로그램, 경량 CI, Debian chroot 빌더, BIOS/UEFI Live 및 설치 후 부팅 검사.
 - 경량 검사: PASS — 최초 push/PR 소스·셸 lint. binary hook 회귀 검사는 새 실행 예정.
 - ISO 빌드/체크섬/부트 카탈로그: PASS — [실행 47576845916](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47576845916), ISO 1,119,682,560바이트, 커널 6.12.118-1. 최초 binary hook 경로 오류 해결.
