@@ -4,6 +4,7 @@ systemd-sysv
 live-boot
 live-config
 live-config-systemd
+user-setup
 ca-certificates
 locales
 console-setup

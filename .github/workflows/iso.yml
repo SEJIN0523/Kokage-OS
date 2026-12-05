@@ -17,13 +17,12 @@ jobs:
   build:
     if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Check source
-        run: python3 scripts/check-source.py
+      - run: python3 scripts/check-source.py
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: cache
@@ -33,29 +32,11 @@ jobs:
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
           sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
-      - name: Install runner-only VM test tools
-        run: sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
-      - name: Verify ISO checksum and boot BIOS/UEFI
+      - name: Summarize build
         run: |
-          (cd artifacts && sha256sum --check SHA256SUMS)
-          python3 scripts/boot-smoke.py artifacts/kokage-phase1-amd64.iso
-      - name: Install to disposable disks and boot without ISO
-        run: python3 scripts/install-smoke.py artifacts/kokage-phase1-amd64.iso
-      - name: Publish run summary
-        if: always()
-        run: |
-          echo '## Phase 1 validation' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Debian Stable kernel; desktop, interactive login, network and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f artifacts/iso-size-bytes.txt ]; then
-            echo "ISO bytes: $(cat artifacts/iso-size-bytes.txt)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f artifacts/boot-results.json ]; then
-            cat artifacts/boot-results.json >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f artifacts/install-results.json ]; then
-            cat artifacts/install-results.json >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Preserve diagnostic logs and manifests
+          echo '## Build PASS; boot/install results are separate jobs' >> "$GITHUB_STEP_SUMMARY"
+          cat artifacts/iso-size-bytes.txt artifacts/SHA256SUMS artifacts/kernel-packages.tsv >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve build diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -63,11 +44,9 @@ jobs:
           path: |
             artifacts/**
             !artifacts/*.iso
-            !artifacts/*.fd
           retention-days: 3
           if-no-files-found: warn
-      - name: Preserve development ISO
-        if: success()
+      - name: Preserve unvalidated development ISO
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: phase1-iso-${{ github.sha }}
@@ -77,3 +56,77 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
+  live:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: phase1-iso-${{ github.sha }}
+          path: artifacts
+      - name: Install runner-only VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
+      - name: Verify checksum and actual Live ISO boot
+        run: |
+          (cd artifacts && sha256sum --check SHA256SUMS)
+          python3 scripts/boot-smoke.py artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
+      - name: Preserve Live result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase1-live-${{ matrix.firmware }}-${{ github.sha }}
+          path: |
+            artifacts/*.log
+            artifacts/*.json
+          retention-days: 3
+          if-no-files-found: warn
+  install:
+    needs: [build, live]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: phase1-iso-${{ github.sha }}
+          path: artifacts
+      - name: Install runner-only VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
+      - name: Install to disposable disk and boot without ISO
+        run: |
+          (cd artifacts && sha256sum --check SHA256SUMS)
+          python3 scripts/install-smoke.py artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
+      - name: Summarize installation scope
+        if: always()
+        run: |
+          echo '## Installation and installed-disk boot' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Desktop, interactive login, network and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/install-results.json ]; then cat artifacts/install-results.json >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Preserve installation diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase1-install-${{ matrix.firmware }}-${{ github.sha }}
+          path: |
+            artifacts/*.log
+            artifacts/*.json
+          retention-days: 3
+          if-no-files-found: warn

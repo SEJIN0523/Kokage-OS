@@ -31,6 +31,8 @@ def boot(iso, output, firmware, timeout):
                 if "KOKAGE_LIVE_READY debian=13 arch=amd64 kernel=" in text:
                     status = "PASS"
                     break
+                if "KOKAGE_LIVE_FAILED" in text or "Kernel panic" in text:
+                    break
                 if process.poll() is not None:
                     break
                 time.sleep(2)
@@ -53,10 +55,12 @@ def main():
     parser.add_argument("iso", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("artifacts"))
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    modes = ("bios", "uefi") if args.firmware == "both" else (args.firmware,)
     results = [boot(args.iso.resolve(), args.output.resolve(), mode, args.timeout)
-               for mode in ("bios", "uefi")]
+               for mode in modes]
     (args.output / "boot-results.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(results, indent=2))

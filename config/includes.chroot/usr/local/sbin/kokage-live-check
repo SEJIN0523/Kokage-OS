@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+trap 'result=$?; if [ "$result" -ne 0 ] && [ -c /dev/ttyS0 ]; then printf "KOKAGE_LIVE_FAILED exit=%s\n" "$result" > /dev/ttyS0; fi' EXIT
 # A live boot marker, not an installer, desktop or hardware certification.
 grep -q '^13\.' /etc/debian_version
 test -d /run/live/medium/live

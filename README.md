@@ -35,8 +35,25 @@ gh run list --workflow iso.yml --branch <브랜치>
 gh run download <실행-ID> --name phase1-logs-<전체-커밋-SHA> --dir artifacts
 ```
 
-실행 로그와 버전/패키지 manifest는 3일, 성공한 개발 ISO와 SHA-256은 1일 보존한다.
+실행 로그와 버전/패키지 manifest는 3일, 빌드 성공한 개발 ISO와 SHA-256은 1일 보존한다.
+ISO 빌드/Live 부팅/설치 후 부팅은 독립 잡으로 실행하므로 각 검증 상태를 확인한다.
+검증 실패 시에도 빌드 ISO를 보존하며 `gh run rerun <실행-ID> --failed`는 실패한 잡만 재실행한다.
 자동 Release 게시나 PR 병합은 하지 않는다. 아티팩트 만료 후에는 해당 커밋에서 다시 빌드한다.
+
+## 최소 설치 경로
+
+Actions 실행의 ISO 아티팩트에는 `kokage-phase1-amd64.iso`와 `SHA256SUMS`가 들어 있다.
+Windows에서는 내려받은 디렉터리에서 해시를 비교할 수 있다.
+
+```powershell
+Get-FileHash .\kokage-phase1-amd64.iso -Algorithm SHA256
+Get-Content .\SHA256SUMS
+```
+
+ISO 기본 부팅은 CLI Live 세션이다. 설치하려면 부트 메뉴의 **Start installer**에서
+Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상 디스크와 파티션을 설정한다.
+설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 이 단계에는 데스크톱이 없다.
+물리 디스크 설치는 사용자 승인 후 별도 진행하며, CI는 새 가상 디스크만 사용한다.
 
 ## 구조 및 검증 범위
 

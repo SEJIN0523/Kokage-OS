@@ -51,7 +51,8 @@ def validate(iso, output, firmware, temporary, timeout):
     preseed = f"""# CI fixture: never boot on a physical computer.
 d-i debian-installer/locale string en_US.UTF-8
 d-i keyboard-configuration/xkb-keymap select us
-d-i netcfg/enable boolean false
+d-i netcfg/enable boolean true
+d-i netcfg/choose_interface select auto
 d-i netcfg/get_hostname string kokage-ci
 d-i netcfg/get_domain string local
 d-i hw-detect/load_firmware boolean false
@@ -72,8 +73,14 @@ d-i partman-partitioning/confirm_write_new_label boolean true
 d-i partman/choose_partition select finish
 d-i partman/confirm boolean true
 d-i partman/confirm_nooverwrite boolean true
-d-i apt-setup/use_mirror boolean false
-d-i apt-setup/services-select multiselect
+d-i mirror/country string manual
+d-i mirror/http/hostname string deb.debian.org
+d-i mirror/http/directory string /debian
+d-i mirror/http/proxy string
+d-i mirror/suite string trixie
+d-i apt-setup/use_mirror boolean true
+d-i apt-setup/non-free-firmware boolean true
+d-i apt-setup/services-select multiselect security, updates
 tasksel tasksel/first multiselect
 d-i pkgsel/upgrade select none
 popularity-contest popularity-contest/participate boolean false
@@ -112,7 +119,7 @@ WantedBy=multi-user.target
         "deb https://deb.debian.org/debian trixie-updates main non-free-firmware\n"
         "deb https://security.debian.org/debian-security trixie-security main non-free-firmware\n")
     arguments = ("auto=true priority=critical file=/cdrom/preseed.cfg "
-                 "locale=en_US.UTF-8 keymap=us netcfg/enable=false "
+                 "locale=en_US.UTF-8 keymap=us interface=auto "
                  "--- console=tty0 console=ttyS0,115200n8")
     (work / "isolinux.cfg").write_text(
         "default ci-install\nprompt 0\ntimeout 1\nlabel ci-install\n"
@@ -167,11 +174,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("artifacts"))
-    parser.add_argument("--timeout", type=int, default=1200)
+    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     results = []
-    for firmware in ("bios", "uefi"):
+    modes = ("bios", "uefi") if args.firmware == "both" else (args.firmware,)
+    for firmware in modes:
         with tempfile.TemporaryDirectory(prefix="kokage-install-", dir=os.environ["RUNNER_TEMP"]) as temp:
             results.append(validate(args.iso.resolve(), args.output.resolve(), firmware,
                                     pathlib.Path(temp), args.timeout))
