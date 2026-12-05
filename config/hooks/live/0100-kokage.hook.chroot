@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+chmod 0755 /usr/local/sbin/kokage-live-check
+systemctl enable kokage-live-check.service
+printf 'Kokage OS Phase 1 (Debian 13) — development live image\n' > /etc/kokage-release

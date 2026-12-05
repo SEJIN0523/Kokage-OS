@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+# A live boot marker, not an installer, desktop or hardware certification.
+grep -q '^13\.' /etc/debian_version
+test -d /run/live/medium/live
+findmnt -n -t overlay / >/dev/null
+id live >/dev/null
+test -s /etc/kokage-release
+message="KOKAGE_LIVE_READY debian=13 arch=$(dpkg --print-architecture) kernel=$(uname -r)"
+printf '%s\n' "$message"
+# Both graphical and serial boot paths expose the same rootfs readiness result.
+if [ -c /dev/ttyS0 ]; then
+    printf '%s\n' "$message" > /dev/ttyS0
+fi

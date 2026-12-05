@@ -1,0 +1,71 @@
+name: Minimal Debian ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/phase1-local-actions]
+    paths:
+      - auto/**
+      - config/**
+      - scripts/**
+      - .github/workflows/iso.yml
+permissions:
+  contents: read
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.event.repository.fork == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check source
+        run: python3 scripts/check-source.py
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: cache
+          key: debian-keyring-2025.1-${{ runner.os }}
+      - name: Build in disposable Debian 13 chroot
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP bash scripts/ci-build.sh
+      - name: Install runner-only VM test tools
+        run: sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
+      - name: Verify ISO checksum and boot BIOS/UEFI
+        run: |
+          (cd artifacts && sha256sum --check SHA256SUMS)
+          python3 scripts/boot-smoke.py artifacts/kokage-phase1-amd64.iso
+      - name: Publish run summary
+        if: always()
+        run: |
+          echo '## Phase 1 validation' >> "$GITHUB_STEP_SUMMARY"
+          echo 'ISO build and live boot only. Installation, desktop and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/iso-size-bytes.txt ]; then
+            echo "ISO bytes: $(cat artifacts/iso-size-bytes.txt)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f artifacts/boot-results.json ]; then
+            cat artifacts/boot-results.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve diagnostic logs and manifests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase1-logs-${{ github.sha }}
+          path: |
+            artifacts/**
+            !artifacts/*.iso
+            !artifacts/*.fd
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Preserve development ISO
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase1-iso-${{ github.sha }}
+          path: |
+            artifacts/*.iso
+            artifacts/SHA256SUMS
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error

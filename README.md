@@ -1,2 +1,69 @@
-# Kokage-OS
-A lightweight, elegant and energy-efficient Linux operating system based on Debian.
+# Kokage OS
+
+Debian 13 기반의 가볍고 배터리 효율적인 데스크톱 OS 개발 프로젝트.
+현재 Phase 1은 **데스크톱과 설치 프로그램이 없는 amd64 CLI Live ISO** 기준선이다.
+실기기 설치용 배포판이나 검증된 릴리스가 아니다.
+
+## 개발 환경
+
+- 소스 편집, 브랜치, 커밋, push, PR, 실행 조회: 로컬 Windows와 Git/GitHub CLI.
+- Debian ISO 빌드: GitHub Actions **표준 `ubuntu-24.04`** 러너의 일회용 Debian 13 chroot.
+- Linux 부팅 검증: 같은 러너에서 QEMU TCG로 BIOS 및 UEFI 실제 ISO 부팅.
+- Windows에 WSL2, Docker, VM을 설치하지 않는다. 기존 클라우드 연결/mount 문제를 재시도하지 않는다.
+- 다른 프로젝트를 수정하지 않으며 ISO/디스크 이미지는 Git에 넣지 않는다.
+
+```powershell
+git switch -c feat/example
+# 소스 변경 후
+python scripts/check-source.py
+git diff --check
+git add <변경한-파일>
+git commit -m "feat: describe change"
+git push -u origin HEAD
+gh pr create --base main --title "변경 제목" --body-file <PR-본문-파일>
+gh run list --branch <브랜치> --limit 5
+gh run view <실행-ID> --log-failed
+```
+
+`Source checks`는 push/PR마다 실행한다. 전체 ISO는 수동 실행이 원칙이다.
+초기 구현 검증을 위해 `feat/phase1-local-actions`의 빌드 관련 파일 push만 자동 ISO 빌드한다.
+워크플로가 main에 등록된 이후에는 다음 명령으로 다른 개발 브랜치에서도 수동 실행할 수 있다.
+
+```powershell
+gh workflow run iso.yml --ref <브랜치>
+gh run list --workflow iso.yml --branch <브랜치>
+gh run download <실행-ID> --name phase1-logs-<전체-커밋-SHA> --dir artifacts
+```
+
+실행 로그와 버전/패키지 manifest는 3일, 성공한 개발 ISO와 SHA-256은 1일 보존한다.
+자동 Release 게시나 PR 병합은 하지 않는다. 아티팩트 만료 후에는 해당 커밋에서 다시 빌드한다.
+
+## 구조 및 검증 범위
+
+- `auto/config`: Debian suite/미러/서명 검증/BIOS+UEFI 설정.
+- `config/`: 최소 패키지, 일회성 Live 준비 검사, 부트 메뉴 대기 시간.
+- `scripts/ci-build.sh`: Ubuntu에서 서명 검증된 Debian 빌더 생성. GitHub 표준 러너 외 실행 거부.
+- `scripts/build-in-debian.sh`: Debian 공식 live-build로 ISO, 패키지 목록, SHA-256, 부트 카탈로그 생성.
+- `scripts/boot-smoke.py`: 디스크 연결 없이 SeaBIOS/OVMF에서 Live rootfs 준비 마커 확인.
+- `scripts/check-source.py`: Windows에서도 실행 가능한 파일/CI 기본 검사.
+
+빌드 입력은 커밋, suite, 미러, 빌더/ISO 패키지 버전과 `SOURCE_DATE_EPOCH`로 추적한다.
+보안 업데이트가 반영되는 이동식 Debian 미러이므로 **비트 단위 동일 ISO는 보장하지 않는다**.
+공식 Debian 패키지만 사용하고 서명 검증을 끄지 않는다. Ubuntu의 오래된 키링 문제는
+공식 Debian 2025.1 키링 패키지의 고정 SHA-256 검증으로 처리한다.
+non-free-firmware에는 패키지별 재배포 조건이 있으며 이미지 안의
+`/usr/share/doc/*/copyright`와 아티팩트의 `copyright-index.txt`를 확인한다.
+공개 릴리스의 소스 제공/라이선스 고지 검토는 별도 출시 조건이다.
+
+부팅 PASS는 Debian 13 Live 루트 파일시스템, amd64, Live 사용자 생성 확인을 의미한다.
+설치, GUI 로그인, 네트워크 통신, Secure Boot, 실기기 전력/호환성은 별도 검증한다.
+TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
+
+계획은 [KOKAGE_MASTER_PLAN.md](KOKAGE_MASTER_PLAN.md), 진행 상태는
+[PROJECT_STATUS.md](PROJECT_STATUS.md), 이력은 [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)를 참조한다.
+
+## 기술 근거
+
+- [Debian Live 빌드 요구 사항](https://live-team.pages.debian.net/live-manual/html/live-manual/installation.en.html)
+- [Debian 13 live-build 설정](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html)
+- [Debian 2025.1 키링 패키지와 SHA-256](https://packages.debian.org/trixie/all/debian-archive-keyring/download)

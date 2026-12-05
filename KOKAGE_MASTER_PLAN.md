@@ -34,7 +34,7 @@ amd-pstate/EPP, CPU idle, GPU DPM, 영상 VA-API, NVMe APST, PCIe ASPM, USB auto
 기능은 기존 도구 확장 우선이며 자원 예산을 넘기면 선택화/철회한다.
 
 ## 7. 개발/배포 인프라
-Public GitHub, 클라우드 우선. 소스와 빌드 레시피만 Git 관리. Actions 표준 Linux 러너에서 Debian live-build 격리 빌드, 패키지 버전/로그/manifest/SHA-256 기록. 로컬 Debian VM으로 재현 가능하게 한다. Codex 환경이 privileged mount를 지원하지 않으면 Actions/VM 이용. QEMU BIOS/UEFI 부팅, 설치(폐기 가능한 가상 디스크), 로그인/재부팅/네트워크 기본 검증. KVM 미지원 시 소프트웨어 에뮬레이션 또는 명확한 BLOCKED 기록.
+Public GitHub 및 로컬 Windows 개발. 소스 작성, Git 관리, GitHub CLI를 통한 브랜치/커밋/push/PR/Actions 실행·로그 분석은 로컬에서 수행한다. 소스와 빌드 레시피만 Git 관리. Actions 표준 Ubuntu 러너의 일회용 Debian chroot에서 공식 live-build로 격리 빌드하고 패키지 버전/로그/manifest/SHA-256을 기록한다. Linux 검증과 QEMU BIOS/UEFI 부팅도 Actions에서 수행한다. 설치(폐기 가능한 가상 디스크), 로그인/재부팅/네트워크 기본 검증은 단계별로 추가한다. KVM 미지원 시 소프트웨어 에뮬레이션 또는 명확한 BLOCKED 기록. 사용자 승인 없이 WSL2/Docker/VM/유료 서비스를 설치하지 않으며 기존 클라우드 연결 장애 및 Docker mount 권한 복구를 반복하지 않는다.
 PR은 가벼운 검사 위주; 수동/주요 변경 ISO 빌드. 릴리스는 검증 상태를 명시하며 초기 버전은 prerelease. ISO/체크섬 배포, 복구/설치 안내, 라이선스 고지, 의존성 출처, 보안 업데이트 경로. GitHub 토큰 최소 권한, 배포 job에만 필요한 쓰기 권한. 실기기 설치 및 파티션 변경은 사용자 승인.
 
 ## 8. 단계
