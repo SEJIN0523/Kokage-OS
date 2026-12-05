@@ -4,6 +4,9 @@ lb config noauto \
     --mode debian \
     --distribution trixie \
     --architectures amd64 \
+    --linux-flavours amd64 \
+    --linux-packages linux-image \
+    --backports false \
     --binary-image iso-hybrid \
     --bootloaders "syslinux grub-efi" \
     --archive-areas "main non-free-firmware" \
@@ -15,7 +18,9 @@ lb config noauto \
     --updates true \
     --firmware-chroot true \
     --firmware-binary false \
-    --debian-installer none \
+    --debian-installer live \
+    --debian-installer-distribution trixie \
+    --debian-installer-gui false \
     --memtest none \
     --checksums sha256 \
     --iso-application "Kokage OS Phase 1" \

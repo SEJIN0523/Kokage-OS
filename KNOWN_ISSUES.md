@@ -2,8 +2,9 @@
 
 | 항목 | 상태 | 재현/영향 | 다음 조치 |
 |---|---|---|---|
-| 최초 ISO 및 펌웨어 부팅 검증 | NOT TESTED | 새 `iso.yml` 최초 실행 전 | Actions 실제 로그에서 확인/수정 |
-| GUI/한국어 입력/설치 프로그램 없음 | NOT TESTED | Phase 1은 CLI Live 기준선 | Phase 2 LXQt/입력/설치 설계 |
+| binary hook 상대 경로 오류 | IMPLEMENTED | 최초 실행 47575676395에서 FAIL. 이미 binary/인 위치에 binary/를 중복 참조 | 수정 및 회귀 검사 후 전체 빌드 재검증 |
+| 공식 설치 프로그램/펌웨어 부팅 | NOT TESTED | 새 설치 포함 ISO 및 BIOS/UEFI 설치 CI 구현 | Actions에서 실제 빌드·설치·디스크 부팅 확인 |
+| GUI/한국어 입력 없음 | NOT TESTED | Phase 1은 CLI Live 기준선 | 설치/부팅 기준선 확보 후 Phase 2 |
 | 실기기 지원·절전·전력 | NOT TESTED | 실제 노트북에서 아직 미검증 | 사용자 승인 하에 별도 실기기 검증 |
 | Debian 미러 시간에 따른 패키지 변경 | IMPLEMENTED | 같은 커밋이라도 업데이트로 해시가 달라질 수 있음 | manifest/빌더 버전 기록, 출시 시 snapshot 검토 |
 | 수동 workflow_dispatch 초기 등록 | IMPLEMENTED | main에 워크플로가 없으면 CLI 수동 실행 제한 | 초기 기능 브랜치의 빌드 파일 push 트리거로 검증 |

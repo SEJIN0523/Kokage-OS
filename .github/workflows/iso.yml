@@ -17,7 +17,7 @@ jobs:
   build:
     if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -29,23 +29,31 @@ jobs:
           path: cache
           key: debian-keyring-2025.1-${{ runner.os }}
       - name: Build in disposable Debian 13 chroot
-        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP bash scripts/ci-build.sh
+        run: |
+          export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
       - name: Install runner-only VM test tools
-        run: sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
+        run: sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
       - name: Verify ISO checksum and boot BIOS/UEFI
         run: |
           (cd artifacts && sha256sum --check SHA256SUMS)
           python3 scripts/boot-smoke.py artifacts/kokage-phase1-amd64.iso
+      - name: Install to disposable disks and boot without ISO
+        run: python3 scripts/install-smoke.py artifacts/kokage-phase1-amd64.iso
       - name: Publish run summary
         if: always()
         run: |
           echo '## Phase 1 validation' >> "$GITHUB_STEP_SUMMARY"
-          echo 'ISO build and live boot only. Installation, desktop and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Debian Stable kernel; desktop, interactive login, network and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
           if [ -f artifacts/iso-size-bytes.txt ]; then
             echo "ISO bytes: $(cat artifacts/iso-size-bytes.txt)" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f artifacts/boot-results.json ]; then
             cat artifacts/boot-results.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f artifacts/install-results.json ]; then
+            cat artifacts/install-results.json >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Preserve diagnostic logs and manifests
         if: always()

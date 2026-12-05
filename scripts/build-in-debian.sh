@@ -20,6 +20,7 @@ cp "${images[0]}" /out/kokage-phase1-amd64.iso
 cp -- *.packages /out/
 cp -- config/{binary,bootstrap,chroot,common,source} /out/
 cp chroot/etc/apt/sources.list /out/apt-sources.list
+chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
 du -sb chroot > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
 stat -c '%s' /out/kokage-phase1-amd64.iso > /out/iso-size-bytes.txt
@@ -30,3 +31,5 @@ test "$(stat -c '%s' /out/kokage-phase1-amd64.iso)" -lt 2147483648
 xorriso -indev /out/kokage-phase1-amd64.iso -report_el_torito plain > /out/boot-catalog.txt 2>&1
 grep -q BIOS /out/boot-catalog.txt
 grep -q UEFI /out/boot-catalog.txt
+test -s binary/install/vmlinuz
+test -s binary/install/initrd.gz

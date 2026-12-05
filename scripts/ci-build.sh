@@ -3,6 +3,8 @@ set -euo pipefail
 # Only a disposable standard GitHub-hosted Ubuntu runner may run this script.
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
 [[ ${RUNNER_OS:-} == Linux && $(id -u) == 0 ]]
+[[ ${KOKAGE_SOURCE_COMMIT:?} =~ ^[0-9a-f]{40}$ ]]
+[[ ${KOKAGE_SOURCE_EPOCH:?} =~ ^[0-9]+$ ]]
 repo=$(pwd)
 builder=$(mktemp -d "${RUNNER_TEMP:?}/kokage-builder.XXXXXX")
 out="$repo/artifacts"
@@ -45,8 +47,8 @@ mkdir -p "$builder/workspace" "$builder/out"
 cp -a auto config scripts "$builder/workspace/"
 mount --bind "$out" "$builder/out"
 printf 'commit=%s\nsource_date_epoch=%s\nrunner_os=%s\nrunner_arch=%s\n' \
-    "$(git rev-parse HEAD)" "$(git show -s --format=%ct HEAD)" \
+    "$KOKAGE_SOURCE_COMMIT" "$KOKAGE_SOURCE_EPOCH" \
     "$RUNNER_OS" "$RUNNER_ARCH" > "$out/build-info.txt"
 chroot "$builder" /usr/bin/env \
-    SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)" \
+    SOURCE_DATE_EPOCH="$KOKAGE_SOURCE_EPOCH" \
     /bin/bash /workspace/scripts/build-in-debian.sh

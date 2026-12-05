@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 # Keep both firmware paths unattended without replacing Debian boot entries.
-test -f binary/isolinux/isolinux.cfg
-test -f binary/boot/grub/config.cfg
-sed -i 's/^timeout .*/timeout 30/' binary/isolinux/isolinux.cfg
-printf '\nset timeout=3\n' >> binary/boot/grub/config.cfg
+# live-build executes binary hooks with the current directory already binary/.
+test -f isolinux/isolinux.cfg
+test -f boot/grub/config.cfg
+sed -i 's/^timeout .*/timeout 30/' isolinux/isolinux.cfg
+printf '\nset timeout=3\n' >> boot/grub/config.cfg
