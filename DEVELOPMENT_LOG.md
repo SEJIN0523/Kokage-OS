@@ -15,3 +15,6 @@
 - 2026-12-06: origin/main 4c07dd7을 병합하고 AGENTS.md 및 마스터 계획을 다시 읽었다. Debian 13 Stable 기본 커널/공식 펌웨어 정책과 전력 실측 지침을 보존했다. 문서 충돌은 양쪽의 정책 및 개발 이력을 모두 유지해 해결했다. 정상 설치/부팅을 우선하며 Backports·디자인·자체 기능은 추가하지 않는다.
 - 2026-12-06: 첫 ISO 실행 [47575676395](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47575676395)은 FAIL. Debian 패키지/Live rootfs와 부트로더 준비 후 사용자 binary hook의 경로 검사에서 실패했다. Debian 공식 live-build 소스를 확인해 binary hook의 현재 디렉터리가 이미 `binary/`임을 확인했고 중복 접두사를 제거했다. 경량 CI에 실제 hook 실행 디렉터리 회귀 검사를 추가했다.
 - 2026-12-06: Debian 공식 텍스트 Live Installer를 포함하고 Stable 기본 `linux-image-amd64`/Backports 비활성화를 명시했다. Actions에만 새 폐기용 qcow2 디스크의 BIOS/UEFI 설치 및 ISO 제거 후 부팅 검사를 추가했다. 자동 파티션·계정 fixture는 CI용 복사본에만 삽입하고 배포 ISO에는 포함하지 않는다. 일반 사용자 권한에서 Git 메타데이터를 수집하도록 정리하고 push/PR 경량 검사 중복도 제거했다. 재빌드/설치 결과는 확인 전까지 NOT TESTED.
+
+- 2026-12-06: Kokage Essentials 기본 앱 전략 추가. Kokage Files를 우선 대상으로 지정하고 PCManFM-Qt 기반 확장, 공통 디자인, 기존 경량 앱 선정과 실측 기반 자체 구현을 지시. 아직 실제 앱 구현/측정은 수행하지 않음.
+- 2026-12-06: 추가 갱신된 origin/main 8c177fa을 병합하고 AGENTS.md 및 마스터 계획을 재확인했다. Kokage Essentials 정책을 보존하며 최소 ISO 이전에 앱 제품군으로 범위를 확대하지 않는다. 문서 변경만 반영하므로 진행 중인 ISO 빌드는 중복 실행하지 않는다.
