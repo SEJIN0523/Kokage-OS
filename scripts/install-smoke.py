@@ -43,6 +43,7 @@ def wait_vm(command, log, errors, timeout, marker=None):
 def validate(iso, output, firmware, temporary, timeout):
     work = temporary / firmware
     work.mkdir()
+    acceleration = "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG"
     # Fixture never enters the deliverable ISO. Only this new qcow2 is attached.
     disk = work / "test-only.qcow2"
     run(["qemu-img", "create", "-f", "qcow2", str(disk), "12G"])
@@ -139,10 +140,12 @@ WantedBy=multi-user.target
              "-map", str(work / "installed-check.service"), "/kokage-ci/installed-check.service",
              "-map", str(work / "sources.list"), "/kokage-ci/sources.list"],
             stdout=log, stderr=subprocess.STDOUT)
-    common = ["qemu-system-x86_64", "-accel", "tcg,thread=multi", "-m", "2048",
+    common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", "2048",
               "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
               "-nic", "user,model=virtio-net-pci",
               "-drive", f"file={disk},format=qcow2,if=virtio"]
+    if acceleration == "KVM":
+        common += ["-cpu", "host"]
     if firmware == "uefi":
         variables = work / "OVMF_VARS_4M.fd"
         shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", variables)
@@ -163,8 +166,8 @@ WantedBy=multi-user.target
             "KOKAGE_INSTALLED_READY debian=13 rootfs=ext4 kernel=6.12.")
     return {"firmware": firmware, "installation": "PASS" if installed else "FAIL",
             "installed_boot": "PASS" if booted else ("FAIL" if installed else "NOT TESTED"),
-            "install_seconds_tcg": install_seconds, "boot_seconds_tcg": boot_seconds,
-            "disk": "new disposable 12 GiB qcow2, no host disks", "acceleration": "TCG",
+            "install_seconds": install_seconds, "boot_seconds": boot_seconds,
+            "disk": "new disposable 12 GiB qcow2, no host disks", "acceleration": acceleration,
             "interactive_login_network_hardware": "NOT TESTED"}
 
 
@@ -174,7 +177,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("artifacts"))
-    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

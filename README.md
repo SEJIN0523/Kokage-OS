@@ -26,7 +26,7 @@ gh run view <실행-ID> --log-failed
 ```
 
 `Source checks`는 main push와 PR마다 실행해 기능 브랜치의 중복 검사를 피한다. 전체 ISO는 수동 실행이 원칙이다.
-초기 구현 검증을 위해 `feat/phase1-local-actions`의 빌드 관련 파일 push만 자동 ISO 빌드한다.
+초기 구현 검증을 위해 `feat/phase1-local-actions`의 OS 레시피와 빌드 스크립트 push만 자동 ISO 빌드한다.
 워크플로가 main에 등록된 이후에는 다음 명령으로 다른 개발 브랜치에서도 수동 실행할 수 있다.
 
 ```powershell
@@ -38,6 +38,10 @@ gh run download <실행-ID> --name phase1-logs-<전체-커밋-SHA> --dir artifac
 실행 로그와 버전/패키지 manifest는 3일, 빌드 성공한 개발 ISO와 SHA-256은 1일 보존한다.
 ISO 빌드/Live 부팅/설치 후 부팅은 독립 잡으로 실행하므로 각 검증 상태를 확인한다.
 검증 실패 시에도 빌드 ISO를 보존하며 `gh run rerun <실행-ID> --failed`는 실패한 잡만 재실행한다.
+검증 코드만 고칠 때에는 `Verify existing Debian ISO`를 사용한다. `.ci/iso-validation.json`의
+실행 ID/원본 커밋/SHA-256을 고정하며 OS 레시피가 원본과 다르면 재사용을 거부한다.
+아티팩트가 만료되거나 OS 레시피가 바뀌면 전체 ISO를 다시 빌드하고 입력을 갱신한다.
+설치는 러너의 사용 가능한 기존 KVM을 우선하고 없으면 TCG를 사용한다. 가속 방식을 결과에 기록한다.
 자동 Release 게시나 PR 병합은 하지 않는다. 아티팩트 만료 후에는 해당 커밋에서 다시 빌드한다.
 
 ## 최소 설치 경로

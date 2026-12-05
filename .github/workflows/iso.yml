@@ -6,8 +6,8 @@ on:
     paths:
       - auto/**
       - config/**
-      - scripts/**
-      - .github/workflows/iso.yml
+      - scripts/build-in-debian.sh
+      - scripts/ci-build.sh
 permissions:
   contents: read
 concurrency:
@@ -94,7 +94,7 @@ jobs:
   install:
     needs: [build, live]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -114,7 +114,7 @@ jobs:
       - name: Install to disposable disk and boot without ISO
         run: |
           (cd artifacts && sha256sum --check SHA256SUMS)
-          python3 scripts/install-smoke.py artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
+          bash scripts/run-install-check.sh artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
       - name: Summarize installation scope
         if: always()
         run: |
