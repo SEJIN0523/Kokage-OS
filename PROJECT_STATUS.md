@@ -1,14 +1,15 @@
 # Project status
 
-- Phase 0: PASS — 개발 규칙 및 마스터 계획 등록.
-- 개발 환경: IMPLEMENTED — Windows 소스/Git 관리 + GitHub 표준 Ubuntu 러너 빌드/검증으로 전환.
-- 기준 main: 618b561 반영 완료. AGENTS.md/마스터 계획 재확인, Debian 13 Stable 기본 커널과 Backports 기본 비활성화 확정.
-- Phase 1: IMPLEMENTED — 최소 Debian 13 amd64 ISO, 공식 텍스트 설치 프로그램, 경량 CI, Debian chroot 빌더, BIOS/UEFI Live 및 설치 후 부팅 검사.
-- 경량 검사: PASS — 최초 push/PR 소스·셸 lint. binary hook 회귀 검사는 새 실행 예정.
-- ISO 빌드/체크섬/부트 카탈로그: PASS — [실행 47576845916](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47576845916), ISO 1,119,682,560바이트, 커널 6.12.118-1. 최초 binary hook 경로 오류 해결.
-- Live readiness: PASS — [47579357662](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47579357662), BIOS/UEFI TCG 72/60초. user-setup 누락 해결.
-- 설치: FAIL — 같은 실행에서 TCG 900초 제한. UEFI는 GRUB/late_command 후 최종 정리 단계에 도달. 제한 확대 및 가능한 기존 KVM 사용으로 동일 ISO 재검증 예정.
-- 설치 후 부팅: NOT TESTED — 설치 종료 후 별도 검증.
-- Phase 2: NOT TESTED — LXQt, 한국어 입력 및 VM 설치 검증은 아직 구현 전.
-- 실기기/설치/전력/성능 수치는 아직 없음.
-- 다음: 수정된 ISO를 재빌드하고 BIOS/UEFI Live·폐기용 디스크 설치·ISO 없이 부팅을 검증한다.
+- 기준 main: 618b561 반영 완료. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인. 2026-12-06 최종 fetch에서 추가 main 변경 없음.
+- 개발 환경: PASS — Windows 로컬 소스/Git 관리, GitHub 표준 Ubuntu 24.04 러너의 Debian 13 chroot 빌드 및 QEMU 검증.
+- Phase 1: PASS — Debian 13 Stable 기본 커널 기반 최소 amd64 CLI Live ISO, 공식 텍스트 설치 프로그램, CI 및 BIOS/UEFI 설치·부팅 기준선 확보.
+- 커널: Debian 공식 linux-image-amd64 6.12.118-1. Backports 기본 비활성화, 공식 보안 업데이트 유지.
+- 경량 검사: PASS — 소스 인코딩/이미지 제외, 셸 문법/ShellCheck, Python 컴파일, binary hook 디렉터리 회귀 검사.
+- ISO 빌드/체크섬/부트 카탈로그: PASS — 소스 51a081b, [빌드 47579357662](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47579357662). ISO 1,119,682,560 bytes(약 1.043 GiB).
+- Live readiness: PASS — 같은 ISO의 BIOS/UEFI TCG 부팅 및 Live 사용자 생성 확인.
+- 설치 및 ISO 없는 디스크 부팅: PASS — 검증 코드 2070391, [재검증 47582573310](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310). 새 12 GiB qcow2, BIOS/UEFI 각각 KVM. ext4 루트, tester 계정, 커널 6.12.118+deb13-amd64 확인.
+- 검증 ISO의 SHA-256과 현재 OS 레시피가 원본 51a081b와 같은지 확인했다. 원본 실행의 TCG 900초 설치 제한 실패는 재검증 결과와 별도로 이력에 유지한다.
+- 결과 및 변경은 [PR #1](https://github.com/SEJIN0523/Kokage-OS/pull/1)에 보존. PR 병합 및 Release 배포는 수행하지 않음.
+- Phase 2: NOT TESTED — LXQt 데스크톱/한국어 입력/GUI 로그인 통합 전. CLI 설치 기초 검증은 Phase 1에서 완료.
+- 대화형 로그인, 설치 후 네트워크 통신, Secure Boot, 실제 노트북 호환성·절전·전력·유휴 PSS/CPU는 NOT TESTED.
+- 다음: LXQt 최소 데스크톱 및 한국어 입력 기준선을 추가하고 패키지·서비스·용량 증가와 설치/부팅 회귀를 비교한다. 테마와 자체 앱은 해당 기준선 이후 진행한다.

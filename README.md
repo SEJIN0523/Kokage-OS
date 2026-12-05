@@ -2,13 +2,13 @@
 
 Debian 13 기반의 가볍고 배터리 효율적인 데스크톱 OS 개발 프로젝트.
 현재 Phase 1은 **Debian Stable 기본 커널과 공식 텍스트 설치 프로그램을 포함한 amd64 CLI Live ISO** 기준선이다.
-실기기 설치용 배포판이나 검증된 릴리스가 아니다.
+개발용 CLI 기준선이며 실기기 검증과 공개 릴리스 전 점검은 남아 있다.
 
 ## 개발 환경
 
 - 소스 편집, 브랜치, 커밋, push, PR, 실행 조회: 로컬 Windows와 Git/GitHub CLI.
 - Debian ISO 빌드: GitHub Actions **표준 `ubuntu-24.04`** 러너의 일회용 Debian 13 chroot.
-- Linux 검증: 같은 러너에서 QEMU TCG로 BIOS/UEFI 실제 ISO 부팅과 폐기용 디스크 설치 후 ISO 없이 부팅.
+- Linux 검증: 표준 러너에서 QEMU TCG Live 부팅 및 가용 KVM/TCG를 통한 폐기용 디스크 설치·ISO 없는 부팅.
 - Windows에 WSL2, Docker, VM을 설치하지 않는다. 기존 클라우드 연결/mount 문제를 재시도하지 않는다.
 - 다른 프로젝트를 수정하지 않으며 ISO/디스크 이미지는 Git에 넣지 않는다.
 
@@ -46,6 +46,11 @@ ISO 빌드/Live 부팅/설치 후 부팅은 독립 잡으로 실행하므로 각
 
 ## 최소 설치 경로
 
+2026-12-06 검증: [ISO 빌드 및 BIOS/UEFI Live PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47579357662),
+[같은 ISO의 BIOS/UEFI 설치 및 ISO 없는 부팅 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310).
+원본 실행의 TCG 900초 설치 제한 실패는 이력에 유지하며, 설치 완료는 별도 KVM 재검증 결과다.
+ISO는 약 1.043 GiB, 커널은 Debian 공식 6.12.118-1이다. 자세한 조건과 해시는 [BENCHMARKS.md](BENCHMARKS.md)를 참조한다.
+
 Actions 실행의 ISO 아티팩트에는 `kokage-phase1-amd64.iso`와 `SHA256SUMS`가 들어 있다.
 Windows에서는 내려받은 디렉터리에서 해시를 비교할 수 있다.
 
@@ -67,6 +72,7 @@ Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상
 - `scripts/build-in-debian.sh`: Debian 공식 live-build로 ISO, 패키지 목록, SHA-256, 부트 카탈로그 생성.
 - `scripts/boot-smoke.py`: 디스크 연결 없이 SeaBIOS/OVMF에서 Live rootfs 준비 마커 확인.
 - `scripts/install-smoke.py`: CI 전용 ISO 복사본과 새 qcow2 디스크에서 Debian 설치 및 ext4 루트/Stable 커널 부팅 확인. 자동 파티션 설정과 테스트 계정은 배포 ISO에 넣지 않는다.
+- `scripts/run-install-check.sh`: 표준 러너의 기존 KVM 그룹으로 실행하거나 TCG를 사용한다. 장치 권한과 sudoers를 변경하지 않는다.
 - `scripts/check-source.py`: Windows에서도 실행 가능한 파일/CI 기본 검사.
 
 빌드 입력은 커밋, suite, 미러, 빌더/ISO 패키지 버전과 `SOURCE_DATE_EPOCH`로 추적한다.
