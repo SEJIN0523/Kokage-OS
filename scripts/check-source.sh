@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+python3 scripts/check-source.py
+bash -n scripts/*.sh
+sh -n auto/config
+for hook in config/hooks/live/*; do sh -n "$hook"; done
+sh -n config/includes.chroot/usr/local/sbin/kokage-live-check
+shellcheck scripts/*.sh auto/config config/hooks/live/* config/includes.chroot/usr/local/sbin/kokage-live-check
+python3 -m py_compile scripts/*.py
+# Reproduce the real live-build binary-hook working-directory boundary.
+repo_root=$(pwd)
+fixture=$(mktemp -d)
+mkdir -p "$fixture/isolinux" "$fixture/boot/grub"
+printf 'timeout 0\n' > "$fixture/isolinux/isolinux.cfg"
+printf 'set default=0\n' > "$fixture/boot/grub/config.cfg"
+(cd "$fixture" && sh "$repo_root/config/hooks/live/0200-boot-timeout.hook.binary")
+grep -qx 'timeout 30' "$fixture/isolinux/isolinux.cfg"
+grep -qx 'set timeout=3' "$fixture/boot/grub/config.cfg"

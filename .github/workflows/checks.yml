@@ -16,23 +16,5 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Check source
-        run: python3 scripts/check-source.py
-      - name: Check shell syntax and lint
-        run: |
-          bash -n scripts/*.sh
-          sh -n auto/config
-          for hook in config/hooks/live/*; do sh -n "$hook"; done
-          sh -n config/includes.chroot/usr/local/sbin/kokage-live-check
-          shellcheck scripts/*.sh auto/config config/hooks/live/* config/includes.chroot/usr/local/sbin/kokage-live-check
-      - name: Compile Python sources
-        run: python3 -m py_compile scripts/*.py
-      - name: Verify binary hook working directory
-        run: |
-          fixture=$(mktemp -d)
-          mkdir -p "$fixture/isolinux" "$fixture/boot/grub"
-          printf 'timeout 0\n' > "$fixture/isolinux/isolinux.cfg"
-          printf 'set default=0\n' > "$fixture/boot/grub/config.cfg"
-          (cd "$fixture" && sh "$GITHUB_WORKSPACE/config/hooks/live/0200-boot-timeout.hook.binary")
-          grep -qx 'timeout 30' "$fixture/isolinux/isolinux.cfg"
-          grep -qx 'set timeout=3' "$fixture/boot/grub/config.cfg"
+      - name: Check source, shell, Python and binary-hook regression
+        run: bash scripts/check-source.sh
