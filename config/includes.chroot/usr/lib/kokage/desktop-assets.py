@@ -26,7 +26,8 @@ if Path('/usr/share/kokage/plasma-session').exists():
     for key,value in {'Name':'Kokage Files','Name[ko]':'Kokage 파일','Exec':'kokage-files %U',
                       'Icon':'system-file-manager','NoDisplay':'false'}.items():
         pattern=r'^'+re.escape(key)+r'=.*$'
-        text=re.sub(pattern,lambda _:key+'='+value,text,flags=re.M) if re.search(pattern,text,re.M) else text.replace('[Desktop Entry]\n','[Desktop Entry]\n'+key+'='+value+'\n',1)
+        text=re.sub(pattern,lambda _:key+'='+value,text,count=1,flags=re.M) if re.search(pattern,text,re.M) else text.replace('[Desktop Entry]\n','[Desktop Entry]\n'+key+'='+value+'\n',1)
+    text=re.sub(r'^Exec=pcmanfm-qt(?=\s|$)','Exec=kokage-files',text,flags=re.M)
     p.write_text(text)
     alias=Path('/usr/share/applications/kokage-files.desktop')
     text=alias.read_text()

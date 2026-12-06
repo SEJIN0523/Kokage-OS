@@ -488,8 +488,29 @@ def profiles():
         assert run(['kokage-profile','restore']).returncode==0
     for path,data in original.items():
         assert (path.read_bytes() if path.exists() else None)==data
+    # Reuse this CI worker for a short same-session comparison, not a new
+    # benchmark application. No other app is launched between the two modes.
+    costs={}
+    for mode in ('balanced','lite'):
+        assert run(['kokage-profile','set',mode]).returncode==0
+        try:
+            time.sleep(10)
+            samples=[]
+            for _ in range(5):
+                rows=run(['ps','-u',str(os.getuid()),'-o','pid=,comm=,pss='],text=True).stdout.splitlines()
+                parsed=[r.split() for r in rows]
+                total=sum(int(r[2]) for r in parsed if len(r)==3 and r[0]!=str(os.getpid()) and r[1]!='ps' and r[2].isdigit())
+                bridge=sum(int(r[2]) for r in parsed if len(r)==3 and r[1].startswith('gmenudbusmenu') and r[2].isdigit())
+                memory={r.split(':',1)[0]:int(r.split()[1]) for r in Path('/proc/meminfo').read_text().splitlines() if r.startswith(('MemTotal:','MemAvailable:'))}
+                services=run(['systemctl','--user','list-units','--type=service','--state=running','--no-legend','--no-pager'],text=True).stdout.splitlines()
+                samples.append({'user_pss_kib':total,'bridge_pss_kib':bridge,'ram_used_kib':memory['MemTotal']-memory['MemAvailable'],'user_services':len(services)})
+                time.sleep(1)
+            costs[mode]={'samples':samples,'bridge':json.loads(run(['kokage-profile','status'],text=True).stdout).get('optional_menu_bridge',{})}
+        finally:assert run(['kokage-profile','restore']).returncode==0
+    for path,data in original.items():assert (path.read_bytes() if path.exists() else None)==data
     return {'real_kwin_manual_modes':tested,'exact_restore':'PASS','lock_policy_unchanged':'PASS',
             'later_user_preference_preserved':'PASS: real kwriteconfig6 edit; restore refused, then normal cleanup',
+            'same_warm_session_cost':costs,'cost_scope':'same resolution/scale/2vCPU/4GiB and preceding apps; five 1s samples after 10s settling, worker excluded from user PSS; not cold idle or physical energy',
             'hardware_power':'read-only; physical energy NOT TESTED','automatic_switching':'NOT ENABLED'}
 
 

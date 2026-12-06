@@ -5,4 +5,4 @@ applet.currentConfigGroup = ["General"];
 applet.writeConfig("favoritesDisplay", 1);
 applet.writeConfig("compactMode", true);
 applet.writeConfig("appNameFormat", 0);
-applet.writeConfig("systemApplications", ["kokage-files.desktop", "kokage-control.desktop"]);
+applet.writeConfig("systemApplications", ["pcmanfm-qt.desktop", "kokage-control.desktop"]);

@@ -33,10 +33,10 @@ class Control final : public QMainWindow {
             "QPushButton[role=mode]:checked { border:2px solid %4; }"
             "QListWidget#settingsNav { background:transparent; border:0; }"
             "QListWidget#settingsNav::item { padding:7px; border-radius:7px; }"
-            "QListWidget#settingsNav::item:selected { background:%4; }"
+            "QListWidget#settingsNav::item:selected { background:%4; color:%5; }"
             "QLabel[role=muted] { color:%3; } QProgressBar { max-height:7px; border:0; border-radius:3px; }"
             "QProgressBar::chunk { background:%4; border-radius:3px; }")
-            .arg(bg,surface,edge,accent));
+            .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name()));
     }
     QFrame *card(const QString &title,const QString &value,const QString &icon=QString()) {
         auto *frame=new QFrame;frame->setProperty("role","card");
@@ -134,7 +134,9 @@ class Control final : public QMainWindow {
             int index=0;
             for(const auto &rowValue:section["rows"].toArray()) {
                 const auto row=rowValue.toArray();if(row.size()!=2)continue;
-                auto *tile=card(row[0].toString(),row[1].toString(),title=="배터리"?"battery":title=="시스템"?"computer":"preferences-system");
+                const auto key=row[0].toString();
+                const auto icon=title=="배터리"?"battery":key.contains("CPU")?"cpu":key.contains("GPU")?"video-display":key.contains("메모리")?"media-flash":"computer";
+                auto *tile=card(key,row[1].toString(),icon);
                 if(row[0].toString()=="충전량" || row[0].toString()=="건강도") {
                     bool ok=false;auto value=row[1].toString();value.remove('%');const double percent=value.toDouble(&ok);
                     if(ok){auto *bar=new QProgressBar;bar->setRange(0,100);bar->setValue(qBound(0,int(percent),100));bar->setTextVisible(false);tile->layout()->addWidget(bar);}
@@ -261,7 +263,7 @@ public:
             {"balanced","Balanced · 균형","기본 모드 · 자연스러운 효과와 반응속도"},
             {"performance","Performance · 빠른 반응","짧은 애니메이션 · 하드웨어 성능 정책은 별도"},
             {"eco","Eco · 에너지 효율","움직임과 효과를 절제합니다. 실제 소비전력은 기기별 측정이 필요합니다."},
-            {"lite","Lite · 자원 절약","선택적 전역 메뉴 중계기를 줄여 메모리를 확보합니다. 필수 기능은 유지합니다."}};
+            {"lite","Lite · 자원 절약","선택적 메뉴 연동과 화면 효과를 줄여 메모리를 확보합니다. 필수 기능은 유지합니다."}};
         auto *modeGrid=new QWidget;auto *grid=new QGridLayout(modeGrid);grid->setContentsMargins(0,0,0,0);grid->setSpacing(12);auto *exclusive=new QButtonGroup(this);exclusive->setExclusive(true);
         int modeIndex=0;
         for(const auto &mode:modes) {

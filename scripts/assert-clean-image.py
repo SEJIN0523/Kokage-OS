@@ -23,6 +23,10 @@ if (root/'usr/share/kokage/plasma-session').exists():
         if (root/name).exists():errors.append('Legacy lock payload: '+name)
     if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6','upower'}<=installed:
         errors.append('Missing selected desktop/login/authentication package')
+    native=(root/'usr/share/applications/pcmanfm-qt.desktop').read_text()
+    alias=(root/'usr/share/applications/kokage-files.desktop').read_text()
+    if 'Exec=kokage-files %U' not in native or 'NoDisplay=false' not in native or 'NoDisplay=true' not in alias:
+        errors.append('File-manager desktop identity or single menu entry is inconsistent')
 if (root/'usr/bin/kokage-notes').exists():
     if 'kwrite' not in installed or 'featherpad' in installed:
         errors.append('Missing selected editor or duplicate FeatherPad')
