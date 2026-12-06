@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage Files
+Name[ko]=Kokage 파일
+Comment[ko]=PCManFM-Qt 기반 파일 관리
+Exec=kokage-files %U
+Icon=system-file-manager
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupNotify=true

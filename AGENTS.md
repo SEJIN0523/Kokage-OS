@@ -23,4 +23,6 @@
 
 ## 현재 운영 지시 — 2026-12-06 제품 개발 재개
 
+PR6 표준 VGA Preview 인증·설치·절전 기준선을 보존하며 Phase5 마감과 Phase6A Files / 6B 기본 앱 / 6C Control Center를 구현한다. Firefox ESR만 기본 브라우저로 사용한다. PCManFM-Qt/libfm-qt 파일 엔진, LXQt/Openbox, Debian13과 기존 PAM 유지. 테스트 임시 폴더에서 데이터 안전성을 검사하고 새 상시 인덱서·Electron·중복 런타임을 추가하지 않는다. 최종 검토 전 main 병합·공개 Release·실기기 파티션 변경 금지. 최종 대상은 Lenovo IdeaPad Slim3 15AHP10 OLED / 8640HS / Radeon760M이며 실기기 승인과 디자인 승인은 미완료다.
+
 사용자가 과거 중단·Actions 횟수 제한을 해제했다. light-locker 문제 추적을 종료하고 i3lock/xss-lock 및 디자인 확장성 검토를 포함한 교체를 진행한다. 경량 정적 검사와 VM 검증은 분리하며 단순 오류는 자율 수정한다. PR5의 선택 시안과 Pretendard, 기본 소프트웨어/Preview 개발을 이어간다. 같은 원인의 무의미한 반복 실행·신규 진단 프레임워크 확대는 하지 않는다. 잠금/인증 미해결 시 실사용 승인·배포 금지. 이전 정지/Phase6 보류 문구는 이 지시 범위에서 이력이며 현재 실행 제한이 아니다.

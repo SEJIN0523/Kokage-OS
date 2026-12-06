@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = --computer ]; then
+    exec /usr/bin/kokage-control --page storage
+fi
+exec /usr/bin/pcmanfm-qt --profile=lxqt "$@"

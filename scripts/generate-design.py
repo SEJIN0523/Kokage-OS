@@ -14,7 +14,7 @@ logos={
 '02-canopy': '<path d="M2 12C2 5 10 2 18 4L23 6C15 5 13 12 5 13C12 17 15 10 22 10C20 19 12 23 5 18C10 20 15 16 16 14C9 17 4 16 2 12Z" fill="#5195E1"/><path d="M3 10C6 6 11 5 16 5C11 7 9 10 3 10Z" fill="#A8D0EF"/>',
 '03-current': '<path d="M2 10C6 3 15 2 22 7C14 5 13 12 5 13L2 10ZM3 16C10 18 13 10 22 11C20 19 10 23 3 16Z" fill="#5195E1"/><path d="M7 12C13 11 14 7 20 7C15 8 14 14 7 15Z" fill="#A8D0EF"/>'}
 for key,body in logos.items(): write(f'usr/share/kokage/azure/candidates/{key}.svg',svg(body))
-logo='<g transform="translate(1 1) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
+logo='<g transform="translate(1 4) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
 logos['03-current']=logo
 write('usr/share/kokage/azure/logo.svg',svg(logo))
 write('usr/share/kokage/azure/logo-login-1x.svg',svg(logo,80))
@@ -92,8 +92,14 @@ LXQtPanel[objectName=\"LXQtPanel panel1\"] #BackgroundWidget {{border-radius:0;b
 QMenu {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:6px;}}
 QMenu::item {{padding:7px 16px;}}
 QMenu::item:selected {{background:{p['selection']};}}
+QTabBar::tab {{padding:7px 12px;min-width:72px;}}
 """
     write(f'usr/share/lxqt/themes/{name}/lxqt-panel.qss',qss)
+    write(f'usr/share/lxqt/themes/{name}/lxqt-notificationd.qss', f'''Notification {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};border-radius:6px;padding:10px;}}
+Notification QLabel {{color:{p['text']};background:transparent;border:0;}}
+Notification #summaryLabel {{font-weight:600;}}
+Notification QPushButton {{padding:5px 10px;min-height:22px;}}
+''')
     # Neutral, flat title bars. Focus remains visible in controls, not a blue window outline.
     for suffix in ('','-HiDPI'):
         ob=DEST/f'usr/share/themes/{name}{suffix}/openbox-3/themerc'

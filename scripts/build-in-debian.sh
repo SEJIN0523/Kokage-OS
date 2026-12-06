@@ -24,6 +24,8 @@ g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includ
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
 for sheet in design/*comparison.svg; do rsvg-convert "$sheet" -o "/out/$(basename "${sheet%.svg}").png"; done
+bash scripts/build-control.sh native/kokage-control
+install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
 bash scripts/build-locker.sh
 lb config
 lb build

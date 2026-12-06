@@ -86,8 +86,8 @@ def apply(variant, home, defaults=False, scale=None):
         'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
             'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
         'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
-            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/pcmanfm-qt.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/lxqt-config.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
-        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/pcmanfm-qt.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/lxqt-config.desktop'},
+            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/kokage-files.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/kokage-control.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
+        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/kokage-files.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/kokage-control.desktop'},
         'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
         'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
         'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
@@ -120,8 +120,11 @@ def apply(variant, home, defaults=False, scale=None):
                               'DesktopFont': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"',
                               'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
-        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','LastWindowWidth':760,'LastWindowHeight':480,'SplitterPos':176},
-                       'FolderView': {'BigIconSize':48,'SidePaneIconSize':24}})
+        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
+                       'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+                       'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
+                       'Volume': {'AutoRun':'false'},
+                       'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
                                'gtk-font-name': 'Pretendard Variable 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})

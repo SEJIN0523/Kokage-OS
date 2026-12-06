@@ -6,6 +6,11 @@ python3 /usr/lib/kokage/azure.py dark --install-defaults
 python3 /usr/lib/kokage/desktop-assets.py
 
 chmod 0755 /usr/bin/kokage-lock /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
+chmod 0755 /usr/bin/kokage-files
+# A single manager is available on demand; do not start a Bluetooth tray applet.
+if [ -f /etc/xdg/autostart/blueman.desktop ]; then
+    printf "[Desktop Entry]\nType=Application\nName=Blueman applet\nHidden=true\n" > /etc/xdg/autostart/blueman.desktop
+fi
 fc-cache -f
 test ! -e /usr/bin/light-locker
 test -s /etc/pam.d/i3lock

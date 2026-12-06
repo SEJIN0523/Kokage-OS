@@ -18,6 +18,10 @@
 #include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QToolBar>
+#include <QMenu>
+#include <QProcess>
+#include <QAction>
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
@@ -40,8 +44,38 @@ public:
         path.addRoundedRect(QRectF(w->rect()),12,12);
         w->setMask(QRegion(path.toFillPolygon().toPolygon()));
     }
+    void notificationShape(QWidget *area) {
+        // Exclude transparent gaps as well as corners without a compositor.
+        QRegion region;
+        for(auto *child:area->findChildren<QWidget *>()) {
+            if(child->objectName()!="Notification" || !child->isVisible())continue;
+            QPainterPath shape;shape.addRoundedRect(QRectF(QPointF(child->mapTo(area,QPoint())),QSizeF(child->size())),6,6);
+            region|=QRegion(shape.toFillPolygon().toPolygon());
+        }
+        if(!region.isEmpty())area->setMask(region.intersected(area->rect()));
+    }
+    void filesToolbar(QWidget *w) {
+        auto *bar=qobject_cast<QToolBar *>(w);
+        if(!bar || bar->property("kokageFilesReady").toBool())return;
+        auto *window=bar->window();auto *go=window->findChild<QAction *>("actionGo");
+        if(!go || !window->findChild<QAction *>("actionComputer"))return;
+        bar->setProperty("kokageFilesReady",true);
+        // Native actions/shortcuts survive; file operations stay in libfm-qt.
+        for(const auto &name:{"actionThumbnailView","actionCompactView","actionNewTab"})
+            if(auto *a=window->findChild<QAction *>(name))bar->removeAction(a);
+        auto *computer=new QAction(QIcon::fromTheme("computer"),QStringLiteral("내 컴퓨터 · 저장장치"),bar);
+        computer->setObjectName("kokageStorageOverview");
+        connect(computer,&QAction::triggered,bar,[]{QProcess::startDetached("kokage-control",{"--page","storage"});});
+        bar->insertAction(go,computer);bar->setIconSize(QSize(20,20));
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if(w && w->objectName()=="toolBar" && event->type()==QEvent::Show)
+            QTimer::singleShot(0,w,[this,w]{filesToolbar(w);});
+        if(w && (w->objectName()=="NotificationArea" || w->objectName()=="Notification")
+            && (event->type()==QEvent::Show || event->type()==QEvent::Resize || event->type()==QEvent::Hide)) {
+            auto *area=w->window();QTimer::singleShot(0,area,[this,area]{notificationShape(area);});
+        }
         if (w && w->objectName()=="TopLevelFancyMenu" && event->type()==QEvent::Show) {
             const auto about=QCoreApplication::translate("LXQtFancyMenuWindow","About LXQt");
             for (auto *button:w->findChildren<QToolButton *>())
@@ -104,17 +138,20 @@ public:
                 w->setMask(QRegion(path.toFillPolygon().toPolygon()));
             });
         }
-        if (w && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
+        if (w && (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w))
+            && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
             clipPanel(w);
         }
         return QProxyStyle::eventFilter(object,event);
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
-        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") {
+        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
         }
+        if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar")
+            w->installEventFilter(this);
         if (auto *button=qobject_cast<QToolButton *>(w)) {
             if (button->icon().name()=="lxqt-about") {
                 for (auto *parent=w->parentWidget();parent;parent=parent->parentWidget()) {

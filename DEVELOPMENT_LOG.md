@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-06 — 일상 사용 Preview 후속 구현 시작
+
+- PR6 adbac6e / d5af867 ISO와 측정값을 `.ci/preview-baseline.json`에 고정하고 후속 브랜치에서 보존한다. main 46d0b4a 및 PR4/5/6은 병합하지 않는다.
+- PCManFM-Qt 파일 엔진을 유지하고 도구 모음·탭·즐겨찾기 기본값 및 독립 저장장치 개요를 통합한다. Qt6 on-demand Control Center로 기존 LXQt 설정·Phase4A 읽기 전용 진단·공식 APT UI를 연결한다. 새로운 인증·파일 연산 엔진은 작성하지 않는다.
+- 알림 X Shape 영역과 이벤트 기반 부팅 상태를 개선한다. 계산기/캡처는 Qt6 기존 앱을 사용하고 Bluetooth 매니저의 트레이 자동 시작을 억제한다. 구현/기능 검증은 진행 중이며 VM 통과로 기록하지 않는다.
+
 - 2026-12-06: Public 저장소 개발 계획 및 AI 운영 규칙 초기화. 아직 ISO 빌드/실기기 테스트 없음.
 - 2026-12-06: Phase 1 로컬 개발 전환 착수. 기존 문서 8개와 clean main을 확인하고
   `feat/phase1-local-actions` 브랜치를 생성했다. GitHub CLI 인증/저장소 쓰기 권한/Actions 허용 상태 확인.

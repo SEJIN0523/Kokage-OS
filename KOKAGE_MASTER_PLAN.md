@@ -115,3 +115,6 @@ AGENTS.md를 읽고 기존 저장소를 확인한다. Phase 1의 구현과 테�
 Phase 5A 검토 팔레트의 OLED Dark 표면은 #11192A, 배경은 #070C16까지 낮춘다. 공통 창 배경 #0B1020·브랜드 #5195E1·본문 #EAF2FC와 Light 팔레트는 유지하며 전력 효과는 실기기 측정 전 주장하지 않는다. 디자인 토큰 및 실제 화면 총괄 검토가 최종 채택 조건이다.
 
 2026-12-06 최신 사용자 지시: 과거 개발 중단·실행 횟수 제한과 잠금 문제에 따른 독립 개발 보류를 해제한다. light-locker 추적을 종료하고 i3lock/xss-lock 교체, PR5 선택 디자인·Pretendard, 기존 경량 앱을 재사용한 Essentials 통합과 Preview 개발을 진행한다. 디자인 승인·실사용/배포 승인·실기기 전력 검증은 별개다. 잠금/인증 결함이 남은 후보는 실사용 승인하거나 배포하지 않는다.
+
+
+2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.

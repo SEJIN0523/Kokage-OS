@@ -37,3 +37,5 @@ for locker in config/includes.chroot/usr/bin/kokage-lock config/includes.chroot/
     shellcheck "$locker"
 done
 python3 scripts/test-locker.py
+sh -n config/includes.chroot/usr/bin/kokage-files
+shellcheck config/includes.chroot/usr/bin/kokage-files

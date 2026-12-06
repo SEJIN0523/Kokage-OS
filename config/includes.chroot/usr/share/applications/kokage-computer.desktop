@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Storage overview
+Name[ko]=내 컴퓨터
+Comment[ko]=내부 SSD와 USB 저장장치 및 남은 용량
+Exec=kokage-files --computer
+Icon=computer
+Categories=System;FileTools;
+StartupNotify=true

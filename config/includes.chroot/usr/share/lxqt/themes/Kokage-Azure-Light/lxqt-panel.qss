@@ -14,3 +14,4 @@ LXQtPanel[objectName="LXQtPanel panel1"] #BackgroundWidget {border-radius:0;bord
 QMenu {background:#FFFFFF;color:#192B4B;border:1px solid #C6D5E5;padding:6px;}
 QMenu::item {padding:7px 16px;}
 QMenu::item:selected {background:#DCEBFA;}
+QTabBar::tab {padding:7px 12px;min-width:72px;}

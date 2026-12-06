@@ -10,3 +10,12 @@ lximage-qt-l10n
 qpdfview-translations
 lxqt-archiver-l10n
 firefox-esr-l10n-ko
+
+# Qt 6 tools reuse the installed runtime. No browser duplication or indexer.
+qalculate-qt
+screengrab
+screengrab-l10n
+# Existing authenticated APT UI; no custom privileged updater.
+synaptic
+# On-demand hardware manager; its tray autostart is disabled by the hook.
+blueman
