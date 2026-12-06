@@ -1,6 +1,7 @@
 {
-  "revision": 4,
-  "base_run_id": 47618784335,
-  "base_commit": "407d941f22792f485b0752d66d0bbed0a38d2c35",
-  "reason": "Fix observed panel corners/spacing, empty favorites, Files layout and greeter spacing; keep all packages, kernel, initrd and installer"
+  "revision": 5,
+  "base_run_id": 47624296776,
+  "base_commit": "37563fba715e272ee259d9c17381a45ab38071d6",
+  "base_sha256": "973e4751e33b26a935c1523314802fdd211be4d8d0bb622278afb5b71733f071",
+  "reason": "Crisp 1x/2x greeter brand resources; reuse native ELF, all packages, kernel, initrd and installer; verify internal checksums"
 }

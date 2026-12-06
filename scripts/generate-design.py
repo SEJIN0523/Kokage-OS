@@ -16,6 +16,9 @@ logos={
 for key,body in logos.items(): write(f'usr/share/kokage/azure/candidates/{key}.svg',svg(body))
 logo=logos['01-zephyr']
 write('usr/share/kokage/azure/logo.svg',svg(logo))
+write('usr/share/kokage/azure/logo-login-1x.svg',svg(logo,80))
+write('usr/share/kokage/azure/logo-login-2x.svg',svg(logo,160))
+write('usr/share/kokage/azure/avatar-placeholder.svg',svg('<rect width="24" height="24" fill="none"/>',80))
 write('usr/share/kokage/azure/design-tokens.json',json.dumps(T,indent=2)+'\n')
 def tile(color,mark,outline=False):
     bg=f'<rect x="2" y="2" width="20" height="20" rx="5" fill="{color}"/>'
@@ -89,6 +92,7 @@ QMenu::item:selected {{background:{p['selection']};}}
 /* Authentication card: same tokens, no authentication code changes. */
 #login_window {{background-color:{p['surface']};border:1px solid {p['border']};border-radius:12px;padding:16px;}}
 #content_frame,#buttonbox_frame,#user_image_border {{background:transparent;border:0;box-shadow:none;}}
+#user_image_border {{background-image:-gtk-scaled(url("/usr/share/kokage/azure/logo-login-1x.svg"),url("/usr/share/kokage/azure/logo-login-2x.svg"));background-size:80px 80px;background-repeat:no-repeat;background-position:center;}}
 #login_window entry {{min-width:220px;min-height:24px;padding:8px 12px;}}
 #login_button {{background:{p['selection']};color:{p['text']};font-weight:600;padding:8px 20px;}}
 #panel_window {{background:{p['surface']};color:{p['muted']};border-bottom:1px solid {p['border']};}}
