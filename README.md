@@ -97,6 +97,8 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 
 ## Azure Preview 개발 구성
 
+제품 d5af867의 표준 VGA BIOS Dark1x/UEFI Light2x 설치·로그인·잘못된/정상 암호·자동 잠금·실제 절전/화면 복귀/인증 및 UEFI 종료는 [47659245822 전체 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47659245822)다. 고정 ISO/원본 실행/측정 요약은 [.ci/preview-validation.json](.ci/preview-validation.json)을 참조한다. VirtIO S3 그래픽 호환성, 실제 AMD/Lenovo·Secure Boot 및 최종 디자인 승인 상태는 KNOWN_ISSUES.md와 구분해서 확인한다. 현재 검증용 Preview이며 공개 릴리스 승인이 아니다.
+
 PR5의 Light 참조를 바탕으로 두 획 로고·물결 배경·Pretendard·JetBrains Mono와
 공통 Qt/GTK 스타일을 통합한다. 기본 앱은 Debian의 FeatherPad, LXImage-Qt,
 qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다.
