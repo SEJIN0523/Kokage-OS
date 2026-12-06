@@ -29,6 +29,13 @@ for name, palette in palettes.items():
     for background in ('window', 'surface'):
         assert contrast(palette['link'], palette[background]) >= 4.5
         assert contrast(palette['focus'], palette[background]) >= 3
+for variant in ('Light', 'Dark'):
+    terminal = configparser.ConfigParser()
+    terminal.read(root / f'usr/share/qtermwidget6/color-schemes/KokageAzure{variant}.colorscheme')
+    def hexcolor(key):
+        return '#' + ''.join(f'{int(channel):02x}' for channel in terminal[key]['color'].split(','))
+    for role in ['Foreground'] + [f'Color{index}' for index in range(1,8)]:
+        assert contrast(hexcolor(role), hexcolor('Background')) >= 4.5, (variant, role)
 for path in root.rglob('*.svg'):
     ET.parse(path)
     text = path.read_text(encoding='utf-8')
@@ -41,7 +48,7 @@ with tempfile.TemporaryDirectory() as temporary:
     home = Path(temporary)
     ob = home / '.config/openbox/rc.xml'
     ob.parent.mkdir(parents=True)
-    ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme><keyboard><keybind key="W-e"/></keyboard></openbox_config>')
+    ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name><font place="ActiveWindow"><name>Sans</name><size>10</size></font></theme><keyboard><keybind key="W-e"/></keyboard></openbox_config>')
     panel = home / '.config/lxqt/panel.conf'
     panel.parent.mkdir()
     panel.write_text('panels=panel1\n[panel1]\nposition=Bottom\n')
@@ -56,4 +63,11 @@ with tempfile.TemporaryDirectory() as temporary:
     for relative, data in original.items():
         assert (home / relative).read_bytes() == data
     assert not (home / '.config/gtk-3.0/settings.ini').exists()
+    with patch.dict('os.environ', {'DISPLAY': ''}):
+        azure.apply('dark', home, scale=2)
+        assert 'Kokage-Azure-Dark-HiDPI' in ob.read_text() and '<size>20</size>' in ob.read_text()
+        assert 'QT_SCALE_FACTOR=2' in (home / '.config/lxqt/session.conf').read_text()
+        azure.restore(home)
+    for relative, data in original.items():
+        assert (home / relative).read_bytes() == data
 print('PASS: Light/Dark contrast, safe vectors, Qt root INI, preserved bindings and exact restore')

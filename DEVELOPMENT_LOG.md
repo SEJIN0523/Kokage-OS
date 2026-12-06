@@ -47,3 +47,5 @@
 - 2026-12-06: Azure Light/Dark를 기존 LXQt/Fusion 팔레트·Openbox·GTK3 정적 설정으로 구현했다. 마스터 팔레트의 가독성/링크/포커스 대비, 원본 SVG의 외부 참조 제외, Qt root INI 호환, 기존 Openbox 바인딩 보존 및 적용/정확 복구 fixture PASS. 독자적인 추상 SVG 배경/아이콘/창 장식/로그인과 명시적 Kokage 시작 버튼, 40px 패널, 한국어·벡터 HiDPI를 준비했다. 별도 상주 테마 엔진은 없고 전력 정책은 그대로다. 누락된 libfm-qt/liblxqt 번역 데이터만 추가한다. 실제 VM 전후/Light·Dark·1x·2x/GTK/로그인 검증은 후속 Actions에서 수행한다.
 
 - 2026-12-06: Alpha 첫 실행 47608373220은 ISO 생성 전 소스 검사에서 차단됐다. 같은 커밋의 로컬 reusable iso.yml 호출을 외부 Action으로 판단한 검사기를 수정해 해당 고정 저장소 경로만 허용했다. 외부 Action SHA 고정, read-only 토큰 및 재사용 ISO 소스/해시 검사는 유지한다. 전체 빌드는 아직 수행하지 않았다.
+
+- 2026-12-06: 진행 중 Alpha 빌드 47608565074를 대비 검사에서 발견한 Light ANSI 파랑 2.9:1 문제 때문에 완료 전에 취소했다. Light의 텍스트용 ANSI 색을 별도로 어둡게 조정하고 전경/ANSI1~7 대비 4.5 검사에 추가했다. 2x용 Openbox 14px 버튼/확대된 패딩·글꼴 및 선택형 --scale 설정을 추가했고 기본값은 강제 배율 없이 기존 동작을 유지한다. 테마 전환/복구와 HiDPI 설정 보존 fixture PASS. 실제 생성 완료 ISO는 아직 없으며 수정 후보를 한 단위로 빌드한다.

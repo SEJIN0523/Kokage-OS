@@ -41,12 +41,19 @@ def ini(path, updates):
     atomic(path, stream.getvalue())
 
 
-def apply(variant, home, defaults=False):
+def apply(variant, home, defaults=False, scale=None):
+    explicit_scale = scale is not None
+    if scale is None:
+        marker = home / '.config/kokage/azure.json'
+        previous = json.loads(marker.read_text()) if marker.exists() else {}
+        scale = previous.get('scale', 2 if os.environ.get('QT_SCALE_FACTOR') == '2' else 1)
     palette = json.loads((SHARE / 'palettes.json').read_text(encoding='utf-8'))[variant]
     name = 'Kokage-Azure-' + variant.title()
     config = home / '.config'
     files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
                                         'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json')]
+    if explicit_scale:
+        files.append(config / 'lxqt/session.conf')
     theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
     tree = ET.parse(theme_source)
     namespace = 'http://openbox.org/3.4/rc'
@@ -88,13 +95,13 @@ def apply(variant, home, defaults=False):
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:
         raise RuntimeError('Openbox theme section missing; original config backup retained')
-    for key, value in (('name', name), ('titleLayout', 'NLIMC')):
+    for key, value in (('name', name + ('-HiDPI' if scale == 2 else '')), ('titleLayout', 'NLIMC')):
         item = theme.find(f'{{{namespace}}}{key}')
         if item is None:
             item = ET.SubElement(theme, f'{{{namespace}}}{key}')
         item.text = value
     for font in theme.findall(f'{{{namespace}}}font'):
-        for key, value in (('name', 'Noto Sans CJK KR'), ('size', '10')):
+        for key, value in (('name', 'Noto Sans CJK KR'), ('size', str(10*scale))):
             item = font.find(f'{{{namespace}}}{key}')
             if item is not None:
                 item.text = value
@@ -107,7 +114,9 @@ def apply(variant, home, defaults=False):
                                'gtk-font-name': 'Noto Sans CJK KR 10', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
     ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'Noto Sans Mono CJK KR', 'fontSize': 10}})
-    atomic(files[6], json.dumps({'variant': variant, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
+    if explicit_scale:
+        ini(files[7], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
+    atomic(files[6], json.dumps({'variant': variant, 'scale': scale, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
         for index, path in enumerate(files):
@@ -144,6 +153,7 @@ def restore(home):
 def main():
     parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
     parser.add_argument('variant', choices=('light', 'dark', 'restore'))
+    parser.add_argument('--scale', type=int, choices=(1, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.install_defaults and os.geteuid() != 0:
@@ -152,7 +162,7 @@ def main():
     if args.variant == 'restore':
         restore(home)
     else:
-        apply(args.variant, home, args.install_defaults)
+        apply(args.variant, home, args.install_defaults, args.scale)
         print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 LXQt 디스플레이 설정에서 조정하세요.')
 
 

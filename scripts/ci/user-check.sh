@@ -9,7 +9,7 @@ done
 cut -d " " -f 1 /proc/uptime > /run/kokage-ci/session-ready
 if [ -f /run/kokage-ci/ui-theme ]; then
     variant=$(cat /run/kokage-ci/ui-theme)
-    case "$variant" in light|dark) kokage-azure "$variant" ;; *) exit 1 ;; esac
+    case "$variant" in light|dark) ;; *) exit 1 ;; esac
 fi
 if [ -f /run/kokage-ci/ui-scale ]; then
     scale=$(cat /run/kokage-ci/ui-scale)
@@ -20,6 +20,7 @@ if [ -f /run/kokage-ci/ui-scale ]; then
         /opt/kokage-ci/xrandr --output "$output" --mode 1920x1200
     fi
 fi
+if [ -f /run/kokage-ci/ui-theme ]; then kokage-azure "$variant" --scale "${scale:-1}"; fi
 sleep 3
 for _attempt in $(seq 1 90); do
     state=$(fcitx5-remote 2>/dev/null || true)
