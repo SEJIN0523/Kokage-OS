@@ -10,7 +10,7 @@ def packages(path):
     for line in path.read_text(encoding='utf-8').splitlines():
         parts = line.split()
         if len(parts) >= 2:
-            data[parts[0]] = parts[1]
+            data[parts[0].split(':')[0]] = parts[1]
     return data
 
 
@@ -52,6 +52,7 @@ def main():
         removed = sorted(set(previous) - set(current))
         sizes = {line.split('\t')[0]: int(line.split('\t')[2]) for line in current_packages[0].read_text().splitlines()}
         comparison['packages'] = {'added': added, 'removed': removed,
+                                  'version_changed': {name: [previous[name], current[name]] for name in sorted(set(current) & set(previous)) if previous[name] != current[name]},
                                   'added_installed_kib': sum(sizes[name] for name in added),
                                   'largest_added': sorted(((name, sizes[name]) for name in added), key=lambda item: item[1], reverse=True)[:30]}
         lines += ['', f'Added packages: {len(added)}; removed: {len(removed)}; added package Installed-Size: {comparison["packages"]["added_installed_kib"]} KiB.', '',
