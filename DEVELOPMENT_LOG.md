@@ -101,3 +101,13 @@
 47628765663의 네 가지 쌍대 기능 잡은 모두 PASS지만 실제 2x 메뉴 원본에서 위쪽 잘림을 발견했다. 기능 잡 성공을 디자인/화면 합격으로 사용하지 않는다. upstream은 sizeHint로 먼저 popup 위치를 정하므로 최종 QSS 크기와 실제 dock geometry에 맞춰 Show/Resize 이벤트 후 화면 안에 재배치한다. 보고서는 실제 메뉴 원본의 상단 중앙 상태 표시줄이 가려지지 않는지도 검사한다.
 
 후보 0c35051의 Dark 2x RAM 505.28MiB로 500MiB 목표 FAIL, 동일 조건 기존 522.67MiB. 후보 PSS 401.66MiB, PCManFM-Qt 54,373KiB 및 Xorg 95,567KiB를 관측했다. idle Plymouthd는 없다. 원본 SVG는 유지하며 미리 렌더링한 배경만 2560x1600→1920x1200으로 낮춰 실제 2x 검증 해상도에 맞춘다. 이론상 단일 RGBA 원본은 약 6.84MiB 작아지지만 효과는 최종 실측 전 확정하지 않는다. 정교한 전력 설정, 패키지/서비스 제거, 커널·initrd 변경 없음. 1ebd33d의 기존 ISO 부분 조립으로 검증하며 성공한 이전 증거와 실패 수치를 보존한다.
+
+## 2026-12-06 단일 승인 진단 종료 — 실행 중단 유지
+
+총괄 승인으로 기존 ISO를 재사용한 UEFI Light2x 진단 Actions [47638249836](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47638249836) 1회만 수행했다. attempt 1, 2026-12-06 19:43:34 KST 종료 FAIL. 승인 1/1 소진. 추가 실행/재실행/VM/ISO 빌드 금지, PR #4 draft/미병합 및 Phase 6 보류. 전체 ISO 빌드 0회. 원래 개발 브랜치·제품 소스·인증/전력 정책은 유지했다.
+
+설치 189초 및 ext4 Debian 13.8 디스크 부팅 PASS. 초기 greeter guest X 화면 1920x1200, tty7 / seat0 / c1 일치, DPMS On, RandR connected를 복구했다. 그러나 guest EIO로 readiness/완료 marker가 전달되지 않아 호스트가 900초 상한까지 기다렸다. 실제 그래픽 로그인/잠금/인증 NOT TESTED, 잠금 요청 0회, 암호 제출 0회, QMP 이미지 0개, 진단 incomplete. 호스트의 one_lock_request=true 고정 필드는 호출 증거가 아니며 실제 횟수와 구분한다.
+
+이번 실패는 수집기/제어 채널 실패이며 기존 비활성 출력 결함의 재현으로 분류하지 않는다. 장기간 열린 ttyS0 fd로 marker를 쓰는 경로가 유력하나 traceback/getty hangup 추적이 없어 정확한 syscall/트리거는 미확정이다. 보조 UART의 펌웨어 prefix 340 bytes 뒤 정상 gzip EOF/CRC를 확인하여 20개 파일을 로컬 복구했지만 기대 guest SHA marker가 없어 종단간 전송 완료로 처리하지 않았다. QMP 독립 촬영, 전체 Xorg 로그, 실패 전달 경로가 부족했던 진단 구현의 한계를 기록한다.
+
+기존 잠금 결함의 OS/가상화/CI 분류는 여전히 미확정이다. Phase 3은 잠금 왕복 검사가 없어 디자인이 원인이라고 단정하지 않는다. 이전 동일 문제 수정 검증 2회 실패 카운터 유지. 잠금/인증 비활성화나 강제 activate/unlock 우회 없음. 이번 수집기 수정 후 재실행도 하지 않는다. 상세 공개 요약 docs/LOCK_ONCE_RESULT.md 참조. 원본 진단/화면은 로컬 출력물에만 보존한다.

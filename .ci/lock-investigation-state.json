@@ -1,0 +1,36 @@
+{
+  "issue": "lock-display-output-inactive",
+  "mode": "COMPLETED_AND_STOPPED",
+  "allow_new_actions": false,
+  "allow_iso_build": false,
+  "allow_vm_execution": false,
+  "execution_requires_explicit_user_instruction": true,
+  "product_commit": "1ebd33d595435d9fab87ee3fd63681b9f5cf12bd",
+  "root_cause": "UNCONFIRMED",
+  "consecutive_failed_fix_validations": 2,
+  "failed_runs": [
+    47631004086,
+    47632074543
+  ],
+  "automatic_execution_stopped": true,
+  "one_time_diagnostic": {
+    "authorization": "lock-one-20261206-1",
+    "run_id": 47638249836,
+    "run_attempt": 1,
+    "allowed": 1,
+    "consumed": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "diagnostic_complete": false,
+    "actual_lock_requests": 0,
+    "actual_password_submissions": 0,
+    "qmp_frame_count": 0,
+    "failure": "guest EIO before initial readiness marker; control-channel collection failed"
+  },
+  "pr4": "DRAFT_HOLD",
+  "phase6": "HOLD",
+  "report": "docs/LOCK_ONCE_RESULT.md",
+  "counter_scope": "same issue across workflows/profiles; no reset by profile changes, success elsewhere, cancellation or collector failure",
+  "security": "Keep locking and password authentication; no forced activate/unlock or DPMS disable",
+  "next": "STOP; review saved evidence only; no execution until separate supervisor instruction"
+}

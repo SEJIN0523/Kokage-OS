@@ -19,3 +19,7 @@
 - 기본 앱은 Kokage Essentials 규칙에 따라 기존 경량 Qt 앱/라이브러리 재사용을 먼저 평가한다. 자체 구현/포크는 성능 또는 사용자 경험 개선의 근거가 있을 때만 선택한다. 중복 앱 및 상시 서비스 증가를 피하고 파일 관리 기능은 데이터 안전성과 권한 경계를 우선 검증한다. 최소 ISO 이전에 앱 제품군 구현으로 범위를 확대하지 않는다.
 
 - Debian ISO 빌드 및 Linux 검증은 GitHub Actions 표준 Ubuntu 러너에서 수행한다. 기존 클라우드 연결 장애나 Docker mount 권한 문제를 반복 해결하지 않는다. GitHub CLI로 브랜치/커밋/push/PR/Actions 실행과 로그 분석/수정을 진행하고 의미 있는 작업 단위마다 개발 기록과 GitHub 브랜치를 갱신한다.
+
+## 2026-12-06 단일 진단 승인 소진
+
+총괄이 예외 승인한 진단 Actions 47638249836 attempt1이 실패로 종료되어 1/1 소진됐다. 현재 STOP. 추가 Actions/재실행/VM/ISO 빌드 및 실행을 유발하는 push 금지. 진단 수집 EIO로 실제 잠금0회이며 기존 결함 원인은 미확정이다. 저장된 로그 분석/기록만 허용하고 별도 총괄 지시 전 재개하지 않는다. 잠금/인증 유지, PR #4/Phase6 보류. docs/LOCK_ONCE_RESULT.md 및 .ci/lock-investigation-state.json을 먼저 읽는다.
