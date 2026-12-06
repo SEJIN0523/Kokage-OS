@@ -86,14 +86,27 @@ class QMP:
             screenshot.save(target)
         ppm.unlink()
 
-    def wait_locked_greeter(self, proof, scale):
+    @staticmethod
+    def frame_is_active(proof):
+        from PIL import Image, ImageStat
+        with Image.open(proof).convert('RGB') as frame:
+            if min(frame.size)<480:return False
+            small=frame.resize((64,40))
+            # QEMU's inactive surface is black with a tiny text notice. A
+            # nonzero variance alone incorrectly accepts that notice.
+            occupied=sum(max(pixel)>8 for pixel in small.getdata())/(64*40)
+            return occupied>.05 and sum(ImageStat.Stat(small).stddev)>1
+
+    def wait_locked_greeter(self, proof, scale, wake=False):
         # Locker process readiness comes from the guest. Pixels are only a
         # generic display-health check; never match a brand colour or logo.
-        from PIL import Image, ImageStat
-        time.sleep(1)
-        self.screenshot(proof)
-        with Image.open(proof).convert('RGB') as frame:
-            return min(frame.size)>=480 and sum(ImageStat.Stat(frame).stddev)>1
+        deadline=time.monotonic()+10
+        while time.monotonic()<deadline:
+            if wake:self.key('ctrl')
+            time.sleep(1)
+            self.screenshot(proof)
+            if self.frame_is_active(proof):return True
+        return False
 
     def close(self):
         self.stream.close()
@@ -130,6 +143,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     shutdown_seconds = None
     suspend_passed = None
     auto_passed = None
+    woke = None
+    resume_display = None
     apps_results = {}
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
@@ -264,12 +279,15 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                         qmp.call('system_wakeup');woke=True
                                     current=log.read_text(errors='replace')
                                     if woke and 'KOKAGE_SUSPEND_LOCKED' in current:
-                                        time.sleep(1);qmp.screenshot(output/f'resume-locked-{prefix}.png');qmp.type_text("kokage-ci-only\n");break
+                                        resume_display=qmp.wait_locked_greeter(output/f'resume-locked-{prefix}.png',scene_scale,wake=True)
+                                        if resume_display:qmp.type_text("kokage-ci-only\n")
+                                        break
                                     if 'KOKAGE_SUSPEND_UNSUPPORTED' in current:break
                                     time.sleep(.5)
                                 deadline=time.monotonic()+20
                                 while woke and time.monotonic()<deadline and 'KOKAGE_SUSPEND_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                                 if auto_passed:suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
+                                if suspend_passed:qmp.screenshot(output/f'resume-unlocked-{prefix}.png')
                             passed=passed and lock_passed and auto_passed and suspend_passed
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
                                 deadline=time.monotonic()+30
@@ -338,6 +356,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if auto_passed else 'FAIL' if auto_passed is False else 'NOT TESTED'
     result['suspend_resume_lock']='PASS' if suspend_passed else 'FAIL' if suspend_passed is False else 'NOT TESTED'
+    result['vm_wakeup']='PASS' if woke else 'FAIL' if woke is False else 'NOT TESTED'
+    result['kernel_resume']='PASS' if 'KOKAGE_KERNEL_RESUMED' in text else 'NOT TESTED'
+    result['resume_display']='PASS' if resume_display else 'FAIL' if resume_display is False else 'NOT TESTED'
     cost=re.search(r'KOKAGE_LOCKER_COST pss_kib=(\d+) binary_bytes=(\d+)',text)
     if cost:result['locker_cost']={'locked_pss_kib':int(cost[1]),'binary_bytes':int(cost[2])}
     result['runner_activation']=activation

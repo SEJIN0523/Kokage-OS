@@ -8,7 +8,7 @@ fail() {
     result=$?
     if [ "$result" -ne 0 ]; then
         systemctl --failed --no-pager > /dev/ttyS0 || true
-        journalctl -b -u lightdm -u NetworkManager -n 60 --no-pager > /dev/ttyS0 || true
+        journalctl -b -u lightdm -u NetworkManager -u kokage-ci -n 60 --no-pager > /dev/ttyS0 || true
         printf 'KOKAGE_LOCK_FAILURE_STATE\n' > /dev/ttyS0
         cat /sys/class/tty/tty0/active > /dev/ttyS0 || true
         loginctl list-sessions --no-legend > /dev/ttyS0 || true
@@ -144,9 +144,14 @@ for _attempt in $(seq 1 90); do
                 if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
                 if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
                 echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
+                suspend_before=$(cat /sys/power/suspend_stats/success)
                 if systemctl --no-block suspend; then
                     for _sleep in $(seq 1 60); do
-                        if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
+                        # A locker PID exists before sleep; it does not prove
+                        # that the kernel and devices have completed resume.
+                        if [ "$(cat /sys/power/suspend_stats/success)" -gt "$suspend_before" ]; then
+                            echo KOKAGE_KERNEL_RESUMED > /dev/ttyS0
+                            pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
                             echo KOKAGE_SUSPEND_LOCKED > /dev/ttyS0
                             break
                         fi

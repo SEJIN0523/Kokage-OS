@@ -1,5 +1,5 @@
 {
-  "scope": "all",
+  "scope": "installed",
   "reuse_run_id": 47651843905,
   "reuse_commit": "784ca8cfdbd771219caf0e6e149b1fb9f16d0b77",
   "reuse_sha256": "2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc"
