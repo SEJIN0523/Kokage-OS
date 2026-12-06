@@ -61,7 +61,7 @@ else
     pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
 fi
 
-if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
+if { command -v featherpad >/dev/null || command -v kokage-notes >/dev/null; } && command -v qpdfview >/dev/null; then
     touch /run/kokage-ci/essentials-available
 fi
 if [ -f /usr/share/kokage/plasma-session ] && [ "$(cat /run/kokage-ci/mode)" = installed ]; then

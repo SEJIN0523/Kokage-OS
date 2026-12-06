@@ -1,0 +1,4 @@
+#!/bin/sh
+# Debian's maintained KWrite/KTextEditor; no conversion or file-operation shim.
+set -eu
+exec /usr/bin/kwrite "$@"

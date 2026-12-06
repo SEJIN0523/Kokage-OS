@@ -4,7 +4,7 @@
 applet.currentConfigGroup = ["General"];
 if (!applet.readConfig("favoritesPortedToKAstats", false)) {
     applet.writeConfig("favorites", ["kokage-files.desktop", "firefox-esr.desktop",
-        "kokage-control.desktop", "featherpad.desktop", "qterminal.desktop"]);
+        "kokage-control.desktop", "kokage-notes.desktop", "qterminal.desktop"]);
 }
 applet.writeConfig("favoritesDisplay", 1);
 applet.writeConfig("compactMode", true);

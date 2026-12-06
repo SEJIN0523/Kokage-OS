@@ -183,3 +183,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 
 - 47694438323: 실제13범주 중11범주 및 서명 APT 설치/실행/제거 PASS. 실제 KWin4모드 변경과 원본 설정 복구·잠금 정책 보존, H264/AAC 재생/일시정지, 화면 캡처PNG, Polkit 암호 인증 및 USB 왕복을 확인했다. 파일 F2는 단일 선택시 인라인 편집이라 새 대화상자를 기다린 CI 가정을 수정했다. KDE6.3 기본 잠금키는 공식 소스상 Meta+L이며 잘못 가정한 CtrlAltL을 수정했다. 잠금은 아직 NOT TESTED다. FeatherPad1.6.1 Loading::run이 BOM 뒤 한글 시작 UTF16을 비텍스트로 오판하는 실제 결함을 확인했다. 자체 인증/편집기 포크 대신 Debian KWrite로 기본 편집기를 대체하는 제품 수정을 진행하며 기존 성공기준선은 보존한다.
 - ee987f0 정적 재조립47695101267 PASS. 모든1155패키지/커널/initrd/설치기와native ELF 그대로 재사용, CI혼입검사 PASS. ISO1966538752bytes SHA5375880fde5675b9430a35cc6000adf2d70a92b95cbc8bc0b6a6509ada9f7c46. 동일 ISO로 Light/Dark1x/2x 시각 검사를 진행한다.
+
+- 한글 시작 UTF16 BOM을 거부한 FeatherPad 자동 판별 결함은 공식 V1.6.1 loading.cpp의 첫4~8바이트 NUL 추정에서 확인했다. 일반 비텍스트 보호를 끄거나 시험 파일에 ASCII를 덧붙여 우회하지 않는다. 새 기본 편집기는 Debian KWrite/KTextEditor로 통합하고 문서 내용 변환 없는 kokage-notes 진입점·MIME·제어 센터·메뉴를 연결한다. Debian kwrite가 kate 공통 구성요소를 의존하므로 두 런타임을 새로 만들지 않으며 사용자 메뉴에는 노트 편집기 하나를 노출한다. FeatherPad 성공 ISO/source는 기존 태그에 보존하고 새 이미지에는 중복 설치하지 않는다. 실제 UTF8/한글 시작 UTF16/미저장 경고 검증과 비용 측정은 새 패키지 이미지에서 진행한다.

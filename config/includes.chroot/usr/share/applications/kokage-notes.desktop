@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage Notes
+Name[ko]=Kokage 노트
+Comment=Text editor using Debian KWrite
+Comment[ko]=KWrite 기반 문서 편집
+Exec=kokage-notes %U
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;
+MimeType=text/plain;
+StartupNotify=true
+StartupWMClass=kwrite

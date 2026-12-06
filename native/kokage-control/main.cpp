@@ -238,7 +238,7 @@ public:
         action(layouts["storage"],"PCManFM-Qt에서 장치 관리","pcmanfm-qt",{"computer:///"});
         action(layouts["updates"],"소프트웨어 설치 · 보안 업데이트","synaptic-pkexec");
         layouts["updates"]->addWidget(label("공식 Debian Stable / 보안 저장소를 사용합니다. 패키지 목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치·제거 중에는 전원을 끄지 마세요.\n\n복구: 부팅 메뉴의 고급 옵션에서 이전 커널이나 복구 모드를 선택할 수 있습니다. 중요한 파일을 먼저 백업하고, 복구·재설치 전 대상 디스크를 확인하세요. 이 Preview의 Secure Boot 및 기기별 호환성은 별도 확인이 필요합니다."));
-        const QList<QStringList> apps={{"파일","kokage-files"},{"문서 · FeatherPad","featherpad"},{"사진 · LXImage-Qt","lximage-qt"},{"PDF · qpdfview","qpdfview"},{"압축 · LXQt Archiver","lxqt-archiver"},{"터미널 · QTerminal","qterminal"},{"웹 · Firefox ESR","firefox-esr"},{"계산기 · Qalculate!","qalculate-qt"},{"화면 캡처 · ScreenGrab","screengrab"}};
+        const QList<QStringList> apps={{"파일","kokage-files"},{"문서 · KWrite","kokage-notes"},{"사진 · LXImage-Qt","lximage-qt"},{"PDF · qpdfview","qpdfview"},{"압축 · LXQt Archiver","lxqt-archiver"},{"터미널 · QTerminal","qterminal"},{"웹 · Firefox ESR","firefox-esr"},{"계산기 · Qalculate!","qalculate-qt"},{"화면 캡처 · ScreenGrab","screengrab"}};
         for(const auto &a:apps)action(layouts["apps"],a[0],a[1]);
         action(layouts["apps"],"동영상 · mpv","mpv",{"--player-operation-mode=pseudo-gui"});
         for(auto *layout:layouts)layout->addStretch();

@@ -7,6 +7,7 @@ python3 /usr/lib/kokage/desktop-assets.py
 
 chmod 0755 /usr/bin/kokage-lock /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
 chmod 0755 /usr/bin/kokage-files
+chmod 0755 /usr/bin/kokage-notes
 chmod 0755 /usr/bin/kokage-profile
 # A single manager is available on demand; do not start a Bluetooth tray applet.
 if [ -f /etc/xdg/autostart/blueman.desktop ]; then
@@ -16,7 +17,7 @@ fi
 python3 - <<'PYCODE'
 from pathlib import Path
 import re
-for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop', 'systemsettings.desktop'):
+for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop', 'systemsettings.desktop', 'org.kde.kwrite.desktop', 'org.kde.kate.desktop'):
     path=Path('/usr/share/applications')/name
     if path.exists():
         text=re.sub(r'^NoDisplay=.*\n', '', path.read_text(), flags=re.M)

@@ -5,7 +5,7 @@ mapping={
  'lxqt-config-locale':'kokage-locale','lxqt-config-monitor':'preferences-desktop-display',
  'lxqt-config-appearance':'preferences-desktop-theme','lxqt-config-brightness':'kokage-brightness',
  'lxqt-config-session':'kokage-session','lxqt-config-notificationd':'kokage-notifications',
- 'lxqt-config-powermanagement':'kokage-power','fcitx5-config-qt':'kokage-keyboard','featherpad':'accessories-text-editor',
+ 'lxqt-config-powermanagement':'kokage-power','fcitx5-config-qt':'kokage-keyboard','featherpad':'accessories-text-editor','kwrite':'accessories-text-editor',
  'lximage-qt':'image-x-generic','qpdfview':'application-pdf','lxqt-archiver':'package-x-generic','qalculate-qt':'accessories-calculator','screengrab':'camera-photo','mpv':'video-player','blueman-manager':'bluetooth','synaptic-pkexec':'package-x-generic'}
 for path in Path('/usr/share/applications').glob('*.desktop'):
     text=path.read_text(encoding='utf-8')

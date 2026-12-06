@@ -1,6 +1,6 @@
 [Default Applications]
 inode/directory=kokage-files.desktop
-text/plain=featherpad.desktop
+text/plain=kokage-notes.desktop
 image/png=lximage-qt.desktop
 image/jpeg=lximage-qt.desktop
 application/pdf=qpdfview.desktop

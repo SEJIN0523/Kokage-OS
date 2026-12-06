@@ -77,7 +77,7 @@ def start(command, klass):
     OPENED.add(window)
     # A mapped editor can still be loading its file; its title is the useful
     # readiness signal, unlike a helper window's existence.
-    if command[0]=='featherpad' and Path(command[-1]).is_file():
+    if command[0] in ('featherpad','kokage-notes') and Path(command[-1]).is_file():
         wait(lambda:Path(command[-1]).name in xdo('getwindowname',window))
     time.sleep(.3)
     return window
@@ -86,7 +86,7 @@ def start(command, klass):
 def scene(name):
     try:
         process=run(['ps','-u',str(os.getuid()),'-o','comm=,rss=,pss='],text=True)
-        wanted={'pcmanfm-qt','featherpad','lximage-qt','qpdfview','lxqt-archiver','qterminal','firefox-esr','qalculate-qt','screengrab','kokage-control'}
+        wanted={'pcmanfm-qt','featherpad','kwrite','lximage-qt','qpdfview','lxqt-archiver','qterminal','firefox-esr','qalculate-qt','screengrab','kokage-control'}
         rows=[line.split() for line in process.stdout.splitlines()]
         RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
     except (OSError,ValueError,subprocess.SubprocessError):pass
@@ -126,7 +126,9 @@ def navigate(path):
 def notes():
     path = BASE / '한글 문서.txt'
     path.write_text('Kokage 문서 저장 검증\n', encoding='utf-8')
-    window = start(['featherpad', '--standalone', str(path)], 'featherpad')
+    editor='kwrite' if shutil.which('kokage-notes') else 'featherpad'
+    command=['kokage-notes'] if editor=='kwrite' else ['featherpad','--standalone']
+    window = start(command+[str(path)], editor)
     key('ctrl+End')
     paste('추가한 내용 · UTF-8\n')
     key('ctrl+s')
@@ -138,21 +140,21 @@ def notes():
     scene('notes-unsaved-warning')
     assert path.read_bytes() == saved
     key('Escape')
-    assert window in mapped('featherpad')
+    assert window in mapped(editor)
     key('ctrl+s')
     wait(lambda: b'unsaved change' in path.read_bytes())
     close()
     # Open a BOM-encoded document and verify content survives an actual save.
     utf16 = BASE / 'UTF16.txt'
     utf16.write_text('한국어 UTF16\n', encoding='utf-16')
-    start(['featherpad', '--standalone', str(utf16)], 'featherpad')
+    start(command+[str(utf16)], editor)
     key('ctrl+End'); paste('encoding check');key('ctrl+s')
     wait(lambda: utf16.stat().st_size > 28)
     data = utf16.read_bytes()
     decoded = data.decode('utf-16') if data.startswith((b'\xff\xfe', b'\xfe\xff')) else data.decode('utf-8-sig')
     assert '한국어 UTF16' in decoded and 'encoding check' in decoded
     close()
-    return {'utf8_save': 'PASS', 'unsaved_warning_cancel': 'PASS', 'utf16_content_roundtrip': 'PASS'}
+    return {'editor':editor,'utf8_save': 'PASS', 'unsaved_warning_cancel': 'PASS', 'utf16_content_roundtrip': 'PASS'}
 
 
 def files():

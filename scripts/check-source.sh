@@ -39,6 +39,8 @@ done
 python3 scripts/test-locker.py
 sh -n config/includes.chroot/usr/bin/kokage-files
 shellcheck config/includes.chroot/usr/bin/kokage-files
+sh -n config/includes.chroot/usr/bin/kokage-notes
+shellcheck config/includes.chroot/usr/bin/kokage-notes
 python3 scripts/test-files-defaults.py
 python3 scripts/test-system-profiles.py
 sh -n config/includes.chroot/usr/bin/kokage-profile
