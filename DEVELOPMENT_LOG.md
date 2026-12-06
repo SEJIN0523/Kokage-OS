@@ -199,3 +199,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 
 - 47701590424 기존 ISO BIOS 집중 검사: KWrite의 실제 UTF16 BOM 보존, PDF 검색 강조+실제110% 확대, 캡처 PNG 저장 및 나머지 12범주/서명 APT PASS. Files는 복사·이동 뒤 단일 F2 편집의 currentIndex가 비어 Return이 문서를 연 상태로 확인했다. Home으로 실제 항목을 선택하고 URI clipboard를 확인한 뒤 편집한다. 핵심 잠금 미관측 원인은 merged-/usr 별칭이었다: 실제 /lib/.../kscreenlocker_greet와 Azure 시계/배경 화면은 생성됐으나 /usr/lib/...만 허용한 pgrep이 누락했다. 두 경로만 허용하도록 수정하며 실제 오인증/정상 인증은 다음 검사까지 NOT TESTED다.
 - 같은 원본 저널의 UPower 서비스 부재와 manifest 누락을 확인했다. 다양한 노트북의 Plasma/Solid 배터리 지원에 필요한 Debian stock upower를 명시하고 표준 D-Bus 질의를 검증한다. 자체 전력 데몬·강제 CPU 정책은 추가하지 않는다. 이 패키지 변경과 메뉴 기본값·파일 도크 매핑을 한 번의 필수 통합 빌드로 묶고 이미 PASS인 네 visual 쌍은 반복하지 않는다. BIOS/UEFI Live·설치·실제 PAM/자동 잠금/S3 및 앱 회귀를 새 이미지에서 검증한다.
+
+- System Profiles 명시적 복원은 적용 후의 다른 설정 앱 변경을 덮어쓰지 않도록 적용 완료 바이트 스냅샷과 현재 파일을 비교한다. 후속 변경/구버전 복원 지점은 거부하고 현재 설정·백업을 보존한다. 즉시 실패 롤백과 중단된 적용 복구는 유지한다. 후속 사용자 변경 보존·정확한 원상 복구·실패/중단 복구·미지원 거부의 로컬 fixture PASS. 이 보완은 230967a 이미지와 구분하며 다음 재사용 조립 배치에서 적용한다.

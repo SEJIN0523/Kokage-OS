@@ -38,6 +38,19 @@ with tempfile.TemporaryDirectory() as folder:
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
     assert not (config/'kwinrc').exists()
     assert json.loads((p.state/'current.json').read_text())['mode']=='balanced'
+    # A different settings app can change the same config file after apply.
+    # Explicit restore must preserve that user's later edit and the backup.
+    p.apply('eco')
+    changed=(config/'kdeglobals').read_bytes()+b'\n# later user preference\n'
+    (config/'kdeglobals').write_bytes(changed)
+    backup=(p.state/'restore.json').read_bytes()
+    try:p.restore()
+    except RuntimeError:pass
+    else:raise AssertionError('later user preferences were overwritten')
+    assert (config/'kdeglobals').read_bytes()==changed
+    assert (p.state/'restore.json').read_bytes()==backup
+    (config/'kdeglobals').write_text(original,encoding='utf-8')
+    (config/'kwinrc').unlink(missing_ok=True)
     # Fail after a real-looking settings write. Rollback must restore bytes.
     def failing(args):
         if args[0]=='kwriteconfig6':

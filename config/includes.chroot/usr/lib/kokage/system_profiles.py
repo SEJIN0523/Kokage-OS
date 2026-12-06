@@ -150,6 +150,11 @@ class Profiles:
                 self.run(['kwriteconfig6','--file',str(self.config/'kwinrc'),'--group','Plugins','--key',key,
                           '--type','bool','true' if value else 'false'])
             self.run(['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'])
+            # A later restore must not silently replace settings changed in
+            # another application after this profile was applied.
+            before['applied_files']={name:base64.b64encode((self.config/name).read_bytes()).decode()
+                                     if (self.config/name).exists() else None
+                                     for name in ('kdeglobals','kwinrc')}
             atomic(self.state/'restore.json',json.dumps(before))
             atomic(self.state/'current.json',json.dumps({'mode':mode,'automatic':False,'hardware_policy':'unchanged'}))
             (self.state/'pending.json').unlink()
@@ -165,7 +170,17 @@ class Profiles:
         path=pending if pending.exists() else self.state/'restore.json'
         if not path.exists():
             raise RuntimeError('저장된 복원 지점이 없습니다.')
-        self.restore_snapshot(read_json(path,{}))
+        snapshot=read_json(path,{})
+        if not pending.exists():
+            applied=snapshot.get('applied_files')
+            if applied is None:
+                raise RuntimeError('이전 버전의 복원 지점입니다. 현재 설정을 덮어쓰지 않았습니다.')
+            for name,data in applied.items():
+                current=self.config/name
+                actual=base64.b64encode(current.read_bytes()).decode() if current.exists() else None
+                if actual!=data:
+                    raise RuntimeError('모드 적용 후 다른 설정이 변경되어 복원을 중단했습니다. 현재 설정과 백업을 보존했습니다.')
+        self.restore_snapshot(snapshot)
         pending.unlink(missing_ok=True)
         return {'message':'변경 전 화면 효과 설정과 모드 선택을 복원했습니다.'}
 
