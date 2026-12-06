@@ -1,1 +1,1 @@
-{"revision":2,"scope":"one additional UEFI Light 2x installed authentication profile; reuse verified image, no rebuild"}
+{"revision":3,"scope":"same ISO; locked user is preselected; wake DPMS and wait for rendered greeter before password-only authentication"}

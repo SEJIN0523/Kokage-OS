@@ -82,6 +82,21 @@ class QMP:
             screenshot.save(target)
         ppm.unlink()
 
+    def wait_locked_greeter(self, proof, scale):
+        from PIL import Image
+        # Wake DPMS with a modifier, which cannot enter text into a password field.
+        self.key('ctrl')
+        deadline=time.monotonic()+15
+        while time.monotonic()<deadline:
+            self.screenshot(proof)
+            with Image.open(proof).convert('RGB') as frame:
+                width,height=frame.size
+                card=frame.crop((width//4,height//4,3*width//4,3*height//4))
+                logo=sum(1 for pixel in card.getdata() if max(abs(a-b) for a,b in zip(pixel,(81,149,225)))<=5)
+            if logo>=500*scale*scale:return True
+            time.sleep(.25)
+        return False
+
     def close(self):
         self.stream.close()
         self.socket.close()
@@ -190,16 +205,16 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
                             locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
-                            if locked: time.sleep(1)
-                            qmp.screenshot(output / f"lock-{prefix}.png")
-                            if locked:
-                                qmp.type_text("tester\n")
-                                time.sleep(.5)
+                            lock_ready=locked and qmp.wait_locked_greeter(output/f'lock-{prefix}.png',scene_scale)
+                            if lock_ready:
+                                # The locked account is already selected; focus is the password.
+                                # Typing the username here submitted it as a wrong password.
+                                qmp.chord('ctrl','a')
                                 qmp.type_text("kokage-ci-only\n")
                                 deadline=time.monotonic()+20
                                 while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
-                            lock_passed=locked and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
+                            lock_passed=lock_ready and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
                             if lock_passed: qmp.screenshot(output/f'unlocked-{prefix}.png')
                             passed=passed and lock_passed
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
