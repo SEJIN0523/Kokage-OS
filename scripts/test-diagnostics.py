@@ -32,6 +32,9 @@ with tempfile.TemporaryDirectory() as temporary:
     report = diagnostics.collect(reader)
     import json
     assert 'AA-BB' not in json.dumps(report)
+    assert report['snapshot']['capabilities']['system_battery']['status'] == 'AVAILABLE'
+    assert report['snapshot']['capabilities']['cpufreq']['status'] == 'NOT_AVAILABLE'
+    assert '## 인터페이스 상태' in diagnostics.markdown(report, include_json=False)
     assert report['amd_pstate_status']['status'] == 'NOT_AVAILABLE'
     assert before == {str(path): path.read_bytes() for path in root.rglob('*') if path.is_file()}
     with patch.object(Path, 'read_text', side_effect=PermissionError):

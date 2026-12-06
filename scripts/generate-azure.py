@@ -160,6 +160,10 @@ icons = {
     'places/folder': folder,
     'places/folder-documents': folder+'<path d="M22 39h20m-20 7h15" stroke="white" stroke-width="3"/>',
     'places/folder-download': folder+'<path d="M32 35v15m-6-6 6 6 6-6" fill="none" stroke="white" stroke-width="3"/>',
+    'places/folder-publicshare': folder+'<path d="M24 46a6 6 0 1 1 12 0m-17 7c0-10 26-10 26 0" fill="none" stroke="white" stroke-width="3"/>',
+    'places/folder-videos': folder+'<path d="m27 36 15 9-15 9z" fill="white"/>',
+    'places/folder-templates': folder+'<path d="M23 36h18v17H23zM27 41h10m-10 6h10" fill="none" stroke="white" stroke-width="2"/>',
+    'places/folder-music': folder+'<path d="M29 50V37l13-2v12m-13-7 13-2" fill="none" stroke="white" stroke-width="3"/><ellipse cx="25" cy="50" rx="5" ry="3" fill="white"/><ellipse cx="38" cy="47" rx="5" ry="3" fill="white"/>',
     'places/folder-pictures': folder+'<path d="m19 49 9-12 7 8 6-6 7 10z" fill="white"/>',
     'places/user-home': '<path d="m5 29 27-23 27 23-5 6-5-4v25H15V31l-5 4z" fill="#5195E1" stroke="#192B4B" stroke-width="2"/><path d="M26 38h12v18H26z" fill="#A8D0EF"/>',
     'places/user-desktop': '<rect x="6" y="10" width="52" height="35" rx="4" fill="#192B4B"/><rect x="11" y="15" width="42" height="25" fill="#5195E1"/><path d="M26 46h12v7h10v4H16v-4h10z" fill="#A8D0EF"/>',
@@ -170,7 +174,7 @@ icons = {
 contexts = ['places', 'apps', 'devices']
 index = '[Icon Theme]\nName=Kokage Azure\nComment=Original scalable accents with Breeze fallback\nInherits=breeze,hicolor\nDirectories='+','.join('scalable/'+item for item in contexts)+'\n'
 for context in contexts:
-    index += f'\n[scalable/{context}]\nSize=48\nMinSize=16\nMaxSize=512\nType=Scalable\nContext={context.title()}\n'
+    index += f'\n[scalable/{context}]\nSize=48\nMinSize=16\nMaxSize=512\nType=Scalable\nContext={'Applications' if context == 'apps' else context.title()}\n'
 write('usr/share/icons/Kokage-Azure/index.theme', index)
 for name, content in icons.items():
     write('usr/share/icons/Kokage-Azure/scalable/'+name+'.svg', f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">{content}</svg>\n')

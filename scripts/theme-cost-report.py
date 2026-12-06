@@ -14,6 +14,7 @@ for path in directory.rglob('result-*.json'):
     assert data['input']['input_matches'] and data['input']['font_korean']
     assert data['extended']['diagnostics']['measurement']['status'] == 'OBSERVED'
     expected = {'stock': '#efefef', 'light': '#f3f7fc', 'dark': '#0b1020'}[profile]
+    assert data['input']['svg_supported'] and data['input']['logo_rendered'] and data['extended']['gtk']['logo_rendered']
     assert data['input']['window_color'] == expected
     if profile != 'stock':
         assert data['extended']['gtk']['theme'] == 'Kokage-Azure-'+profile.title()

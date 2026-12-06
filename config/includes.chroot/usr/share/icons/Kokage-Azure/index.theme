@@ -16,7 +16,7 @@ Size=48
 MinSize=16
 MaxSize=512
 Type=Scalable
-Context=Apps
+Context=Applications
 
 [scalable/devices]
 Size=48

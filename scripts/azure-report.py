@@ -12,6 +12,7 @@ records = {}
 for path in (directory / 'evidence').rglob('result-*.json'):
     variant = next(part for part in path.parts if part in ('phase3', 'azure'))
     data = json.loads(path.read_text(encoding='utf-8'))
+    assert data['input']['svg_supported'] and data['input']['logo_rendered'] and data['extended']['gtk']['logo_rendered']
     assert data['status'] == 'PASS' and data['network_audio'] == 'PASS'
     assert data['input']['input_matches'] and data['input']['font_korean']
     if data['mode'] == 'installed':
@@ -30,6 +31,7 @@ for key, record in sorted(records.items()):
     apps = ext['apps']
     lines.append(f"| {variant} | {mode} | {firmware} | {record['ram_used_kib_mean']/1024:.2f} | {record['idle_pss_kib_mean']/1024:.2f} | {record['cpu_percent_mean']:.3f} | {float(ext['session_ready_uptime']):.2f} | {apps['qterminal']['median_ms']:.2f} | {apps['pcmanfm-qt']['median_ms']:.2f} |")
     if variant == 'azure':
+        assert record['input']['svg_supported'] and record['input']['logo_rendered'] and ext['gtk']['logo_rendered']
         assert record['input']['window_color'] == '#0b1020'
         assert record['input']['text_color'] == '#eaf2fc'
         assert ext['gtk']['theme'] == 'Kokage-Azure-Dark'
@@ -89,6 +91,7 @@ for path in (directory / 'visual').rglob('result-*.json'):
     tag = next(part for part in path.parts if part.startswith('azure-visual-'))
     theme, scale = tag.split('-')[2:4]
     expected = '#0b1020' if theme == 'dark' else '#f3f7fc'
+    assert data['input']['svg_supported'] and data['input']['logo_rendered'] and data['extended']['gtk']['logo_rendered']
     assert data['status'] == 'PASS' and data['input']['window_color'] == expected
     assert data['input']['scale'] == int(scale) and data['extended']['gtk']['scale'] == int(scale)
     assert data['extended']['gtk']['theme'] == 'Kokage-Azure-'+theme.title()

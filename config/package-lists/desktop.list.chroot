@@ -52,3 +52,7 @@ qterminal-l10n
 # Missing library translations used by the file manager and common LXQt dialogs.
 libfm-qt-l10n
 liblxqt-l10n
+
+# QSS/file icons and GTK greeter SVG loading are separate from the SVG library.
+qt6-svg-plugins
+librsvg2-common

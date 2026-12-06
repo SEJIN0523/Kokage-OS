@@ -29,11 +29,15 @@ int main(int argc, char **argv) {
     gtk_style_context_get_background_color(gtk_widget_get_style_context(window), GTK_STATE_FLAG_NORMAL, &color);
     gchar *theme = NULL;
     g_object_get(gtk_settings_get_default(), "gtk-theme-name", &theme, NULL);
+    GError *svg_error = NULL;
+    GdkPixbuf *logo = gdk_pixbuf_new_from_file("/usr/share/kokage/azure/logo.svg", &svg_error);
     FILE *result = fopen("/run/kokage-ci/gtk-result.json", "w");
     if (!result) return 1;
-    fprintf(result, "{\"theme\":\"%s\",\"window_color\":[%.6f,%.6f,%.6f,%.6f],\"scale\":%d}",
+    fprintf(result, "{\"theme\":\"%s\",\"window_color\":[%.6f,%.6f,%.6f,%.6f],\"scale\":%d,\"logo_rendered\":%s}",
             theme ? theme : "unknown", color.red, color.green, color.blue, color.alpha,
-            gtk_widget_get_scale_factor(window));
+            gtk_widget_get_scale_factor(window), logo ? "true" : "false");
+    if (logo) g_object_unref(logo);
+    if (svg_error) g_error_free(svg_error);
     fclose(result);
     g_free(theme);
     FILE *ready = fopen("/run/kokage-ci/gtk-ready", "w");

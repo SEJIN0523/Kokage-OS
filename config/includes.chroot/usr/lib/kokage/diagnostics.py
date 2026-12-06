@@ -117,9 +117,24 @@ def snapshot(reader):
         for line in mem['value'].splitlines():
             if line.split(':')[0] in ('MemTotal', 'MemAvailable'):
                 memory[line.split(':')[0] + '_kib'] = int(line.split()[1])
-    return {'monotonic_seconds': time.monotonic(), 'power_supplies': supplies,
+    data = {'monotonic_seconds': time.monotonic(), 'power_supplies': supplies,
             'cpufreq': cpu, 'cpu_idle': idle, 'gpu': gpu, 'package_energy': energy,
             'counters': counters, 'memory': memory}
+
+    def availability(entries):
+        statuses = [entry.get('status') for entry in entries]
+        status = 'AVAILABLE' if 'AVAILABLE' in statuses else ('PERMISSION_DENIED' if 'PERMISSION_DENIED' in statuses else 'NOT_AVAILABLE')
+        return {'status': status, 'reason': 'see attribute details; no interface is not a numeric zero'}
+    batteries = [item for item in supplies if 'battery' in item]
+    data['capabilities'] = {
+        'system_battery': {'status': 'AVAILABLE' if batteries else 'NOT_AVAILABLE', 'reason': 'system battery detection; not a power validation'},
+        'battery_power': availability([item['attributes'][key] for item in batteries for key in ('power_now', 'current_now')]),
+        'cpufreq': availability([attrs['scaling_driver'] for attrs in cpu.values()]),
+        'epp': availability([attrs['energy_performance_preference'] for attrs in cpu.values()]),
+        'cpu_idle': availability([attrs['usage'] for attrs in idle.values()]),
+        'gpu': availability([item['attributes']['vendor'] for item in gpu]),
+        'package_energy': availability([attrs['energy_uj'] for attrs in energy.values()])}
+    return data
 
 
 def delta(before, after):
@@ -208,7 +223,7 @@ def collect(reader, seconds=0, interval=5):
     return report
 
 
-def markdown(report):
+def markdown(report, include_json=True):
     lines = ['# Kokage 하드웨어 진단', '', report['policy'], '',
              '지원 상태는 AVAILABLE / NOT_AVAILABLE / PERMISSION_DENIED / READ_ERROR로 구분합니다.',
              '미지원은 0이 아닙니다. 인터페이스 존재는 실기기 검증 합격을 뜻하지 않습니다.',
@@ -216,7 +231,26 @@ def markdown(report):
              '배터리 Wh·W는 커널 추정치이며 CPU 패키지 W와 전체 시스템 소비전력은 다릅니다.',
              'CPU idle usage/time 차이와 interrupt/context-switch 대체 지표를 구분합니다.',
              '화면 밝기/주사율·작업·네트워크·전원 상태는 비교 실험 시 별도로 기록하세요.', '',
-             '```json', json.dumps(report, ensure_ascii=False, indent=2), '```']
+             '## 인터페이스 상태', '']
+    def shown(item):
+        return json.dumps(item.get('value', item.get('status', 'NOT_AVAILABLE')), ensure_ascii=False)
+    lines += ['', 'CPU: ' + json.dumps(report['cpu_identity'], ensure_ascii=False),
+              '기종: ' + shown(report['dmi']['sys_vendor']) + ' / ' + shown(report['dmi']['product_name']),
+              'BIOS: ' + shown(report['dmi']['bios_version']),
+              'AMD pstate: ' + shown(report['amd_pstate_status']),
+              'Platform profile: ' + shown(report['platform_profile']),
+              '절전 광고 상태: ' + shown(report['sleep']['mem_sleep']), '',
+              '| 기능 | 상태 |', '|---|---|']
+    lines += [f"| {name} | {value['status']} |" for name, value in report['snapshot']['capabilities'].items()]
+    memory = report['snapshot']['memory']
+    if 'MemTotal_kib' in memory and 'MemAvailable_kib' in memory:
+        lines += ['', f"스냅샷 RAM used: {(memory['MemTotal_kib']-memory['MemAvailable_kib'])/1024:.2f} MiB (MemTotal-MemAvailable)."]
+    for item in report['snapshot']['power_supplies']:
+        if 'battery' in item:
+            values = item['battery']
+            lines += ['', f"배터리 {item['device']}: Wh={values['energy_wh']}, W={values['power_w']}, health %={values['health_percent']} ({values['power_method']})."]
+    if include_json:
+        lines += ['', '## 상세 데이터', '', '```json', json.dumps(report, ensure_ascii=False, indent=2), '```']
     return '\n'.join(lines)+'\n'
 
 
@@ -241,7 +275,7 @@ def main():
                 stream.write(text)
         print('진단 완료: JSON/Markdown 보고서를 저장했습니다. 전력 정책은 변경하지 않았습니다.')
     else:
-        print(markdown(report))
+        print(markdown(report, include_json=not args.interactive))
     if args.interactive:
         input('\n확인 후 Enter를 누르면 닫힙니다. ')
 
