@@ -9,7 +9,7 @@ tokens=json.loads((root/'design/azure.tokens.json').read_text())
 assert tokens['brand']=='#5195E1'
 assert len(tokens['semantic'])>=5
 assets=root/'config/includes.chroot/usr/share'
-tracked=[p for p in assets.rglob('*') if p.is_file() and p.suffix in ('.svg','.qss','.json','.css','.themerc')]
+tracked=[p for p in assets.rglob('*') if p.is_file() and p.suffix in ('.svg','.qss','.json','.css','.themerc','.colors')]
 before={p:p.read_bytes() for p in tracked}
 subprocess.run([sys.executable,str(root/'scripts/generate-azure.py')],check=True)
 assert all(p.read_bytes()==data for p,data in before.items()), 'Generated assets drift from tokens/source'

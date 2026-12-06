@@ -42,6 +42,10 @@
     "coral": "#CD877C",
     "slate": "#778DA8"
   },
+  "status_text": {
+    "light": {"positive":"#246C5B","negative":"#A44235","neutral":"#77591D"},
+    "dark": {"positive":"#8BD0BC","negative":"#E6A298","neutral":"#E6C88F"}
+  },
   "palettes": {
     "light": {
       "window": "#F3F7FC",

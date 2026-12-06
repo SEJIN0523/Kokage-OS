@@ -146,4 +146,25 @@ def sheet(logosheet):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{body}</svg>\n'
 for name,flag in [('logo-comparison',True),('icon-comparison',False)]:
     path=ROOT/'design'/f'{name}.svg'; path.write_text(sheet(flag),encoding='utf-8',newline='\n')
-print('Generated token-based wind/canopy candidates, semantic icon family and native resources')
+# Standard KColorScheme files reuse exactly the Azure palette. These are data,
+# not a custom widget/decoration engine, and work with upstream Breeze.
+for variant,palette in T['palettes'].items():
+    def rgb(value):
+        return ','.join(str(int(value.lstrip('#')[i:i+2],16)) for i in (0,2,4))
+    colors=[]
+    for role in ('Window','View','Button','Tooltip','Complementary','Header','Selection'):
+        background=palette['selection'] if role=='Selection' else palette['surface'] if role in ('View','Tooltip','Button') else palette['window']
+        entries={'BackgroundNormal':background,'BackgroundAlternate':palette['window'],
+                 'ForegroundNormal':palette['text'],'ForegroundInactive':palette['muted'],
+                 'ForegroundActive':palette['focus'],'ForegroundLink':palette['link'],
+                 'ForegroundVisited':palette['link'],'DecorationFocus':palette['focus'],
+                 'DecorationHover':palette['focus'],
+                 'ForegroundPositive':T['status_text'][variant]['positive'],
+                 'ForegroundNegative':T['status_text'][variant]['negative'],
+                 'ForegroundNeutral':T['status_text'][variant]['neutral']}
+        colors.append('[Colors:'+role+']\n'+'\n'.join(key+'='+rgb(value) for key,value in entries.items()))
+    colors.append('[General]\nName=Kokage Azure '+variant.title()+'\nColorScheme=KokageAzure'+variant.title()+'\nshadeSortColumn=true')
+    colors.append('[KDE]\ncontrast=4')
+    colors.append('[WM]\nactiveBackground='+rgb(palette['window'])+'\nactiveForeground='+rgb(palette['text'])+'\ninactiveBackground='+rgb(palette['window'])+'\ninactiveForeground='+rgb(palette['muted']))
+    write('usr/share/color-schemes/KokageAzure'+variant.title()+'.colors','\n\n'.join(colors)+'\n')
+print('Generated token-based wind/canopy candidates, semantic icons and reusable native colour schemes')

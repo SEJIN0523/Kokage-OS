@@ -29,6 +29,15 @@ for name, palette in palettes.items():
     for background in ('window', 'surface'):
         assert contrast(palette['link'], palette[background]) >= 4.5
         assert contrast(palette['focus'], palette[background]) >= 3
+    kde = configparser.ConfigParser()
+    kde.read(root / f'usr/share/color-schemes/KokageAzure{name.title()}.colors')
+    for role in ('Window','View','Button','Tooltip','Complementary','Header','Selection'):
+        values=kde['Colors:'+role]
+        def hexadecimal(key):
+            return '#'+''.join(f'{int(channel):02x}' for channel in values[key].split(','))
+        assert contrast(hexadecimal('ForegroundNormal'),hexadecimal('BackgroundNormal'))>=4.5
+        for status in ('ForegroundPositive','ForegroundNegative','ForegroundNeutral'):
+            assert contrast(hexadecimal(status),hexadecimal('BackgroundNormal'))>=4.5,(name,role,status)
 for variant in ('Light', 'Dark'):
     terminal = configparser.ConfigParser()
     terminal.read(root / f'usr/share/qtermwidget6/color-schemes/KokageAzure{variant}.colorscheme')
