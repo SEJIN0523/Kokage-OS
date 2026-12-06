@@ -15,9 +15,10 @@ if [ -f "$bundle/ui-scale" ]; then
     case "$scale" in 1|2) ;; *) exit 1 ;; esac
     printf 'QT_SCALE_FACTOR=%s\nGDK_SCALE=%s\n' "$scale" "$scale" >> /etc/environment
 fi
-# Actions artifacts do not retain executable bits on restored CI-only tools.
-if [ -d /run/kokage-ci/tools ]; then
-    chmod 0755 /run/kokage-ci/tools/xdotool /run/kokage-ci/tools/xclip
+# Reuse the existing /opt executable fixture path; /run is mounted noexec.
+if [ -d "$bundle/tools" ]; then
+    cp -a "$bundle/tools" /opt/kokage-ci/
+    chmod 0755 /opt/kokage-ci/tools/xdotool /opt/kokage-ci/tools/xclip
 fi
 findmnt -n -o OPTIONS /run > /run/kokage-ci/run-mount.log
 cp "$bundle/kokage-ci.service" /etc/systemd/system/

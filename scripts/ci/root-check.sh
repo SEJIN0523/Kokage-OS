@@ -100,8 +100,8 @@ settings_seen=false
 functional_seen=false
 functional_scene=
 if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
-    test -x "$dir/tools/xdotool"
-    test -x "$dir/tools/xclip"
+    test -x /opt/kokage-ci/tools/xdotool
+    test -x /opt/kokage-ci/tools/xclip
     echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0
 fi
 apps_seen=" "
