@@ -18,11 +18,14 @@ class Control final : public QMainWindow {
     QHash<QString,QProcess *> pending;
     QStringList ids={"system","network","display","audio","appearance","hardware","power","storage","updates","apps"};
     QLabel *message;
+    int changing=0;
     QLabel *label(const QString &text, QWidget *parent=nullptr) {
         auto *l=new QLabel(text,parent); l->setTextFormat(Qt::PlainText);
         l->setWordWrap(true); l->setTextInteractionFlags(Qt::TextSelectableByMouse); return l;
     }
     void launch(const QString &program, const QStringList &args={}) {
+        // Re-evaluate the stock hardware condition after an adapter hotplug.
+        if(program=="blueman-manager")QProcess::startDetached("systemctl",{"--user","start","mpris-proxy.service"});
         if (QStandardPaths::findExecutable(program).isEmpty() || !QProcess::startDetached(program,args))
             QMessageBox::warning(this,"실행할 수 없습니다", "필요한 프로그램이 설치되지 않았거나 실행에 실패했습니다.\n"+program);
     }
@@ -33,16 +36,18 @@ class Control final : public QMainWindow {
         connect(b,&QPushButton::clicked,this,[=,this]{launch(program,args);}); layout->addWidget(b); return b;
     }
     void asyncCommand(const QString &program,const QStringList &args,std::function<void(bool,QString)> done) {
+        ++changing;
         auto *p=new QProcess(this); auto *timer=new QTimer(p); timer->setSingleShot(true);
         connect(timer,&QTimer::timeout,p,[p]{p->setProperty("timedOut",true);p->kill();});
         connect(p,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[p,done](int code,QProcess::ExitStatus status){
             const bool ok=code==0 && status==QProcess::NormalExit && !p->property("timedOut").toBool();
+            changing=qMax(0,changing-1);
             done(ok,QString::fromUtf8(p->readAllStandardOutput()+p->readAllStandardError())); p->deleteLater();
         });
-        connect(p,&QProcess::errorOccurred,this,[p,done](QProcess::ProcessError error){
-            if(error==QProcess::FailedToStart){done(false,"프로그램을 실행할 수 없습니다.");p->deleteLater();}
+        connect(p,&QProcess::errorOccurred,this,[p,done,this](QProcess::ProcessError error){
+            if(error==QProcess::FailedToStart){changing=qMax(0,changing-1);done(false,"프로그램을 실행할 수 없습니다.");p->deleteLater();}
         });
-        timer->start(15000);p->start(program,args);
+        timer->start(program=="kokage-azure"?15000:120000);p->start(program,args);
     }
     void volumeAction(const QJsonObject &v,bool remove) {
         const auto device=v["device"].toString();
@@ -55,6 +60,14 @@ class Control final : public QMainWindow {
             message->setText(ok ? (remove ? "마운트 해제 완료. 장치의 다른 볼륨도 확인한 뒤 분리하세요." : "마운트 완료") : "장치 작업 실패: "+output.left(500));
             refresh("storage");
             Q_UNUSED(mounted);
+        });
+    }
+    void powerOff(const QJsonObject &v) {
+        const auto device=v["device"].toString();
+        if(v["system"].toBool() || !QRegularExpression("^/dev/[A-Za-z0-9_./-]+$").match(device).hasMatch() || device.contains(".."))return;
+        if(QMessageBox::question(this,"USB 장치 안전 제거","파일을 저장하고 이 장치의 모든 볼륨을 먼저 마운트 해제하세요.\n"+device+"의 전원을 끌까요? 사용 중이면 작업이 거부됩니다.")!=QMessageBox::Yes)return;
+        asyncCommand("udisksctl",{"power-off","--block-device",device},[this](bool ok,QString output){
+            message->setText(ok?"안전 제거 완료. 장치를 분리할 수 있습니다.":"안전 제거 실패: "+output.left(500));refresh("storage");
         });
     }
     void render(const QString &id,const QJsonObject &data) {
@@ -87,7 +100,7 @@ class Control final : public QMainWindow {
                 auto *bar=new QProgressBar; bar->setRange(0,100);bar->setTextVisible(false);
                 bar->setValue(qBound(0,int(100*(1-v["available"].toDouble()/qMax(1.0,v["total"].toDouble()))),100));l->addWidget(bar);
             }
-            bool protectedVolume=false;
+            bool protectedVolume=v["system"].toBool();
             for(const auto &pathValue:mounts) {
                 const auto path=pathValue.toString();
                 l->addWidget(label(path));
@@ -97,6 +110,10 @@ class Control final : public QMainWindow {
             if(v["filesystem"].toString()!="파일시스템 없음" && v["filesystem"].toString()!="swap" && !protectedVolume) {
                 auto *b=new QPushButton(mounts.isEmpty()?"마운트":"안전 제거 준비 · 마운트 해제");l->addWidget(b);
                 connect(b,&QPushButton::clicked,this,[=,this]{volumeAction(v,!mounts.isEmpty());});
+            }
+            if(isUsb && v["kind"].toString()=="disk" && !protectedVolume) {
+                auto *eject=new QPushButton("USB 장치 안전 제거 · 전원 끄기");l->addWidget(eject);
+                connect(eject,&QPushButton::clicked,this,[=,this]{powerOff(v);});
             }
             box->addWidget(card);
         }
@@ -118,6 +135,14 @@ class Control final : public QMainWindow {
             if(error==QProcess::FailedToStart){pending.remove(id);render(id,{{"error","정보 수집기를 실행할 수 없습니다."}});process->deleteLater();}
         });
         process->start("python3",{"/usr/lib/kokage/control-data.py",id=="storage"?"storage":id=="network"?"network":"hardware"});timer->start(12000);
+    }
+protected:
+    void closeEvent(QCloseEvent *event) override {
+        if(changing>0) {
+            message->setText("설정 또는 장치 작업을 마무리하는 중입니다. 인증 창에서 취소하거나 완료 후 닫아주세요.");
+            event->ignore();return;
+        }
+        QMainWindow::closeEvent(event);
     }
 public:
     explicit Control(const QString &initial) {

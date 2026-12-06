@@ -17,6 +17,7 @@ for key,body in logos.items(): write(f'usr/share/kokage/azure/candidates/{key}.s
 logo='<g transform="translate(1 4) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
 logos['03-current']=logo
 write('usr/share/kokage/azure/logo.svg',svg(logo))
+write('usr/share/icons/Kokage-Azure/scalable/apps/window-close.svg',svg('<path d="m7 7 10 10m0-10L7 17" fill="none" stroke="#778DA8" stroke-width="1.7" stroke-linecap="round"/>'))
 write('usr/share/kokage/azure/logo-login-1x.svg',svg(logo,80))
 write('usr/share/kokage/azure/logo-login-2x.svg',svg(logo,160))
 write('usr/share/kokage/azure/avatar-placeholder.svg',svg('<rect width="24" height="24" fill="none"/>',80))
@@ -46,6 +47,11 @@ marks.update({
 'kokage-session':('slate','<rect x="5" y="5" width="10" height="10" rx="1"/><path d="M9 18h10V9m-8 4 4-4m-3 0h3v3"/>'),
 'kokage-notifications':('coral','<path d="M6 16h12l-2-3v-3a4 4 0 0 0-8 0v3Zm4 3h4m-2-15v2"/>'),
 'kokage-power':('mint','<rect x="4" y="7" width="15" height="10" rx="2"/><path d="M20 10v4m-8-6-3 5h4l-2 3"/>')})
+marks.update({
+'accessories-calculator':('sand','<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 8h6m-6 4h1m4 0h1m-6 4h1m4 0h1"/>'),
+'camera-photo':('mint','<path d="M4 8h4l2-3h4l2 3h4v11H4Z"/><circle cx="12" cy="13" r="3"/>'),
+'video-player':('coral','<rect x="4" y="5" width="16" height="14" rx="2"/><path d="m10 9 6 3-6 3Z"/>'),
+'bluetooth':('slate','<path d="M12 4v16l5-5L7 7m0 10L17 7l-5-3"/>')})
 icons={}
 for name,(color,mark) in marks.items():
     icons[name]=tile(T['semantic'][color],mark)
@@ -58,6 +64,9 @@ for name,target in {'applications-graphics':'image-x-generic','applications-util
     'applications-other':'preferences-system','applications-development':'utilities-terminal',
     'applications-science':'kokage-diagnostics','preferences-desktop-peripherals':'preferences-system'}.items():
     icons[name]=icons[target]
+for alias,target in {'qalculate-qt':'accessories-calculator','qalculate':'accessories-calculator',
+    'screengrab':'camera-photo','mpv':'video-player','synaptic':'package-x-generic',
+    'blueman':'bluetooth','blueman-manager':'bluetooth'}.items():icons[alias]=icons[target]
 icons['start-here']=logo
 for name,body in icons.items(): write(f'usr/share/icons/Kokage-Azure/scalable/apps/{name}.svg',svg(body))
 folder='<path d="M3 6h7l2 3h9v10H3Z" fill="#5195E1"/><path d="M3 10h18v3H3Z" fill="#A8D0EF"/>'

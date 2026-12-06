@@ -392,6 +392,9 @@ def software():
 
 
 def settings():
+    timed=run(['python3',str(ROOT/'app-timing.py'),'--control-only'])
+    assert timed.returncode==0
+    RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
     for page in ('system','storage','power','network','appearance','updates'):
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
         # UI must respond while data collection is a child process.

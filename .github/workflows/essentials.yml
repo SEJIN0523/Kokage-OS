@@ -181,6 +181,8 @@ jobs:
           assert len(files)==1, 'missing installed evidence'
           result=json.loads(files[0].read_text())
           assert result.get('functional',{}).get('status')=='PASS', 'representative user workflows did not pass'
+          required={'files','notes','photos','pdf','archives','terminal','browser','calculator_capture','control','media','usb_storage','software'}
+          assert required<=result['functional']['checks'].keys(), 'required workflow was silently skipped'
           assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

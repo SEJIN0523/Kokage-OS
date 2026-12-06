@@ -70,6 +70,15 @@ def storage():
                           check=True, capture_output=True, text=True, timeout=8)
     result = []
 
+    def system_volume(device):
+        home = str(Path.home())
+        for mount in device.get('mountpoints', []):
+            if not mount:
+                continue
+            if mount in ('/', '/home', '/usr', '/var', '/boot', '/run', '/etc', '/opt', '/tmp', '/dev', '/sys', '/proc') or mount.startswith(('/boot/', '/usr/', '/var/', '/run/live/')) or home == mount or home.startswith(mount.rstrip('/') + '/'):
+                return True
+        return any(system_volume(child) for child in device.get('children', []))
+
     def visit(device, inherited=''):
         kind = device.get('type')
         if kind in ('loop', 'rom'):
@@ -88,7 +97,7 @@ def storage():
                        'filesystem': device.get('fstype') or '파일시스템 없음', 'mounts': mounts,
                        'available': available, 'total': total, 'removable': bool(device.get('rm')),
                        'readonly': bool(device.get('ro')), 'transport': transport,
-                       'model': (device.get('model') or '').strip()})
+                       'model': (device.get('model') or '').strip(), 'system': system_volume(device)})
         for child in device.get('children', []):
             visit(child, transport)
     for device in json.loads(data.stdout)['blockdevices']:

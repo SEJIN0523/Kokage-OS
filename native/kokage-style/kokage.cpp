@@ -68,6 +68,11 @@ public:
         computer->setObjectName("kokageStorageOverview");
         connect(computer,&QAction::triggered,bar,[]{QProcess::startDetached("kokage-control",{"--page","storage"});});
         bar->insertAction(go,computer);bar->setIconSize(QSize(20,20));
+        if(!window->isMaximized() && !window->isFullScreen() && window->screen()) {
+            const auto room=window->screen()->availableGeometry().adjusted(12,12,-12,-12);
+            const int frame=qMax(36,window->frameGeometry().height()-window->height());
+            window->resize(qMin(window->width(),room.width()),qMin(window->height(),qMax(240,room.height()-frame)));
+        }
     }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
@@ -150,9 +155,13 @@ public:
         if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
+            if(w->objectName()=="LXQtPanel panel2")w->setAutoFillBackground(true);
         }
         if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar")
             w->installEventFilter(this);
+        if(w->objectName()=="NotificationArea") {
+            w->setBackgroundRole(QPalette::Window);w->setAutoFillBackground(true);
+        }
         if (auto *button=qobject_cast<QToolButton *>(w)) {
             if (button->icon().name()=="lxqt-about") {
                 for (auto *parent=w->parentWidget();parent;parent=parent->parentWidget()) {
@@ -165,6 +174,12 @@ public:
         w->removeEventFilter(this);
         if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") w->clearMask();
         QProxyStyle::unpolish(w);
+    }
+    QIcon standardIcon(StandardPixmap icon,const QStyleOption *option=nullptr,const QWidget *widget=nullptr) const override {
+        if(icon==SP_TitleBarCloseButton || icon==SP_DialogCloseButton) {
+            const auto close=QIcon::fromTheme("window-close");if(!close.isNull())return close;
+        }
+        return QProxyStyle::standardIcon(icon,option,widget);
     }
     int pixelMetric(PixelMetric metric, const QStyleOption *opt=nullptr, const QWidget *widget=nullptr) const override {
         switch (metric) {
@@ -193,7 +208,7 @@ public:
         const bool active=opt->state.testFlag(State_Sunken)||opt->state.testFlag(State_On);
         const bool enabled=opt->state.testFlag(State_Enabled);
         QColor fill=pe==PE_PanelLineEdit ? opt->palette.color(QPalette::Base) : opt->palette.color(QPalette::Window);
-        if ((hover||active) && enabled) fill=opt->palette.color(QPalette::Highlight);
+        if (pe==PE_PanelButtonCommand && (hover||active) && enabled) fill=opt->palette.color(QPalette::Highlight);
         const auto theme=palettes.value(dark?"dark":"light").toObject();
         QColor border(theme.value(focus?"focus":"border").toString());
         if (!border.isValid()) border=opt->palette.color(QPalette::Mid);

@@ -100,6 +100,15 @@ def apply(variant, home, defaults=False, scale=None):
         ini(files[1], {'fancymenu': {'favorites\\size':6,
             'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
             'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
+    # Resolve upstream desktop IDs instead of adding duplicate app launchers.
+    extra=[]
+    for executable in ('qalculate-qt','screengrab'):
+        for desktop in Path('/usr/share/applications').glob('*.desktop'):
+            command=next((line[5:].split()[0] for line in desktop.read_text(encoding='utf-8').splitlines() if line.startswith('Exec=')), '')
+            if Path(command).name==executable:
+                extra.append(desktop);break
+    if len(extra)==2 and browser.exists() and notes.exists():
+        ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
     ET.register_namespace('', namespace)
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:

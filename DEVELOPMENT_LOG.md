@@ -133,3 +133,6 @@
 - 원래 Preview manifest에 libvpx9만 있고 libavcodec/format이 없음을 확인했다. 일상 웹의 H.264/AAC와 로컬 동영상 재생을 위해 기존 mpv 및 공유 FFmpeg 런타임·Mesa VA 드라이버를 후속 배치로 통합한다. 브라우저·앱 엔진을 중복 개발하지 않고 실기기 가속·전력 효과는 주장하지 않는다. 현재 e6fb37c 검증은 그대로 보존하고 실제 결과를 확인한 후 이 패키지 변경과 필요한 수정을 묶어 검증한다.
 
 - e6fb37c ISO 47666175080 빌드/혼입 검사 PASS (1,662,976,000 bytes, 775패키지, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00). 완료된 Dark1x/Light2x visual PASS. 대표 작업 결과가 없음을 확인했고 아티팩트 복원 후 xdotool/xclip 실행 비트를 복원하지 않은 CI 설치 오류를 수정했다. 실행되지 않은 기능 검사를 PASS로 해석하지 않으며 이후 결과 필드도 필수 확인한다. 기존 ISO의 단일 BIOS 프로필에서 먼저 실제 기능 흐름을 확인한다.
+
+- 첫 화면에서 HiDPI 파일 창 하단이 잘리고 탭 닫기 아이콘이 오래된 비트맵으로 남음을 확인해 실제 작업 영역 기준 크기 제한과 평면 SVG를 적용한다. 긴 진단 메뉴명을 줄이고 계산기/캡처 즐겨찾기 및 공통 아이콘을 보완한다. no-compositor 모서리는 X Shape와 불투명 backing으로 개선한다.
+- 첫 비교의 추가 user service는 BlueZ mpris-proxy(약 469KiB PSS)다. 어댑터 없는 환경에서 불필요하게 실행하지 않도록 stock unit의 하드웨어 조건을 추가하고 Control Center의 Bluetooth 진입 시 재평가한다. 또한 후보만 Control Center를 3회 실행한 뒤 유휴 측정을 한 조건 차이를 확인했다. 전후 모두 동일한 기존 두 앱 준비 절차를 유지하고 Control Center 실행 시간은 측정 뒤 분리한다. 첫 비교를 순수 추가 RAM 비용으로 해석하지 않는다.
