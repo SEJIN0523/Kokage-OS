@@ -21,3 +21,8 @@ sh -n config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
 shellcheck config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
 python3 -m py_compile scripts/ci/*.py
 bash scripts/test-desktop-defaults.sh
+
+python3 scripts/test-diagnostics.py
+python3 -m py_compile config/includes.chroot/usr/lib/kokage/*.py
+sh -n config/includes.chroot/usr/bin/kokage-diagnostics
+shellcheck config/includes.chroot/usr/bin/kokage-diagnostics

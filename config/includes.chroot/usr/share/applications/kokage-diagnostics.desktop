@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hardware Diagnostics
+Name[ko]=하드웨어 및 배터리 진단
+Comment=Read-only hardware report; no power policy changes
+Comment[ko]=전력 정책을 변경하지 않는 일회성 하드웨어 보고서
+Exec=qterminal -e kokage-diagnostics --interactive
+Icon=utilities-system-monitor
+Categories=System;Monitor;
+Terminal=false
