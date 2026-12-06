@@ -301,9 +301,11 @@ def calculator_capture():
     calculated=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
     assert calculated=='14', calculated
     scene('calculator-result');close()
-    start(['screengrab'],'screengrab');time.sleep(1)
+    window=start(['screengrab'],'screengrab')
+    # Initial capture hides/re-shows the main window: refocus its preview.
+    time.sleep(3);xdo('windowactivate','--sync',window)
     path=BASE/'user-screenshot.png'
-    key('ctrl+s');time.sleep(.5);key('ctrl+a');paste(str(path));key('Return')
+    key('ctrl+s');time.sleep(1);key('ctrl+a');paste(str(path));key('Return')
     wait(path.exists)
     assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     scene('capture-saved');close()

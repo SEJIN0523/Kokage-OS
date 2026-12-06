@@ -51,7 +51,8 @@ def apply(variant, home, defaults=False, scale=None):
     name = 'Kokage-Azure-' + variant.title()
     config = home / '.config'
     files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
-                                        'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json')]
+                                        'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json',
+                                        'featherpad/fp.conf')]
     if explicit_scale:
         files.append(config / 'lxqt/session.conf')
     theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
@@ -139,8 +140,10 @@ def apply(variant, home, defaults=False, scale=None):
                                'gtk-font-name': 'Pretendard Variable 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
     ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'JetBrains Mono', 'fontSize': 10}})
+    # FeatherPad owns its editor palette. Never restart unsaved documents.
+    ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
-        ini(files[7], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
+        ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.

@@ -58,6 +58,7 @@ with tempfile.TemporaryDirectory() as temporary:
         config = configparser.ConfigParser()
         config.read(home / '.config/lxqt/lxqt.conf')
         assert config['Palette']['window_color'] == '#F3F7FC'
+        assert 'darkColorScheme=false' in (home / '.config/featherpad/fp.conf').read_text()
         assert 'keybind' in ob.read_text()
         azure.restore(home)
     for relative, data in original.items():
@@ -67,6 +68,7 @@ with tempfile.TemporaryDirectory() as temporary:
         azure.apply('dark', home, scale=2)
         assert 'Kokage-Azure-Dark-HiDPI' in ob.read_text() and '<size>20</size>' in ob.read_text()
         assert 'QT_SCALE_FACTOR=2' in (home / '.config/lxqt/session.conf').read_text()
+        assert 'darkColorScheme=true' in (home / '.config/featherpad/fp.conf').read_text()
         azure.restore(home)
     for relative, data in original.items():
         assert (home / relative).read_bytes() == data
