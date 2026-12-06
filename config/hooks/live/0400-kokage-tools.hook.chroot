@@ -33,5 +33,5 @@ if [ -f /usr/share/kokage/plasma-session ]; then
 else
     test -s /etc/pam.d/i3lock
     ldd /usr/libexec/kokage/i3lock-color > /var/log/kokage-locker-libraries.log
-    ! grep -q 'not found' /var/log/kokage-locker-libraries.log
+    if grep -q 'not found' /var/log/kokage-locker-libraries.log; then exit 1; fi
 fi
