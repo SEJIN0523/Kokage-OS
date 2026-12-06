@@ -45,3 +45,5 @@
 - 2026-12-06: 사용자 합격 판정 후 PR #3 최종 d258de6의 경량 CI와 47602702682 실측 소스 동일성/보안 경계를 재확인하고 병합했다(main 46d0b4a). phase3-baseline 태그 보존 후 Phase 4A→Azure→최초 Alpha→실기기 전력 최적화 순서로 조정했다. Phase 4A 일회성 읽기 전용 진단 CLI를 구현했다. 식별자 수집·sysfs 전력 정책 쓰기·자동 권한 상승·네트워크 요청·상주 프로세스는 없고, µWh/µW/전류전압 환산/방전 구간/미지원·권한·개인 정보 제외·무변경 fixture 검사 PASS. 실제 Linux VM/기기 실행은 후속 빌드 검증 전까지 미검증이다.
 
 - 2026-12-06: Azure Light/Dark를 기존 LXQt/Fusion 팔레트·Openbox·GTK3 정적 설정으로 구현했다. 마스터 팔레트의 가독성/링크/포커스 대비, 원본 SVG의 외부 참조 제외, Qt root INI 호환, 기존 Openbox 바인딩 보존 및 적용/정확 복구 fixture PASS. 독자적인 추상 SVG 배경/아이콘/창 장식/로그인과 명시적 Kokage 시작 버튼, 40px 패널, 한국어·벡터 HiDPI를 준비했다. 별도 상주 테마 엔진은 없고 전력 정책은 그대로다. 누락된 libfm-qt/liblxqt 번역 데이터만 추가한다. 실제 VM 전후/Light·Dark·1x·2x/GTK/로그인 검증은 후속 Actions에서 수행한다.
+
+- 2026-12-06: Alpha 첫 실행 47608373220은 ISO 생성 전 소스 검사에서 차단됐다. 같은 커밋의 로컬 reusable iso.yml 호출을 외부 Action으로 판단한 검사기를 수정해 해당 고정 저장소 경로만 허용했다. 외부 Action SHA 고정, read-only 토큰 및 재사용 ISO 소스/해시 검사는 유지한다. 전체 빌드는 아직 수행하지 않았다.
