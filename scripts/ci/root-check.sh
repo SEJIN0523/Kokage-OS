@@ -8,7 +8,7 @@ fail() {
     result=$?
     if [ "$result" -ne 0 ]; then
         systemctl --failed --no-pager > /dev/ttyS0 || true
-        journalctl -b -u lightdm -u NetworkManager -n 60 --no-pager > /dev/ttyS0 || true
+        journalctl -b -u lightdm -u NetworkManager -u kokage-ci -n 60 --no-pager > /dev/ttyS0 || true
         printf 'KOKAGE_LOCK_FAILURE_STATE\n' > /dev/ttyS0
         cat /sys/class/tty/tty0/active > /dev/ttyS0 || true
         loginctl list-sessions --no-legend > /dev/ttyS0 || true
@@ -27,6 +27,12 @@ fail() {
     fi
 }
 trap fail EXIT
+if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+    test "$(findmnt -n -o FSTYPE /)" = ext4
+    echo KOKAGE_DISK_BOOT_PASS > /dev/ttyS0
+    test -z "$(dpkg --verify i3lock)"
+    echo KOKAGE_DEBIAN_PAM_PASS > /dev/ttyS0
+fi
 mode=$(cat "$dir/mode")
 if [ "$mode" = baseline ]; then
     sleep 60
@@ -38,6 +44,9 @@ greeter=0
 input=0
 gtk=0
 for _attempt in $(seq 1 480); do
+    # A failed CI display-setup must report its error immediately, not spend
+    # eight minutes waiting for a greeter which cannot start.
+    if systemctl is-failed --quiet lightdm; then exit 1; fi
     if [ "$greeter" -eq 0 ] && pgrep -f '(^|/)lightdm-gtk-greeter($| )' >/dev/null; then
         echo KOKAGE_GREETER_READY > /dev/ttyS0; greeter=1
     fi
@@ -72,28 +81,98 @@ if [ -f "$dir/scene-debug" ]; then
     python3 "$dir/scene-env.py" > /dev/ttyS0
     echo KOKAGE_SCENE_DEBUG > /dev/ttyS0
 fi
+if [ -f "$dir/essentials-available" ]; then echo KOKAGE_ESSENTIALS_AVAILABLE > /dev/ttyS0; fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 
 # Post-metrics scene checks are CI only and never gate product boot.
 session=
 if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
-    session=$(loginctl list-sessions --no-legend | awk -v name="$user_name" '$3==name {print $1;exit}')
+    session=$(cat "$dir/original-session")
+    test "$(loginctl show-session "$session" -p Class --value)" = user
+    pgrep -u "$uid" -x xss-lock >/dev/null
+    test "$(pgrep -u "$uid" -xc xss-lock)" = 1
+    if pgrep -u "$uid" -x light-locker >/dev/null; then exit 1; fi
     test -n "$session"
 fi
 settings_seen=false
+apps_seen=" "
 for _attempt in $(seq 1 90); do
+    for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
+        case "$apps_seen" in *" $app_name "*) continue ;; esac
+        if pgrep -u "$uid" -x "$app_name" >/dev/null && runuser -u "$user_name" -- \
+            env DISPLAY="$(cat "$dir/session-display")" XAUTHORITY="$(cat "$dir/session-xauthority")" \
+            python3 "$dir/app-timing.py" --wait-window "$app_name"; then
+            echo "KOKAGE_APP_READY $app_name" > /dev/ttyS0
+            apps_seen="$apps_seen$app_name "
+        fi
+    done
     if [ "$settings_seen" = false ] && pgrep -u "$uid" -x lxqt-config >/dev/null; then
         echo KOKAGE_SETTINGS_READY > /dev/ttyS0
         settings_seen=true
         if [ -z "$session" ]; then exit 0; fi
     fi
-    if [ -n "$session" ] && [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
+    if [ -n "$session" ] && { pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; }; then
+        # Upstream has a normal raise-window helper child, even with --nofork.
+        locker_pid=$(pgrep -o -u "$uid" -x i3lock-color || pgrep -o -u "$uid" -x i3lock)
+        # Optional cost evidence must never abort the password checks.
+        if locker_pss=$(ps -C i3lock-color,i3lock -o pss= | awk '{sum+=$1}END{print sum+0}') &&
+            locker_bytes=$(stat -c %s /usr/libexec/kokage/i3lock-color); then
+            printf 'KOKAGE_LOCKER_COST pss_kib=%s binary_bytes=%s\n' "$locker_pss" "$locker_bytes" > /dev/ttyS0
+        fi
         echo KOKAGE_LOCKED > /dev/ttyS0
-        for _unlock in $(seq 1 40); do
-            if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then
+        rejected=false
+        for _unlock in $(seq 1 60); do
+            if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q 'pam_unix(i3lock:auth): authentication failure;.*user=tester'; then
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
+                kill -0 "$locker_pid"
+                echo KOKAGE_WRONG_PASSWORD_REJECTED > /dev/ttyS0
+                rejected=true
+            fi
+            if [ "$rejected" = true ] && ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
+                # The host now shortens the actual LXQt idle policy in this VM.
+                for _auto in $(seq 1 40); do
+                    if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
+                        echo KOKAGE_AUTO_LOCKED > /dev/ttyS0
+                        break
+                    fi
+                    sleep 1
+                done
+                pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
+                for _auto in $(seq 1 40); do
+                    if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                    sleep 1
+                done
+                if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
+                if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
+                echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
+                suspend_before=$(cat /sys/power/suspend_stats/success)
+                if systemctl --no-block suspend; then
+                    for _sleep in $(seq 1 60); do
+                        # A locker PID exists before sleep; it does not prove
+                        # that the kernel and devices have completed resume.
+                        if [ "$(cat /sys/power/suspend_stats/success)" -gt "$suspend_before" ]; then
+                            echo KOKAGE_KERNEL_RESUMED > /dev/ttyS0
+                            pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
+                            echo KOKAGE_SUSPEND_LOCKED > /dev/ttyS0
+                            break
+                        fi
+                        sleep 1
+                    done
+                    for _sleep in $(seq 1 60); do
+                        if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                        sleep 1
+                    done
+                    if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
+                    if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
+                    test "$(loginctl show-session "$session" -p Active --value)" = yes
+                    echo KOKAGE_SUSPEND_UNLOCKED > /dev/ttyS0
+                else
+                    echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0
+                fi
                 if [ -f "$dir/shutdown-proof" ]; then
-                    # Test witness time after metrics/authentication; absent from production ISO.
                     sleep 3
                     echo KOKAGE_POWEROFF_REQUESTED > /dev/ttyS0
                     systemctl --no-block poweroff

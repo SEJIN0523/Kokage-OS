@@ -1,0 +1,8 @@
+#!/bin/sh
+# All manual LXQt/keyboard requests enter the same XScreenSaver event path.
+set -eu
+if ! pgrep -u "$(id -u)" -x xss-lock >/dev/null; then
+    logger -t kokage-lock 'xss-lock is not running; refusing to claim the session is locked'
+    exit 1
+fi
+exec xset s activate

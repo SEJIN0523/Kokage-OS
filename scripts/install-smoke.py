@@ -174,18 +174,28 @@ WantedBy=multi-user.target
     if installed:
         if desktop:
             from vm_checks import desktop_boot
-            booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed")
+            scale_file=fixture/'ui-scale'
+            scale=int(scale_file.read_text()) if scale_file.exists() else 1
+            assert scale in (1,2)
+            booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed",display_scale=scale)
         else:
             boot_log = output / f"installed-boot-{firmware}.log"
             booted, boot_seconds = wait_vm(
                 common + ["-boot", "c", "-serial", f"file:{boot_log}"], boot_log,
                 output / f"installed-qemu-{firmware}.log", 300,
                 "KOKAGE_INSTALLED_READY debian=13 rootfs=ext4 kernel=6.12.")
+    details={}
+    if desktop and installed:
+        detail_path=output/f'result-installed-{firmware}.json'
+        if detail_path.exists():details=json.loads(detail_path.read_text())
     return {"firmware": firmware, "installation": "PASS" if installed else "FAIL",
-            "installed_boot": "PASS" if booted else ("FAIL" if installed else "NOT TESTED"),
+            "installed_boot": details.get('disk_boot', 'PASS' if booted else ('FAIL' if installed else 'NOT TESTED')),
+            "verification": "PASS" if booted else ("FAIL" if installed else "NOT TESTED"),
             "install_seconds": install_seconds, "boot_seconds": boot_seconds,
             "disk": "new disposable 12 GiB qcow2, no host disks", "acceleration": acceleration,
-            "graphical_login_network_audio": "PASS" if desktop and booted else "NOT TESTED",
+            "graphical_login": details.get('graphical_login','NOT TESTED'),
+            "network_audio": details.get('network_audio','NOT TESTED'),
+            "lock_unlock": details.get('lock_unlock','NOT TESTED'),
             "real_hardware": "NOT TESTED"}
 
 
@@ -209,7 +219,7 @@ def main():
                                     pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve()))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
-    raise SystemExit(0 if all(item["installed_boot"] == "PASS" for item in results) else 1)
+    raise SystemExit(0 if all(item["verification"] == "PASS" for item in results) else 1)
 
 
 if __name__ == "__main__":

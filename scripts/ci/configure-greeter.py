@@ -24,7 +24,7 @@ if selection.exists():
         '[greeter]\n'
         f'theme-name=Kokage-Azure-{variant.title()}\n'
         f'background=/usr/share/backgrounds/kokage-azure/azure-{variant}.png\n'
-        'icon-theme-name=Kokage-Azure\nfont-name=Noto Sans CJK KR 11\n'
+        'icon-theme-name=Kokage-Azure\n'
         'default-user-image=/usr/share/kokage/azure/avatar-placeholder.svg\n'
         'position=50%,center 50%,center\n'
         'indicators=~session;~a11y;~spacer;~clock;~power\n', encoding='utf-8')

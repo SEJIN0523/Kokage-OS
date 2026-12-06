@@ -1,1 +1,7 @@
-{"revision":7,"base_run_id":47627169220,"base_commit":"0c35051c1320c38280d44ecd3d2fde62cffd4856","base_sha256":"c5d11590444f921e9b533e24c850acc1043e36d1a2cb3a52dd598867978e46b0","reason":"Fix observed HiDPI popup clipping using actual dock geometry; reduce wallpaper bitmap to exact 1920x1200 VM target while retaining original vector; preserve packages kernel initrd installer"}
+{
+  "revision": 9,
+  "base_run_id": 47651843905,
+  "base_commit": "784ca8cfdbd771219caf0e6e149b1fb9f16d0b77",
+  "base_sha256": "2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc",
+  "reason": "Short native Korean authentication status fits its indicator; preserve all packages kernel initrd native binaries and validated desktop"
+}

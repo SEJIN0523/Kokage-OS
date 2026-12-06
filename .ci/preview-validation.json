@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "iso": {
+    "run": 47658440798,
+    "commit": "d5af867b1e708e110f0a2a6982d1fbf71a20df61",
+    "sha256": "3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764",
+    "bytes": 1642070016,
+    "packages": 732,
+    "clean_image": "PASS"
+  },
+  "authentication": {
+    "run": 47659245822,
+    "gpu": "standard VGA; HiDPI preferred EDID and 32MiB VRAM are CI-only",
+    "profiles": [
+      {
+        "disk_boot": "PASS",
+        "graphical_login": "PASS",
+        "network_audio": "PASS",
+        "debian_pam_policy": "PASS",
+        "lock_unlock": "PASS",
+        "wrong_password_rejection": "PASS",
+        "automatic_lock": "PASS",
+        "vm_wakeup": "PASS",
+        "kernel_resume": "PASS",
+        "resume_display": "PASS",
+        "suspend_resume_lock": "PASS",
+        "status": "PASS",
+        "firmware": "bios",
+        "virtual_gpu": "std",
+        "display_pixels": [
+          1280,
+          800
+        ],
+        "shutdown": "NOT TESTED",
+        "locker_cost": {
+          "locked_pss_kib": 18868,
+          "binary_bytes": 161944
+        },
+        "ram_used_kib_mean": 384810.6666666667,
+        "idle_pss_kib_mean": 327605.6666666667,
+        "cpu_percent_mean": 0.0,
+        "root_used_bytes": 3019984896,
+        "essentials_apps": {
+          "featherpad": "PASS",
+          "lximage-qt": "PASS",
+          "qpdfview": "PASS",
+          "lxqt-archiver": "PASS",
+          "firefox-esr": "PASS"
+        },
+        "scale": 1,
+        "installation": "PASS",
+        "install_seconds": 219.0
+      },
+      {
+        "disk_boot": "PASS",
+        "graphical_login": "PASS",
+        "network_audio": "PASS",
+        "debian_pam_policy": "PASS",
+        "lock_unlock": "PASS",
+        "wrong_password_rejection": "PASS",
+        "automatic_lock": "PASS",
+        "vm_wakeup": "PASS",
+        "kernel_resume": "PASS",
+        "resume_display": "PASS",
+        "suspend_resume_lock": "PASS",
+        "status": "PASS",
+        "firmware": "uefi",
+        "virtual_gpu": "std",
+        "display_pixels": [
+          1920,
+          1200
+        ],
+        "shutdown": "PASS",
+        "locker_cost": {
+          "locked_pss_kib": 13414,
+          "binary_bytes": 161944
+        },
+        "ram_used_kib_mean": 442093.3333333333,
+        "idle_pss_kib_mean": 366873,
+        "cpu_percent_mean": 0.0,
+        "root_used_bytes": 3034058752,
+        "essentials_apps": {
+          "featherpad": "PASS",
+          "lximage-qt": "PASS",
+          "qpdfview": "PASS",
+          "lxqt-archiver": "PASS",
+          "firefox-esr": "PASS"
+        },
+        "scale": 2,
+        "installation": "PASS",
+        "install_seconds": 174.0
+      }
+    ]
+  },
+  "desktop_comparison": {
+    "run": 47652666538,
+    "iso_commit": "784ca8cfdbd771219caf0e6e149b1fb9f16d0b77",
+    "lineage": "Final ISO changes only short Korean lock feedback and its font size; desktop/native/fonts/packages unchanged.",
+    "conditions": "KVM 2vCPU/2048MiB; paired per runner; 1280x800 1x / 1920x1200 2x; idle60s then3x10s; app capture after metrics",
+    "profiles": [
+      {
+        "theme": "dark",
+        "scale": 1,
+        "run": 47652666538,
+        "baseline": {
+          "ram_used_kib_mean": 435638.6666666667,
+          "idle_pss_kib_mean": 348737,
+          "cpu_percent_mean": 0.03334167083541771,
+          "system_services": 14,
+          "user_services": 9
+        },
+        "candidate": {
+          "ram_used_kib_mean": 414790.6666666667,
+          "idle_pss_kib_mean": 322857.6666666667,
+          "cpu_percent_mean": 0.06665834583125313,
+          "system_services": 14,
+          "user_services": 8
+        }
+      },
+      {
+        "theme": "dark",
+        "scale": 2,
+        "run": 47652666538,
+        "baseline": {
+          "ram_used_kib_mean": 496122.6666666667,
+          "idle_pss_kib_mean": 398867.3333333333,
+          "cpu_percent_mean": 0.016666666666666666,
+          "system_services": 14,
+          "user_services": 9
+        },
+        "candidate": {
+          "ram_used_kib_mean": 484462.6666666667,
+          "idle_pss_kib_mean": 372736.3333333333,
+          "cpu_percent_mean": 0.01667500416875104,
+          "system_services": 14,
+          "user_services": 8
+        }
+      },
+      {
+        "theme": "light",
+        "scale": 1,
+        "run": 47652666538,
+        "baseline": {
+          "ram_used_kib_mean": 437797.3333333333,
+          "idle_pss_kib_mean": 350460.3333333333,
+          "cpu_percent_mean": 0.03331667499583541,
+          "system_services": 14,
+          "user_services": 9
+        },
+        "candidate": {
+          "ram_used_kib_mean": 413852,
+          "idle_pss_kib_mean": 327535.6666666667,
+          "cpu_percent_mean": 0.06665000832916874,
+          "system_services": 14,
+          "user_services": 8
+        }
+      },
+      {
+        "theme": "light",
+        "scale": 2,
+        "run": 47652666538,
+        "baseline": {
+          "ram_used_kib_mean": 491852,
+          "idle_pss_kib_mean": 400842,
+          "cpu_percent_mean": 0.04999167916458645,
+          "system_services": 14,
+          "user_services": 9
+        },
+        "candidate": {
+          "ram_used_kib_mean": 479836,
+          "idle_pss_kib_mean": 376789.3333333333,
+          "cpu_percent_mean": 0.04998334166250208,
+          "system_services": 14,
+          "user_services": 8
+        }
+      }
+    ]
+  },
+  "known_issues": [
+    "VirtIO S3 scanout fails after kernel resumes (47654915298); standard VGA cycle is separately validated.",
+    "Final design review pending; boot service/device caption and no-compositor notification corners need polish; deep app document/file-operation tests pending.",
+    "Physical AMD/Lenovo power, battery, sleep and Secure Boot NOT TESTED."
+  ],
+  "release": "Development Preview only; no release approval or PR merge",
+  "images": [
+    {
+      "image": "screens/bios-1x-greeter.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/greeter-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-lock.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/lock-installed-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-wrong-password.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/wrong-password-installed-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-auto-lock.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/auto-lock-installed-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-resume-locked.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/resume-locked-installed-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-resume-unlocked.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/resume-unlocked-installed-bios.png"
+    },
+    {
+      "image": "screens/bios-1x-boot.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-bios-dark-1-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/boot-installed-bios-12.png"
+    },
+    {
+      "image": "screens/uefi-2x-greeter.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/greeter-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-lock.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/lock-installed-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-wrong-password.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/wrong-password-installed-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-auto-lock.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/auto-lock-installed-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-resume-locked.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/resume-locked-installed-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-resume-unlocked.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/resume-unlocked-installed-uefi.png"
+    },
+    {
+      "image": "screens/uefi-2x-boot.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/boot-installed-uefi-10.png"
+    },
+    {
+      "image": "screens/uefi-2x-shutdown.png",
+      "run": "47659245822",
+      "artifact_path": "phase5-regression-uefi-light-2-bbccce4872a2ca26c2d53bcbddd4046d240e6e85/installed/shutdown-installed-uefi-004.png"
+    },
+    {
+      "image": "screens/dark-1x-desktop.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/desktop-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-1x-menu.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/menu-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-1x-files.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/files-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-1x-settings.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/settings-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-2x-desktop.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/desktop-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-2x-menu.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/menu-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-2x-files.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/files-live-uefi.png"
+    },
+    {
+      "image": "screens/dark-2x-settings.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-dark-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/settings-live-uefi.png"
+    },
+    {
+      "image": "screens/light-1x-desktop.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/desktop-live-uefi.png"
+    },
+    {
+      "image": "screens/light-1x-menu.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/menu-live-uefi.png"
+    },
+    {
+      "image": "screens/light-1x-files.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/files-live-uefi.png"
+    },
+    {
+      "image": "screens/light-1x-settings.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-1-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/settings-live-uefi.png"
+    },
+    {
+      "image": "screens/light-2x-desktop.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/desktop-live-uefi.png"
+    },
+    {
+      "image": "screens/light-2x-menu.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/menu-live-uefi.png"
+    },
+    {
+      "image": "screens/light-2x-files.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/files-live-uefi.png"
+    },
+    {
+      "image": "screens/light-2x-settings.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/settings-live-uefi.png"
+    },
+    {
+      "image": "screens/app-featherpad.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/app-featherpad-live-uefi.png"
+    },
+    {
+      "image": "screens/app-lximage-qt.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/app-lximage-qt-live-uefi.png"
+    },
+    {
+      "image": "screens/app-qpdfview.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/app-qpdfview-live-uefi.png"
+    },
+    {
+      "image": "screens/app-lxqt-archiver.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/app-lxqt-archiver-live-uefi.png"
+    },
+    {
+      "image": "screens/app-firefox-esr.png",
+      "run": "47652666538",
+      "artifact_path": "phase5-visual-light-2-233df9770d497c25ccbe740cbdf1a89e349e1302/candidate/app-firefox-esr-live-uefi.png"
+    }
+  ]
+}

@@ -18,3 +18,20 @@ assert len(list((assets/'kokage/azure/candidates').glob('*.svg')))==3
 boot=(assets/'plymouth/themes/kokage/kokage.script').read_text()
 assert 'SetUpdateStatusFunction' in boot and 'SetBootProgressFunction' not in boot and 'SetRefreshFunction' not in boot
 print('PASS: token generation, 3 logo candidates, semantic icons, event-only boot status')
+
+# Use the real Xlib parser, without connecting to an X server. Inline XBM
+# array data was silently rejected and Openbox fell back to tiny stock glyphs.
+if sys.platform.startswith('linux'):
+    import ctypes
+    from ctypes.util import find_library
+    xlib=ctypes.CDLL(find_library('X11'))
+    read=xlib.XReadBitmapFileData
+    read.argtypes=[ctypes.c_char_p,ctypes.POINTER(ctypes.c_uint),ctypes.POINTER(ctypes.c_uint),
+                   ctypes.POINTER(ctypes.c_void_p),ctypes.POINTER(ctypes.c_int),ctypes.POINTER(ctypes.c_int)]
+    for bitmap in (assets/'themes').glob('Kokage-Azure-*/openbox-3/*.xbm'):
+        width,height=ctypes.c_uint(),ctypes.c_uint()
+        data=ctypes.c_void_p();x,y=ctypes.c_int(),ctypes.c_int()
+        assert read(str(bitmap).encode(),ctypes.byref(width),ctypes.byref(height),ctypes.byref(data),ctypes.byref(x),ctypes.byref(y))==0, bitmap
+        assert width.value==height.value==(14 if '-HiDPI/' in bitmap.as_posix() else 7), bitmap
+        xlib.XFree(data)
+    print('PASS: actual Xlib parser accepts normal/HiDPI window button bitmaps')

@@ -61,7 +61,7 @@ Get-FileHash .\kokage-phase1-amd64.iso -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
-ISO 기본 부팅은 CLI Live 세션이다. 설치하려면 부트 메뉴의 **Start installer**에서
+현재 ISO 기본 부팅은 LXQt Live 데스크톱이다. 설치하려면 부트 메뉴의 **Start installer**에서
 Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상 디스크와 파티션을 설정한다.
 설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 과거 Phase 1 CLI ISO에는 데스크톱이 없으며 현재 Phase 2/3 ISO는 LXQt를 포함한다.
 현재 텍스트 설치기는 English를 선택하고 설치 후 한국어 세션을 설정한다. CI도 이 경로를 검증한다.
@@ -80,7 +80,8 @@ Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상
 
 빌드 입력은 커밋, suite, 미러, 빌더/ISO 패키지 버전과 `SOURCE_DATE_EPOCH`로 추적한다.
 보안 업데이트가 반영되는 이동식 Debian 미러이므로 **비트 단위 동일 ISO는 보장하지 않는다**.
-공식 Debian 패키지만 사용하고 서명 검증을 끄지 않는다. Ubuntu의 오래된 키링 문제는
+기본 패키지는 공식 Debian 저장소를 사용하고 서명 검증을 끄지 않는다. 별도 잠금 소스와
+글꼴은 아래 Preview 구성의 고정 출처/라이선스를 따른다. Ubuntu의 오래된 키링 문제는
 공식 Debian 2025.1 키링 패키지의 고정 SHA-256 검증으로 처리한다.
 non-free-firmware에는 패키지별 재배포 조건이 있으며 이미지 안의
 `/usr/share/doc/*/copyright`와 아티팩트의 `copyright-index.txt`를 확인한다.
@@ -93,6 +94,37 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 
 계획은 [KOKAGE_MASTER_PLAN.md](KOKAGE_MASTER_PLAN.md), 진행 상태는
 [PROJECT_STATUS.md](PROJECT_STATUS.md), 이력은 [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)를 참조한다.
+
+## Azure Preview 개발 구성
+
+제품 d5af867의 표준 VGA BIOS Dark1x/UEFI Light2x 설치·로그인·잘못된/정상 암호·자동 잠금·실제 절전/화면 복귀/인증 및 UEFI 종료는 [47659245822 전체 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47659245822)다. 고정 ISO/원본 실행/측정 요약은 [.ci/preview-validation.json](.ci/preview-validation.json)을 참조한다. VirtIO S3 그래픽 호환성, 실제 AMD/Lenovo·Secure Boot 및 최종 디자인 승인 상태는 KNOWN_ISSUES.md와 구분해서 확인한다. 현재 검증용 Preview이며 공개 릴리스 승인이 아니다.
+
+PR5의 Light 참조를 바탕으로 두 획 로고·물결 배경·Pretendard·JetBrains Mono와
+공통 Qt/GTK 스타일을 통합한다. 기본 앱은 Debian의 FeatherPad, LXImage-Qt,
+qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다.
+
+| 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
+|---|---|---|
+| Debian i3lock | Stable 패키지/보안 업데이트 경로, 가장 작은 구성 | 정적 배경·기본 인증 표시. 시계·날짜·글꼴 구성 제약. Debian PAM 정책 제공 및 시각 실행 파일 부재 시 단순 대체 |
+| 고정 i3lock-color | 별도 소스 빌드, upstream/Debian 보안 변경 직접 검토, 렌더링 의존성 추가 | Pretendard·한글 상태·시계·날짜·Light/Dark·DPI 대응. Preview 시각 계층으로 통합 |
+
+LightDM은 최초 로그인용으로 유지한다. xss-lock 하나가 기존 세션/logind 이벤트를
+받고, LXQt의 유휴 잠금과 수동 잠금도 같은 경로로 처리한다. 기존 LXQt idle watcher가
+XScreenSaver timeout을 중지하므로 LXQt의 잠금 action을 사용한다. 새 프로필 기본값은
+10분이고 기존 사용자 설정을 강제 변경하지 않는다. 절전은 xss-lock의 readiness FD로 연동한다.
+인증은 upstream의 `pam_start("i3lock")`와 Debian `/etc/pam.d/i3lock`을 유지한다.
+별도 실행 파일 `/usr/libexec/kokage/i3lock-color`는 패키지 파일을 덮어쓰지 않는다.
+블러·애니메이션·상주 테마 서비스는 없고 시계는 잠긴 동안만 초 단위 갱신한다.
+
+`native/locker-source.json`에 소스 커밋/해시, `design/font-sources.json`에 글꼴 출처/해시를
+고정한다. BSD-3-Clause 및 포함 코드 고지와 글꼴 OFL 고지를 이미지에 보존한다.
+i3lock-color는 Debian 보안 업데이트로 자동 갱신되지 않으므로 upstream 수정과 Debian
+i3lock 보안 변경을 검토하고 새 빌드로 반영해야 한다. 인증 소스·PAM 정책은 변경하지 않는다.
+실제 검증 상태는 PROJECT_STATUS.md/BENCHMARKS.md를 참조하며 잠금 회귀 통과 전 배포하지 않는다.
+
+연동 근거: [LXQt idle watcher](https://github.com/lxqt/lxqt-powermanagement/blob/2.1.0/src/idlenesswatcher.cpp),
+[LXQt 잠금 action](https://github.com/lxqt/lxqt-powermanagement/blob/2.1.0/src/watcher.cpp),
+[i3lock-color 원본](https://github.com/Raymo111/i3lock-color).
 
 ## 기술 근거
 

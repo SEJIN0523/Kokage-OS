@@ -1,1 +1,6 @@
-{"scope":"all","reuse_run_id":47630441876,"reuse_commit":"1ebd33d595435d9fab87ee3fd63681b9f5cf12bd","reuse_sha256":"db100d39735f78662413a25145b217d9679ff2762f9dd4ffc97044c737143391"}
+{
+  "scope": "installed",
+  "reuse_run_id": 47658440798,
+  "reuse_commit": "d5af867b1e708e110f0a2a6982d1fbf71a20df61",
+  "reuse_sha256": "3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764"
+}

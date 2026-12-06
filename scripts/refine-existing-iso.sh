@@ -39,7 +39,12 @@ unsquashfs -s "$point/live/filesystem.squashfs" > "$out/base-squashfs.txt"
 unsquashfs -d "$root" "$point/live/filesystem.squashfs"
 cp -a config/includes.chroot/. "$root/"
 if git diff --quiet "$base" HEAD -- native scripts/build-native-style.sh; then
-    cp artifacts/base-build/style-builder-packages.tsv "$out/"
+    if [[ -f artifacts/base-build/style-builder-packages.tsv ]]; then
+        cp artifacts/base-build/style-builder-packages.tsv "$out/"
+    else
+        # A full live-build records the same outer SDK under this name.
+        cp artifacts/base-build/builder-packages.tsv "$out/style-builder-packages.tsv"
+    fi
     printf 'Native sources unchanged; reused existing ELF\n' > "$out/native-reuse.txt"
 else
     # Isolated SDK clone: APT can never alter the deliverable root through hard links.

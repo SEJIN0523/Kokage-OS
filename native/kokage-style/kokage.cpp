@@ -21,6 +21,7 @@
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
+    int controlHeight = 30;
     QJsonObject palettes;
 public:
     KokageStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {
@@ -30,6 +31,7 @@ public:
             const auto root = QJsonDocument::fromJson(file.readAll()).object();
             palettes = root.value("palettes").toObject();
             radius = qBound(0, root.value("radius").toObject().value("control").toInt(6), 12);
+            controlHeight = qBound(24, root.value("control").toObject().value("min_height").toInt(30), 40);
         }
     }
     // X Shape clipping avoids black ARGB corners without a compositor.
@@ -78,10 +80,21 @@ public:
                 if (settings.value("panel2/width").toInt()==1 && w->layout() && w->screen()) {
                     const auto screen=w->screen()->geometry();
                     const int limit=qMax(1,screen.width()-24);
-                    const int desired=qMin(limit,qMax(224,w->layout()->minimumSize().width()));
+                    // QuickLaunch has a zero minimum width even when it contains
+                    // more launchers. Count actual embedded buttons so they cannot
+                    // disappear beyond a dock sized for the old three-app default.
+                    int content=0,count=0;
+                    for (auto *button:w->findChildren<QToolButton *>()) {
+                        if (!button->isVisible() || button->window()!=w) continue;
+                        content+=qMax(40,qMin(button->maximumWidth(),button->sizeHint().width()));
+                        ++count;
+                    }
+                    content+=16+qMax(0,count-1)*4;
+                    const int desired=qMin(limit,qMax(224,qMax(content,w->layout()->minimumSize().width())));
                     auto geometry=w->geometry();
                     geometry.setWidth(desired);
                     geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
+                    geometry.moveTop(screen.bottom()-geometry.height()-10+1);
                     // LXQt setPanelGeometry uses setFixedSize; geometry alone stays clamped.
                     if (w->minimumWidth()!=desired || w->maximumWidth()!=desired) w->setFixedWidth(desired);
                     if (w->geometry()!=geometry) w->setGeometry(geometry);
@@ -120,9 +133,17 @@ public:
         case PM_ButtonMargin: return 12;
         case PM_ScrollBarExtent: return 12;
         case PM_ToolBarItemSpacing: return 4;
+        case PM_ToolBarIconSize: return 20;
         case PM_MenuHMargin: case PM_MenuVMargin: return 6;
         default: return QProxyStyle::pixelMetric(metric,opt,widget);
         }
+    }
+    QSize sizeFromContents(ContentsType type, const QStyleOption *opt, const QSize &content,
+                           const QWidget *widget=nullptr) const override {
+        QSize size=QProxyStyle::sizeFromContents(type,opt,content,widget);
+        if (type==CT_PushButton || type==CT_LineEdit || type==CT_ComboBox)
+            size.setHeight(qMax(size.height(),controlHeight));
+        return size;
     }
     void drawPrimitive(PrimitiveElement pe,const QStyleOption *opt,QPainter *p,const QWidget *widget=nullptr) const override {
         if (pe!=PE_PanelButtonCommand && pe!=PE_PanelLineEdit) {

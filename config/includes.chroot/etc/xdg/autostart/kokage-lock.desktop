@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage screen locking
+Exec=/usr/bin/kokage-lock-session
+OnlyShowIn=LXQt;
+NoDisplay=true
+Terminal=false

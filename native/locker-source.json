@@ -1,0 +1,8 @@
+{
+  "component": "i3lock-color",
+  "upstream": "https://github.com/Raymo111/i3lock-color",
+  "commit": "e6c0caf9b7aa22cc7864493132a1a2e258da1761",
+  "license": "BSD-3-Clause; bundled component notices retained",
+  "source_archive_sha256": "5ebd555efd2e7d9e7d208aeeea0bf32dbe4b45ea1cf4c196fca417e671febc8b",
+  "security": "Upstream authentication unmodified; Debian /etc/pam.d/i3lock retained. Review upstream and Debian i3lock security fixes when updating. No automatic upstream downloads."
+}

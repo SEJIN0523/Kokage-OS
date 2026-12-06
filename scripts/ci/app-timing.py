@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import statistics
 import subprocess
+import sys
 import time
 
 x = c.CDLL('libX11.so.6')
@@ -44,6 +45,30 @@ def windows():
     finally:
         if data:
             x.XFree(data)
+
+
+if len(sys.argv)==3 and sys.argv[1]=='--wait-window':
+    # Reuse this existing X11 observer for app smoke readiness, rather than
+    # treating a process which has not created a window as a working GUI.
+    ready=False
+    try:
+        deadline=time.monotonic()+8
+        while time.monotonic()<deadline and not ready:
+            for window in windows():
+                kind,fmt,count,remaining,data=ulong(),c.c_int(),ulong(),ulong(),ptr()
+                x.XGetWindowProperty(display,window,atom('_NET_WM_PID'),0,1,0,0,
+                    c.byref(kind),c.byref(fmt),c.byref(count),c.byref(remaining),c.byref(data))
+                try:
+                    if data and fmt.value==32 and count.value:
+                        pid=c.cast(data,c.POINTER(ulong))[0]
+                        try:ready=Path(f'/proc/{pid}/comm').read_text().strip()==sys.argv[2]
+                        except OSError:pass
+                        if ready:break
+                finally:
+                    if data:x.XFree(data)
+            if not ready:time.sleep(.1)
+    finally:x.XCloseDisplay(display)
+    raise SystemExit(0 if ready else 1)
 
 
 class Message(c.Structure):

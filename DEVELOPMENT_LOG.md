@@ -101,3 +101,23 @@
 47628765663의 네 가지 쌍대 기능 잡은 모두 PASS지만 실제 2x 메뉴 원본에서 위쪽 잘림을 발견했다. 기능 잡 성공을 디자인/화면 합격으로 사용하지 않는다. upstream은 sizeHint로 먼저 popup 위치를 정하므로 최종 QSS 크기와 실제 dock geometry에 맞춰 Show/Resize 이벤트 후 화면 안에 재배치한다. 보고서는 실제 메뉴 원본의 상단 중앙 상태 표시줄이 가려지지 않는지도 검사한다.
 
 후보 0c35051의 Dark 2x RAM 505.28MiB로 500MiB 목표 FAIL, 동일 조건 기존 522.67MiB. 후보 PSS 401.66MiB, PCManFM-Qt 54,373KiB 및 Xorg 95,567KiB를 관측했다. idle Plymouthd는 없다. 원본 SVG는 유지하며 미리 렌더링한 배경만 2560x1600→1920x1200으로 낮춰 실제 2x 검증 해상도에 맞춘다. 이론상 단일 RGBA 원본은 약 6.84MiB 작아지지만 효과는 최종 실측 전 확정하지 않는다. 정교한 전력 설정, 패키지/서비스 제거, 커널·initrd 변경 없음. 1ebd33d의 기존 ISO 부분 조립으로 검증하며 성공한 이전 증거와 실패 수치를 보존한다.
+
+
+## 2026-12-06 제품 개발 재개: Azure Preview 통합
+
+- 사용자 지시에 따라 light-locker 추적 종료, 기존 중단/횟수 제한 해제. Debian i3lock PAM + xss-lock 이벤트 연동, 고정 upstream i3lock-color 시각 계층을 구현했다. 인증 소스/배포 PAM은 변경하지 않는다. 소스 고정/재배포 고지 및 업데이트 검토 책임은 native/locker-source.json에 기록한다.
+- PR5 참조를 실제 토큰/로고/파도 배경/글꼴/도크에 통합. Pretendard Variable과 필요한 JetBrains Mono 두 weight만 OFL 고지와 해시로 포함한다. 기존 앱 재사용으로 편집기/사진/PDF/압축/브라우저를 구성하며 새 상주 앱은 만들지 않는다.
+- 정적 검사와 빌드/VM 작업을 분리한다. 실사용 배포는 잠금·인증 및 설치 검증 통과 전 금지한다. 실제 검증 결과는 실행 후 갱신한다.
+
+- 47646252487: ISO 빌드/배포 혼입 방지 및 Light/Dark 1x/2x 4쌍 PASS. BIOS 설치·실제 로그인·수동 잠금·잘못된 암호 거부·정상 암호·세션 복귀 PASS. 자동 잠금 단계는 FAIL: LXQt 2.1 IdlenessWatcher가 XScreenSaver timeout을 suspend하므로 xset timeout 단독 검증/기본값 가정이 부적절했다. 기존 LXQt idle action -2(잠금)로 10분 기본값을 연결하며 CI도 같은 정책의 시간만 단축한다. watcher를 끄거나 인증을 우회하지 않는다.
+- 실제 화면의 로고/시계 겹침 및 창 버튼 미세 표시를 수정한다. XBM 데이터를 선언과 같은 줄에 쓴 것이 Xlib에서 거부되어 내장 버튼으로 대체됨을 Xlib 원본으로 확인했다. 데이터 개행과 실제 XReadBitmapFileData 정적 회귀를 추가한다. 기본 앱 번역/즐겨찾기/범주 아이콘과 Qt 컨트롤 크기도 함께 마무리한다. 아직 최종 ISO 검증 전이다.
+- 배포 기본 LightDM 설정에 남은 Noto 글꼴을 Pretendard로 수정한다. CI가 글꼴까지 덮어써 제품 기본값 차이를 가렸으므로 CI의 font-name 덮어쓰기를 제거한다. 패키지·커널·initrd·native 실행 파일은 그대로인 자산 변경이므로 기존 refine 경로로 ISO를 재사용한다. 전체 live-build는 반복하지 않는다.
+- 55d8007 실제 화면에서 늘어난 즐겨찾기 중 마지막 앱이 잘리는 것을 확인했다. QuickLaunch 최소 폭이 0이라 이전 3앱용 최소 도크 폭이 유지되던 문제다. 기존 네이티브 스타일에서 실제 패널 버튼의 크기를 합산한다. Firefox 창 캡처도 프로세스만이 아닌 기존 app-timing의 EWMH 창 관측을 재사용한다. 기존 ISO의 패키지·커널·initrd는 유지하고 작은 Qt 스타일만 재컴파일한다.
+- 47649035033: 4개 visual 쌍 PASS, BIOS/UEFI 디스크 부팅·로그인 PASS. 새 비용 수집기가 upstream의 정상 raise-window 자식까지 포함한 복수 PID를 단일 /proc 경로로 읽어 exit 2로 중단했다. 이는 이번 잠금 인증의 판정 불가이며 새 OS 인증 실패로 확정하지 않는다. 부모 PID와 전체 PSS를 구분하고 선택 비용 수집 실패가 인증 절차를 막지 않게 수정한다. Light 2x 실화면의 작은 글꼴은 Qt 배율과 Xft DPI 차이로 확인했고 잠금 프로세스에만 XENVIRONMENT DPI를 지정한다. 인증 원본은 수정하지 않는다.
+- 재사용 조립 47651843905 PASS(732개 패키지 동일, 커널/initrd/설치기 유지), SHA256 2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc. 47652666538의 visual 4쌍, 실제 5개 앱 창, BIOS/UEFI 및 Light2x 디스크 부팅·로그인·PAM 무결성·수동 잘못된/정상 암호·자동 잠금 PASS. 절전 복귀 FAIL: QMP wake 직후 아직 inactive인 화면에 암호를 전송했다. 커널 suspend_stats 성공 증가와 비활성 표면을 배제한 실제 화면 복원을 기다리도록 기존 코드만 수정한다. 제품 ISO/전체 visual은 반복하지 않고 설치 인증 범위만 같은 ISO로 검증한다.
+- 47654915298에서도 커널 복귀 PASS이나 VirtIO GPU 표면이 중립 키 입력/화면 대기 후에도 inactive로 남았다. 단순 입력 타이밍 추정만으로 해결되지 않았으므로 제품 인증 결함이나 디자인 원인으로 단정하지 않는다. 표준 VGA 가상 장치로 기존 단일 BIOS 인증 워크플로를 먼저 사용해 장치 경로를 구분한다. ISO·PAM·잠금/유휴/절전 정책은 그대로이며 성공한 VirtIO visual 비교는 보존한다.
+- 동일 ISO의 표준 VGA BIOS 47656321331 전체 PASS: Debian PAM 파일 무결성, 실제 수동 오인증/정상 인증, LXQt 자동 잠금, QMP 실제 sleep/wake, 커널 복귀·화면 복귀·복귀 후 인증/세션 화면을 모두 확인했다. VirtIO에 한정한 S3 그래픽 복귀 호환성 문제로 범위를 좁혔으며 해당 FAIL을 유지한다. 기존 Light2x UEFI 단일 워크플로로 같은 표준 VGA 구성과 종료까지 검증한다.
+- UEFI Light2x 47657419290은 설치/디스크 부팅 PASS, CI 전용 greeter-display의 xrandr가 표준 VGA의 미노출 1920×1200 모드를 강제하여 로그인 전 FAIL했다. QEMU 8.2 공식 VGA/EDID 속성을 확인하고 2x 검증 장치에만 선호 해상도/VRAM32MiB를 명시한다. 배포 ISO/Xorg 설정은 변경하지 않는다. LightDM 실패도 즉시 보고하게 해 같은 설정 오류의 긴 대기를 줄인다.
+- 실제 암호 오류 문구가 인증 원을 가로질러 짧은 한국어 상태와 14px 글꼴로 다듬었다. 기존 784ca8c ISO의 패키지/커널/initrd/두 native ELF를 그대로 쓰는 설정 갱신이며 전체 visual/패키지 빌드는 반복하지 않는다. 최종 설치 매트릭스는 BIOS Dark1x + UEFI Light2x 두 경로로 정리하고 네 가지 디자인/자원 비교는 기존 PASS 증거를 유지한다.
+- 최종 d5af867 재사용 조립 47658440798 PASS, SHA256 3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764. 47659245822 전체 PASS: 표준 VGA BIOS Dark1x / UEFI Light2x의 설치·디스크 부팅·실제 로그인·PAM 파일 무결성·잘못된/정상 암호·자동 잠금·실제 S3/wake·커널/화면 복귀·동일 세션 인증, UEFI 종료를 확인했다. 실제 새 오류 상태 문구/로그인/복귀/종료 화면도 검토했다. 설치 RAM 375.79/431.73MiB, PSS 319.93/358.27MiB.
+- ISO 1,642,070,016 bytes/732패키지 및 정적 검사/일반 ISO CI 혼입 방지 PASS. 별도 인증 구현이나 정책 우회 없음. 소스·수치 요약은 .ci/preview-validation.json, 전체 원본은 실행 아티팩트와 로컬 결과에 보존한다. 원본 ISO도 로컬에 SHA 검증 후 보존했다. PR6은 Draft, 최종 디자인·실기기 전력/절전·Secure Boot·기본 앱 심화 기능은 후속이며 공개 Release나 실사용 승인은 하지 않았다.

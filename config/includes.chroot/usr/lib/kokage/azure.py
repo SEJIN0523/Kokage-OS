@@ -73,7 +73,8 @@ def apply(variant, home, defaults=False, scale=None):
         atomic(backup / 'manifest.json', json.dumps(manifest))
     ini(files[0], {'General': {'theme': name, 'icon_theme': 'Kokage-Azure', 'palette_override': 'true',
                               'single_click_activate': 'false'},
-                   'Qt': {'style': 'Kokage', 'font': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"'},
+                   'Screensaver': {'lock_command':'/usr/bin/kokage-lock'},
+                   'Qt': {'style': 'Kokage', 'font': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"'},
                    'Palette': {'window_color': palette['window'], 'base_color': palette['surface'],
                                'window_text_color': palette['text'], 'text_color': palette['text'],
                                'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
@@ -83,7 +84,7 @@ def apply(variant, home, defaults=False, scale=None):
         'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
             'position':'Top','desktop':0,'panelSize':32,'iconSize':18,'width':100,'width-percent':'true','reserve-space':'true'},
         'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
-            'panelSize':56,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
+            'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
         'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
             'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/pcmanfm-qt.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/lxqt-config.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
         'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/pcmanfm-qt.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/lxqt-config.desktop'},
@@ -92,6 +93,13 @@ def apply(variant, home, defaults=False, scale=None):
         'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
         'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
         'showdesktop':{'type':'showdesktop','alignment':'Right'}})
+    # Include installed Essentials in the same existing panel/menu. No new app shell.
+    browser=Path('/usr/share/applications/firefox-esr.desktop')
+    notes=Path('/usr/share/applications/featherpad.desktop')
+    if browser.exists() and notes.exists():
+        ini(files[1], {'fancymenu': {'favorites\\size':6,
+            'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
+            'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
     ET.register_namespace('', namespace)
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:
@@ -102,22 +110,22 @@ def apply(variant, home, defaults=False, scale=None):
             item = ET.SubElement(theme, f'{{{namespace}}}{key}')
         item.text = value
     for font in theme.findall(f'{{{namespace}}}font'):
-        for key, value in (('name', 'Noto Sans CJK KR'), ('size', str(10*scale))):
+        for key, value in (('name', 'Pretendard Variable'), ('size', str(10*scale))):
             item = font.find(f'{{{namespace}}}{key}')
             if item is not None:
                 item.text = value
     atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
-                              'DesktopFont': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"',
+                              'DesktopFont': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"',
                               'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
         ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','LastWindowWidth':760,'LastWindowHeight':480,'SplitterPos':176},
                        'FolderView': {'BigIconSize':48,'SidePaneIconSize':24}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
-                               'gtk-font-name': 'Noto Sans CJK KR 10', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
+                               'gtk-font-name': 'Pretendard Variable 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'Noto Sans Mono CJK KR', 'fontSize': 10}})
+    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'JetBrains Mono', 'fontSize': 10}})
     if explicit_scale:
         ini(files[7], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))

@@ -2,6 +2,36 @@
 
 목표값을 실측으로 기록하지 않는다. 아래는 GitHub 표준 Ubuntu 24.04 러너의 빌드/VM 검증 결과이며 실제 노트북 성능·전력 결과가 아니다.
 
+## Azure Preview 데스크톱 784ca8c / 최종 잠금 d5af867
+
+최종 [47659245822 전체 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47659245822). 제품 d5af867은 아래 784ca8c에서 인증 상태 문구와 해당 글꼴 크기만 변경했다. desktop/native/fonts/packages가 같으므로 성공한 네 쌍을 재사용했다. 최종 ISO SHA256 `3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764`, 재사용 조립 47658440798 PASS.
+
+| 최종 설치 프로필 | RAM MiB | PSS MiB | 잠금 프로세스 합계 PSS KiB | 실제 설치/로그인/오인증 거부/정상 인증/자동 잠금/절전·화면 복귀/복귀 인증 |
+|---|---:|---:|---:|---|
+| BIOS Dark1x, 표준 VGA 1280×800 | 375.79 | 319.93 | 18,868 | PASS |
+| UEFI Light2x, 표준 VGA 1920×1200 / VRAM32MiB | 431.73 | 358.27 | 13,414 | PASS (종료도 PASS) |
+
+최종 설치 사용량 2.813/2.826GiB, 잠금 ELF 161,944 bytes. 표준 VGA 설치 수치를 아래 VirtIO Live 비교와 섞어 경량화 효과로 계산하지 않는다. 잠금 PSS는 각각 단일 관측이다. VirtIO S3 화면 복귀 제한은 KNOWN_ISSUES.md에 유지한다.
+
+[47652666538](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47652666538), KVM 2vCPU/2048MiB. 1x 1280×800, 2x 1920×1200. 각 행의 이전 Azure 1ebd33d와 Preview는 동일 잡/러너에서 순차 측정했다. 서로 다른 행은 러너가 다를 수 있다. 유휴 60초 후 3×10초 표본이며 실제 앱 실행/화면 수집은 측정 후 수행했다.
+
+| 조건 | 이전 RAM MiB | Preview RAM MiB | 이전 PSS MiB | Preview PSS MiB | Preview CPU % |
+|---|---:|---:|---:|---:|---:|
+| Dark 1x | 425.43 | 405.07 | 340.56 | 315.29 | 0.067 |
+| Light 1x | 427.54 | 404.15 | 342.25 | 319.86 | 0.067 |
+| Dark 2x | 484.49 | 473.11 | 389.52 | 364.00 | 0.017 |
+| Light 2x | 480.32 | 468.59 | 391.45 | 367.96 | 0.050 |
+
+- 네 프로필 모두 system/user 실행 서비스 14/8. 기존 light-locker PSS 약 39~40MiB에서 xss-lock 약 0.9MiB로 교체됐으나 전체 차이는 글꼴/스타일/기본 앱 통합도 포함한다. 잠긴 동안만 실행되는 i3lock-color 및 정상 보조 자식 합계 PSS: BIOS Dark1x 18,771KiB, UEFI Light2x 13,390KiB(각 단일 관측). 실행 파일 161,944 bytes. 잠금 비용 표본을 유휴 전력으로 해석하지 않는다.
+- 이전 784ca8c VirtIO 설치 3프로필 RAM BIOS Dark1x 378.00, UEFI Dark1x 381.17, UEFI Light2x 425.57MiB. 실제 ext4 사용량 2.81~2.83GiB이며 12GiB 일회용 디스크 조건이다.
+- Live kernel+userspace(systemd-analyze) Dark1x/Light1x/Dark2x/Light2x 8.045/7.963/9.252/10.215초. 펌웨어·부트로더·화면 완성 시간과 다르다. 설치 VM 시작→greeter 관측 19.24/12.26/13.49초이며 실기기 부팅 10초 달성으로 주장하지 않는다.
+- QTerminal 첫 창 140.95~286.31ms, 세 번 중 중앙값 61.73~86.09ms. PCManFM-Qt 첫 창 403.86~608.15ms, 중앙값 54.47~82.79ms. 캐시를 비우지 않은 첫 관측+warm 두 번이며 문서 내용 렌더링 시간은 아니다. 5개 Essentials의 실제 GUI 창 생성은 별도로 PASS.
+- ISO 1,642,070,016 bytes(약 1.529GiB), 732패키지. 1.5GiB 지향값보다 약 30MiB 크지만 2GiB 단일 파일 한도 이내다. Phase3 691개 대비 43개 추가/2개 제거, 추가 패키지 Installed-Size 364.66MiB/제거 0.88MiB. Firefox ESR 본체 약 294.46MiB가 대부분이며 기본 앱 번역 5개 합계 약 6.06MiB다. 별도 글꼴 원본 7,291,064 bytes, 자체 ELF/스타일·파일시스템 비용은 이 패키지 합계에 포함되지 않는다.
+- xset을 제공하는 Debian x11-xserver-utils의 Depends로 cpp 및 전처리기 의존성이 포함된다. 컴파일러/Qt SDK 혼입과 구분하며 공식 패키지 업데이트 경로를 유지한다. 지원 펌웨어·보안 패키지를 목표 용량만을 위해 제거하지 않았다.
+- 게스트 CPU idle/interrupt/context-switch 자료는 원본 결과에 보존했다. 가상 CPU 및 단일 러너 표본으로 배터리 절감량을 주장하지 않는다. 최종 표준 VGA의 절전/화면 복귀와 인증은 별도 위 표에서 PASS이며 VirtIO S3 실패 이력은 그대로 유지한다.
+
+## 이전 측정 이력
+
 | 버전/커밋 | 환경 및 조건 | 항목 | 결과 | 검증 상태 | 로그 |
 |---|---|---|---|---|---|
 | 초기 | 미측정 | 전체 | — | NOT TESTED | — |

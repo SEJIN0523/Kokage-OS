@@ -3,9 +3,10 @@
   "status": "design review pending",
   "brand": "#5195E1",
   "font": {
-    "family": "Noto Sans CJK KR",
-    "body_pt": 10,
-    "title_pt": 11
+    "family": "Pretendard Variable",
+    "body_pt": 9.75,
+    "title_pt": 10.5,
+    "monospace": "JetBrains Mono"
   },
   "space": [
     2,
@@ -35,11 +36,11 @@
   },
   "semantic": {
     "azure": "#5195E1",
-    "sand": "#D7AB67",
-    "mint": "#72B3A0",
-    "violet": "#A697CD",
+    "sand": "#D4B478",
+    "mint": "#72B9AA",
+    "violet": "#A696D7",
     "coral": "#CD877C",
-    "slate": "#8295AE"
+    "slate": "#778DA8"
   },
   "palettes": {
     "light": {
@@ -47,7 +48,7 @@
       "surface": "#FFFFFF",
       "text": "#192B4B",
       "muted": "#52647C",
-      "border": "#D7E3F0",
+      "border": "#C6D5E5",
       "selection": "#DCEBFA",
       "link": "#245C9D",
       "focus": "#245C9D",
@@ -56,10 +57,10 @@
     },
     "dark": {
       "window": "#0B1020",
-      "surface": "#11192A",
+      "surface": "#141D30",
       "text": "#EAF2FC",
       "muted": "#A8B9D1",
-      "border": "#283449",
+      "border": "#3B4F68",
       "selection": "#253D60",
       "link": "#82B9F4",
       "focus": "#82B9F4",

@@ -1,0 +1,2 @@
+! Process-local XENVIRONMENT; never change the X server or other applications.
+Xft.dpi: 192

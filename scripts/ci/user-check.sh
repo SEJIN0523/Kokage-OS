@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 exec > /run/kokage-ci/user.log 2>&1
+printf '%s\n' "$XDG_SESSION_ID" > /run/kokage-ci/original-session
+printf '%s\n' "$DISPLAY" > /run/kokage-ci/session-display
+printf '%s\n' "${XAUTHORITY:-$HOME/.Xauthority}" > /run/kokage-ci/session-xauthority
 trap 'touch /run/kokage-ci/user-finished' EXIT
 for _attempt in $(seq 1 60); do
     if pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
@@ -48,3 +51,7 @@ if command -v kokage-diagnostics >/dev/null; then
 fi
 python3 /run/kokage-ci/app-timing.py
 pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+
+if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
+    touch /run/kokage-ci/essentials-available
+fi
