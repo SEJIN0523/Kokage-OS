@@ -20,3 +20,4 @@ grep -qx 'set timeout=3' "$fixture/boot/grub/config.cfg"
 sh -n config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
 shellcheck config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
 python3 -m py_compile scripts/ci/*.py
+bash scripts/test-desktop-defaults.sh
