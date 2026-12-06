@@ -35,3 +35,11 @@ for font in fonts['fonts']:
     path=root/'config/includes.chroot/usr/share/fonts/truetype/kokage'/font['file']
     assert hashlib.sha256(path.read_bytes()).hexdigest()==font['sha256']
     assert path.stat().st_size==font['bytes']
+
+# Existing QMP keyboard helper must send real qcodes for local app URLs/paths.
+from types import SimpleNamespace
+from vm_checks import QMP
+keys=[]
+fake=SimpleNamespace(key=lambda value:keys.append(value), chord=lambda *value:keys.append(value))
+QMP.type_text(fake, 'about:blank /tmp/a.txt')
+assert ('shift','semicolon') in keys and 'slash' in keys and 'dot' in keys

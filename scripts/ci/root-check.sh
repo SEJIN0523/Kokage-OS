@@ -85,6 +85,7 @@ if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     session=$(cat "$dir/original-session")
     test "$(loginctl show-session "$session" -p Class --value)" = user
     pgrep -u "$uid" -x xss-lock >/dev/null
+    test "$(pgrep -u "$uid" -xc xss-lock)" = 1
     if pgrep -u "$uid" -x light-locker >/dev/null; then exit 1; fi
     test -n "$session"
 fi
