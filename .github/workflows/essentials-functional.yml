@@ -1,0 +1,67 @@
+name: Existing ISO representative user workflows
+on:
+  push:
+    branches: [ci/essentials-file-workflows]
+    paths: [.ci/essentials-functional-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bios-installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/check-source.sh
+      - id: pin
+        run: |
+          python3 - <<'PY'
+          import json,os,re,subprocess
+          data=json.load(open('.ci/essentials-functional-request.json'))
+          assert re.fullmatch('[0-9]+',str(data['reuse_run_id']))
+          assert re.fullmatch('[0-9a-f]{40}',data['reuse_commit'])
+          assert re.fullmatch('[0-9a-f]{64}',data['reuse_sha256'])
+          subprocess.run(['git','diff','--exit-code',data['reuse_commit'],'HEAD','--','auto','config','native','design/azure.tokens.json','scripts/build-in-debian.sh','scripts/ci-build.sh','scripts/ci/gui-probe.cpp','scripts/ci/gtk-probe.c'],check=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key,value in data.items():print(f'{key}={value}',file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ steps.pin.outputs.reuse_commit }}
+          run-id: ${{ steps.pin.outputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-fixture-${{ steps.pin.outputs.reuse_commit }}
+          run-id: ${{ steps.pin.outputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Verify only the failed BIOS installed authentication profile
+        run: |
+          echo '${{ steps.pin.outputs.reuse_sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          echo dark > artifacts/ci-bundle/ui-theme
+          echo 1 > artifacts/ci-bundle/ui-scale
+          touch artifacts/ci-bundle/design-review
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
+          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware bios --desktop --output "$(pwd)/artifacts/auth"
+      - name: Require representative workflow and APT evidence
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          result=json.loads(next(pathlib.Path('artifacts/auth').glob('result-installed-*.json')).read_text())
+          assert result.get('functional',{}).get('status')=='PASS', 'functional checks failed or did not execute'
+          assert result.get('apt_functional',{}).get('status')=='PASS', 'APT workflow failed or did not execute'
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: daily-functional-bios-${{ github.sha }}
+          path: artifacts/auth
+          retention-days: 3

@@ -99,7 +99,11 @@ chmod 0700 "$dir/denied"
 settings_seen=false
 functional_seen=false
 functional_scene=
-if command -v kokage-control >/dev/null && [ -x "$dir/tools/xdotool" ]; then echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0; fi
+if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
+    test -x "$dir/tools/xdotool"
+    test -x "$dir/tools/xclip"
+    echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0
+fi
 apps_seen=" "
 for _attempt in $(seq 1 360); do
     if [ -f "$dir/functional-scene" ]; then
@@ -111,6 +115,7 @@ for _attempt in $(seq 1 360); do
     fi
     if [ "$functional_seen" = false ] && [ -f "$dir/functional-result.json" ]; then
         printf 'KOKAGE_FUNCTION_RESULT %s\n' "$(base64 -w0 "$dir/functional-result.json")" > /dev/ttyS0
+        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & fi
         functional_seen=true
     fi
     for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do

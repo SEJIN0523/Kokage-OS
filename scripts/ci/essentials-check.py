@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import shutil
 import struct
+import socket
 import subprocess
 import tarfile
 import tempfile
@@ -169,6 +170,7 @@ def files():
     trashed=next(p for p in trash_root.iterdir() if p.name.startswith('휴지통 복원'))
     restored=run(['gio','move','trash:///'+urllib.parse.quote(trashed.name),str(trash_path)])
     assert restored.returncode==0 and hashlib.sha256(trash_path.read_bytes()).hexdigest()==digest
+    navigate('/run/kokage-ci/denied');scene('files-permission-error');key('Escape');navigate(str(source))
     # GIO is the same file backend used by libfm-qt. Test errors as this user.
     denied=run(['gio','copy',str(original),'/run/kokage-ci/denied/copy.txt'])
     assert denied.returncode!=0 and original.exists()
@@ -309,6 +311,86 @@ def calculator_capture():
     return {'calculator_expression':'PASS: 2+3*4 = 14, copied actual application result','capture_save_png':'PASS','bytes':path.stat().st_size}
 
 
+def media():
+    endpoint=BASE/'mpv.sock'
+    start(['mpv','--loop-file=inf','--hwdec=no','--input-ipc-server='+str(endpoint),str(ROOT/'ci-media.mp4')],'mpv')
+    wait(endpoint.exists)
+    with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as connection:
+        connection.settimeout(4);connection.connect(str(endpoint));stream=connection.makefile('rwb')
+        def prop(name):
+            stream.write((json.dumps({'command':['get_property',name],'request_id':1})+'\n').encode());stream.flush()
+            while True:
+                response=json.loads(stream.readline())
+                if response.get('request_id')==1:
+                    assert response.get('error')=='success',response
+                    return response.get('data')
+        wait(lambda:(prop('time-pos') or 0)>.1)
+        codec=prop('video-codec');audio=prop('audio-codec');dimensions=prop('video-params')
+        assert 'h264' in codec.lower() or 'h.264' in codec.lower()
+        assert 'aac' in audio.lower()
+        assert dimensions['w']==128 and dimensions['h']==72
+        scene('media-playing')
+        key('space');wait(lambda:prop('pause') is True)
+        key('space');wait(lambda:prop('pause') is False)
+        stream.close()
+    key('q')
+    return {'h264_aac_decode':'PASS','real_playback_pause_resume':'PASS','hardware_acceleration':'NOT TESTED; virtual GPU uses software decode'}
+
+
+def usb_storage():
+    def devices():
+        data=json.loads(run(['lsblk','--json','--output','PATH,LABEL,MOUNTPOINTS,TRAN'],text=True).stdout)
+        def flatten(items):
+            for item in items:
+                yield item
+                yield from flatten(item.get('children',[]))
+        return [item for item in flatten(data['blockdevices']) if item.get('label')=='KOKAGECI']
+    wait(lambda:bool(devices()))
+    device=devices()[0]['path']
+    assert devices()[0].get('tran')=='usb'
+    def mounts():return [m for m in devices()[0].get('mountpoints',[]) if m]
+    if not mounts():assert run(['udisksctl','mount','--block-device',device]).returncode==0
+    wait(lambda:bool(mounts()))
+    path=Path(mounts()[0])/'kokage-ci-usb-test.txt'
+    data=b'Kokage disposable virtual USB data check\n'*1024
+    path.write_bytes(data)
+    start(['kokage-control','--page','storage'],'kokage-control');scene('control-usb-mounted');close()
+    assert run(['udisksctl','unmount','--block-device',device]).returncode==0
+    wait(lambda:not mounts())
+    assert run(['udisksctl','mount','--block-device',device]).returncode==0
+    wait(lambda:bool(mounts()))
+    restored=Path(mounts()[0])/path.name
+    assert restored.read_bytes()==data
+    restored.unlink()
+    assert run(['udisksctl','unmount','--block-device',device]).returncode==0
+    wait(lambda:not mounts())
+    result=run(['udisksctl','power-off','--block-device',device])
+    return {'virtual_usb_mount_write_remount_read_unmount':'PASS','udisks_power_off':'PASS' if result.returncode==0 else 'NOT SUPPORTED by virtual bridge','physical_usb':'NOT TESTED'}
+
+
+def software():
+    subprocess.Popen(['synaptic-pkexec'],env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    deadline=time.monotonic()+15;challenge=None
+    while time.monotonic()<deadline:
+        if mapped('synaptic'):break
+        pids=run(['pgrep','-u',str(os.getuid()),'-f','lxqt-policykit'],text=True).stdout.split()
+        for pid in pids:
+            dialogs=xdo('search','--onlyvisible','--pid',pid).split()
+            if dialogs:challenge=dialogs[-1];break
+        if challenge:break
+        time.sleep(.2)
+    if challenge:
+        xdo('windowactivate','--sync',challenge);scene('software-polkit-challenge')
+        xdo('type','--clearmodifiers','kokage-ci-only');key('Return')
+    wait(lambda:bool(mapped('synaptic')),20)
+    scene('software-synaptic')
+    for _ in range(3):
+        windows=mapped('synaptic')
+        if not windows:break
+        xdo('windowactivate','--sync',next(iter(windows)));close()
+    return {'authenticated_existing_gui':'PASS','fresh_polkit_password_challenge':'PASS' if challenge else 'NOT TESTED; existing authorization reused','backend_install_remove':'separate root fixture APT_RESULT after this GUI closes'}
+
+
 def settings():
     for page in ('system','storage','power','network','appearance','updates'):
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
@@ -317,7 +399,11 @@ def settings():
     return {'on_demand_pages':'PASS','battery_missing':'shown as unsupported, not zero','power_policy_writes':'NONE'}
 
 
-for name,check in [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings)]:
+checks = [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]
+if not shutil.which('mpv') or not (ROOT/'ci-media.mp4').exists():
+    checks=[(name,check) for name,check in checks if name!='media']
+    RESULT['excluded_media']='Not in this pinned ISO; separate media candidate is not certified by this run'
+for name,check in checks:
     try:
         RESULT['checks'][name]={'status':'PASS','details':check()}
     except Exception as error:
