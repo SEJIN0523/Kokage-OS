@@ -1,0 +1,122 @@
+{
+  "run_id": 47618784335,
+  "source": "407d941f22792f485b0752d66d0bbed0a38d2c35",
+  "overall": "FAIL: post-login scene/lock harness",
+  "visual_functional_jobs": "PASS",
+  "design": "FAIL: black ARGB corners, blank dock area and empty favorites; settings screenshot was Runner",
+  "paired_live_measurements": [
+    {
+      "theme": "dark",
+      "scale": 1,
+      "baseline": {
+        "functional_marker": "PASS",
+        "ram_mib": 440.8333333333333,
+        "pss_mib": 340.8531901041667,
+        "cpu_percent": 0.016666666666666666,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "fusion",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      },
+      "candidate": {
+        "functional_marker": "PASS",
+        "ram_mib": 424.6848958333333,
+        "pss_mib": 339.5546875,
+        "cpu_percent": 0.05000834583541979,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "kokage",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "theme": "dark",
+      "scale": 2,
+      "baseline": {
+        "functional_marker": "PASS",
+        "ram_mib": 522.5651041666666,
+        "pss_mib": 416.3238932291667,
+        "cpu_percent": 0.01667500416875104,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "fusion",
+        "cpu_model": "Intel(R) Xeon(R) 6975P-C"
+      },
+      "candidate": {
+        "functional_marker": "PASS",
+        "ram_mib": 494.1341145833333,
+        "pss_mib": 396.0533854166667,
+        "cpu_percent": 0.0,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "kokage",
+        "cpu_model": "Intel(R) Xeon(R) 6975P-C"
+      }
+    },
+    {
+      "theme": "light",
+      "scale": 1,
+      "baseline": {
+        "functional_marker": "PASS",
+        "ram_mib": 431.7291666666667,
+        "pss_mib": 339.96875,
+        "cpu_percent": 0.050008337502084374,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "fusion",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      },
+      "candidate": {
+        "functional_marker": "PASS",
+        "ram_mib": 426.8450520833333,
+        "pss_mib": 338.380859375,
+        "cpu_percent": 0.03334167083541771,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "kokage",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      }
+    },
+    {
+      "theme": "light",
+      "scale": 2,
+      "baseline": {
+        "functional_marker": "PASS",
+        "ram_mib": 508.3059895833333,
+        "pss_mib": 413.9554036458333,
+        "cpu_percent": 0.01667500416875104,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "fusion",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      },
+      "candidate": {
+        "functional_marker": "PASS",
+        "ram_mib": 494.1041666666667,
+        "pss_mib": 393.0416666666667,
+        "cpu_percent": 0.016658337497917706,
+        "services": [
+          14,
+          9
+        ],
+        "qt_style": "kokage",
+        "cpu_model": "AMD EPYC 7763 64-Core Processor"
+      }
+    }
+  ],
+  "scope": "Same-runner cold profiles, KVM 2 vCPU/2048MiB; one boot per profile, no physical energy claim"
+}
