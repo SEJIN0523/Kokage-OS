@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read

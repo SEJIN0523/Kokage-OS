@@ -6,7 +6,7 @@ base=${KOKAGE_BASE_COMMIT:?}
 [[ $base =~ ^[0-9a-f]{40}$ && ${KOKAGE_BASE_HASH:?} =~ ^[0-9a-f]{64}$ && ${KOKAGE_BASE_RUN:?} =~ ^[0-9]+$ ]]
 # This path reuses all packages, boot files and installer. Rebuild only native style/assets.
 git merge-base --is-ancestor "$base" HEAD
-git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.installer config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0100-kokage.hook.chroot config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c native/kokage-control scripts/build-control.sh
+git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.installer config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0100-kokage.hook.chroot config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
 # Permit only explicit wallpaper raster-size refinements in the full recipe.
 # Every other builder change still requires a full build rather than silent reuse.
 python3 - <<'PY'
@@ -40,7 +40,7 @@ mount -o loop,ro "$repo/artifacts/base/kokage-amd64.iso" "$point"
 unsquashfs -s "$point/live/filesystem.squashfs" > "$out/base-squashfs.txt"
 unsquashfs -d "$root" "$point/live/filesystem.squashfs"
 cp -a config/includes.chroot/. "$root/"
-if git diff --quiet "$base" HEAD -- native scripts/build-native-style.sh; then
+if git diff --quiet "$base" HEAD -- native scripts/build-native-style.sh scripts/build-control.sh; then
     if [[ -f artifacts/base-build/style-builder-packages.tsv ]]; then
         cp artifacts/base-build/style-builder-packages.tsv "$out/"
     else
@@ -72,6 +72,17 @@ else
     chroot "$sdk" /bin/bash /tmp/kokage-style/build.sh /tmp/kokage-style
     chroot "$sdk" dpkg-query -W > "$out/style-builder-packages.tsv"
     cp "$sdk/tmp/kokage-style/libkokage.so" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/"
+    mkdir -p "$sdk/tmp/kokage-control"
+    cp native/kokage-control/main.cpp "$sdk/tmp/kokage-control/"
+    cp scripts/build-control.sh "$sdk/tmp/kokage-control/build.sh"
+    chroot "$sdk" /bin/bash /tmp/kokage-control/build.sh /tmp/kokage-control
+    cp "$sdk/tmp/kokage-control/kokage-control" "$root/usr/bin/kokage-control"
+    # Resolve against the deliverable's unchanged runtime, never the SDK.
+    for binary in /usr/bin/kokage-control /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so; do
+        chroot "$root" ldd -r "$binary" >> "$out/native-runtime-check.txt" 2>&1
+    done
+    if grep -E 'not found|undefined symbol' "$out/native-runtime-check.txt"; then exit 1; fi
+    sha256sum "$root/usr/bin/kokage-control" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so" | sed "s|$root||" > "$out/native-sha256.txt"
     while IFS= read -r target; do umount "$target"; done < <(findmnt --raw --noheadings --output TARGET | awk -v base="$sdk/" 'index($0,base)==1' | sort -r)
     [[ $(realpath "$sdk") == "$scratch/sdk" ]]
     rm -rf -- "$sdk"

@@ -21,6 +21,11 @@ try:
         bookmark.write_text('keep user bookmarks\n',encoding='utf-8')
         module.initialize(home)
         assert bookmark.read_text()=='keep user bookmarks\n'
+        panel=config/'plasma-org.kde.plasma.desktop-appletsrc'
+        panel.write_text('[User]\ncustom=keep\nlaunchers=applications:kokage-files.desktop,applications:firefox-esr.desktop\n',encoding='utf-8')
+        module.initialize(home)
+        assert 'applications:pcmanfm-qt.desktop' in panel.read_text() and 'custom=keep' in panel.read_text()
+        assert 'applications:kokage-files.desktop' in panel.with_suffix('.kokage-file-id-backup').read_text()
         assert not (home/'should-not-exist').exists()
         os.environ['XDG_CONFIG_HOME']=''
         module.initialize(home)

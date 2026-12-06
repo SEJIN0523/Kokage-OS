@@ -17,11 +17,17 @@ fi
 python3 - <<'PYCODE'
 from pathlib import Path
 import re
-for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop', 'systemsettings.desktop', 'org.kde.kwrite.desktop', 'org.kde.kate.desktop'):
+for name in ('lxqt-config.desktop', 'systemsettings.desktop', 'org.kde.kwrite.desktop', 'org.kde.kate.desktop'):
     path=Path('/usr/share/applications')/name
     if path.exists():
         text=re.sub(r'^NoDisplay=.*\n', '', path.read_text(), flags=re.M)
         path.write_text(text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1))
+# Remove only the ineffective mapping introduced by the previous candidate.
+rules=Path('/etc/xdg/taskmanagerrulesrc')
+if rules.exists():
+    text=re.sub(r'^(?:pcmanfm-qt|Pcmanfm-qt)=kokage-files\.desktop\n','',rules.read_text(),flags=re.M)
+    if text.strip()=='[Mapping]':rules.unlink()
+    else:rules.write_text(text)
 PYCODE
 fc-cache -f
 test ! -e /usr/bin/light-locker

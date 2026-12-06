@@ -1,5 +1,6 @@
 """Builder-only metadata adjustments; preserve upstream launchers and notices."""
 from pathlib import Path
+import re
 mapping={
  'lxqt-config-input':'kokage-keyboard','lxqt-config-globalkeyshortcuts':'kokage-keyboard',
  'lxqt-config-locale':'kokage-locale','lxqt-config-monitor':'preferences-desktop-display',
@@ -18,6 +19,19 @@ for path in Path('/usr/share/applications').glob('*.desktop'):
 
 # New profiles use one unified lock command; user preferences remain untouched.
 if Path('/usr/share/kokage/plasma-session').exists():
+    # Preserve the application's real desktop-file identity so Plasma groups
+    # its windows with the pinned launcher. The safe wrapper remains the Exec.
+    p=Path('/usr/share/applications/pcmanfm-qt.desktop')
+    text=p.read_text()
+    for key,value in {'Name':'Kokage Files','Name[ko]':'Kokage 파일','Exec':'kokage-files %U',
+                      'Icon':'system-file-manager','NoDisplay':'false'}.items():
+        pattern=r'^'+re.escape(key)+r'=.*$'
+        text=re.sub(pattern,lambda _:key+'='+value,text,flags=re.M) if re.search(pattern,text,re.M) else text.replace('[Desktop Entry]\n','[Desktop Entry]\n'+key+'='+value+'\n',1)
+    p.write_text(text)
+    alias=Path('/usr/share/applications/kokage-files.desktop')
+    text=alias.read_text()
+    if 'NoDisplay=' not in text:text=text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1)
+    alias.write_text(text)
     raise SystemExit(0)
 p=Path('/etc/xdg/lxqt/lxqt.conf')
 text=p.read_text() if p.exists() else ''

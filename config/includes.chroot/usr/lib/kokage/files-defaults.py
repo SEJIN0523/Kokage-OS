@@ -7,6 +7,16 @@ import subprocess
 
 def initialize(home):
     config = Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config')
+    # Migrate only our old pinned ID; keep the user's panel geometry/apps.
+    panels=config/'plasma-org.kde.plasma.desktop-appletsrc'
+    if panels.exists():
+        old=panels.read_text(encoding='utf-8')
+        new=old.replace('applications:kokage-files.desktop','applications:pcmanfm-qt.desktop')
+        if old!=new:
+            backup=panels.with_suffix('.kokage-file-id-backup')
+            if not backup.exists():backup.write_bytes(panels.read_bytes())
+            temporary=panels.with_suffix('.kokage-file-id-new')
+            temporary.write_text(new,encoding='utf-8');temporary.replace(panels)
     directories = config / 'user-dirs.dirs'
     if not directories.exists():
         subprocess.run(['xdg-user-dirs-update'], timeout=8, check=True)

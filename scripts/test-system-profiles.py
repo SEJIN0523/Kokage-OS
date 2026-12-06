@@ -18,6 +18,12 @@ with tempfile.TemporaryDirectory() as folder:
     (supply/'BAT0/status').write_text('Full')
     (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
     assert module.power_source(supply)['source']=='ac'
+    traits={'supported_architecture':True,'memory_kib':8*1024*1024,'logical_cpus':8}
+    assert module.recommend(traits,{'source':'ac'},'hardware-reported')[0]=='balanced'
+    assert module.recommend(traits,{'source':'battery'},'hardware-reported')[0]=='eco'
+    assert module.recommend(traits,{'source':'ac'},'software')[0]=='lite'
+    assert module.recommend(dict(traits,memory_kib=2*1024*1024),{'source':'ac'},'unknown')[0]=='lite'
+    assert module.recommend(dict(traits,supported_architecture=False),{'source':'battery'},'hardware-reported')[0]=='balanced'
     config=Path(folder)/'config';config.mkdir()
     original='[KDE]\nSingleClick=false\n[Other]\nKeep=사용자 설정\n'
     (config/'kdeglobals').write_text(original,encoding='utf-8')
@@ -80,3 +86,23 @@ with tempfile.TemporaryDirectory() as folder:
     else:raise AssertionError('unsupported backend accepted')
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
 print('PASS: mode changes preserve unrelated preferences, rollback exact bytes, unsupported effects refused, hardware/auth untouched')
+
+with tempfile.TemporaryDirectory() as folder:
+    config=Path(folder)/'config';config.mkdir()
+    unit={'LoadState':'loaded','ActiveState':'active','UnitFileState':'static'}
+    def runner(args):
+        if args[:3]==['systemctl','--user','show']:return '\n'.join(k+'='+v for k,v in unit.items())
+        if args[:3]==['systemctl','--user','mask']:unit.update(LoadState='masked',UnitFileState='masked')
+        if args[:3]==['systemctl','--user','unmask']:unit.update(LoadState='loaded',UnitFileState='static')
+        if args[:3]==['systemctl','--user','stop']:unit['ActiveState']='inactive'
+        if args[:3]==['systemctl','--user','start']:unit['ActiveState']='active'
+        if args[0]=='kwriteconfig6':Path(args[args.index('--file')+1]).write_text('[test]\nvalue=profile\n')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',runner);p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite');assert unit['UnitFileState']=='masked' and unit['ActiveState']=='inactive'
+    p.apply('balanced');assert unit['UnitFileState']=='static' and unit['ActiveState']=='active'
+    p.restore();assert unit['UnitFileState']=='masked' and unit['ActiveState']=='inactive'
+    p.apply('balanced')
+    (config/'plasma-org.kde.plasma.desktop-appletsrc').write_text('plugin=org.kde.plasma.appmenu\n')
+    p.apply('lite');assert unit['ActiveState']=='active' and unit['UnitFileState']=='static'
+print('PASS: Lite optional bridge stop/restore, leaving Lite, rollback to Lite, and existing global-menu preservation')

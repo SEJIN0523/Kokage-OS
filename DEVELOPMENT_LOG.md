@@ -210,3 +210,7 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 47707076761/기존 b435 ISO: UEFI 실제 오인증/정상 인증·자동 잠금/해제·실제 kernel S3/화면 복귀/복귀 후 인증·종료 PASS. 두 환경의 실제 kwriteconfig6 후속 수정에 대한 복원 거부/설정 보존·정상 복원 PASS. 전체는 FAIL: X_QueryTree 창 소멸 경합으로 브라우저 수집 실패, BIOS 정상 인증 입력 미완료. X11 불완전 search는 결과를 버리고 기존 bounded app-ready 루프에서 재조회하며 기타 오류는 유지한다. 고정4초 대신 CI 세션에서만 upstream kscreenlocker_greet의 암호 값을 출력하지 않는 상태 로그를 활성화해 PAM 실패 완료 후 다음 프롬프트 준비를 기다린다. 실제 오류 화면/인증 결과 프레임과 기존 실패 저널을 보존한다. 제품/PAM/3초 재입력 차단은 변경하지 않고 같은 ISO의 BIOS만 확인한다.
 
 - 최종47709135924 BIOS 전체 PASS: b435 기존 ISO로 실제 디스크 설치·로그인·13개 일상 기능·서명 APT·stock PAM 오인증/정상 인증·자동 잠금·실제 kernel S3/화면 복귀/재인증 및 KConfig 후속 사용자 변경 보호를 확인했다. KOKAGE_PASSWORD_RETRY_READY 뒤 정상 암호를 실제 키로 입력해 통과했으며 PAM 우회·가짜 진행·제품 지연 추가는 없다. 동일 ISO의 UEFI47707076761 실제 인증·자동·S3·화면·재인증·종료 PASS도 보존한다. 이 UEFI 잡 전체 FAIL(브라우저 X11 수집 경합)은 덮어쓰지 않는다. 이미 성공한 UEFI/네 visual/전체 패키지 빌드는 반복하지 않았다. 소스·ISO SHA·원본 결과 해시·측정은 .ci/plasma-preview-validation.json에 고정하고 로컬 원본/갤러리를 보존했다. 최종 디자인·실기기·main 병합·공개 Release 승인은 별도다.
+
+## Plasma 제품 마감 — 기준선 채택 이후
+
+Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으로 한다. ARM·독립 벤치마크 프로그램은 제외한다. PR7 및 b435/LXQt 성공 ISO를 보존한 별도 브랜치에서 카드형 설정·네 모드 UI, native pcmanfm desktop ID 기반 도크 그룹화, 파일 도구 모음/여백, CPU/GPU/RAM/배터리/가속 감지와 추천을 구현한다. Lite는 미사용 GTK 전역 메뉴 중계기만 사용자 범위에서 중지/복원하며 기존 전역 메뉴와 사용자 서비스 재정의를 존중한다. 필수 인증·입력기·전원·포털 서비스와 하드웨어 정책은 유지한다. 로컬 후속 설정 보존·롤백·Lite 전환/복귀·전역 메뉴 보존 fixture PASS. 실제 UI/자원 효과는 아직 NOT TESTED다. 먼저 native 컴파일을 확인한 후 기존 ISO/동일 패키지 런타임에 ABI 검사를 거친 ELF만 재사용 조립한다.
