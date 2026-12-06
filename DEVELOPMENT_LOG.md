@@ -203,3 +203,6 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - System Profiles 명시적 복원은 적용 후의 다른 설정 앱 변경을 덮어쓰지 않도록 적용 완료 바이트 스냅샷과 현재 파일을 비교한다. 후속 변경/구버전 복원 지점은 거부하고 현재 설정·백업을 보존한다. 즉시 실패 롤백과 중단된 적용 복구는 유지한다. 후속 사용자 변경 보존·정확한 원상 복구·실패/중단 복구·미지원 거부의 로컬 fixture PASS. 이 보완은 230967a 이미지와 구분하며 다음 재사용 조립 배치에서 적용한다.
 
 - 47703326518의 230967a 통합 빌드 PASS. ISO1,979,711,488bytes, SHA256 bdb81b064c8bd5a06ef1fc86fa3a197fe4d64f47c8b491ef6b55b1cfd44bdfae,1161패키지. ae 대비 upower/libupower-glib3 두 패키지 488KiB Installed-Size 추가, 기존 버전 변경/제거0개. 일반 이미지 CI 혼입 방지 PASS. 뒤이어 작성한 85a2d64 복원 보호만 기존 패키지·커널·initrd·설치기·native ELF를 유지하는 재사용 조립으로 통합한다. 새 전체 패키지 빌드는 요청하지 않는다. BIOS/UEFI 실제 PAM/S3 결과는 진행 중이다.
+
+- 47703326518: BIOS/UEFI Live·설치·실제 로그인과 13개 앱/시스템 기능 범주 모두 PASS. 실제 GUI 복사·이동·F2 한글 이름 변경·취소/덮어쓰기·휴지통/복원·권한/3000항목까지 통과했다. 잠금 인증은 FAIL: BIOS는 greeter 생성 직후 LockedHint 갱신 전 즉시 검사로 관측기 종료, UEFI는 실제 PAM 오인증 거부 PASS 후 Breeze의 3000ms 재입력 차단 중 2500ms에 다음 암호를 입력했다. 공식 plasma-desktop/Plasma6.3 LockScreenUi.qml의 graceLockTimer를 확인했다. 프로세스와 logind 상태를 제한된 준비 대기로 동기화하고, 오류 화면 보존 후 upstream 재입력 지연을 준수하며 일반 키 입력으로만 암호 필드를 초기화한다. PAM/잠금 정책은 변경하지 않는다.
+- b435862 재사용 조립47705059746 PASS, ISO1,977,745,408bytes/SHA256 e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908.1161패키지 manifest 바이트 동일/native ELF 재사용/일반 ISO 안전성 PASS. 해당 ISO로 두 설치 경로만 실제 인증·복원 보호를 검증하며 전체 빌드와 네 visual 검사는 반복하지 않는다.

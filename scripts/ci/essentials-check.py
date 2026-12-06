@@ -472,7 +472,24 @@ def profiles():
             assert restored.returncode==0,restored.stdout+restored.stderr
         for path,data in original.items():
             assert (path.read_bytes() if path.exists() else None)==data,'profile restore changed original settings'
+    # Exercise a real KConfig write by a second settings tool after apply.
+    # Restore must refuse to erase this later preference; then undo only our
+    # disposable edit and use the normal profile restore to clean up.
+    assert run(['kokage-profile','set','lite']).returncode==0
+    applied=configs[1].read_bytes()
+    try:
+        changed=run(['kwriteconfig6','--file',str(configs[1]),'--group','KokageCiUserPreference','--key','Keep','true'])
+        assert changed.returncode==0
+        later=configs[1].read_bytes()
+        refused=run(['kokage-profile','restore'])
+        assert refused.returncode!=0 and configs[1].read_bytes()==later,'restore erased a later user edit'
+    finally:
+        configs[1].write_bytes(applied)
+        assert run(['kokage-profile','restore']).returncode==0
+    for path,data in original.items():
+        assert (path.read_bytes() if path.exists() else None)==data
     return {'real_kwin_manual_modes':tested,'exact_restore':'PASS','lock_policy_unchanged':'PASS',
+            'later_user_preference_preserved':'PASS: real kwriteconfig6 edit; restore refused, then normal cleanup',
             'hardware_power':'read-only; physical energy NOT TESTED','automatic_switching':'NOT ENABLED'}
 
 

@@ -290,11 +290,17 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 while time.monotonic()<deadline and 'KOKAGE_WRONG_PASSWORD_REJECTED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
                                 wrong_rejected='KOKAGE_WRONG_PASSWORD_REJECTED' in log.read_text(errors='replace')
-                                # PAM logs rejection before its fail-delay completes.
-                                # Let the upstream locker render its resulting state.
-                                if wrong_rejected:time.sleep(2.5)
+                                # Preserve the real rejection while it is visible.
+                                if wrong_rejected:time.sleep(.5)
                                 qmp.screenshot(output/f'wrong-password-{prefix}.png')
                                 if wrong_rejected:
+                                    # Stock Breeze LockScreenUi.qml disables its
+                                    # input for 3000ms after failure, then clears
+                                    # and refocuses it. Keep that security delay.
+                                    plasma_lock='KOKAGE_PLASMA_SESSION' in text
+                                    time.sleep(3.5 if plasma_lock else 2)
+                                    if plasma_lock:
+                                        qmp.chord('ctrl','a');qmp.key('backspace')
                                     qmp.type_text("kokage-ci-only\n")
                                     deadline=time.monotonic()+20
                                     while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)

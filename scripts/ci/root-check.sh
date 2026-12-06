@@ -46,6 +46,11 @@ locker_pid() {
 }
 locker_running() { locker_pid >/dev/null; }
 session_unlocked() {
+    # Process exit and the logind LockedHint notification are asynchronous.
+    for _state in $(seq 1 25); do
+        if [ "$plasma" != true ] || [ "$(loginctl show-session "$session" -p LockedHint --value)" = no ]; then break; fi
+        sleep .2
+    done
     test "$(loginctl show-session "$session" -p Active --value)" = yes
     if [ "$plasma" = true ]; then test "$(loginctl show-session "$session" -p LockedHint --value)" = no; fi
 }
@@ -180,6 +185,10 @@ for _attempt in $(seq 1 360); do
         # Upstream has a normal raise-window helper child, even with --nofork.
         primary_locker=$(locker_pid)
         if [ "$plasma" = true ]; then
+            for _state in $(seq 1 25); do
+                if [ "$(loginctl show-session "$session" -p LockedHint --value)" = yes ]; then break; fi
+                sleep .2
+            done
             test "$(loginctl show-session "$session" -p LockedHint --value)" = yes
             pam_service=kde
             locker_binary=/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet
