@@ -1,7 +1,1 @@
-{
-  "revision": 9,
-  "base_run_id": 47651843905,
-  "base_commit": "784ca8cfdbd771219caf0e6e149b1fb9f16d0b77",
-  "base_sha256": "2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc",
-  "reason": "Short native Korean authentication status fits its indicator; preserve all packages kernel initrd native binaries and validated desktop"
-}
+{"base_run_id": 47690632788, "base_commit": "6b20d05c9092c5314ce89cf81cb25a053ceda453", "base_sha256": "d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e", "revision": "plasma-defaults-recovery-compact-menu"}

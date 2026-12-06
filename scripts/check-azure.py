@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import sys
+import subprocess
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -103,4 +104,11 @@ with tempfile.TemporaryDirectory() as temporary, patch.dict('os.environ',{'DISPL
     azure.restore(home)
     for relative,data in original.items():assert (home/relative).read_bytes()==data
     assert not (home/'.config/plasma-workspace/env/kokage-scale.sh').exists()
+    import azure_plasma
+    with patch.dict('os.environ',{'DISPLAY':':ci-only'}), patch.object(azure_plasma.subprocess,'run',side_effect=subprocess.CalledProcessError(1,['upstream-theme-tool'])):
+        try:azure.apply('light',home,backend='plasma')
+        except subprocess.CalledProcessError:pass
+        else:raise AssertionError('upstream theme failure was hidden')
+    azure.restore(home)
+    for relative,data in original.items():assert (home/relative).read_bytes()==data
 print('PASS: Plasma theme restores exact settings; panels, manual effects and mandatory lock policy preserved')

@@ -26,8 +26,10 @@ menu.writeConfig("favorites", ["kokage-files.desktop","firefox-esr.desktop","kok
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", ["applications:kokage-files.desktop","applications:firefox-esr.desktop","applications:qterminal.desktop","applications:kokage-control.desktop"]);
+var palette = new ConfigFile("kdeglobals", "General");
+var variant = palette.readEntry("ColorScheme") === "KokageAzureLight" ? "light" : "dark";
 desktopsForActivity(currentActivity()).forEach(function(d) {
     d.wallpaperPlugin = "org.kde.image";
     d.currentConfigGroup = ["Wallpaper","org.kde.image","General"];
-    d.writeConfig("Image", "file:///usr/share/backgrounds/kokage-azure/azure-dark.png");
+    d.writeConfig("Image", "file:///usr/share/backgrounds/kokage-azure/azure-" + variant + ".png");
 });

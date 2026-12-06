@@ -189,6 +189,7 @@ write(package+'metadata.json',json.dumps({'KPackageStructure':'Plasma/LookAndFee
                'Description':'Kokage panel layout and Azure defaults; upstream authentication',
                'License':'LicenseRef-Kokage-Assets'},'X-Plasma-APIVersion':'2'},indent=2)+'\n')
 write(package+'contents/layouts/org.kde.plasma.desktop-layout.js',(ROOT/'design/plasma-layout.js').read_text(encoding='utf-8'))
+write(package+'contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js',(ROOT/'design/plasma-kickoff-setup.js').read_text(encoding='utf-8'))
 write(package+'contents/defaults','[kdeglobals][KDE]\nwidgetStyle=Breeze\n[kdeglobals][General]\nColorScheme=KokageAzureDark\n[kdeglobals][Icons]\nTheme=Kokage-Azure-Dark\n[plasmarc][Theme]\nname=KokageAzureDark\n')
 write(package+'LICENSE.txt','LicenseRef-Kokage-Assets: original Kokage metadata, layout and colour assets.\nPublic redistribution terms remain pending project-owner review.\nUpstream Breeze components are supplied by Debian under their existing notices.\n')
 print('Generated token-based wind/canopy candidates, semantic icons and reusable native colour schemes')

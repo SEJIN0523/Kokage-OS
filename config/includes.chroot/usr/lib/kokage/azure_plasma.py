@@ -15,6 +15,10 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
     files=[config/p for p in ('kdeglobals','plasmarc','kwinrc','kscreenlockerrc','gtk-3.0/settings.ini',
                               'qterminal.org/qterminal.ini','featherpad/fp.conf','kokage/azure.json',
                               'pcmanfm-qt/lxqt/settings.conf')]
+    # The upstream wallpaper tool updates this file. Back up existing layouts
+    # for exact restore while preserving all panel settings during application.
+    applets=config/'plasma-org.kde.plasma.desktop-appletsrc'
+    if applets.exists():files.append(applets)
     if scale is not None:
         files.append(config/'plasma-workspace/env/kokage-scale.sh')
     backup=None
@@ -75,11 +79,15 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
     previous=json.loads(files[7].read_text()) if files[7].exists() else {}
     atomic(files[7],json.dumps({'variant':variant,'scale':scale if scale is not None else previous.get('scale',1),
                                'engine':'Plasma/Breeze/GTK3; on-demand static settings'}))
-    if not defaults and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
-        for command in (['plasma-apply-colorscheme',name],['plasma-apply-desktoptheme',name],
-                        ['plasma-apply-wallpaperimage',wallpaper],
-                        ['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure']):
-            subprocess.run(command,check=True,timeout=8,stdout=subprocess.DEVNULL)
-    if backup:
-        for n,path in enumerate(files):
-            shutil.copyfile(path,backup/(str(n)+'.applied'))
+    try:
+        if not defaults and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+            for command in (['plasma-apply-colorscheme',name],['plasma-apply-desktoptheme',name],
+                            ['plasma-apply-wallpaperimage',wallpaper],
+                            ['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure']):
+                subprocess.run(command,check=True,timeout=8,stdout=subprocess.DEVNULL)
+    finally:
+        # A failed upstream tool remains a real error, but never strands a
+        # partial application without a usable exact-byte restore point.
+        if backup:
+            for n,path in enumerate(files):
+                shutil.copyfile(path,backup/(str(n)+'.applied'))

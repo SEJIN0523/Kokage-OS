@@ -178,3 +178,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 47690632788의 선택 Plasma 전체 빌드 PASS. ISO 1,968,111,616 bytes, SHA256 d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e. CI 계정/설정 혼입 및 중복 DE/locker 검사 PASS. 빌드 성공을 인증/설치 PASS로 취급하지 않으며 동일 ISO의 첫 BIOS4GiB 설치·대표 앱·실제 PAM·자동 잠금·S3 검사를 별도 실행한다.
 
 - 47692231933: BIOS 설치228초, 디스크 부팅·실제 로그인·Pretendard/Fcitx 한국어·Qt/GTK·네트워크/오디오·Debian PAM 패키지 무결성 PASS. RAM1125.13MiB/PSS1044.53MiB, 디스크약3.76GiB. 후속 FAIL은 USB 삽입 팝업이 CI 명령 입력을 가로챈 것과 KRunner 검색 완료 전 이전 앱 결과를 실행한 경로로 확인했다. 기능 스위트는 실행되지 않았고 잠금도 실제 시작되지 않아 인증은 NOT TESTED다. 제품/PAM을 바꾸지 않고 기존 인증된 user-check 세션에서 내부 스위트를 실행하고 stock CtrlAltL로 수동 잠금을 요청한다. 암호 입력은 계속 실제 잠금 UI/QMP를 거친다. 새로운 진단 프레임워크나 설치 제한 확대는 없다.
+
+- 실제 Plasma 화면에서 상태줄 대비·24시간 시계·도구 모음·제어 센터를 확인했다. 기본 Kickoff 즐겨찾기는 위젯 생성 직후 KActivities로 이전되어 레이아웃의 늦은 설정이 적용되지 않았다. 업스트림 파일을 덮어쓰지 않고 표준 plasmoidsetupscripts 초기화 훅으로 기본5앱·간결한 목록을 지정한다. Light 첫 레이아웃은 실제 ColorScheme을 읽고, 파일 앱 StartupWMClass를 지정한다. 테마 전환 도구 실패 시에도 오류를 유지하며 이전 배경/패널 상태를 정확히 복구하도록 백업을 보완했다(실패 주입 및 복구 PASS). 기존6b ISO 패키지·커널·initrd·설치기·native ELF를 유지한 정적 자산 재조립으로 진행하며 실제 UI 및 인증 검사는 별개다.

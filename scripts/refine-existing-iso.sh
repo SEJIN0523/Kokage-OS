@@ -6,7 +6,7 @@ base=${KOKAGE_BASE_COMMIT:?}
 [[ $base =~ ^[0-9a-f]{40}$ && ${KOKAGE_BASE_HASH:?} =~ ^[0-9a-f]{64}$ && ${KOKAGE_BASE_RUN:?} =~ ^[0-9]+$ ]]
 # This path reuses all packages, boot files and installer. Rebuild only native style/assets.
 git merge-base --is-ancestor "$base" HEAD
-git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
+git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.installer config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0100-kokage.hook.chroot config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c native/kokage-control scripts/build-control.sh
 # Permit exactly the measured wallpaper raster-size refinement in the full recipe.
 # Every other builder change still requires a full build rather than silent reuse.
 python3 - <<'PY'
