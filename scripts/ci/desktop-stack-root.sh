@@ -3,14 +3,27 @@
 set -eu
 export LC_ALL=C SYSTEMD_COLORS=0 DEBIAN_FRONTEND=noninteractive
 dir=/run/kokage-ci
+fail() {
+    result=$?
+    if [ "$result" -ne 0 ]; then
+        if [ -f "$dir/stack-apt.log" ]; then tail -80 "$dir/stack-apt.log" > /dev/ttyS0; fi
+        if [ -f "$dir/user.log" ]; then tail -40 "$dir/user.log" > /dev/ttyS0; fi
+        journalctl -b -u lightdm -u kokage-ci --no-pager -n 40 > /dev/ttyS0 || true
+        echo KOKAGE_STACK_FAILED > /dev/ttyS0
+    fi
+}
+trap fail EXIT
 profile=$(cat /run/kokage-stack-cd/profile)
 case "$profile" in baseline|picom|kwin|plasma) ;; *) exit 1 ;; esac
 printf '%s\n' "$profile" > "$dir/desktop-stack"
 if [ ! -f /var/lib/kokage-ci/stack-ready ]; then
+    echo KOKAGE_STACK_PREPARE_STARTED > /dev/ttyS0
     systemctl stop lightdm
     # shellcheck disable=SC2016
     dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\n' > "$dir/packages-before.tsv"
-    apt-get update > "$dir/stack-apt.log" 2>&1
+    nm-online -q --timeout 60
+    echo KOKAGE_STACK_APT_STARTED > /dev/ttyS0
+    timeout 180 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update > "$dir/stack-apt.log" 2>&1
     packages=mesa-utils
     case "$profile" in
         picom) packages="$packages picom kde-style-breeze" ;;
@@ -19,7 +32,7 @@ if [ ! -f /var/lib/kokage-ci/stack-ready ]; then
     esac
     # Fixed literal package list, deliberately split.
     # shellcheck disable=SC2086
-    if ! apt-get install -y --no-install-recommends $packages >> "$dir/stack-apt.log" 2>&1; then
+    if ! timeout 420 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends $packages >> "$dir/stack-apt.log" 2>&1; then
         cat "$dir/stack-apt.log" > /dev/ttyS0
         echo KOKAGE_STACK_FAILED > /dev/ttyS0
         exit 1

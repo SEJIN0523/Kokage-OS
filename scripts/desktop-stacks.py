@@ -41,15 +41,18 @@ def boot(common, work, output, preparation):
         try:
             while time.monotonic()-start < (900 if preparation else 600):
                 text=contents(log)
+                if qmp is None and socket.exists():
+                    qmp=QMP(socket)
                 if preparation:
+                    if time.monotonic()-start>90 and 'KOKAGE_STACK_PREPARE_STARTED' not in text:
+                        outcome={'status':'FAIL','reason':'installed fixture did not enter preparation; original setup output and final.png retained'}
+                        break
                     if 'KOKAGE_STACK_PREPARED\n' in text:
                         # Wait for actual orderly poweroff before the next cold boot.
                         process.wait(timeout=60)
                         outcome={'status':'PASS','seconds':round(time.monotonic()-start,2)}
                         break
                 else:
-                    if qmp is None and socket.exists():
-                        qmp=QMP(socket)
                     if qmp and not logged and 'KOKAGE_GREETER_READY\n' in text:
                         time.sleep(3)
                         qmp.screenshot(output/'login.png')

@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+trap 'result=$?; if [ "$result" -ne 0 ]; then journalctl -b -u kokage-ci --no-pager -n 40 > /dev/ttyS0; echo KOKAGE_STACK_FAILED > /dev/ttyS0; fi' EXIT
+echo KOKAGE_FIXTURE_SETUP_STARTED > /dev/ttyS0
 mkdir -p /run/kokage-ci
 cp -a /opt/kokage-ci/. /run/kokage-ci/
 chmod 1777 /run/kokage-ci
