@@ -28,10 +28,11 @@ def main():
     comparison = {'scope': 'CI VM only; 60s settle, 3 x 10s idle samples; probe processes excluded',
                   'baseline': baseline, 'desktop': []}
     lines = ['# Phase 2 resource evidence', '', comparison['scope'], '',
-             '| Mode | Firmware | PSS MiB | Available MiB | CPU % | System/user services | Root used bytes |',
-             '|---|---|---:|---:|---:|---|---:|']
+             '| Mode | Firmware | RAM used MiB | PSS MiB | Available MiB | CPU % | System/user services | Root used bytes |',
+             '|---|---|---:|---:|---:|---:|---|---:|']
     for record in sorted(records, key=lambda item: (item['mode'], item['firmware'])):
-        lines.append(f"| {record['mode']} | {record['firmware']} | {record['idle_pss_kib_mean']/1024:.2f} | {record['available_kib_mean']/1024:.2f} | {record['cpu_percent_mean']:.3f} | {record['system_services']}/{record['user_services']} | {record['root_used_bytes']} |")
+        used = f"{record['ram_used_kib_mean']/1024:.2f}" if 'ram_used_kib_mean' in record else 'NOT MEASURED'
+        lines.append(f"| {record['mode']} | {record['firmware']} | {used} | {record['idle_pss_kib_mean']/1024:.2f} | {record['available_kib_mean']/1024:.2f} | {record['cpu_percent_mean']:.3f} | {record['system_services']}/{record['user_services']} | {record['root_used_bytes']} |")
         if record['mode'] != 'baseline':
             item = dict(record)
             if baseline:

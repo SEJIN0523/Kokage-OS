@@ -7,6 +7,10 @@ fail() {
     if [ "$result" -ne 0 ]; then
         systemctl --failed --no-pager > /dev/ttyS0 || true
         journalctl -b -u lightdm -u NetworkManager -n 60 --no-pager > /dev/ttyS0 || true
+        for log in "$dir"/*.log /home/live/.xsession-errors /home/tester/.xsession-errors; do
+            if [ -f "$log" ]; then tail -100 "$log" > /dev/ttyS0 || true; fi
+        done
+        if [ -f "$dir/input-result.json" ]; then cat "$dir/input-result.json" > /dev/ttyS0; fi
         printf 'KOKAGE_CI_FAIL exit=%s\n' "$result" > /dev/ttyS0
     fi
 }
@@ -28,6 +32,7 @@ for _attempt in $(seq 1 480); do
         echo KOKAGE_INPUT_READY > /dev/ttyS0; input=1
     fi
     if [ -f "$dir/input-result.json" ] && [ -f "$dir/user-finished" ]; then break; fi
+    if [ -f "$dir/user-finished" ] && [ ! -f "$dir/input-result.json" ]; then exit 1; fi
     sleep 1
 done
 test -f "$dir/input-result.json"

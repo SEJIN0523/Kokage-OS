@@ -106,6 +106,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                     break
                 time.sleep(1)
         finally:
+            if not passed and qmp and mode != "baseline":
+                try:
+                    qmp.screenshot(output / f"failure-{prefix}.png")
+                except (OSError, RuntimeError, ValueError):
+                    pass
             if qmp:
                 qmp.close()
             if process.poll() is None:
@@ -125,6 +130,10 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
         result["samples"] = [{key: int(value) for key, value in sample.items()} for sample in samples]
         result["idle_pss_kib_mean"] = statistics.mean(int(item["pss_kib"]) for item in samples)
         result["available_kib_mean"] = statistics.mean(int(item["available_kib"]) for item in samples)
+        if 'total_kib' in samples[0]:
+            result['ram_used_kib_mean'] = statistics.mean(int(item['total_kib']) - int(item['available_kib']) for item in samples)
+        if 'KOKAGE_CPU_MODEL' in text:
+            result['cpu_model'] = evidence(text, 'KOKAGE_CPU_MODEL').strip()
         result["cpu_percent_mean"] = statistics.mean(100 * int(item["cpu_busy"]) / int(item["cpu_total"]) for item in samples)
         result["system_services"] = int(samples[-1]["system_services"])
         result["user_services"] = int(samples[-1]["user_services"])

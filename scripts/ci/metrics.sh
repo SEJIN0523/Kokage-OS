@@ -5,7 +5,7 @@ agent_pid=$1
 user_name=${2:-live}
 uid=$(id -u "$user_name")
 dir=/run/kokage-ci
-printf 'sample\tavailable_kib\tpss_kib\tsystem_services\tuser_services\tcpu_total\tcpu_busy\n' > "$dir/metrics.tsv"
+printf 'sample\ttotal_kib\tavailable_kib\tpss_kib\tsystem_services\tuser_services\tcpu_total\tcpu_busy\n' > "$dir/metrics.tsv"
 for sample in 1 2 3; do
     : > "$dir/pss.tsv"
     for file in /proc/[0-9]*/smaps_rollup; do
@@ -18,6 +18,7 @@ for sample in 1 2 3; do
     done
     pss=$(awk '{sum+=$NF}END{print sum+0}' "$dir/pss.tsv")
     available=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+    memory_total=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
     services=$(systemctl list-units --type=service --state=running --no-legend --no-pager | awk '!/kokage-ci/{count++}END{print count+0}')
     user_services=0
     if [ -S "/run/user/$uid/bus" ]; then
@@ -28,8 +29,10 @@ for sample in 1 2 3; do
     after=$(awk '/^cpu /{total=0;for(i=2;i<=9;i++)total+=$i;print total, total-$5-$6}' /proc/stat)
     delta=$(printf '%s\n%s\n' "$before" "$after" | awk 'NR==1{t=$1;b=$2}NR==2{print $1-t,$2-b}')
     total=${delta% *}; busy=${delta#* }
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$sample" "$available" "$pss" "$services" "$user_services" "$total" "$busy" >> "$dir/metrics.tsv"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$sample" "$memory_total" "$available" "$pss" "$services" "$user_services" "$total" "$busy" >> "$dir/metrics.tsv"
 done
 printf 'KOKAGE_METRICS %s\n' "$(base64 -w0 "$dir/metrics.tsv")" > /dev/ttyS0
 printf 'KOKAGE_PSS %s\n' "$(base64 -w0 "$dir/pss.tsv")" > /dev/ttyS0
 printf 'KOKAGE_DISK %s\n' "$(df -B1 --output=used / | tail -1 | tr -d ' ')" > /dev/ttyS0
+awk -F ': ' '/^model name/{print $2;exit}' /proc/cpuinfo > "$dir/cpu-model.txt"
+printf 'KOKAGE_CPU_MODEL %s\n' "$(base64 -w0 "$dir/cpu-model.txt")" > /dev/ttyS0
