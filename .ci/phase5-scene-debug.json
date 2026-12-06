@@ -1,0 +1,4 @@
+{
+  "revision": 3,
+  "scope": "verify one-shot keypad activation only after visible selected match; existing image; diagnostic only"
+}

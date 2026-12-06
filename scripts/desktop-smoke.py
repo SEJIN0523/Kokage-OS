@@ -24,7 +24,7 @@ def main():
         bundle = work / "bundle"
         shutil.copytree(args.fixture, bundle)
         (bundle / "mode").write_text(args.mode + "\n")
-        append = ("boot=live components username=live hostname=kokage "
+        append = ("boot=live components quiet splash plymouth.ignore-serial-consoles username=live hostname=kokage "
                   f"locales={'en_US' if args.mode == 'baseline' else 'ko_KR'}.UTF-8 "
                   "keyboard-layouts=us console=tty0 console=ttyS0,115200n8 "
                   "hooks=file:///run/live/medium/kokage-ci/setup-live.sh")

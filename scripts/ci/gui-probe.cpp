@@ -8,6 +8,10 @@
 #include <QLineEdit>
 #include <QRawFont>
 #include <QTimer>
+#include <QStyle>
+#include <QIcon>
+#include <QImageReader>
+#include <QPalette>
 #include <QVBoxLayout>
 #include <unistd.h>
 
@@ -40,7 +44,13 @@ int main(int argc, char **argv) {
                          {"uid", int(getuid())},
                          {"lang", QString::fromLocal8Bit(qgetenv("LANG"))},
                          {"qt_im_module", QString::fromLocal8Bit(qgetenv("QT_IM_MODULE"))},
-                         {"desktop", QString::fromLocal8Bit(qgetenv("XDG_CURRENT_DESKTOP"))}};
+                         {"desktop", QString::fromLocal8Bit(qgetenv("XDG_CURRENT_DESKTOP"))},
+                         {"window_color", window.palette().color(QPalette::Window).name()},
+                         {"text_color", window.palette().color(QPalette::WindowText).name()},
+                         {"qt_style", app.style()->objectName()},
+                         {"svg_supported", QImageReader::supportedImageFormats().contains("svg")},
+                         {"logo_rendered", !QIcon("/usr/share/kokage/azure/logo.svg").pixmap(32,32).isNull()},
+                         {"scale", window.devicePixelRatioF()}};
         QFile out("/run/kokage-ci/input-result.json");
         out.open(QIODevice::WriteOnly);
         out.write(QJsonDocument(data).toJson(QJsonDocument::Compact));

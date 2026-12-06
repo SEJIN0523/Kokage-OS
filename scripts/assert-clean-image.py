@@ -14,7 +14,7 @@ for block in (root / 'var/lib/dpkg/status').read_text().split('\n\n'):
     fields = dict(line.split(': ', 1) for line in block.splitlines() if ': ' in line and not line.startswith(' '))
     if fields.get('Status') == 'install ok installed':
         installed.add(fields['Package'])
-conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon'}
+conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon', 'g++', 'gcc', 'make', 'qt6-base-dev'}
 errors += [f'Unwanted duplicate/server package: {name}' for name in sorted(conflicts)]
 if any(line.startswith('tester:') for line in (root / 'etc/passwd').read_text().splitlines()):
     errors.append('CI account tester')

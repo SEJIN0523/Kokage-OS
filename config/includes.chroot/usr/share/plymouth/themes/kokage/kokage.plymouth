@@ -1,0 +1,7 @@
+[Plymouth Theme]
+Name=Kokage Azure
+Description=Original wind and canopy; event status without synthetic progress
+ModuleName=script
+[script]
+ImageDir=/usr/share/plymouth/themes/kokage
+ScriptFile=/usr/share/plymouth/themes/kokage/kokage.script

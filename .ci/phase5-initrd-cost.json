@@ -1,0 +1,78 @@
+{
+  "baseline": {
+    "iso_bytes": 1438613504,
+    "initrd_bytes": 119183164,
+    "uncompressed_groups_bytes": {
+      "other": 268629109,
+      "firmware": 124715325,
+      "kernel_modules": 32152031
+    },
+    "largest_files": [
+      {
+        "path": "main/usr/lib/firmware/nvidia/ga102/gsp/gsp-535.113.01.bin",
+        "bytes": 38061600,
+        "group": "firmware"
+      },
+      {
+        "path": "main/usr/lib/firmware/nvidia/tu102/gsp/gsp-535.113.01.bin",
+        "bytes": 23750944,
+        "group": "firmware"
+      },
+      {
+        "path": "early2/kernel/x86/microcode/GenuineIntel.bin",
+        "bytes": 15105024,
+        "group": "other"
+      },
+      {
+        "path": "main/usr/lib/udev/hwdb.bin",
+        "bytes": 13607125,
+        "group": "other"
+      },
+      {
+        "path": "main/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+        "bytes": 6529600,
+        "group": "other"
+      }
+    ]
+  },
+  "candidate": {
+    "iso_bytes": 1519271936,
+    "initrd_bytes": 159684139,
+    "uncompressed_groups_bytes": {
+      "other": 281722054,
+      "plymouth": 280941,
+      "fonts": 1107966,
+      "firmware": 207748059,
+      "kernel_modules": 38819724
+    },
+    "largest_files": [
+      {
+        "path": "main/usr/lib/firmware/nvidia/ga102/gsp/gsp-535.113.01.bin",
+        "bytes": 38061600,
+        "group": "firmware"
+      },
+      {
+        "path": "main/usr/lib/firmware/nvidia/tu102/gsp/gsp-535.113.01.bin",
+        "bytes": 23750944,
+        "group": "firmware"
+      },
+      {
+        "path": "early2/kernel/x86/microcode/GenuineIntel.bin",
+        "bytes": 15105024,
+        "group": "other"
+      },
+      {
+        "path": "main/usr/lib/udev/hwdb.bin",
+        "bytes": 13607125,
+        "group": "other"
+      },
+      {
+        "path": "main/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+        "bytes": 6529600,
+        "group": "other"
+      }
+    ]
+  },
+  "scope": "Existing ISO only; compressed sizes and uncompressed files are distinct. Initrd is also inside the root filesystem; do not sum uncompressed file sizes as ISO costs.",
+  "run_id": 47620205914
+}

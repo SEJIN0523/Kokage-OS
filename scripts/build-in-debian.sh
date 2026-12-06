@@ -8,10 +8,21 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools file python3
+    mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev
 dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
+for variant in light dark; do
+    rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
+done
+# Compiler lives only in the outer builder, never the target rootfs.
+mkdir -p config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles
+/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
+read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"
+mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
+rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
+for sheet in design/*comparison.svg; do rsvg-convert "$sheet" -o "/out/$(basename "${sheet%.svg}").png"; done
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
@@ -39,9 +50,13 @@ python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
 test ! -e binary/preseed.cfg
 test ! -e binary/kokage-ci
 # Compiler and test program belong only to the disposable builder / CI artifact.
-apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev
+apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils
 mkdir -p /out/ci-bundle
 cp -a scripts/ci/. /out/ci-bundle/
 read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
 g++ -O2 -std=c++17 scripts/ci/gui-probe.cpp -o /out/ci-bundle/gui-probe "${qt_flags[@]}"
 dpkg-query -W > /out/probe-builder-packages.tsv
+
+read -r -a gtk_flags <<< "$(pkg-config --cflags --libs gtk+-3.0)"
+gcc -O2 scripts/ci/gtk-probe.c -o /out/ci-bundle/gtk-probe "${gtk_flags[@]}"
+cp /usr/bin/xrandr /out/ci-bundle/xrandr

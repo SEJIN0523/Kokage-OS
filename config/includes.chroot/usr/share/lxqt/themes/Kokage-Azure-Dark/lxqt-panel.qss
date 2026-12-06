@@ -1,0 +1,16 @@
+/* Token-generated native LXQt; no blur, timers or compositor. */
+LXQtPanel #BackgroundWidget {background:#11192A;color:#EAF2FC;border:1px solid #283449;border-radius:12px;}
+Plugin {padding:2px;}
+QToolButton {color:#EAF2FC;border:0;border-radius:6px;padding:5px;}
+QToolButton:hover,QToolButton:checked {background:#253D60;}
+#FancyMenu {qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}
+LXQtPanel[objectName="LXQtPanel panel1"] #BackgroundWidget {border-radius:0;border-top:0;border-left:0;border-right:0;}
+#TaskBar QToolButton:checked {border-bottom:2px solid #5195E1;}
+#TopLevelFancyMenu {min-height:380px;max-height:440px;background:#11192A;color:#EAF2FC;border:1px solid #283449;padding:12px;}
+#TopLevelFancyMenu QLineEdit {background:#0B1020;color:#EAF2FC;border:1px solid #283449;border-radius:6px;padding:8px;min-height:20px;}
+#TopLevelFancyMenu QTreeView,#TopLevelFancyMenu QListView {background:#11192A;color:#EAF2FC;border:0;outline:0;}
+#TopLevelFancyMenu QAbstractItemView::item {padding:6px;border:0;}
+#TopLevelFancyMenu QAbstractItemView::item:selected {background:#253D60;color:#EAF2FC;border-radius:5px;}
+QMenu {background:#11192A;color:#EAF2FC;border:1px solid #283449;padding:6px;}
+QMenu::item {padding:7px 16px;}
+QMenu::item:selected {background:#253D60;}

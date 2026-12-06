@@ -1,224 +1,39 @@
-name: Verify existing desktop ISO
+name: Verify existing Azure Alpha ISO
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/phase2-minimal-lxqt]
-    paths:
-      - .github/workflows/verify-iso.yml
-      - .ci/iso-validation.json
-      - scripts/ci/**
-      - scripts/desktop-smoke.py
-      - scripts/install-smoke.py
-      - scripts/vm_checks.py
-      - scripts/run-vm-check.sh
-      - scripts/resource-report.py
+    inputs:
+      reuse_run_id:
+        description: Existing Alpha build run ID
+        required: true
+      reuse_commit:
+        description: Existing Alpha build source SHA
+        required: true
+      reuse_sha256:
+        description: Existing Alpha ISO SHA256
+        required: true
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: verify-iso-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   input:
-    if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      run_id: ${{ steps.input.outputs.run_id }}
-      commit: ${{ steps.input.outputs.commit }}
-      sha256: ${{ steps.input.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Validate source and build identity
-        id: input
+      - name: Require pinned input
+        env:
+          BUILD_RUN: ${{ inputs.reuse_run_id }}
+          BUILD_COMMIT: ${{ inputs.reuse_commit }}
+          BUILD_HASH: ${{ inputs.reuse_sha256 }}
         run: |
-          bash scripts/check-source.sh
           python3 - <<'PY'
-          import json, os, re, subprocess
-          data = json.load(open('.ci/iso-validation.json'))
-          assert isinstance(data['run_id'], int) and data['run_id'] > 0
-          assert re.fullmatch('[0-9a-f]{40}', data['commit'])
-          assert re.fullmatch('[0-9a-f]{64}', data['sha256'])
-          subprocess.run(['git', 'merge-base', '--is-ancestor', data['commit'], 'HEAD'], check=True)
-          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--',
-                          'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp'], check=True)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for key, value in data.items():
-                  print(f'{key}={value}', file=out)
+          import os, re
+          assert re.fullmatch('[0-9]+', os.environ['BUILD_RUN'])
+          assert re.fullmatch('[0-9a-f]{40}', os.environ['BUILD_COMMIT'])
+          assert re.fullmatch('[0-9a-f]{64}', os.environ['BUILD_HASH'])
           PY
-  baseline:
+  verify:
     needs: input
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: phase1-iso-51a081b3f86beaf97a18a52261e2b2ca31f53464
-          run-id: 47579357662
-          github-token: ${{ github.token }}
-          path: artifacts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-fixture-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts/ci-bundle
-      - name: Refresh CI-only scripts and record ISO identity
-        run: |
-          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
-          cp .ci/iso-validation.json artifacts/validation-input.json
-      - name: Prepare VM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf xorriso python3-pil
-      - name: Measure Phase 1 under identical VM resources
-        run: |
-          echo 'c1b2a87b8711f2d24aea4f32ac61d2c7e058eb53bdfc3f38ce00fce2269cb0f7  artifacts/kokage-phase1-amd64.iso' | sha256sum --check -
-          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-phase1-amd64.iso --mode baseline --firmware bios
-      - name: Preserve baseline
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: kokage-baseline-${{ github.sha }}
-          path: |
-            artifacts/*.json
-            artifacts/*.log
-          retention-days: 3
-  live:
-    needs: input
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        firmware: [bios, uefi]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-iso-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-fixture-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts/ci-bundle
-      - name: Refresh CI-only scripts and record ISO identity
-        run: |
-          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
-          cp .ci/iso-validation.json artifacts/validation-input.json
-      - name: Prepare VM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf xorriso python3-pil
-      - name: Verify Live desktop, Korean input, network, audio and idle resources
-        run: |
-          echo '${{ needs.input.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
-          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }}
-      - name: Preserve Live evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: kokage-live-${{ matrix.firmware }}-${{ github.sha }}
-          path: |
-            artifacts/*.log
-            artifacts/*.json
-            artifacts/*.png
-          retention-days: 3
-  install:
-    needs: [input, live]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        firmware: [bios, uefi]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-iso-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-fixture-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts/ci-bundle
-      - name: Refresh CI-only scripts and record ISO identity
-        run: |
-          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
-          cp .ci/iso-validation.json artifacts/validation-input.json
-      - name: Prepare VM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
-      - name: Verify graphical login and installed desktop without ISO
-        run: |
-          echo '${{ needs.input.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
-          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop
-      - name: Preserve installation evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: kokage-install-${{ matrix.firmware }}-${{ github.sha }}
-          path: |
-            artifacts/*.log
-            artifacts/*.json
-            artifacts/*.png
-          retention-days: 3
-  report:
-    needs: [input, baseline, live, install]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-build-${{ needs.input.outputs.commit }}
-          run-id: ${{ needs.input.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifacts/evidence/build
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: kokage-baseline-*
-          path: artifacts/evidence
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: kokage-live-*
-          path: artifacts/evidence
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: kokage-install-*
-          path: artifacts/evidence
-      - name: Compare Phase 1 and desktop costs
-        run: |
-          python3 scripts/resource-report.py artifacts/evidence
-          cat artifacts/evidence/comparison.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: kokage-comparison-${{ github.sha }}
-          path: |
-            artifacts/evidence/comparison.json
-            artifacts/evidence/comparison.md
-          retention-days: 3
+    uses: ./.github/workflows/iso.yml
+    with:
+      reuse_run_id: ${{ inputs.reuse_run_id }}
+      reuse_commit: ${{ inputs.reuse_commit }}
+      reuse_sha256: ${{ inputs.reuse_sha256 }}

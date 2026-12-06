@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Azure Dark
+Name[ko]=Azure Dark 테마
+Exec=kokage-azure dark
+Icon=preferences-desktop-theme
+Categories=Settings;DesktopSettings;
+Terminal=false

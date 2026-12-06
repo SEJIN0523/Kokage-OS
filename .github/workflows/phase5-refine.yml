@@ -1,0 +1,77 @@
+name: Refine existing Phase 5 image
+on:
+  push:
+    branches: [feat/phase4a-azure-alpha]
+    paths: [.ci/phase5-refine-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  refine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/check-source.sh
+      - id: base
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          data=json.load(open('.ci/phase5-refine-request.json'))
+          assert isinstance(data['base_run_id'],int) and data['base_run_id']>0
+          assert re.fullmatch('[0-9a-f]{40}',data['base_commit'])
+          assert re.fullmatch('[0-9a-f]{64}',data['base_sha256'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key in ('base_run_id','base_commit','base_sha256'):print(f'{key}={data[key]}',file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/base
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-build-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/base-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-fixture-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Reuse verified packages kernel initrd and installer
+        run: |
+          export KOKAGE_BASE_COMMIT='${{ steps.base.outputs.base_commit }}'
+          export KOKAGE_BASE_HASH='${{ steps.base.outputs.base_sha256 }}'
+          export KOKAGE_BASE_RUN='${{ steps.base.outputs.base_run_id }}'
+          export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_BASE_COMMIT,KOKAGE_BASE_HASH,KOKAGE_BASE_RUN bash scripts/refine-existing-iso.sh
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kokage-build-${{ github.sha }}
+          path: |
+            artifacts/result/*
+            !artifacts/result/*.iso
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kokage-iso-${{ github.sha }}
+          path: |
+            artifacts/result/*.iso
+            artifacts/result/SHA256SUMS
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/ci-bundle
+          retention-days: 3

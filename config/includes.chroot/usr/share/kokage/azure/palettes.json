@@ -1,0 +1,26 @@
+{
+  "light": {
+    "window": "#F3F7FC",
+    "surface": "#FFFFFF",
+    "text": "#192B4B",
+    "muted": "#52647C",
+    "border": "#D7E3F0",
+    "selection": "#DCEBFA",
+    "link": "#245C9D",
+    "focus": "#245C9D",
+    "desktop_text": "#192B4B",
+    "desktop_shadow": "#F3F7FC"
+  },
+  "dark": {
+    "window": "#0B1020",
+    "surface": "#11192A",
+    "text": "#EAF2FC",
+    "muted": "#A8B9D1",
+    "border": "#283449",
+    "selection": "#253D60",
+    "link": "#82B9F4",
+    "focus": "#82B9F4",
+    "desktop_text": "#EAF2FC",
+    "desktop_shadow": "#0B1020"
+  }
+}

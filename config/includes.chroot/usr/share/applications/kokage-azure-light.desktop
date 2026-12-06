@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Azure Light
+Name[ko]=Azure Light 테마
+Exec=kokage-azure light
+Icon=preferences-desktop-theme
+Categories=Settings;DesktopSettings;
+Terminal=false

@@ -1,0 +1,73 @@
+name: Phase 5 evidence report
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/phase4a-azure-alpha]
+    paths: [.ci/phase5-evidence.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase5-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read immutable evidence pin
+        id: pin
+        run: |
+          python3 - <<'PY'
+          import json,os,re,subprocess
+          data=json.load(open('.ci/phase5-evidence.json'))
+          for key in ('build_run_id','visual_run_id','regression_run_id','auth_run_id'):
+              assert isinstance(data[key],int) and data[key]>0
+          assert re.fullmatch('[0-9a-f]{40}',data['commit'])
+          assert re.fullmatch('[0-9a-f]{64}',data['sha256'])
+          subprocess.run(['git','merge-base','--is-ancestor',data['commit'],'HEAD'],check=True)
+          subprocess.run(['git','diff','--exit-code',data['commit'],'HEAD','--','auto','config','native','design/azure.tokens.json','scripts/build-in-debian.sh','scripts/ci-build.sh','scripts/ci/gui-probe.cpp','scripts/ci/gtk-probe.c'],check=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key,value in data.items(): print(f'{key}={value}',file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: phase5-visual-*
+          run-id: ${{ steps.pin.outputs.visual_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: phase5-regression-*
+          run-id: ${{ steps.pin.outputs.regression_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: phase5-auth-*
+          run-id: ${{ steps.pin.outputs.auth_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-build-${{ steps.pin.outputs.commit }}
+          run-id: ${{ steps.pin.outputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence/build
+      - name: Verify build record and generate separate gates
+        run: |
+          test "$(cut -d ' ' -f 1 evidence/build/SHA256SUMS)" = '${{ steps.pin.outputs.sha256 }}'
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends python3-pil
+          python3 scripts/phase5-report.py evidence --require-auth
+          cat evidence/phase5-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phase5-review-report-${{ github.sha }}
+          path: evidence/phase5-report.*
+          retention-days: 3

@@ -1,0 +1,11 @@
+{
+  "run_id": 47611203717,
+  "report_recovery_run_id": 47614761040,
+  "iso_sha256": "5f23de36098d980c404e809912b1e6b04d4acc48b2dbc4675d59aa16aaeba04b",
+  "iso_bytes": 1438613504,
+  "packages": 695,
+  "functional": "PASS",
+  "design": "FAIL: supervisor review",
+  "source_commit": "ed8098437221ee8e5d7a5262b607b3daff173500",
+  "evidence": "https://github.com/SEJIN0523/Kokage-OS/actions/runs/47614761040"
+}
