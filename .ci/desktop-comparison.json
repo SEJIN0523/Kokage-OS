@@ -46,7 +46,8 @@
       "menu_capture": "NOT CAPTURED: Meta did not open launcher",
       "authentication_suspend": "NOT TESTED in this comparison",
       "compositor_query_exit_status": 0,
-      "compositing_active": false
+      "compositing_active": true,
+      "compositor_evidence": "running Picom process; KWin profiles use supportInformation"
     },
     "kwin": {
       "collection_status": "PASS",

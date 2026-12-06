@@ -1,1 +1,1 @@
-{"scope":"build","revision":"single-plasma-azure-preview-v2-firmware-preflight"}
+{"scope": "installed", "firmware": "bios", "revision": "plasma-first-real-apps-pam", "reuse_run_id": 47690632788, "reuse_commit": "6b20d05c9092c5314ce89cf81cb25a053ceda453", "reuse_sha256": "d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e"}

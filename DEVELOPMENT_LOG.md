@@ -174,3 +174,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 기존 e6 ISO를 로컬 SHA 검증 및 preview-lxqt-e6fb37c 태그로 보존했다. 47683095297 앱 결과의 8범주/서명 APT PASS와 3 GUI 입력 FAIL을 분리해 보존한다. 기존 EWMH 창 관찰기를 재사용해 실제 관리 창·문서 제목·대화상자 준비를 기다리고, 브랜드 픽셀에 의존한 실행기 선행 판정을 제거했다. PAM 거부/정상 인증, 같은 세션 LockedHint, 실제 kernel resume 증거는 그대로 요구한다.
 
 - 47690050380은 ISO 생성 전 사전 검사에서 FAIL: 새 전체 목록 검사에 비해 outer debootstrap 빌더는 main만 조회하여 첫 non-free-firmware 항목을 찾지 못했다. 공식 trixie/updates/security의 main+non-free-firmware로 빌더 색인을 맞추고 실패 패키지/목록을 명시한다. 서명 검증은 유지하고 제품 루트 빌드 전의 조기 실패로 기록한다.
+
+- 47690632788의 선택 Plasma 전체 빌드 PASS. ISO 1,968,111,616 bytes, SHA256 d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e. CI 계정/설정 혼입 및 중복 DE/locker 검사 PASS. 빌드 성공을 인증/설치 PASS로 취급하지 않으며 동일 ISO의 첫 BIOS4GiB 설치·대표 앱·실제 PAM·자동 잠금·S3 검사를 별도 실행한다.
