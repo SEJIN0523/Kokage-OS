@@ -46,15 +46,33 @@ class QMP:
         for character in text:
             self.key({"-": "minus", " ": "spc", "\n": "ret"}.get(character, character))
 
-    def launch(self, command):
+    def launch(self, command, proof, scale=1, light=False):
+        from PIL import Image
         self.chord("alt", "f2")
         time.sleep(.5)
         self.chord("ctrl", "a")
         self.type_text(command)
-        # LXQt Runner intentionally debounces matching by 350ms. Test input only.
-        time.sleep(.7)
-        self.key("ret")
+        # Wait for a rendered selected match, not just a text-entry timer.
+        selected=(220,235,250) if light else (37,61,96)
+        ready=False
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            self.screenshot(proof)
+            with Image.open(proof).convert('RGB') as frame:
+                width,_=frame.size
+                crop=frame.crop((int(width/2-160*scale),int(80*scale),int(width/2+160*scale),int(130*scale)))
+                count=sum(1 for pixel in crop.getdata() if max(abs(a-b) for a,b in zip(pixel,selected))<=5)
+            if count>=500*scale*scale:
+                ready=True
+                break
+            time.sleep(.2)
+        if not ready:
+            print('Runner match was not visibly selected',flush=True)
+            return False
+        # The keypad Enter activation path was observed to work in the scene diagnostic.
+        self.key("kp_enter")
         time.sleep(1)
+        return True
 
     def screenshot(self, target):
         from PIL import Image
@@ -94,7 +112,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     boot_frames = set()
     lock_passed = None
     settings_passed = None
-    activation = 'literal-return'
+    activation = 'keypad-enter-after-visible-selection'
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -110,9 +128,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                 if mode == "installed" and not logged_in and "KOKAGE_GREETER_READY" in text and qmp:
                     greeter_seconds = round(time.monotonic() - start, 2)
                     time.sleep(3)
-                    qmp.screenshot(output / f"greeter-{firmware}.png")
                     qmp.type_text("tester\n")
                     time.sleep(1)
+                    qmp.screenshot(output / f"greeter-{firmware}.png")
                     qmp.type_text("kokage-ci-only\n")
                     logged_in = True
                 if not typed and "KOKAGE_INPUT_READY" in text and qmp:
@@ -138,7 +156,10 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         time.sleep(1)
                         qmp.screenshot(output / f"menu-{prefix}.png")
                         qmp.key("esc")
-                        qmp.launch("lxqt-config")
+                        input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
+                        scene_scale=input_data.get('scale',1)
+                        scene_light=input_data.get('window_color')=='#f3f7fc'
+                        qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)
@@ -151,7 +172,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                             activation='keypad-enter-diagnostic'
                             if not settings_passed:
                                 qmp.key('esc')
-                                qmp.launch('sh -c lxqt-config')
+                                qmp.launch('sh -c lxqt-config',output/f'search-shell-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+10
                                 while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                                     time.sleep(.25)
@@ -162,11 +183,12 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         time.sleep(.5)
                         passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
-                            qmp.launch("light-locker-command -l")
+                            qmp.launch("light-locker-command -l",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
                             deadline=time.monotonic()+20
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
                             locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
+                            if locked: time.sleep(1)
                             qmp.screenshot(output / f"lock-{prefix}.png")
                             if locked:
                                 qmp.type_text("tester\n")
@@ -176,6 +198,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                 while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
                             lock_passed=locked and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
+                            if lock_passed: qmp.screenshot(output/f'unlocked-{prefix}.png')
                             passed=passed and lock_passed
                     break
                 if "KOKAGE_CI_FAIL" in text or "Kernel panic" in text or process.poll() is not None:

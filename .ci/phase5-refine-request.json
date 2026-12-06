@@ -1,7 +1,7 @@
 {
-  "revision": 5,
-  "base_run_id": 47624296776,
-  "base_commit": "37563fba715e272ee259d9c17381a45ab38071d6",
-  "base_sha256": "973e4751e33b26a935c1523314802fdd211be4d8d0bb622278afb5b71733f071",
-  "reason": "Crisp 1x/2x greeter brand resources; reuse native ELF, all packages, kernel, initrd and installer; verify internal checksums"
+  "revision": 6,
+  "base_run_id": 47626388451,
+  "base_commit": "5b088e7a64a30754ac814f696c51418b6ce489f1",
+  "base_sha256": "16ece25e628b5ee3a9133383e2fe8bd8e35c8fd3e8bf7efcba29f8d0607a37c2",
+  "reason": "Release native LXQt fixed-width clamp while keeping packages kernel initrd installer and verified static branding"
 }

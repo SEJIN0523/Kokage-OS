@@ -60,6 +60,8 @@ public:
                     auto geometry=w->geometry();
                     geometry.setWidth(desired);
                     geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
+                    // LXQt setPanelGeometry uses setFixedSize; geometry alone stays clamped.
+                    if (w->minimumWidth()!=desired || w->maximumWidth()!=desired) w->setFixedWidth(desired);
                     if (w->geometry()!=geometry) w->setGeometry(geometry);
                 }
                 QPainterPath path;
