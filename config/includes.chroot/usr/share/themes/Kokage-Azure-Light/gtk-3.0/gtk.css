@@ -28,3 +28,10 @@ check:checked, radio:checked { background: #DCEBFA; color: #192B4B; border-color
 progressbar trough { background: #DCEBFA; }
 progressbar progress { background: #5195E1; }
 separator { background: #D7E3F0; min-width: 1px; min-height: 1px; }
+
+/* Authentication card: same tokens, no authentication code changes. */
+#login_window {background-color:#FFFFFF;border:1px solid #D7E3F0;border-radius:12px;padding:16px;}
+#content_frame,#buttonbox_frame,#user_image_border {background:transparent;border:0;box-shadow:none;}
+#login_window entry {min-width:220px;min-height:24px;padding:8px 12px;}
+#login_button {background:#DCEBFA;color:#192B4B;font-weight:600;padding:8px 20px;}
+#panel_window {background:#FFFFFF;color:#52647C;border-bottom:1px solid #D7E3F0;}

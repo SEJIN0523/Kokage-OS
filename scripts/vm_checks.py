@@ -46,6 +46,16 @@ class QMP:
         for character in text:
             self.key({"-": "minus", " ": "spc", "\n": "ret"}.get(character, character))
 
+    def launch(self, command):
+        self.chord("alt", "f2")
+        time.sleep(.5)
+        self.chord("ctrl", "a")
+        self.type_text(command)
+        # LXQt Runner intentionally debounces matching by 350ms. Test input only.
+        time.sleep(.7)
+        self.key("ret")
+        time.sleep(1)
+
     def screenshot(self, target):
         from PIL import Image
         ppm = target.with_suffix(".ppm")
@@ -83,6 +93,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     gtk_captured = False
     boot_frames = set()
     lock_passed = None
+    settings_passed = None
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -92,7 +103,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                     qmp = QMP(qmp_path)
                 if qmp and mode != "baseline":
                     elapsed = int(time.monotonic() - start)
-                    if elapsed in (3, 5, 7, 9) and elapsed not in boot_frames:
+                    if 3 <= elapsed <= 25 and elapsed not in boot_frames and not typed and not logged_in:
                         qmp.screenshot(output / f"boot-{prefix}-{elapsed}.png")
                         boot_frames.add(elapsed)
                 if mode == "installed" and not logged_in and "KOKAGE_GREETER_READY" in text and qmp:
@@ -126,16 +137,17 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         time.sleep(1)
                         qmp.screenshot(output / f"menu-{prefix}.png")
                         qmp.key("esc")
-                        qmp.chord("alt", "f2")
-                        time.sleep(.5)
-                        qmp.type_text("lxqt-config\n")
-                        time.sleep(2)
+                        qmp.launch("lxqt-config")
+                        deadline=time.monotonic()+10
+                        while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
+                            time.sleep(.25)
+                        settings_passed='KOKAGE_SETTINGS_READY' in log.read_text(errors='replace')
                         qmp.screenshot(output / f"settings-{prefix}.png")
                         qmp.chord("alt", "f4")
+                        time.sleep(.5)
+                        passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
-                            qmp.chord("alt", "f2")
-                            time.sleep(.5)
-                            qmp.type_text("light-locker-command -l\n")
+                            qmp.launch("light-locker-command -l")
                             deadline=time.monotonic()+20
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
@@ -172,9 +184,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
               "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
-              "greeter_wall_seconds": greeter_seconds, "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
-              "graphical_login": "PASS" if passed and logged_in else "NOT TESTED"}
-    if passed:
+              "greeter_wall_seconds": greeter_seconds, "settings_scene": "PASS" if settings_passed else "FAIL" if settings_passed is False else "NOT TESTED", "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
+              "graphical_login": "PASS" if logged_in and "KOKAGE_DESKTOP_PASS" in text else "NOT TESTED"}
+    if "KOKAGE_DESKTOP_PASS" in text or "KOKAGE_BASELINE_PASS" in text:
         text = log.read_text(errors="replace")
         samples = list(csv.DictReader(io.StringIO(evidence(text, "KOKAGE_METRICS")), delimiter="\t"))
         result["samples"] = [{key: int(value) for key, value in sample.items()} for sample in samples]

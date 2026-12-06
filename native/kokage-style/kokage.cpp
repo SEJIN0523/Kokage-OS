@@ -8,6 +8,11 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QEvent>
+#include <QWidget>
+#include <QPainterPath>
+#include <QRegion>
+#include <QToolButton>
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
@@ -21,6 +26,33 @@ public:
             palettes = root.value("palettes").toObject();
             radius = qBound(0, root.value("radius").toObject().value("control").toInt(6), 12);
         }
+    }
+    // X Shape clipping avoids black ARGB corners without a compositor.
+    bool eventFilter(QObject *object,QEvent *event) override {
+        auto *w=qobject_cast<QWidget *>(object);
+        if (w && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
+            QPainterPath path;
+            path.addRoundedRect(QRectF(w->rect()),12,12);
+            w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+        }
+        return QProxyStyle::eventFilter(object,event);
+    }
+    void polish(QWidget *w) override {
+        QProxyStyle::polish(w);
+        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu")
+            w->installEventFilter(this);
+        if (auto *button=qobject_cast<QToolButton *>(w)) {
+            if (button->icon().name()=="lxqt-about") {
+                for (auto *parent=w->parentWidget();parent;parent=parent->parentWidget()) {
+                    if (parent->objectName()=="TopLevelFancyMenu") {button->hide();break;}
+                }
+            }
+        }
+    }
+    void unpolish(QWidget *w) override {
+        w->removeEventFilter(this);
+        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") w->clearMask();
+        QProxyStyle::unpolish(w);
     }
     int pixelMetric(PixelMetric metric, const QStyleOption *opt=nullptr, const QWidget *widget=nullptr) const override {
         switch (metric) {

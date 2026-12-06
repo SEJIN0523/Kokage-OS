@@ -26,7 +26,7 @@ def compact(d):
             'guest_idle_exit_per_s': statistics.mean(samples) if samples else None,
             'idle_trace_status':wake.get('trace_status'),
             'systemd_boot':e.get('boot'), 'cpu_model':d.get('cpu_model'),
-            'login':d.get('graphical_login'), 'lock_unlock':d.get('lock_unlock'),
+            'login':d.get('graphical_login'), 'lock_unlock':d.get('lock_unlock'),'settings_scene':d.get('settings_scene'),
             'functional':d.get('status')}
 
 for folder in sorted(root.glob('phase5-visual-*')):
@@ -42,7 +42,7 @@ for folder in sorted(root.glob('phase5-visual-*')):
         inp=d.get('input',{})
         gtk=d.get('extended',{}).get('gtk',{})
         expected='#0b1020' if theme=='dark' else '#f3f7fc'
-        valid=(d['status']=='PASS' and d.get('network_audio')=='PASS' and
+        valid=(d.get('settings_scene')=='PASS' and d['status']=='PASS' and d.get('network_audio')=='PASS' and
                inp.get('input_matches') and inp.get('font_korean') and
                inp.get('logo_rendered') and inp.get('svg_supported') and gtk.get('logo_rendered') and
                inp.get('scale')==int(scale) and gtk.get('scale')==int(scale) and

@@ -24,7 +24,7 @@ def tile(color,mark,outline=False):
 marks={
 'system-file-manager':('sand','<path d="M6 8h5l2 2h5v7H6Z"/><path d="M6 12h12"/>'),
 'utilities-terminal':('slate','<path d="m7 8 4 4-4 4m6 0h4"/>'),
-'preferences-system':('slate','<circle cx="12" cy="12" r="3"/><path d="M12 5v2m0 10v2M5 12h2m10 0h2M7 7l1.5 1.5m7 7L17 17M7 17l1.5-1.5m7-7L17 7"/>'),
+'preferences-system':('slate','<path d="m10 5-1 2-2-1-2 3 1 2-1 2 2 3 2-1 1 2h4l1-2 2 1 2-3-1-2 1-2-2-3-2 1-1-2Z"/><circle cx="12" cy="11" r="2.5"/>'),
 'kokage-diagnostics':('mint','<path d="M5 13h3l2-5 4 9 2-5h3"/>'),
 'preferences-desktop-theme':('violet','<circle cx="12" cy="12" r="6"/><path d="M12 6v12"/>'),
 'preferences-system-network':('mint','<path d="M5 9a11 11 0 0 1 14 0M8 12a6 6 0 0 1 8 0m-5 3a2 2 0 0 1 2 0"/><circle cx="12" cy="18" r=".4"/>'),
@@ -32,6 +32,13 @@ marks={
 'preferences-desktop-display':('azure','<rect x="5" y="6" width="14" height="10" rx="1"/><path d="M12 16v3m-4 0h8"/>'),
 'system-shutdown':('coral','<path d="M12 5v7m-4-5a7 7 0 1 0 8 0"/>'),
 'accessories-text-editor':('violet','<path d="M7 5h7l3 3v11H7Zm7 0v4h3M10 12h4m-4 3h4"/>')}
+marks.update({
+'kokage-keyboard':('slate','<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M7 10h1m3 0h1m3 0h1M7 13h1m3 0h1m3 0h1m-9 3h10"/>'),
+'kokage-locale':('mint','<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="3" ry="7"/><path d="M5 12h14"/>'),
+'kokage-brightness':('sand','<circle cx="12" cy="12" r="3"/><path d="M12 4v2m0 12v2M4 12h2m12 0h2M6 6l1.5 1.5m9 9L18 18M6 18l1.5-1.5m9-9L18 6"/>'),
+'kokage-session':('slate','<rect x="5" y="5" width="10" height="10" rx="1"/><path d="M9 18h10V9m-8 4 4-4m-3 0h3v3"/>'),
+'kokage-notifications':('coral','<path d="M6 16h12l-2-3v-3a4 4 0 0 0-8 0v3Zm4 3h4m-2-15v2"/>'),
+'kokage-power':('mint','<rect x="4" y="7" width="15" height="10" rx="2"/><path d="M20 10v4m-8-6-3 5h4l-2 3"/>')})
 icons={}
 for name,(color,mark) in marks.items():
     icons[name]=tile(T['semantic'][color],mark)
@@ -59,8 +66,9 @@ Plugin {{padding:2px;}}
 QToolButton {{color:{p['text']};border:0;border-radius:6px;padding:5px;}}
 QToolButton:hover,QToolButton:checked {{background:{p['selection']};}}
 #FancyMenu {{qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}}
+LXQtPanel[objectName=\"LXQtPanel panel1\"] #BackgroundWidget {{border-radius:0;border-top:0;border-left:0;border-right:0;}}
 #TaskBar QToolButton:checked {{border-bottom:2px solid #5195E1;}}
-#TopLevelFancyMenu {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:12px;}}
+#TopLevelFancyMenu {{min-height:380px;max-height:440px;background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:12px;}}
 #TopLevelFancyMenu QLineEdit {{background:{p['window']};color:{p['text']};border:1px solid {p['border']};border-radius:6px;padding:8px;min-height:20px;}}
 #TopLevelFancyMenu QTreeView,#TopLevelFancyMenu QListView {{background:{p['surface']};color:{p['text']};border:0;outline:0;}}
 #TopLevelFancyMenu QAbstractItemView::item {{padding:6px;border:0;}}
@@ -75,8 +83,19 @@ QMenu::item:selected {{background:{p['selection']};}}
         ob=DEST/f'usr/share/themes/{name}{suffix}/openbox-3/themerc'
         text=ob.read_text().replace(f"window.active.border.color: {p['focus']}",f"window.active.border.color: {p['border']}")
         ob.write_text(text,encoding='utf-8',newline='\n')
+    css_path=DEST/f'usr/share/themes/{name}/gtk-3.0/gtk.css'
+    css=css_path.read_text()
+    css+=f"""
+/* Authentication card: same tokens, no authentication code changes. */
+#login_window {{background-color:{p['surface']};border:1px solid {p['border']};border-radius:12px;padding:16px;}}
+#content_frame,#buttonbox_frame,#user_image_border {{background:transparent;border:0;box-shadow:none;}}
+#login_window entry {{min-width:220px;min-height:24px;padding:8px 12px;}}
+#login_button {{background:{p['selection']};color:{p['text']};font-weight:600;padding:8px 20px;}}
+#panel_window {{background:{p['surface']};color:{p['muted']};border-bottom:1px solid {p['border']};}}
+"""
+    css_path.write_text(css,encoding='utf-8',newline='\n')
 def sheet(logosheet):
-    width=1200; height=560 if logosheet else 920
+    width=1200; height=560 if logosheet else 1290
     body=f'<rect width="{width}" height="{height}" fill="#F3F7FC"/><text x="40" y="48" fill="#192B4B" font-size="24" font-family="sans-serif">KOKAGE / {"WIND + CANOPY" if logosheet else "ICON SYSTEM"} / DESIGN REVIEW 01</text><text x="40" y="78" fill="#52647C" font-size="14" font-family="sans-serif">Original vector candidates · not a VM screenshot · design approval pending</text>'
     items=list(logos.items()) if logosheet else [(k,icons[k]) for k in marks]
     for i,(key,art) in enumerate(items):

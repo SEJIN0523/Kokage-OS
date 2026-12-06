@@ -57,20 +57,27 @@ sh "$dir/metrics.sh" "$$" "$user_name"
 if [ -f "$dir/design-review" ]; then echo KOKAGE_LOCK_COVERAGE > /dev/ttyS0; fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 
-# CI-only post-metrics lock round trip. No guest sleeps are added to product startup.
+# Post-metrics scene checks are CI only and never gate product boot.
+session=
 if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     session=$(loginctl list-sessions --no-legend | awk -v name="$user_name" '$3==name {print $1;exit}')
     test -n "$session"
-    for _attempt in $(seq 1 60); do
-        if [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
-            echo KOKAGE_LOCKED > /dev/ttyS0
-            for _unlock in $(seq 1 40); do
-                if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then echo KOKAGE_UNLOCKED > /dev/ttyS0; exit 0; fi
-                sleep 1
-            done
-            exit 1
-        fi
-        sleep 1
-    done
-    exit 1
 fi
+settings_seen=false
+for _attempt in $(seq 1 90); do
+    if [ "$settings_seen" = false ] && pgrep -u "$uid" -x lxqt-config >/dev/null; then
+        echo KOKAGE_SETTINGS_READY > /dev/ttyS0
+        settings_seen=true
+        if [ -z "$session" ]; then exit 0; fi
+    fi
+    if [ -n "$session" ] && [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
+        echo KOKAGE_LOCKED > /dev/ttyS0
+        for _unlock in $(seq 1 40); do
+            if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then echo KOKAGE_UNLOCKED > /dev/ttyS0; exit 0; fi
+            sleep 1
+        done
+        exit 1
+    fi
+    sleep 1
+done
+exit 1

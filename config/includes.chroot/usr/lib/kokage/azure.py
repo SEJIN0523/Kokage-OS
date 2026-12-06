@@ -83,9 +83,9 @@ def apply(variant, home, defaults=False, scale=None):
         'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
             'position':'Top','desktop':0,'panelSize':32,'iconSize':18,'width':100,'width-percent':'true','reserve-space':'true'},
         'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
-            'panelSize':56,'iconSize':32,'width':440,'width-percent':'false','alignment':'Center','reserve-space':'true'},
+            'panelSize':56,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
         'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
-            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false'},
+            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/pcmanfm-qt.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/lxqt-config.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
         'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/pcmanfm-qt.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/lxqt-config.desktop'},
         'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
         'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
@@ -111,6 +111,9 @@ def apply(variant, home, defaults=False, scale=None):
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"',
                               'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
+    if defaults:
+        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','LastWindowWidth':760,'LastWindowHeight':480,'SplitterPos':176},
+                       'FolderView': {'BigIconSize':48,'SidePaneIconSize':24}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
                                'gtk-font-name': 'Noto Sans CJK KR 10', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})

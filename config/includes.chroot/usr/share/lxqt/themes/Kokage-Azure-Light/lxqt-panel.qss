@@ -4,8 +4,9 @@ Plugin {padding:2px;}
 QToolButton {color:#192B4B;border:0;border-radius:6px;padding:5px;}
 QToolButton:hover,QToolButton:checked {background:#DCEBFA;}
 #FancyMenu {qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}
+LXQtPanel[objectName="LXQtPanel panel1"] #BackgroundWidget {border-radius:0;border-top:0;border-left:0;border-right:0;}
 #TaskBar QToolButton:checked {border-bottom:2px solid #5195E1;}
-#TopLevelFancyMenu {background:#FFFFFF;color:#192B4B;border:1px solid #D7E3F0;padding:12px;}
+#TopLevelFancyMenu {min-height:380px;max-height:440px;background:#FFFFFF;color:#192B4B;border:1px solid #D7E3F0;padding:12px;}
 #TopLevelFancyMenu QLineEdit {background:#F3F7FC;color:#192B4B;border:1px solid #D7E3F0;border-radius:6px;padding:8px;min-height:20px;}
 #TopLevelFancyMenu QTreeView,#TopLevelFancyMenu QListView {background:#FFFFFF;color:#192B4B;border:0;outline:0;}
 #TopLevelFancyMenu QAbstractItemView::item {padding:6px;border:0;}
