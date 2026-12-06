@@ -1,6 +1,6 @@
 # Project status
 
-- 기준 main: Phase 1 병합 6e9f19f. 최신 fetch에서 추가 main 변경 없음. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인.
+- 기준 main: Phase 2 병합 8b4a900. 최신 fetch에서 추가 main 변경 없음. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인.
 - 개발 환경: PASS — Windows 로컬 소스/Git 관리, GitHub 표준 Ubuntu 24.04 러너의 Debian 13 chroot 빌드 및 QEMU 검증.
 - Phase 1: PASS — Debian 13 Stable 기본 커널 기반 최소 amd64 CLI Live ISO, 공식 텍스트 설치 프로그램, CI 및 BIOS/UEFI 설치·부팅 기준선 확보.
 - 커널: Debian 공식 linux-image-amd64 6.12.118-1. Backports 기본 비활성화, 공식 보안 업데이트 유지.
