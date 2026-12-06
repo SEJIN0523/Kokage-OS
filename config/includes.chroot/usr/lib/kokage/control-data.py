@@ -30,11 +30,14 @@ def hardware():
             ('사용 가능한 메모리', f"{memory['MemAvailable_kib']/1024:.0f} MiB" if 'MemAvailable_kib' in memory else '정보 없음'),
             ('펌웨어', text(report['dmi']['bios_version']))]
     sections = [{'title': '시스템', 'rows': rows}]
-    power = [('AMD P-state', text(report['amd_pstate_status'])),
+    first_cpu = next(iter(snap['cpufreq'].values()), {})
+    power = [('CPU 전원 드라이버', text(first_cpu.get('scaling_driver', {}))),
              ('플랫폼 전원 모드', text(report['platform_profile'])),
              ('지원 절전 방식', text(report['sleep']['mem_sleep'])),
              ('CPU Idle 정보', '지원됨' if snap['capabilities']['cpu_idle']['status']=='AVAILABLE' else '인터페이스가 노출되지 않음'),
              ('GPU 정보', '지원됨' if snap['capabilities']['gpu']['status']=='AVAILABLE' else '인터페이스가 노출되지 않음')]
+    if report['cpu_identity'].get('vendor_id') == 'AuthenticAMD':
+        power.append(('AMD P-state', text(report['amd_pstate_status'])))
     for name, attrs in snap['cpufreq'].items():
         power += [(name + ' 드라이버', text(attrs['scaling_driver'])),
                   (name + ' EPP', text(attrs['energy_performance_preference']))]

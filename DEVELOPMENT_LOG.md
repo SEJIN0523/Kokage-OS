@@ -2,6 +2,8 @@
 
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
+Debian main/non-free-firmware 범위에서 Intel 마이크로코드·그래픽/SOF, Nouveau용 NVIDIA 펌웨어 및 Atheros/MediaTek/Broadcom 무선 펌웨어를 명시적으로 보완했다. AMD/Intel/Realtek 기존 지원은 유지한다. 독점 NVIDIA DKMS·외부 드라이버 저장소·기기별 강제 전력 정책은 추가하지 않는다. 패키지 제공 범위는 공식 Debian13 자료로 확인했고 최종 이미지 빌드 시 용량/가용성/라이선스와 회귀를 수집한다. 실기기 호환성 PASS 주장이 아니다. 제어 센터의 CPU 전원 드라이버는 벤더 공통 정보를 먼저 표시하고 AMD P-state는 AMD에서만 표시한다.
+
 29cc903 System Profiles 제어 센터는 Source 47677505657 및 Native 47677501041 PASS. 그래픽 비교 47676989365는 같은 e6 ISO 설치를 마치고 후보 실행 중이다. FeatherPad 공식 설정 darkColorScheme을 Azure Light/Dark와 함께 적용·백업해 Dark에서도 편집 영역이 흰색으로 남는 기본값을 개선했다(열린 미저장 문서는 재시작하지 않음). 색상·복원 로컬 검사는 PASS, 실제 화면은 후속 확인이다. ScreenGrab 공식 2.9.0 저장 단축키는 Ctrl+S가 맞음을 확인했고 초기 캡처 중 창 숨김/복원 이후 포커스를 다시 맞추도록 CI 입력만 보완했다.
 
 System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구현했다. Balanced/Performance/Eco/Lite 선택, KWin 지원 감지, 애니메이션/선택 효과 설정, 사용자 설정 보존, 적용 실패 시 바이트 단위 복원 및 중단 복구를 제공한다. Qt 제어 센터에서 미지원 시 적용을 비활성화한다. 별도 상주 프로세스·sysfs 쓰기·하드웨어 전원 변경·인증 수정은 없다. 자동 전환은 기본 꺼짐이며 현재 수동 기능만 제공한다고 명시한다. Windows 임시 폴더에서 적용/복원/쓰기 실패/미지원 거부 테스트 PASS; 실제 KWin 적용은 비교 후 검증 전까지 IMPLEMENTED로 유지한다.
