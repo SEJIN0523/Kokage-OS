@@ -14,4 +14,4 @@ if [ ! -e "$kokage_power_config" ] && [ -d /sys/class/power_supply ]; then
     fi
 fi
 unset kokage_power_config kokage_mobile kokage_supply
-python3 /usr/lib/kokage/files-defaults.py
+if [ -r /usr/lib/kokage/files-defaults.py ]; then python3 /usr/lib/kokage/files-defaults.py; fi

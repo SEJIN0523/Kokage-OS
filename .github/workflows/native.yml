@@ -1,5 +1,8 @@
 name: Native UI checks
 on:
+  push:
+    branches: [feat/essentials-daily-preview]
+    paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:
   contents: read
