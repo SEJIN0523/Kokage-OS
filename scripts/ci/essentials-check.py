@@ -420,6 +420,30 @@ def software():
     return {'authenticated_existing_gui':'PASS','fresh_polkit_password_challenge':'PASS' if challenge else 'NOT TESTED; existing authorization reused','backend_install_remove':'separate root fixture APT_RESULT after this GUI closes'}
 
 
+def profiles():
+    status=json.loads(run(['kokage-profile','status'],text=True).stdout)
+    assert status['capabilities']['effects']=='kwin'
+    configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals','kscreenlockerrc')]
+    original={p:p.read_bytes() if p.exists() else None for p in configs}
+    tested=[]
+    for mode in ('balanced','performance','eco','lite'):
+        changed=run(['kokage-profile','set',mode],text=True)
+        assert changed.returncode==0,changed.stdout+changed.stderr
+        try:
+            current=json.loads(run(['kokage-profile','status'],text=True).stdout)
+            assert current['mode']==mode and not current['pending_recovery']
+            assert configs[2].read_bytes()==original[configs[2]],'profile changed lock policy'
+            scene('profile-'+mode)
+            tested.append(mode)
+        finally:
+            restored=run(['kokage-profile','restore'],text=True)
+            assert restored.returncode==0,restored.stdout+restored.stderr
+        for path,data in original.items():
+            assert (path.read_bytes() if path.exists() else None)==data,'profile restore changed original settings'
+    return {'real_kwin_manual_modes':tested,'exact_restore':'PASS','lock_policy_unchanged':'PASS',
+            'hardware_power':'read-only; physical energy NOT TESTED','automatic_switching':'NOT ENABLED'}
+
+
 def settings():
     timed=run(['python3',str(ROOT/'app-timing.py'),'--control-only'])
     assert timed.returncode==0
@@ -432,6 +456,7 @@ def settings():
 
 
 checks = [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]
+if Path('/usr/share/kokage/plasma-session').exists():checks.insert(8,('profiles',profiles))
 if not shutil.which('mpv') or not (ROOT/'ci-media.mp4').exists():
     checks=[(name,check) for name,check in checks if name!='media']
     RESULT['excluded_media']='Not in this pinned ISO; separate media candidate is not certified by this run'

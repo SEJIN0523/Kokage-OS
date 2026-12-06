@@ -16,6 +16,13 @@ for block in (root / 'var/lib/dpkg/status').read_text().split('\n\n'):
         installed.add(fields['Package'])
 conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon', 'g++', 'gcc', 'make', 'qt6-base-dev', 'chromium', 'chromium-common', 'google-chrome-stable', 'electron'}
 errors += [f'Unwanted duplicate/server package: {name}' for name in sorted(conflicts)]
+if (root/'usr/share/kokage/plasma-session').exists():
+    duplicates=installed & {'lxqt-session','lxqt-panel','openbox','nm-tray','light-locker','i3lock','xss-lock'}
+    errors += [f'Duplicate desktop or locker: {name}' for name in sorted(duplicates)]
+    for name in ('etc/xdg/autostart/kokage-lock.desktop','usr/libexec/kokage/i3lock-color'):
+        if (root/name).exists():errors.append('Legacy lock payload: '+name)
+    if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6'}<=installed:
+        errors.append('Missing selected desktop/login/authentication package')
 if any(line.startswith('tester:') for line in (root / 'etc/passwd').read_text().splitlines()):
     errors.append('CI account tester')
 for folder in ('etc', 'usr/local', 'home'):

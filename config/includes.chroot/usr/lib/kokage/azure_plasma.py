@@ -9,7 +9,6 @@ import subprocess
 
 
 def apply(variant,home,defaults,scale,share,ini,atomic):
-    palette=json.loads((share/'palettes.json').read_text(encoding='utf-8'))[variant]
     name='KokageAzure'+variant.title()
     icon='Kokage-Azure-'+variant.title()
     config=home/'.config'
@@ -38,6 +37,8 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
                               'fixed':'JetBrains Mono,10,-1,5,50,0,0,0,0,0'})
     changes['KDE'].update({'widgetStyle':'Breeze','SingleClick':'false','LookAndFeelPackage':'org.kokage.azure.desktop'})
     changes['Icons']={'Theme':icon}
+    changes['WM']={'activeFont':'Pretendard Variable,10,-1,5,50,0,0,0,0,0',
+                   'inactiveFont':'Pretendard Variable,10,-1,5,50,0,0,0,0,0'}
     ini(files[0],changes)
     ini(files[1],{'Theme':{'name':name}})
     ini(files[2],{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze'}})
