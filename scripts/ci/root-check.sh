@@ -2,6 +2,9 @@
 set -eu
 export LC_ALL=C SYSTEMD_COLORS=0
 dir=/run/kokage-ci
+if [ -f "$dir/diagnostic-once" ]; then
+    exec python3 "$dir/lock-diag-guest.py"
+fi
 # This function is invoked by EXIT, including every explicit post-scene exit.
 # shellcheck disable=SC2317
 fail() {

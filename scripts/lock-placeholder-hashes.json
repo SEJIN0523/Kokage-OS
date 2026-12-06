@@ -1,0 +1,7 @@
+{
+  "meaning": "exact raw RGB hashes of preserved QEMU inactive-output placeholders; no logo or brand color",
+  "pixel_sha256": [
+    "deea13b30d7e806b1b185db6f720a65eda1486774d0989f9361d03cf1855bc1d",
+    "70e2dba75da7a91682038f88ab1c50441de7601f77671174da2837254324d13b"
+  ]
+}

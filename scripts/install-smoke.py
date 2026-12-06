@@ -173,6 +173,13 @@ WantedBy=multi-user.target
     boot_seconds = None
     if installed:
         if desktop:
+            if (fixture / 'diagnostic-once').exists():
+                from lock_diag_host import diagnostic_boot
+                diagnostic = diagnostic_boot(common, work, output, firmware)
+                return {'firmware':firmware,'installation':'PASS','disk_boot':diagnostic['disk_boot'],
+                        'graphical_login':diagnostic['graphical_login'],'lock_presentation':diagnostic['lock_presentation'],
+                        'authentication':diagnostic['authentication'],'diagnostic_complete':diagnostic['diagnostic_complete'],
+                        'install_seconds':install_seconds,'real_hardware':'NOT TESTED'}
             from vm_checks import desktop_boot
             booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed")
         else:
@@ -209,7 +216,11 @@ def main():
                                     pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve()))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
-    raise SystemExit(0 if all(item["installed_boot"] == "PASS" for item in results) else 1)
+    if (args.fixture/'diagnostic-once').exists():
+        passed=all(item.get('diagnostic_complete') and item.get('authentication')=='PASS_OBSERVED' for item in results)
+    else:
+        passed=all(item['installed_boot']=='PASS' for item in results)
+    raise SystemExit(0 if passed else 1)
 
 
 if __name__ == "__main__":

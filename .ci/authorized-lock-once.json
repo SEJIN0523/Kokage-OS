@@ -1,0 +1,12 @@
+{
+  "authorization": "lock-one-20261206-1",
+  "max_actions_runs": 1,
+  "profile": "UEFI Light2x",
+  "purpose": "Observe VT/seat/LightDM/Xorg/DPMS/guest frames/QMP simultaneously; no fix experiment",
+  "iso_build_run": 47630441876,
+  "iso_source": "1ebd33d595435d9fab87ee3fd63681b9f5cf12bd",
+  "iso_sha256": "db100d39735f78662413a25145b217d9679ff2762f9dd4ffc97044c737143391",
+  "instrumentation": "Existing CI service and one-shot user autostart; lossless XGetImage readback; second CI-only ISA UART for guest evidence transport",
+  "forbidden": ["additional Actions", "rerun", "ISO rebuild", "lock or authentication bypass", "forced user-session activation", "PR4 merge", "Phase6"],
+  "post_run": "STOP regardless of success or failure; submit evidence and analysis before further execution"
+}
