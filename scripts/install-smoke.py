@@ -97,6 +97,7 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
     if desktop:
         # Text installer supports English; test Korean in the installed desktop.
         late = ("in-target locale-gen ko_KR.UTF-8; in-target update-locale LANG=ko_KR.UTF-8; "
+                "cp /cdrom/kokage-ci/sources.list /target/etc/apt/sources.list; "
                 "mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
                 "cp /cdrom/kokage-ci/kokage-ci.service /target/etc/systemd/system/; "
                 "sed -i 's@ExecStart=.*@ExecStart=/bin/sh /opt/kokage-ci/setup-installed.sh@' /target/etc/systemd/system/kokage-ci.service; "
@@ -152,7 +153,8 @@ WantedBy=multi-user.target
              "-map", str(work / "installed-check.service"), "/kokage-ci/installed-check.service",
              "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
         if desktop:
-            remaster += ["-map", str(fixture), "/kokage-ci"]
+            remaster += ["-map", str(fixture), "/kokage-ci",
+                         "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
         run(remaster, stdout=log, stderr=subprocess.STDOUT)
     common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", "2048",
               "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
