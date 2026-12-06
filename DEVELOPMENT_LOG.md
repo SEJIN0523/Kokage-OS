@@ -1,5 +1,37 @@
 # Development log
 
+## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
+
+47681170905: APT 수정으로 첫 baseline의 signed package 준비와 정상 poweroff가 완료됐다. 이후 종료된 QMP socket의 buffered close가 BrokenPipeError를 던지는 호스트 정리 오류로 중단됐다. 종료 후 촬영을 요청하지 않고 close의 정상 연결 종료를 안전하게 처리하도록 수정했으며 Linux Unix socket 회귀를 경량 검사로 분리한다. UART 완전 프레임 검사는 Windows PASS, 실제 Unix socket 검사는 Linux에서만 수행한다. 일반 제품 installer_apt가 존재하는 새 ISO에서는 CI sources 덮어쓰기를 생략하여 최종 설치 기본값을 실제로 검증한다(구 ISO만 검증된 기존 fixture 보정 사용).
+
+Azure 공통 토큰에서 Breeze/KDE 표준 Light/Dark .colors 자산을 생성하도록 추가했다. 새 테마 엔진·상주 서비스 없이 Qt/KDE에서도 기존 브랜드를 재사용한다. 정상/선택/상태 글자 대비를 검사했고 Dark 선택 배경에서 낮았던 coral 상태 글자를 별도 읽기용 토큰으로 조정했다. 생성 일관성·Light/Dark 대비·기존 설정 복원 검사 PASS이며 실제 비교/제품 화면 승인과는 구분한다.
+
+일반 새 설치의 업데이트 경로도 보완했다. Debian Installer의 기존 finish-install 단계에서 네트워크 binary 저장소가 없을 때만 공식 Deb822 Stable/updates/security 기본값을 제공한다. 기존 .list/.sources 사용자 미러는 바이트 그대로 유지하고 제거된 설치 미디어의 CD-ROM 항목은 주석으로 보존한다. 서명 keyring을 명시하고 계정·파티션·PAM·보안 우회·부팅 상주 서비스는 추가하지 않는다. Python 표준 RFC822 파서를 재사용하며 Python3는 이미 사용하던 제품 런타임을 명시적 의존성으로 고정한다. 임시 target에서 미디어 전용·사용자 미러·멀티라인 Deb822·disabled/source-only·반복 적용 검사 PASS. 실제 새 installer initrd는 다음 선택 구성 ISO에서 검증 전까지 IMPLEMENTED다.
+
+47680119796에서 원문 원인을 확보했다: 첫 준비가 16초에 종료됐고 APT가 CD-ROM 저장소만 참조해 Release 파일 오류가 났다. 그래픽 후보는 여전히 실행 전이다. 기존 CLI 설치 fixture는 공식 Debian3개 저장소 파일을 target에 복사하지만 desktop late_command에서 그 한 줄이 빠져 있었다. 이를 재사용하며 remaster의 마지막에 해당 파일을 확실히 매핑했다. 서명·유효기간 검증은 유지한다. e6 빌드 메타데이터의 Live sources에는 이미 HTTPS trixie/trixie-security/trixie-updates가 존재한다. 일반 대화형 설치의 최종 APT 상태를 이 CI 보정으로 인증하지는 않으며 최종 제품 검사에서 별도로 확인한다.
+
+47ff0f2는 EXIT 간접 호출의 ShellCheck 경고로 경량 단계에서 차단됐고 VM은 시작되지 않았다. 기존 trap 패턴에 맞춰 수정한 49ddd53 / Source 47679942132 PASS를 먼저 확인한 뒤 재사용 비교를 요청한다. 프로필 쓰기 도중 중단된 pending 상태를 덮어쓰지 않고 원래 설정으로 복구하는 추가 임시 폴더 검사도 PASS다.
+
+47676989365 FAIL: 재사용 ISO 설치는 174초 PASS, 디스크 커널/시리얼 로그인 프롬프트까지 부팅했다. 그러나 첫 baseline 준비의 결과 신호가 900초 동안 없어서 후보 3개는 안전하게 실행하지 않았다. 후보 자원·디자인·인증 실패로 해석하지 않는다. 준비 서비스의 조기 실패가 stdout journal에만 남는 빈틈을 보완해 setup/단계 표식·기존 journal/로그를 메시지별 ttyS0 재개방으로 전달하고, DHCP 준비를 기다린 뒤 APT에 개별 네트워크 제한을 적용한다. 준비 중에도 기존 QMP 촬영을 연결하며 준비 진입이 없으면 90초에 종료한다. 제한 시간 연장이 아니며 아직 근본 중단 원인은 미확정이다. 동일 조건을 무작정 재시도하지 않고 이 수정으로 다음 실행에서 원문 오류를 확보한다.
+
+전원/배터리의 읽기 전용 감지와 추천을 추가했다. 배터리 방전 시 Eco, 낮은 메모리에서는 Lite를 참고로 제안하되 저장된 수동 선택을 덮어쓰지 않는다. AC/배터리 fixture와 설정 복구 테스트 PASS. 저장장치 개요에서는 미디어 없는 가상 플로피 슬롯을 제외하며 실제 마운트/USB/시스템 보호 경계는 유지한다.
+
+Debian main/non-free-firmware 범위에서 Intel 마이크로코드·그래픽/SOF, Nouveau용 NVIDIA 펌웨어 및 Atheros/MediaTek/Broadcom 무선 펌웨어를 명시적으로 보완했다. AMD/Intel/Realtek 기존 지원은 유지한다. 독점 NVIDIA DKMS·외부 드라이버 저장소·기기별 강제 전력 정책은 추가하지 않는다. 패키지 제공 범위는 공식 Debian13 자료로 확인했고 최종 이미지 빌드 시 용량/가용성/라이선스와 회귀를 수집한다. 실기기 호환성 PASS 주장이 아니다. 제어 센터의 CPU 전원 드라이버는 벤더 공통 정보를 먼저 표시하고 AMD P-state는 AMD에서만 표시한다.
+
+29cc903 System Profiles 제어 센터는 Source 47677505657 및 Native 47677501041 PASS. 그래픽 비교 47676989365는 같은 e6 ISO 설치를 마치고 후보 실행 중이다. FeatherPad 공식 설정 darkColorScheme을 Azure Light/Dark와 함께 적용·백업해 Dark에서도 편집 영역이 흰색으로 남는 기본값을 개선했다(열린 미저장 문서는 재시작하지 않음). 색상·복원 로컬 검사는 PASS, 실제 화면은 후속 확인이다. ScreenGrab 공식 2.9.0 저장 단축키는 Ctrl+S가 맞음을 확인했고 초기 캡처 중 창 숨김/복원 이후 포커스를 다시 맞추도록 CI 입력만 보완했다.
+
+System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구현했다. Balanced/Performance/Eco/Lite 선택, KWin 지원 감지, 애니메이션/선택 효과 설정, 사용자 설정 보존, 적용 실패 시 바이트 단위 복원 및 중단 복구를 제공한다. Qt 제어 센터에서 미지원 시 적용을 비활성화한다. 별도 상주 프로세스·sysfs 쓰기·하드웨어 전원 변경·인증 수정은 없다. 자동 전환은 기본 꺼짐이며 현재 수동 기능만 제공한다고 명시한다. Windows 임시 폴더에서 적용/복원/쓰기 실패/미지원 거부 테스트 PASS; 실제 KWin 적용은 비교 후 검증 전까지 IMPLEMENTED로 유지한다.
+
+기존 e6fb37c ISO(47666175080, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00)를 한 번 설치하고 읽기 전용 backing + 후보별 qcow2 overlay에서 baseline / Picom / KWin / 최소 Plasma를 비교하는 Actions를 추가했다. 후보 ISO 빌드는 하지 않는다. 2vCPU/4GiB/BIOS/VGA/1280×800/1x, 설치 후 cold boot 및 같은 앱 warmup/유휴 수집기를 재사용한다. 비교는 현재 소스 전체가 ISO에 들어갔다는 주장이 아니며, 실기기 GPU/전력·후보 잠금/절전 승인은 별도다. Plasma 실험 디스크에 남아 있는 비활성 LXQt 패키지 비용은 최종 최소 Plasma ISO 비용으로 간주하지 않는다.
+
+기존 앱 테스트의 부분 UART 프레임을 완성된 JSON으로 읽던 수집 오류를 개행 완료 후 파싱하도록 수정했다. 불량 프레임은 기능 FAIL로 기록하고 이후 인증 검증을 계속한다. QTerminal 실제 붙여넣기 단축키, XIM 경로 입력 간격, 독립 FeatherPad 창, 다운로드 바이트 완료 대기 및 장면 이름도 수정했다. 47671326887의 부분 앱 성공 증거를 전체 앱/인증 PASS로 승격하지 않는다. 로컬 Python 구문·Azure 토큰·디자인 생성·파일 기본값·완전/부분 시리얼 프레임 검사는 PASS. Windows cp949 기본 인코딩 때문에 실패한 디자인 검사 한 곳은 명시적 UTF-8로 수정했다. Linux 경량 검사와 실제 비교는 Actions 결과를 기다린다.
+
+## 2026-12-06 — 일상 사용 Preview 후속 구현 시작
+
+- PR6 adbac6e / d5af867 ISO와 측정값을 `.ci/preview-baseline.json`에 고정하고 후속 브랜치에서 보존한다. main 46d0b4a 및 PR4/5/6은 병합하지 않는다.
+- PCManFM-Qt 파일 엔진을 유지하고 도구 모음·탭·즐겨찾기 기본값 및 독립 저장장치 개요를 통합한다. Qt6 on-demand Control Center로 기존 LXQt 설정·Phase4A 읽기 전용 진단·공식 APT UI를 연결한다. 새로운 인증·파일 연산 엔진은 작성하지 않는다.
+- 알림 X Shape 영역과 이벤트 기반 부팅 상태를 개선한다. 계산기/캡처는 Qt6 기존 앱을 사용하고 Bluetooth 매니저의 트레이 자동 시작을 억제한다. 구현/기능 검증은 진행 중이며 VM 통과로 기록하지 않는다.
+
 - 2026-12-06: Public 저장소 개발 계획 및 AI 운영 규칙 초기화. 아직 ISO 빌드/실기기 테스트 없음.
 - 2026-12-06: Phase 1 로컬 개발 전환 착수. 기존 문서 8개와 clean main을 확인하고
   `feat/phase1-local-actions` 브랜치를 생성했다. GitHub CLI 인증/저장소 쓰기 권한/Actions 허용 상태 확인.
@@ -121,3 +153,60 @@
 - 실제 암호 오류 문구가 인증 원을 가로질러 짧은 한국어 상태와 14px 글꼴로 다듬었다. 기존 784ca8c ISO의 패키지/커널/initrd/두 native ELF를 그대로 쓰는 설정 갱신이며 전체 visual/패키지 빌드는 반복하지 않는다. 최종 설치 매트릭스는 BIOS Dark1x + UEFI Light2x 두 경로로 정리하고 네 가지 디자인/자원 비교는 기존 PASS 증거를 유지한다.
 - 최종 d5af867 재사용 조립 47658440798 PASS, SHA256 3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764. 47659245822 전체 PASS: 표준 VGA BIOS Dark1x / UEFI Light2x의 설치·디스크 부팅·실제 로그인·PAM 파일 무결성·잘못된/정상 암호·자동 잠금·실제 S3/wake·커널/화면 복귀·동일 세션 인증, UEFI 종료를 확인했다. 실제 새 오류 상태 문구/로그인/복귀/종료 화면도 검토했다. 설치 RAM 375.79/431.73MiB, PSS 319.93/358.27MiB.
 - ISO 1,642,070,016 bytes/732패키지 및 정적 검사/일반 ISO CI 혼입 방지 PASS. 별도 인증 구현이나 정책 우회 없음. 소스·수치 요약은 .ci/preview-validation.json, 전체 원본은 실행 아티팩트와 로컬 결과에 보존한다. 원본 ISO도 로컬에 SHA 검증 후 보존했다. PR6은 Draft, 최종 디자인·실기기 전력/절전·Secure Boot·기본 앱 심화 기능은 후속이며 공개 Release나 실사용 승인은 하지 않았다.
+
+- 47665255285: 소스 검사/외부 SDK 컴파일·번역은 통과했으나 live-build 설치 목록의 존재하지 않는 screengrab-l10n 때문에 ISO 생성 전 실패했다. 해당 번역은 별도 패키지를 가정하지 않으며 명시적 기본 앱의 apt-cache 사전 확인을 추가했다. GUI 연결 편집기는 nm-connection-editor 단독 패키지로 통합해 중복 nm-applet을 추가하지 않는다. 자유 형식 부팅 오류/복구 메시지는 그대로 보존하고 단독 서비스명만 친화적 상태로 분류한다.
+
+- 원래 Preview manifest에 libvpx9만 있고 libavcodec/format이 없음을 확인했다. 일상 웹의 H.264/AAC와 로컬 동영상 재생을 위해 기존 mpv 및 공유 FFmpeg 런타임·Mesa VA 드라이버를 후속 배치로 통합한다. 브라우저·앱 엔진을 중복 개발하지 않고 실기기 가속·전력 효과는 주장하지 않는다. 현재 e6fb37c 검증은 그대로 보존하고 실제 결과를 확인한 후 이 패키지 변경과 필요한 수정을 묶어 검증한다.
+
+- e6fb37c ISO 47666175080 빌드/혼입 검사 PASS (1,662,976,000 bytes, 775패키지, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00). 완료된 Dark1x/Light2x visual PASS. 대표 작업 결과가 없음을 확인했고 아티팩트 복원 후 xdotool/xclip 실행 비트를 복원하지 않은 CI 설치 오류를 수정했다. 실행되지 않은 기능 검사를 PASS로 해석하지 않으며 이후 결과 필드도 필수 확인한다. 기존 ISO의 단일 BIOS 프로필에서 먼저 실제 기능 흐름을 확인한다.
+
+- 첫 화면에서 HiDPI 파일 창 하단이 잘리고 탭 닫기 아이콘이 오래된 비트맵으로 남음을 확인해 실제 작업 영역 기준 크기 제한과 평면 SVG를 적용한다. 긴 진단 메뉴명을 줄이고 계산기/캡처 즐겨찾기 및 공통 아이콘을 보완한다. no-compositor 모서리는 X Shape와 불투명 backing으로 개선한다.
+- 첫 비교의 추가 user service는 BlueZ mpris-proxy(약 469KiB PSS)다. 어댑터 없는 환경에서 불필요하게 실행하지 않도록 stock unit의 하드웨어 조건을 추가하고 Control Center의 Bluetooth 진입 시 재평가한다. 또한 후보만 Control Center를 3회 실행한 뒤 유휴 측정을 한 조건 차이를 확인했다. 전후 모두 동일한 기존 두 앱 준비 절차를 유지하고 Control Center 실행 시간은 측정 뒤 분리한다. 첫 비교를 순수 추가 RAM 비용으로 해석하지 않는다.
+
+- 기존 ISO 단일 BIOS 47669711022는 설치/로그인/한글/네트워크/오디오 PASS 이후 CI 도구 실행 사전 조건에서 중단됐다. /run이 noexec인 원본 로그를 확인했으며 chmod만으로는 해결되지 않는다. 기존 gui-probe와 동일한 /opt 실행 경로에 xdotool/xclip/라이브러리를 유지하고 /run에는 Python·셸·결과 데이터만 둔다. OS 잠금 기능 실패로 분류하지 않고 동일 ISO로 수정된 파일 전달 경로만 확인한다.
+
+## 2026-12-07 — 올라운드 OS·그래픽 구조 정책 갱신
+
+특정 노트북·자원 절대 제한·무컴포지터/LXQt 고정을 해제하고 기존 e6fb37c ISO·기준선·PR7 구현을 보존한다. 그래픽 후보의 실제 화면/비용은 같은 폐기용 디스크 기반에서 비교하며 후보별 전체 ISO를 만들지 않는다. Balanced/Performance/Eco/Lite는 하나의 선택 DE 안에서 시각 효과와 지원되는 전력 정책을 분리해 전환하는 구조로 통합한다. 현재 실제 앱 동작은 이미지 확대/회전/저장, 압축 왕복·경로 순회 canary, USB 마운트/재마운트/안전 제거 및 실제 Polkit 인증 창 통과 증거를 확보했다. 나머지 GUI 조작·시리얼 완전 프레임 수집은 수정 중이며 미실행/수집 예외를 OS 기능 합격으로 기록하지 않는다.
+
+- 2026-12-07: 47682408982에서 e6 ISO를 한 번 설치한 뒤 같은 2vCPU/4GiB/BIOS/VGA/1280×800/Dark1x 조건의 일회용 overlay로 LXQt/Openbox, Picom, LXQt/KWin, 최소 Plasma를 비교 PASS. 최종 기반은 최소 Plasma/KWin X11로 선정했다. 네 후보의 전체 ISO 빌드는 하지 않았다. 실제 llvmpipe이며 물리 GPU/전력 주장은 하지 않는다. Plasma 메뉴 캡처는 desktop과 동일하여 NOT CAPTURED, 인증/S3는 이 비교 범위 밖이다.
+- 선택 기반을 제품 패키지 목록에 통합하고 Azure 팔레트·Pretendard·아이콘 대비·상단 상태줄/하단 앱 패널과 표준 Breeze 위젯/장식/잠금 화면을 적용했다. PCManFM 파일 엔진과 작은 도구 모음/저장장치 어댑터, 기존 앱을 보존한다. LightDM 유지, Debian KScreenLocker/PAM으로 통합하며 i3lock-color/xss-lock의 중복 실행·별도 소스 빌드는 새 이미지에서 제외한다. 커스텀 인증을 만들지 않는다. 테마 변경은 패널·수동 효과·잠금 정책을 보존하고 백업/복구한다. 소스 IMPLEMENTED이며 실제 새 ISO 검증은 후속이다.
+- 기존 e6 ISO를 로컬 SHA 검증 및 preview-lxqt-e6fb37c 태그로 보존했다. 47683095297 앱 결과의 8범주/서명 APT PASS와 3 GUI 입력 FAIL을 분리해 보존한다. 기존 EWMH 창 관찰기를 재사용해 실제 관리 창·문서 제목·대화상자 준비를 기다리고, 브랜드 픽셀에 의존한 실행기 선행 판정을 제거했다. PAM 거부/정상 인증, 같은 세션 LockedHint, 실제 kernel resume 증거는 그대로 요구한다.
+
+- 47690050380은 ISO 생성 전 사전 검사에서 FAIL: 새 전체 목록 검사에 비해 outer debootstrap 빌더는 main만 조회하여 첫 non-free-firmware 항목을 찾지 못했다. 공식 trixie/updates/security의 main+non-free-firmware로 빌더 색인을 맞추고 실패 패키지/목록을 명시한다. 서명 검증은 유지하고 제품 루트 빌드 전의 조기 실패로 기록한다.
+
+- 47690632788의 선택 Plasma 전체 빌드 PASS. ISO 1,968,111,616 bytes, SHA256 d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e. CI 계정/설정 혼입 및 중복 DE/locker 검사 PASS. 빌드 성공을 인증/설치 PASS로 취급하지 않으며 동일 ISO의 첫 BIOS4GiB 설치·대표 앱·실제 PAM·자동 잠금·S3 검사를 별도 실행한다.
+
+- 47692231933: BIOS 설치228초, 디스크 부팅·실제 로그인·Pretendard/Fcitx 한국어·Qt/GTK·네트워크/오디오·Debian PAM 패키지 무결성 PASS. RAM1125.13MiB/PSS1044.53MiB, 디스크약3.76GiB. 후속 FAIL은 USB 삽입 팝업이 CI 명령 입력을 가로챈 것과 KRunner 검색 완료 전 이전 앱 결과를 실행한 경로로 확인했다. 기능 스위트는 실행되지 않았고 잠금도 실제 시작되지 않아 인증은 NOT TESTED다. 제품/PAM을 바꾸지 않고 기존 인증된 user-check 세션에서 내부 스위트를 실행하고 stock CtrlAltL로 수동 잠금을 요청한다. 암호 입력은 계속 실제 잠금 UI/QMP를 거친다. 새로운 진단 프레임워크나 설치 제한 확대는 없다.
+
+- 실제 Plasma 화면에서 상태줄 대비·24시간 시계·도구 모음·제어 센터를 확인했다. 기본 Kickoff 즐겨찾기는 위젯 생성 직후 KActivities로 이전되어 레이아웃의 늦은 설정이 적용되지 않았다. 업스트림 파일을 덮어쓰지 않고 표준 plasmoidsetupscripts 초기화 훅으로 기본5앱·간결한 목록을 지정한다. Light 첫 레이아웃은 실제 ColorScheme을 읽고, 파일 앱 StartupWMClass를 지정한다. 테마 전환 도구 실패 시에도 오류를 유지하며 이전 배경/패널 상태를 정확히 복구하도록 백업을 보완했다(실패 주입 및 복구 PASS). 기존6b ISO 패키지·커널·initrd·설치기·native ELF를 유지한 정적 자산 재조립으로 진행하며 실제 UI 및 인증 검사는 별개다.
+
+- 47694438323: 실제13범주 중11범주 및 서명 APT 설치/실행/제거 PASS. 실제 KWin4모드 변경과 원본 설정 복구·잠금 정책 보존, H264/AAC 재생/일시정지, 화면 캡처PNG, Polkit 암호 인증 및 USB 왕복을 확인했다. 파일 F2는 단일 선택시 인라인 편집이라 새 대화상자를 기다린 CI 가정을 수정했다. KDE6.3 기본 잠금키는 공식 소스상 Meta+L이며 잘못 가정한 CtrlAltL을 수정했다. 잠금은 아직 NOT TESTED다. FeatherPad1.6.1 Loading::run이 BOM 뒤 한글 시작 UTF16을 비텍스트로 오판하는 실제 결함을 확인했다. 자체 인증/편집기 포크 대신 Debian KWrite로 기본 편집기를 대체하는 제품 수정을 진행하며 기존 성공기준선은 보존한다.
+- ee987f0 정적 재조립47695101267 PASS. 모든1155패키지/커널/initrd/설치기와native ELF 그대로 재사용, CI혼입검사 PASS. ISO1966538752bytes SHA5375880fde5675b9430a35cc6000adf2d70a92b95cbc8bc0b6a6509ada9f7c46. 동일 ISO로 Light/Dark1x/2x 시각 검사를 진행한다.
+
+- 한글 시작 UTF16 BOM을 거부한 FeatherPad 자동 판별 결함은 공식 V1.6.1 loading.cpp의 첫4~8바이트 NUL 추정에서 확인했다. 일반 비텍스트 보호를 끄거나 시험 파일에 ASCII를 덧붙여 우회하지 않는다. 새 기본 편집기는 Debian KWrite/KTextEditor로 통합하고 문서 내용 변환 없는 kokage-notes 진입점·MIME·제어 센터·메뉴를 연결한다. Debian kwrite가 kate 공통 구성요소를 의존하므로 두 런타임을 새로 만들지 않으며 사용자 메뉴에는 노트 편집기 하나를 노출한다. FeatherPad 성공 ISO/source는 기존 태그에 보존하고 새 이미지에는 중복 설치하지 않는다. 실제 UTF8/한글 시작 UTF16/미저장 경고 검증과 비용 측정은 새 패키지 이미지에서 진행한다.
+
+- 고해상도 데스크톱의 배경 선명도를 위해 원본 벡터의 PNG를3840×2400으로 렌더링한다. 이전30MiB 제한 때문에 택한1920 고정 렌더링을 유지하지 않는다. 새 전체 이미지의 실제 비용을 측정하며 가짜 진행/부팅 지연이나 새 상주 과정은 추가하지 않는다. 벡터 디자인과 데스크톱 기반은 동일하다.
+
+- 47696674405의 네 시각 잡은 기존 LXQt 기준선의 긴 settings-scene 셸 경로를 실행기가 아직 처리 중인 단계에서 활성화하여 settings FAIL로 끝났다. 한국어·Qt/GTK·네트워크/오디오·기본 앱 및 유휴 표본은 수집됐지만 fail-fast 루프 때문에 Plasma 후보는 시작되지 않았다. OS/테마 회귀로 단정하지 않는다. 긴 CI 전용 실행 스크립트를 제거하고 기준선은 검증된 짧은 lxqt-config 명령, Plasma는 기본 패널 네 번째 고정 앱의 표준 Meta+4 활성화를 사용한다. 어느 환경이 실패해도 두 원본을 수집하되 전체 실패 상태는 유지한다.
+- Native47696876164/Source47696882127 PASS 후 KWrite 패키지 변경·4K 배경·구분된 Eco/Lite 효과를 묶어 필요한 전체 이미지 빌드 및 최종 기본 매트릭스를 실행한다. 임의 암호 우회나 파일 보호 해제는 없으며 한글 시작 UTF16 시험 원문도 그대로 유지한다.
+
+- 47698073169: ae9da1a 통합 ISO 빌드·혼입 검사 PASS. SHA256 5e98c3e3f1b1455d59ffda7b5e776f49cf2432f8fe41731335cb984474040270, 1,979,711,488 bytes/1159패키지. 새 Plasma Live Light/Dark 1x/2x와 설정 창 모두 PASS. 전체 visual 두 FAIL은 보존 LXQt Firefox 창 감지에 한정됐다. BIOS/UEFI 설치·디스크 부팅·실제 LightDM 로그인, KWrite 한글 UTF8/UTF16 내용 저장, 네 프로필 전환·정확한 복원·잠금 정책 유지 PASS. 잠금 진입은 관측되지 않아 인증 NOT TESTED, 미해결 상태로 보존한다. BIOS 파일 첫 복사 준비와 UEFI 별도 /tmp 마운트 휴지통 경로 가정, ScreenGrab 파일 쓰기 완료·X11 창 소멸 경합을 CI에서 수정한다. 기존 ISO를 재사용해 BIOS 설치 범위만 확인하며 원래 실패·미검증 결과를 덮어쓰지 않는다. PDF 실제 확대값 및 UTF16 BOM 보존 검사를 보강하고 잠금 요청 화면/기존 실패 저널을 호스트 종료 전에 보존한다.
+
+- 실제 Light/Dark 1x/2x 화면과 비용을 .ci/plasma-preview-validation.json에 보존했다. 메뉴 즐겨찾기는 새-applet 스크립트만으로 초기 KActivities 모델 가져오기 순서를 보장하지 못했다. KDE 6.3 공식 portOldFavorites가 읽는 /etc/xdg/kicker-extra-favoritesrc의 Prepend/IgnoreDefaults를 사용하고 경합하는 스크립트 설정을 제거한다. 기존 사용자 DB를 수정하지 않으며 실제 새 로그인 화면 확인은 후속 이미지에서 수행한다.
+
+- KDE 공식 tasktools::windowUrlFromMetadata의 Mapping 규칙을 이용해 PCManFM 창을 Kokage Files 실행기에 연결하는 작은 설정을 추가한다. 자체 창 관리자/상주 프로세스 없이 도크 중복을 개선하며 실제 화면 확인 전 IMPLEMENTED로 유지한다. Control Center 시스템 모드 페이지도 기존 화면 수집 루프에 포함한다.
+
+- 47701590424 기존 ISO BIOS 집중 검사: KWrite의 실제 UTF16 BOM 보존, PDF 검색 강조+실제110% 확대, 캡처 PNG 저장 및 나머지 12범주/서명 APT PASS. Files는 복사·이동 뒤 단일 F2 편집의 currentIndex가 비어 Return이 문서를 연 상태로 확인했다. Home으로 실제 항목을 선택하고 URI clipboard를 확인한 뒤 편집한다. 핵심 잠금 미관측 원인은 merged-/usr 별칭이었다: 실제 /lib/.../kscreenlocker_greet와 Azure 시계/배경 화면은 생성됐으나 /usr/lib/...만 허용한 pgrep이 누락했다. 두 경로만 허용하도록 수정하며 실제 오인증/정상 인증은 다음 검사까지 NOT TESTED다.
+- 같은 원본 저널의 UPower 서비스 부재와 manifest 누락을 확인했다. 다양한 노트북의 Plasma/Solid 배터리 지원에 필요한 Debian stock upower를 명시하고 표준 D-Bus 질의를 검증한다. 자체 전력 데몬·강제 CPU 정책은 추가하지 않는다. 이 패키지 변경과 메뉴 기본값·파일 도크 매핑을 한 번의 필수 통합 빌드로 묶고 이미 PASS인 네 visual 쌍은 반복하지 않는다. BIOS/UEFI Live·설치·실제 PAM/자동 잠금/S3 및 앱 회귀를 새 이미지에서 검증한다.
+
+- System Profiles 명시적 복원은 적용 후의 다른 설정 앱 변경을 덮어쓰지 않도록 적용 완료 바이트 스냅샷과 현재 파일을 비교한다. 후속 변경/구버전 복원 지점은 거부하고 현재 설정·백업을 보존한다. 즉시 실패 롤백과 중단된 적용 복구는 유지한다. 후속 사용자 변경 보존·정확한 원상 복구·실패/중단 복구·미지원 거부의 로컬 fixture PASS. 이 보완은 230967a 이미지와 구분하며 다음 재사용 조립 배치에서 적용한다.
+
+- 47703326518의 230967a 통합 빌드 PASS. ISO1,979,711,488bytes, SHA256 bdb81b064c8bd5a06ef1fc86fa3a197fe4d64f47c8b491ef6b55b1cfd44bdfae,1161패키지. ae 대비 upower/libupower-glib3 두 패키지 488KiB Installed-Size 추가, 기존 버전 변경/제거0개. 일반 이미지 CI 혼입 방지 PASS. 뒤이어 작성한 85a2d64 복원 보호만 기존 패키지·커널·initrd·설치기·native ELF를 유지하는 재사용 조립으로 통합한다. 새 전체 패키지 빌드는 요청하지 않는다. BIOS/UEFI 실제 PAM/S3 결과는 진행 중이다.
+
+- 47703326518: BIOS/UEFI Live·설치·실제 로그인과 13개 앱/시스템 기능 범주 모두 PASS. 실제 GUI 복사·이동·F2 한글 이름 변경·취소/덮어쓰기·휴지통/복원·권한/3000항목까지 통과했다. 잠금 인증은 FAIL: BIOS는 greeter 생성 직후 LockedHint 갱신 전 즉시 검사로 관측기 종료, UEFI는 실제 PAM 오인증 거부 PASS 후 Breeze의 3000ms 재입력 차단 중 2500ms에 다음 암호를 입력했다. 공식 plasma-desktop/Plasma6.3 LockScreenUi.qml의 graceLockTimer를 확인했다. 프로세스와 logind 상태를 제한된 준비 대기로 동기화하고, 오류 화면 보존 후 upstream 재입력 지연을 준수하며 일반 키 입력으로만 암호 필드를 초기화한다. PAM/잠금 정책은 변경하지 않는다.
+- b435862 재사용 조립47705059746 PASS, ISO1,977,745,408bytes/SHA256 e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908.1161패키지 manifest 바이트 동일/native ELF 재사용/일반 ISO 안전성 PASS. 해당 ISO로 두 설치 경로만 실제 인증·복원 보호를 검증하며 전체 빌드와 네 visual 검사는 반복하지 않는다.
+
+- 47707076761/기존 b435 ISO: UEFI 실제 오인증/정상 인증·자동 잠금/해제·실제 kernel S3/화면 복귀/복귀 후 인증·종료 PASS. 두 환경의 실제 kwriteconfig6 후속 수정에 대한 복원 거부/설정 보존·정상 복원 PASS. 전체는 FAIL: X_QueryTree 창 소멸 경합으로 브라우저 수집 실패, BIOS 정상 인증 입력 미완료. X11 불완전 search는 결과를 버리고 기존 bounded app-ready 루프에서 재조회하며 기타 오류는 유지한다. 고정4초 대신 CI 세션에서만 upstream kscreenlocker_greet의 암호 값을 출력하지 않는 상태 로그를 활성화해 PAM 실패 완료 후 다음 프롬프트 준비를 기다린다. 실제 오류 화면/인증 결과 프레임과 기존 실패 저널을 보존한다. 제품/PAM/3초 재입력 차단은 변경하지 않고 같은 ISO의 BIOS만 확인한다.
+
+- 최종47709135924 BIOS 전체 PASS: b435 기존 ISO로 실제 디스크 설치·로그인·13개 일상 기능·서명 APT·stock PAM 오인증/정상 인증·자동 잠금·실제 kernel S3/화면 복귀/재인증 및 KConfig 후속 사용자 변경 보호를 확인했다. KOKAGE_PASSWORD_RETRY_READY 뒤 정상 암호를 실제 키로 입력해 통과했으며 PAM 우회·가짜 진행·제품 지연 추가는 없다. 동일 ISO의 UEFI47707076761 실제 인증·자동·S3·화면·재인증·종료 PASS도 보존한다. 이 UEFI 잡 전체 FAIL(브라우저 X11 수집 경합)은 덮어쓰지 않는다. 이미 성공한 UEFI/네 visual/전체 패키지 빌드는 반복하지 않았다. 소스·ISO SHA·원본 결과 해시·측정은 .ci/plasma-preview-validation.json에 고정하고 로컬 원본/갤러리를 보존했다. 최종 디자인·실기기·main 병합·공개 Release 승인은 별도다.

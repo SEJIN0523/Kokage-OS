@@ -1,0 +1,26 @@
+[Icon Theme]
+Name=Kokage Azure Light
+Comment=Original scalable accents with Breeze fallback
+Inherits=breeze,hicolor
+Directories=scalable/places,scalable/apps,scalable/devices
+
+[scalable/places]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[scalable/apps]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/devices]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Devices

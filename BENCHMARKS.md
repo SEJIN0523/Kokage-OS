@@ -131,3 +131,46 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 - Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
 - 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
 - VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.
+
+## 2026-12-07 그래픽 기반 비교
+
+[47682408982](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47682408982), e6fb37c 기존 ISO 1회 설치 + 후보별 overlay/cold boot, 2vCPU/4GiB/BIOS/표준 VGA/1280×800/Dark1x. 동일 앱 준비 후 60초 대기와 3×10초 측정. 실제 렌더러는 모두 llvmpipe/Mesa 소프트웨어이며 물리 GPU 전력 결과가 아니다.
+
+| 구성 | RAM MiB | PSS MiB | CPU % | 추가 Installed-Size MiB | 추가 패키지 |
+|---|---:|---:|---:|---:|---:|
+| LXQt/Openbox |481.13|318.19|0.0834|3.23|4|
+| LXQt/Openbox/Picom |584.87|453.49|0.0667|73.88|33|
+| LXQt/KWin |608.79|495.11|0.1003|129.86|99|
+| 최소 Plasma/KWin |1074.94|998.43|0.0670|936.08|413|
+
+추가 비용에는 공통 측정 도구 mesa-utils가 포함된다. Plasma 실험 디스크에는 실행되지 않는 기존 LXQt 패키지가 남으므로 최종 단일 DE ISO 비용이 아니다. 후보의 기존 패키지 버전 변경은 0개다. CPU 차이는 짧은 idle 표본의 작은 수치이며 성능/에너지 우열을 뜻하지 않는다. 선택은 RAM만이 아닌 UI 일관성·실사용 기능·유지보수성을 함께 반영한다. 자세한 고정 수치는 .ci/desktop-comparison.json. 앱 창 생성 중앙값 QTerminal/PCManFM ms: 기존 90.98/89.93, Picom 232.01/155.13, LXQtKWin 162.55/140.15, Plasma 216.28/245.98. 컨텐츠 렌더 완료 시간이 아닌 첫 실행+2 warm의 EWMH 관리 창 생성 시간이다.
+
+같은 비교의 게스트 커널 trace 평균(3×10초):
+
+| 구성 | idle exit/s | IRQ/s | context switch/s |
+|---|---:|---:|---:|
+| baseline | 51.4 | 53.73 | 46.33 |
+| picom | 53.63 | 55.77 | 49.97 |
+| kwin | 169.3 | 171.73 | 210.43 |
+| plasma | 207.36 | 210.4 | 251.76 |
+
+모든 샘플의 trace overrun은 0이다. KWin의 게스트 이벤트 수 증가를 보존하며 낮은 평균 CPU 사용률을 전력 동등성으로 해석하지 않는다. 이는 가상 CPU의 idle exit이며 물리 CPU wakeup/Wh 측정이 아니다. Eco/Lite 화면 효과와 실제 에너지 영향은 구분해서 검증한다.
+
+## 2026-12-07 단일 Plasma 통합 이미지
+
+47698073169 / ae9da1a: ISO 1,979,711,488 bytes (약 1.844GiB), 1159패키지, dpkg Installed-Size 3.378GiB. 실제 설치 파일시스템 사용량 BIOS 4,074,098,688 / UEFI 4,088,696,832 bytes. 기존 6b20d05 이미지 대비 KWrite/Kate 공유 의존성 6추가·FeatherPad 2제거, 순증 4패키지/33.38MiB이며 기존 패키지 버전 변경은 0개다. ISO 차이 11.06MiB에는 4K 배경 등 같은 배치 변경도 포함되므로 편집기 단독 비용이 아니다.
+
+동일 2vCPU/4GiB/UEFI/VirtIO Live cold 조건의 LXQt e6 기준선/Plasma 후보 비교:
+
+| 화면 | RAM MiB 이전→후 | PSS MiB 이전→후 | CPU % 이전→후 | 서비스 sys/user 이전→후 |
+|---|---:|---:|---:|---|
+| Dark1x |503.04→1170.43|317.16→1043.31|0.0167→0.0669|14/8→14/28|
+| Light1x |495.88→1189.29|321.32→1049.26|0→0.0669|14/8→14/28|
+| Dark2x |553.04→1292.44|366.67→1147.72|0.0167→0.0836|14/8→14/28|
+| Light2x |569.02→1298.20|379.72→1153.58|0.0334→0.0335|14/8→14/28|
+
+후보의 네 화면·설정·입력 검사는 PASS다. Dark1x/Light2x 전체 잡 FAIL은 이전 LXQt Firefox 창 감지에 한정되며 해당 FAIL을 유지한다. 위 유휴 표본은 이후 앱 검사 실패와 별도로 수집됐고 새 인증/S3 성공을 의미하지 않는다. 1x=1280×800/2x=1920×1200, 가상 GPU 조건으로 실기기 에너지·자원 비용과 구분한다. 설치 BIOS idle RAM/PSS 1115.54/1052.05MiB, CPU0.0838%, sys/user14/27. 절대 수치 제한 대신 이 증가 비용과 표준 데스크톱 기능·유지보수성을 함께 평가한다.
+
+230967a/47703326518: stock UPower 추가는2패키지(upower321KiB/libupower-glib3 167KiB), 기존 패키지 버전 변경0개다. 실제 idle upowerd PSS BIOS2303KiB/UEFI2317KiB, 시스템 서비스15(기존14)/사용자27. 이 프로세스 비용과 실기기 에너지 효과는 구분한다. 같은 러너2vCPU/4GiB/stdVGA 설치에서 BIOS Dark1x RAM1116.80/PSS1056.15MiB/CPU0.1339%, UEFI Light2x1187.89/1122.15MiB/0.1171%. 설치 사용량4,074,897,408/4,089,159,680bytes. systemd kernel+userspace4.939/5.595초는 로그인·그리터 진입 시간과 별개다. QTerminal/PCManFM EWMH 창 생성 중앙값 BIOS201.79/221.80ms, UEFI236.45/263.34ms(first+2warm; 내용 렌더 완료 아님). 호스트 CPU는 AMD EPYC9V74이며 앞선 다른 호스트 실행과 작은 차이를 순수 UPower 인과 효과로 비교하지 않는다.
+
+최종 b435 ISO BIOS47709135924(2vCPU/4GiB/표준VGA/Dark1x/KVM/INTEL(R) XEON(R) PLATINUM 8573C): idle RAM1122.67MiB/PSS1043.16MiB/CPU0.0837%, 서비스15/27, 설치 사용량4,074,864,640bytes. systemd kernel+userspace4.649초, 실제 그리터 관찰17.33초는 서로 다른 지표다. UEFI47707076761 Light2x는 RAM1212.73/PSS1139.19MiB/CPU0.1004%, 서비스15/27, 설치4,089,143,296bytes. 서로 다른 호스트·배율의 수치를 직접적인 최적화 전후 비교로 사용하지 않는다. 같은 조건 paired 비교는 위47698073169 표를 따른다.

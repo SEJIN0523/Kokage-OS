@@ -1,0 +1,8 @@
+[kdeglobals][KDE]
+widgetStyle=Breeze
+[kdeglobals][General]
+ColorScheme=KokageAzureDark
+[kdeglobals][Icons]
+Theme=Kokage-Azure-Dark
+[plasmarc][Theme]
+name=KokageAzureDark

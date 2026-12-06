@@ -14,8 +14,22 @@ for block in (root / 'var/lib/dpkg/status').read_text().split('\n\n'):
     fields = dict(line.split(': ', 1) for line in block.splitlines() if ': ' in line and not line.startswith(' '))
     if fields.get('Status') == 'install ok installed':
         installed.add(fields['Package'])
-conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon', 'g++', 'gcc', 'make', 'qt6-base-dev'}
+conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon', 'g++', 'gcc', 'make', 'qt6-base-dev', 'chromium', 'chromium-common', 'google-chrome-stable', 'electron'}
 errors += [f'Unwanted duplicate/server package: {name}' for name in sorted(conflicts)]
+if (root/'usr/share/kokage/plasma-session').exists():
+    duplicates=installed & {'lxqt-session','lxqt-panel','openbox','nm-tray','light-locker','i3lock','xss-lock'}
+    errors += [f'Duplicate desktop or locker: {name}' for name in sorted(duplicates)]
+    for name in ('etc/xdg/autostart/kokage-lock.desktop','usr/libexec/kokage/i3lock-color'):
+        if (root/name).exists():errors.append('Legacy lock payload: '+name)
+    if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6','upower'}<=installed:
+        errors.append('Missing selected desktop/login/authentication package')
+if (root/'usr/bin/kokage-notes').exists():
+    if 'kwrite' not in installed or 'featherpad' in installed:
+        errors.append('Missing selected editor or duplicate FeatherPad')
+    for name in ('org.kde.kwrite.desktop','org.kde.kate.desktop'):
+        path=root/'usr/share/applications'/name
+        if path.exists() and 'NoDisplay=true' not in path.read_text():
+            errors.append('Duplicate editor menu entry: '+name)
 if any(line.startswith('tester:') for line in (root / 'etc/passwd').read_text().splitlines()):
     errors.append('CI account tester')
 for folder in ('etc', 'usr/local', 'home'):

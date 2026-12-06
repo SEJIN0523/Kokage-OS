@@ -13,6 +13,11 @@ if selection.exists():
     environment=Path('/etc/environment')
     lines=environment.read_text().splitlines() if environment.exists() else []
     lines=[line for line in lines if not line.startswith(('QT_SCALE_FACTOR=','GDK_SCALE='))]
+    if Path('/usr/share/kokage/plasma-session').exists():
+        # CI-only upstream state messages (never password values). The next
+        # PAM prompt follows Breeze's real failure/grace/restart sequence.
+        lines=[line for line in lines if not line.startswith('QT_LOGGING_RULES=')]
+        lines.append('QT_LOGGING_RULES=kscreenlocker_greet.debug=true')
     environment.write_text('\n'.join(lines+[f'QT_SCALE_FACTOR={scale}',f'GDK_SCALE={scale}'])+'\n')
     subprocess.run(['runuser','-u','tester','--','env','HOME=/home/tester','DISPLAY=',
                     '/usr/bin/kokage-azure',variant,'--scale',str(scale)],check=True)

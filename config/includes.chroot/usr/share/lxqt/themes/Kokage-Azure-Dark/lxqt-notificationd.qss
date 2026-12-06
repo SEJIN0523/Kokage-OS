@@ -1,1 +1,4 @@
-Notification { background: #141D30; color: #EAF2FC; border: 1px solid #3B4F68; border-radius: 6px; }
+Notification {background:#141D30;color:#EAF2FC;border:1px solid #3B4F68;border-radius:6px;padding:10px;}
+Notification QLabel {color:#EAF2FC;background:transparent;border:0;}
+Notification #summaryLabel {font-weight:600;}
+Notification QPushButton {padding:5px 10px;min-height:22px;}

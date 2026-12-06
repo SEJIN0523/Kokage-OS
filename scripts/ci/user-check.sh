@@ -1,12 +1,17 @@
 #!/bin/sh
 set -eu
 exec > /run/kokage-ci/user.log 2>&1
+if [ -f /run/kokage-ci/desktop-stack ]; then
+    exec sh /run/kokage-ci/desktop-stack-user.sh
+fi
 printf '%s\n' "$XDG_SESSION_ID" > /run/kokage-ci/original-session
 printf '%s\n' "$DISPLAY" > /run/kokage-ci/session-display
 printf '%s\n' "${XAUTHORITY:-$HOME/.Xauthority}" > /run/kokage-ci/session-xauthority
 trap 'touch /run/kokage-ci/user-finished' EXIT
 for _attempt in $(seq 1 60); do
-    if pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
+    if [ -f /usr/share/kokage/plasma-session ]; then
+        if pgrep -x kwin_x11 >/dev/null && pgrep -x plasmashell >/dev/null; then break; fi
+    elif pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
     sleep 1
 done
 cut -d " " -f 1 /proc/uptime > /run/kokage-ci/session-ready
@@ -50,8 +55,34 @@ if command -v kokage-diagnostics >/dev/null; then
     kokage-diagnostics --seconds 1 --interval 1 --output /run/kokage-ci/hardware
 fi
 python3 /run/kokage-ci/app-timing.py
-pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+if command -v kokage-files >/dev/null; then
+    kokage-files --new-window "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+else
+    pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+fi
 
-if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
+if { command -v featherpad >/dev/null || command -v kokage-notes >/dev/null; } && command -v qpdfview >/dev/null; then
     touch /run/kokage-ci/essentials-available
+fi
+if [ -f /usr/share/kokage/plasma-session ] && [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+    # Reuse this already authenticated user's real session environment. The
+    # internal CI suite is not a fuzzy app-search query. Wait until metrics and
+    # the host's disposable USB hotplug are complete before normal GUI input.
+    touch /run/kokage-ci/user-finished
+    for _attempt in $(seq 1 600); do
+        if [ -f /run/kokage-ci/metrics-finished ] && [ -e /dev/disk/by-label/KOKAGECI ]; then break; fi
+        sleep 1
+    done
+    test -e /dev/disk/by-label/KOKAGECI
+    sleep 1
+    env LD_LIBRARY_PATH=/opt/kokage-ci/tools /opt/kokage-ci/tools/xdotool key Escape
+    if ! timeout 240 python3 /run/kokage-ci/essentials-check.py > /run/kokage-ci/essentials.log 2>&1; then
+        printf 'Internal app workflow failed; independent authentication checks remain enabled\n' >> /run/kokage-ci/essentials.log
+    fi
+    for _attempt in $(seq 1 600); do
+        if [ -f /run/kokage-ci/arm-idle-requested ]; then
+            exec sh /run/kokage-ci/arm-idle.sh
+        fi
+        sleep 1
+    done
 fi

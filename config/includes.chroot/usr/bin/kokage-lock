@@ -1,6 +1,10 @@
 #!/bin/sh
 # All manual LXQt/keyboard requests enter the same XScreenSaver event path.
 set -eu
+if [ -f /usr/share/kokage/plasma-session ]; then
+    : "${XDG_SESSION_ID:?}"
+    exec loginctl lock-session "$XDG_SESSION_ID"
+fi
 if ! pgrep -u "$(id -u)" -x xss-lock >/dev/null; then
     logger -t kokage-lock 'xss-lock is not running; refusing to claim the session is locked'
     exit 1

@@ -1,5 +1,21 @@
 # Project status
 
+현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 검증된 Preview를 보존하며 동일 기반의 그래픽 환경 비교와 System Profiles 통합을 진행한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
+
+현재 기본 편집기: 한글 시작 UTF16 BOM의 실제 자동 판별 결함으로 새 후보는 Debian KWrite/KTextEditor를 선택했다. 자체 포크 대신 표준 업데이트를 따르며 사용자 메뉴에 편집기 하나만 노출한다. 소스/네이티브 컴파일 PASS(82896bc), 47698073169 BIOS/UEFI에서 실제 UTF8·한글 시작 UTF16 내용 저장·미저장 취소 PASS. BOM 유지 강화 검사는 후속이다. 기존 6b 이미지 대비 패키지 순증 4개/33.38MiB Installed-Size이며 별도 편집기 포크·서비스는 없다. 기존 FeatherPad ISO/source는 보존한다.
+
+현재 작업(2026-12-07): 47682408982의 기존 ISO 재사용/동일 러너 네 구성 비교 PASS. 다음 Preview 기반은 최소 Plasma+KWin X11로 선택했다. 유휴 RAM 약 1075MiB라는 실측 비용을 받아들이고 업스트림 패널·검색·설정·효과를 재사용한다. Azure 색상/아이콘/레이아웃, PCManFM-Qt의 작은 Breeze 어댑터, Control Center의 표준 KDE 설정 연결, 수동 System Profiles는 IMPLEMENTED. 하나의 DE만 탑재하며 LightDM과 Debian 기본 KScreenLocker/PAM을 사용한다. 이전 i3lock-color/xss-lock 소스와 성공 ISO는 보존하고 새 이미지에는 중복 탑재하지 않는다. 47698073169에서 새 단일 DE ISO 빌드/혼입 방지, BIOS/UEFI 설치·디스크 부팅·LightDM 실제 로그인, 한글/Fcitx5/네트워크/오디오와 후보의 Light/Dark 1x/2x PASS. 네 모드 전환·정확한 복원·잠금 정책 보존 및 다수 일상 앱 실제 작업 PASS. 이후 기능 수정·실제 PAM 오인증 증거와 현재 설치 검사 상태는 아래 최신 통합 상태 및 .ci/plasma-preview-validation.json을 따른다. 기존 실패 원본과 성공 증거는 모두 보존한다.
+
+e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxqt-e6fb37c`로 고정했다. 47683095297의 심화 앱 검사는 8개 범주와 서명 APT 설치/실행/제거 PASS, 파일 이름 변경·UTF16 편집·화면 저장 입력 드라이버 및 후속 설정 장면 FAIL이었다. 이전 인증 성공을 취소하거나 새 테스트를 PASS로 해석하지 않는다. 새 통합 후보에서 실제 창/대화상자 준비를 기다리도록 기존 GUI 코드를 수정한다.
+
+## 최신 통합 상태 — 2026-12-07
+
+230967a 빌드47703326518과 설정 복원 보호 재사용 조립 b435862/47705059746 PASS. b435 ISO 1,977,745,408bytes/1161패키지, SHA256 e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908을 로컬에서도 확인했다. 패키지·커널·initrd·설치기·native ELF는 230 기준선과 동일하다.
+
+최종 BIOS 47709135924 전체 PASS: 실제 설치·디스크 부팅·LightDM 로그인, 13개 일상 기능 범주·서명 APT 실제 설치/실행/제거, KScreenLocker PAM 오인증 거부/정상 인증·자동 잠금/해제·실제 S3/화면 복귀/복귀 후 인증을 확인했다. 같은 b435 ISO의 UEFI 47707076761도 인증·자동 잠금·실제 S3/화면/복귀 후 인증·종료 PASS다. 단 UEFI 전체 잡은 브라우저 X11 수집 경합으로 FAIL이므로 그대로 보존하며 전체 매트릭스가 모두 green이라고 표기하지 않는다. 이전230 UEFI의 실제 브라우저 작업 PASS와 수정 후 b435 BIOS의 전범주 PASS를 함께 보존한다. 두 환경에서 실제 KConfig 후속 수정의 복원 거부·설정 보존·정상 복원도 PASS. PAM과 보안 지연은 변경하지 않았다.
+
+실제 메뉴 다섯 즐겨찾기와 모드 설정 페이지는 확인했다. 파일 창의 도크 아이콘 중복은 기존 매핑으로 해결되지 않아 추가 마감이 필요하다. 최종 디자인·다기종 실기기·실사용 승인, main 병합·공개 Release는 보류 상태다.
+
 ## 현재 Preview 개발 상태 — 2026-12-06
 
 - 최종 제품 소스 d5af867, [재사용 조립 47658440798 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47658440798). ISO 1,642,070,016 bytes, 732패키지. SHA256 `3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764`. 784ca8c에서 한국어 인증 상태 문구/글꼴 크기만 다듬었고 패키지·커널·initrd·설치기·native ELF 유지 및 CI 설정 배제 PASS.
@@ -46,3 +62,6 @@
 - Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
 - 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
 - VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.
+
+
+2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.

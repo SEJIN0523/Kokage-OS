@@ -14,9 +14,10 @@ logos={
 '02-canopy': '<path d="M2 12C2 5 10 2 18 4L23 6C15 5 13 12 5 13C12 17 15 10 22 10C20 19 12 23 5 18C10 20 15 16 16 14C9 17 4 16 2 12Z" fill="#5195E1"/><path d="M3 10C6 6 11 5 16 5C11 7 9 10 3 10Z" fill="#A8D0EF"/>',
 '03-current': '<path d="M2 10C6 3 15 2 22 7C14 5 13 12 5 13L2 10ZM3 16C10 18 13 10 22 11C20 19 10 23 3 16Z" fill="#5195E1"/><path d="M7 12C13 11 14 7 20 7C15 8 14 14 7 15Z" fill="#A8D0EF"/>'}
 for key,body in logos.items(): write(f'usr/share/kokage/azure/candidates/{key}.svg',svg(body))
-logo='<g transform="translate(1 1) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
+logo='<g transform="translate(1 4) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
 logos['03-current']=logo
 write('usr/share/kokage/azure/logo.svg',svg(logo))
+write('usr/share/icons/Kokage-Azure/scalable/apps/window-close.svg',svg('<path d="m7 7 10 10m0-10L7 17" fill="none" stroke="#778DA8" stroke-width="1.7" stroke-linecap="round"/>'))
 write('usr/share/kokage/azure/logo-login-1x.svg',svg(logo,80))
 write('usr/share/kokage/azure/logo-login-2x.svg',svg(logo,160))
 write('usr/share/kokage/azure/avatar-placeholder.svg',svg('<rect width="24" height="24" fill="none"/>',80))
@@ -46,6 +47,11 @@ marks.update({
 'kokage-session':('slate','<rect x="5" y="5" width="10" height="10" rx="1"/><path d="M9 18h10V9m-8 4 4-4m-3 0h3v3"/>'),
 'kokage-notifications':('coral','<path d="M6 16h12l-2-3v-3a4 4 0 0 0-8 0v3Zm4 3h4m-2-15v2"/>'),
 'kokage-power':('mint','<rect x="4" y="7" width="15" height="10" rx="2"/><path d="M20 10v4m-8-6-3 5h4l-2 3"/>')})
+marks.update({
+'accessories-calculator':('sand','<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 8h6m-6 4h1m4 0h1m-6 4h1m4 0h1"/>'),
+'camera-photo':('mint','<path d="M4 8h4l2-3h4l2 3h4v11H4Z"/><circle cx="12" cy="13" r="3"/>'),
+'video-player':('coral','<rect x="4" y="5" width="16" height="14" rx="2"/><path d="m10 9 6 3-6 3Z"/>'),
+'bluetooth':('slate','<path d="M12 4v16l5-5L7 7m0 10L17 7l-5-3"/>')})
 icons={}
 for name,(color,mark) in marks.items():
     icons[name]=tile(T['semantic'][color],mark)
@@ -58,6 +64,9 @@ for name,target in {'applications-graphics':'image-x-generic','applications-util
     'applications-other':'preferences-system','applications-development':'utilities-terminal',
     'applications-science':'kokage-diagnostics','preferences-desktop-peripherals':'preferences-system'}.items():
     icons[name]=icons[target]
+for alias,target in {'qalculate-qt':'accessories-calculator','qalculate':'accessories-calculator',
+    'screengrab':'camera-photo','mpv':'video-player','synaptic':'package-x-generic',
+    'blueman':'bluetooth','blueman-manager':'bluetooth'}.items():icons[alias]=icons[target]
 icons['start-here']=logo
 for name,body in icons.items(): write(f'usr/share/icons/Kokage-Azure/scalable/apps/{name}.svg',svg(body))
 folder='<path d="M3 6h7l2 3h9v10H3Z" fill="#5195E1"/><path d="M3 10h18v3H3Z" fill="#A8D0EF"/>'
@@ -81,7 +90,7 @@ LXQtPanel #BackgroundWidget {{background:{p['surface']};color:{p['text']};border
 Plugin {{padding:2px;}}
 QToolButton {{color:{p['text']};border:0;border-radius:6px;padding:5px;}}
 QToolButton:hover,QToolButton:checked {{background:{p['selection']};}}
-#FancyMenu {{qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}}
+#FancyMenu {{qproperty-icon:url(mainmenu.svg);}}
 LXQtPanel[objectName=\"LXQtPanel panel1\"] #BackgroundWidget {{border-radius:0;border-top:0;border-left:0;border-right:0;}}
 #TaskBar QToolButton:checked {{border-bottom:2px solid #5195E1;}}
 #TopLevelFancyMenu {{min-height:380px;max-height:440px;background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:12px;}}
@@ -92,8 +101,14 @@ LXQtPanel[objectName=\"LXQtPanel panel1\"] #BackgroundWidget {{border-radius:0;b
 QMenu {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:6px;}}
 QMenu::item {{padding:7px 16px;}}
 QMenu::item:selected {{background:{p['selection']};}}
+QTabBar::tab {{padding:7px 12px;min-width:72px;}}
 """
     write(f'usr/share/lxqt/themes/{name}/lxqt-panel.qss',qss)
+    write(f'usr/share/lxqt/themes/{name}/lxqt-notificationd.qss', f'''Notification {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};border-radius:6px;padding:10px;}}
+Notification QLabel {{color:{p['text']};background:transparent;border:0;}}
+Notification #summaryLabel {{font-weight:600;}}
+Notification QPushButton {{padding:5px 10px;min-height:22px;}}
+''')
     # Neutral, flat title bars. Focus remains visible in controls, not a blue window outline.
     for suffix in ('','-HiDPI'):
         ob=DEST/f'usr/share/themes/{name}{suffix}/openbox-3/themerc'
@@ -131,4 +146,50 @@ def sheet(logosheet):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{body}</svg>\n'
 for name,flag in [('logo-comparison',True),('icon-comparison',False)]:
     path=ROOT/'design'/f'{name}.svg'; path.write_text(sheet(flag),encoding='utf-8',newline='\n')
-print('Generated token-based wind/canopy candidates, semantic icon family and native resources')
+# Standard KColorScheme files reuse exactly the Azure palette. These are data,
+# not a custom widget/decoration engine, and work with upstream Breeze.
+for variant,palette in T['palettes'].items():
+    def rgb(value):
+        return ','.join(str(int(value.lstrip('#')[i:i+2],16)) for i in (0,2,4))
+    colors=[]
+    for role in ('Window','View','Button','Tooltip','Complementary','Header','Selection'):
+        background=palette['selection'] if role=='Selection' else palette['surface'] if role in ('View','Tooltip','Button') else palette['window']
+        entries={'BackgroundNormal':background,'BackgroundAlternate':palette['window'],
+                 'ForegroundNormal':palette['text'],'ForegroundInactive':palette['muted'],
+                 'ForegroundActive':palette['focus'],'ForegroundLink':palette['link'],
+                 'ForegroundVisited':palette['link'],'DecorationFocus':palette['focus'],
+                 'DecorationHover':palette['focus'],
+                 'ForegroundPositive':T['status_text'][variant]['positive'],
+                 'ForegroundNegative':T['status_text'][variant]['negative'],
+                 'ForegroundNeutral':T['status_text'][variant]['neutral']}
+        colors.append('[Colors:'+role+']\n'+'\n'.join(key+'='+rgb(value) for key,value in entries.items()))
+    colors.append('[General]\nName=Kokage Azure '+variant.title()+'\nColorScheme=KokageAzure'+variant.title()+'\nshadeSortColumn=true')
+    colors.append('[KDE]\ncontrast=4')
+    colors.append('[WM]\nactiveBackground='+rgb(palette['window'])+'\nactiveForeground='+rgb(palette['text'])+'\ninactiveBackground='+rgb(palette['window'])+'\ninactiveForeground='+rgb(palette['muted']))
+    write('usr/share/color-schemes/KokageAzure'+variant.title()+'.colors','\n\n'.join(colors)+'\n')
+    theme='KokageAzure'+variant.title()
+    write(f'usr/share/plasma/desktoptheme/{theme}/metadata.json',json.dumps({
+        'KPlugin':{'Id':theme,'Name':'Kokage Azure '+variant.title(),'Version':'0.1',
+                   'Description':'Azure colours on the upstream Breeze desktop components',
+                   'License':'LicenseRef-Kokage-Assets'}},indent=2)+'\n')
+    write(f'usr/share/plasma/desktoptheme/{theme}/colors','\n\n'.join(colors)+'\n')
+    write(f'usr/share/plasma/desktoptheme/{theme}/plasmarc',
+          '[Settings]\nFallbackTheme=default\n[BlurBehindEffect]\nenabled=false\n[ContrastEffect]\nenabled=false\n')
+    # Keep original app/places artwork; use the correct upstream symbolic
+    # fallback for dark surfaces instead of black status icons.
+    icon_root=DEST/'usr/share/icons/Kokage-Azure'
+    for path in (icon_root/'scalable').rglob('*.svg'):
+        write('usr/share/icons/Kokage-Azure-'+variant.title()+'/'+path.relative_to(icon_root).as_posix(),path.read_text(encoding='utf-8'))
+    index=(icon_root/'index.theme').read_text()
+    if variant=='dark':index=index.replace('Inherits=breeze,hicolor','Inherits=breeze-dark,breeze,hicolor')
+    write('usr/share/icons/Kokage-Azure-'+variant.title()+'/index.theme',index.replace('Name=Kokage Azure','Name=Kokage Azure '+variant.title()))
+package='usr/share/plasma/look-and-feel/org.kokage.azure.desktop/'
+write(package+'metadata.json',json.dumps({'KPackageStructure':'Plasma/LookAndFeel',
+    'KPlugin':{'Id':'org.kokage.azure.desktop','Name':'Kokage Azure','Version':'0.1',
+               'Description':'Kokage panel layout and Azure defaults; upstream authentication',
+               'License':'LicenseRef-Kokage-Assets'},'X-Plasma-APIVersion':'2'},indent=2)+'\n')
+write(package+'contents/layouts/org.kde.plasma.desktop-layout.js',(ROOT/'design/plasma-layout.js').read_text(encoding='utf-8'))
+write(package+'contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js',(ROOT/'design/plasma-kickoff-setup.js').read_text(encoding='utf-8'))
+write(package+'contents/defaults','[kdeglobals][KDE]\nwidgetStyle=Breeze\n[kdeglobals][General]\nColorScheme=KokageAzureDark\n[kdeglobals][Icons]\nTheme=Kokage-Azure-Dark\n[plasmarc][Theme]\nname=KokageAzureDark\n')
+write(package+'LICENSE.txt','LicenseRef-Kokage-Assets: original Kokage metadata, layout and colour assets.\nPublic redistribution terms remain pending project-owner review.\nUpstream Breeze components are supplied by Debian under their existing notices.\n')
+print('Generated token-based wind/canopy candidates, semantic icons and reusable native colour schemes')

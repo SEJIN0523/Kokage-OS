@@ -99,7 +99,7 @@ try:
     session_environment={}
     for process in Path('/proc').glob('[0-9]*'):
         try:
-            if process.stat().st_uid!=uid or (process/'comm').read_text().strip()!='lxqt-panel':continue
+            if process.stat().st_uid!=uid or (process/'comm').read_text().strip() not in ('lxqt-panel','plasmashell'):continue
             source=dict(item.split(b'=',1) for item in (process/'environ').read_bytes().split(b'\0') if b'=' in item)
             session_environment={key:source[key.encode()].decode() for key in ('DISPLAY','XAUTHORITY') if key.encode() in source}
             break

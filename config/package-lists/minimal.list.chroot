@@ -6,6 +6,7 @@ live-config
 live-config-systemd
 user-setup
 ca-certificates
+debian-archive-keyring
 locales
 console-setup
 keyboard-configuration
@@ -14,7 +15,15 @@ iputils-ping
 sudo
 less
 nano
+python3
 amd64-microcode
+intel-microcode
 firmware-amd-graphics
+firmware-intel-graphics
+firmware-nvidia-graphics
+firmware-sof-signed
 firmware-iwlwifi
 firmware-realtek
+firmware-atheros
+firmware-mediatek
+firmware-brcm80211

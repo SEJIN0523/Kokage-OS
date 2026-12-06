@@ -43,8 +43,15 @@ mount --make-rslave "$builder/sys"
 mount --rbind /dev "$builder/dev"
 mount --make-rslave "$builder/dev"
 cp -L /etc/resolv.conf "$builder/etc/resolv.conf"
+# Match the target's official components for explicit firmware preflight.
+# This is the disposable builder only; signature verification stays enabled.
+printf '%s\n' \
+    'deb https://deb.debian.org/debian trixie main non-free-firmware' \
+    'deb https://deb.debian.org/debian trixie-updates main non-free-firmware' \
+    'deb https://security.debian.org/debian-security trixie-security main non-free-firmware' \
+    > "$builder/etc/apt/sources.list"
 mkdir -p "$builder/workspace" "$builder/out"
-cp -a auto config scripts native design "$builder/workspace/"
+cp -a auto config scripts native design translations "$builder/workspace/"
 mount --bind "$out" "$builder/out"
 printf 'commit=%s\nsource_date_epoch=%s\nrunner_os=%s\nrunner_arch=%s\n' \
     "$KOKAGE_SOURCE_COMMIT" "$KOKAGE_SOURCE_EPOCH" \

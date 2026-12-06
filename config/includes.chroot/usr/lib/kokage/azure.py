@@ -41,7 +41,10 @@ def ini(path, updates):
     atomic(path, stream.getvalue())
 
 
-def apply(variant, home, defaults=False, scale=None):
+def apply(variant, home, defaults=False, scale=None, backend=None):
+    if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
+        from azure_plasma import apply as apply_plasma
+        return apply_plasma(variant,home,defaults,scale,SHARE,ini,atomic)
     explicit_scale = scale is not None
     if scale is None:
         marker = home / '.config/kokage/azure.json'
@@ -51,7 +54,8 @@ def apply(variant, home, defaults=False, scale=None):
     name = 'Kokage-Azure-' + variant.title()
     config = home / '.config'
     files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
-                                        'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json')]
+                                        'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json',
+                                        'featherpad/fp.conf')]
     if explicit_scale:
         files.append(config / 'lxqt/session.conf')
     theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
@@ -86,8 +90,8 @@ def apply(variant, home, defaults=False, scale=None):
         'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
             'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
         'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
-            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/pcmanfm-qt.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/lxqt-config.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
-        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/pcmanfm-qt.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/lxqt-config.desktop'},
+            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/kokage-files.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/kokage-control.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
+        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/kokage-files.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/kokage-control.desktop'},
         'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
         'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
         'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
@@ -100,6 +104,15 @@ def apply(variant, home, defaults=False, scale=None):
         ini(files[1], {'fancymenu': {'favorites\\size':6,
             'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
             'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
+    # Resolve upstream desktop IDs instead of adding duplicate app launchers.
+    extra=[]
+    for executable in ('qalculate-qt','screengrab'):
+        for desktop in Path('/usr/share/applications').glob('*.desktop'):
+            command=next((line[5:].split()[0] for line in desktop.read_text(encoding='utf-8').splitlines() if line.startswith('Exec=')), '')
+            if Path(command).name==executable:
+                extra.append(desktop);break
+    if len(extra)==2 and browser.exists() and notes.exists():
+        ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
     ET.register_namespace('', namespace)
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:
@@ -120,14 +133,20 @@ def apply(variant, home, defaults=False, scale=None):
                               'DesktopFont': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"',
                               'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
-        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','LastWindowWidth':760,'LastWindowHeight':480,'SplitterPos':176},
-                       'FolderView': {'BigIconSize':48,'SidePaneIconSize':24}})
+        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
+                       'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+                       'System': {'SuCommand':''},
+                       'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
+                       'Volume': {'AutoRun':'false'},
+                       'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
                                'gtk-font-name': 'Pretendard Variable 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
     ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'JetBrains Mono', 'fontSize': 10}})
+    # FeatherPad owns its editor palette. Never restart unsaved documents.
+    ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
-        ini(files[7], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
+        ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
@@ -175,7 +194,7 @@ def main():
         restore(home)
     else:
         apply(args.variant, home, args.install_defaults, args.scale)
-        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 LXQt 디스플레이 설정에서 조정하세요.')
+        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 디스플레이 설정에서 조정하세요.')
 
 
 if __name__ == '__main__':

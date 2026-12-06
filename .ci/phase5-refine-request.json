@@ -1,7 +1,1 @@
-{
-  "revision": 9,
-  "base_run_id": 47651843905,
-  "base_commit": "784ca8cfdbd771219caf0e6e149b1fb9f16d0b77",
-  "base_sha256": "2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc",
-  "reason": "Short native Korean authentication status fits its indicator; preserve all packages kernel initrd native binaries and validated desktop"
-}
+{"base_run_id": 47703326518, "base_commit": "230967a2e625f5d3c36f303bd2582689329674dd", "base_sha256": "bdb81b064c8bd5a06ef1fc86fa3a197fe4d64f47c8b491ef6b55b1cfd44bdfae", "revision": "profiles-preserve-later-user-preferences-no-package-or-native-change"}

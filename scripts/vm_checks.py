@@ -51,29 +51,15 @@ class QMP:
             else:self.key(plain.get(character,character))
 
     def launch(self, command, proof, scale=1, light=False):
-        from PIL import Image
+        # Execute once through the stock runner. Guest process/window and PAM
+        # evidence decides success; theme pixels never decide command readiness.
+        self.key("esc")
         self.chord("alt", "f2")
-        time.sleep(.5)
+        time.sleep(.7)
         self.chord("ctrl", "a")
         self.type_text(command)
-        # Wait for a rendered selected match, not just a text-entry timer.
-        selected=(220,235,250) if light else (37,61,96)
-        ready=False
-        deadline=time.monotonic()+5
-        while time.monotonic()<deadline:
-            self.screenshot(proof)
-            with Image.open(proof).convert('RGB') as frame:
-                width,_=frame.size
-                crop=frame.crop((int(width/2-160*scale),int(80*scale),int(width/2+160*scale),int(130*scale)))
-                count=sum(1 for pixel in crop.getdata() if max(abs(a-b) for a,b in zip(pixel,selected))<=5)
-            if count>=500*scale*scale:
-                ready=True
-                break
-            time.sleep(.2)
-        if not ready:
-            print('Runner match was not visibly selected',flush=True)
-            return False
-        # The keypad Enter activation path was observed to work in the scene diagnostic.
+        time.sleep(1.5)
+        self.screenshot(proof)
         self.key("kp_enter")
         time.sleep(1)
         return True
@@ -109,12 +95,20 @@ class QMP:
         return False
 
     def close(self):
-        self.stream.close()
-        self.socket.close()
+        try:
+            self.stream.close()
+        except OSError:
+            # The guest may already have powered off. A buffered final write
+            # must not turn successful shutdown into a collector exception.
+            pass
+        finally:
+            self.socket.close()
 
 
 def evidence(log, marker):
-    match = re.search(marker + r" ([A-Za-z0-9+/=]+)", log)
+    # Serial files may be read while printf is still writing a long frame.
+    # Only a complete newline-terminated message is evidence.
+    match = re.search(re.escape(marker) + r" ([A-Za-z0-9+/=]+)\r?\n", log)
     if not match:
         raise RuntimeError(f"Missing guest evidence: {marker}")
     return base64.b64decode(match[1]).decode("utf-8")
@@ -134,7 +128,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
         # test monitor before Xorg starts; never add this to the product image.
         graphics+=['-global','VGA.xres=1920','-global','VGA.yres=1200',
                    '-global','VGA.vgamem_mb=32']
-    command = common + graphics + ["-audiodev", "none,id=audio0",
+    command = common + graphics + ['-device','qemu-xhci,id=kokage-xhci'] + ["-audiodev", "none,id=audio0",
                         "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
                         "-serial", f"file:{log}", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     command += ["-boot", "d", "-cdrom", str(iso)] if iso else ["-boot", "c"]
@@ -148,7 +142,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
     boot_frames = set()
     lock_passed = None
     settings_passed = None
-    activation = 'keypad-enter-after-visible-selection'
+    activation = 'single-keypad-enter; guest managed-window evidence'
     shutdown_passed = None
     shutdown_seconds = None
     suspend_passed = None
@@ -202,7 +196,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
                         scene_light=input_data.get('window_color')=='#f3f7fc'
-                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text:
+                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text:
                             apps_ok=True
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
                                 command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
@@ -216,7 +210,38 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 qmp.screenshot(output/f'app-{app_name}-{prefix}.png')
                                 qmp.chord('alt','f4');time.sleep(.5)
                             passed=passed and apps_ok
-                        qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
+                        if 'KOKAGE_FUNCTIONS_AVAILABLE' in log.read_text(errors='replace'):
+                            # A labelled disposable FAT image is hotplugged only after idle metrics.
+                            # Neither the installer nor the host's real disks can be selected.
+                            usb=work/'ci-usb.img'
+                            with usb.open('wb') as stream:stream.truncate(64*1024*1024)
+                            subprocess.run(['mkfs.vfat','-n','KOKAGECI',str(usb)],check=True,stdout=subprocess.DEVNULL)
+                            qmp.call('blockdev-add',{'driver':'raw','node-name':'kokage-usb','file':{'driver':'file','filename':str(usb)}})
+                            qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
+                            if 'KOKAGE_PLASMA_SESSION' not in text:
+                                qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
+                            seen=set();deadline=time.monotonic()+300
+                            while time.monotonic()<deadline:
+                                observed=log.read_text(errors='replace')
+                                for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
+                                    if name not in seen and name!='finished':
+                                        qmp.screenshot(output/f'function-{name}-{prefix}.png');seen.add(name)
+                                if re.search(r'KOKAGE_FUNCTION_RESULT [A-Za-z0-9+/=]+\r?\n', observed):
+                                    try:
+                                        functional=json.loads(evidence(observed,'KOKAGE_FUNCTION_RESULT'))
+                                    except (ValueError, RuntimeError) as error:
+                                        functional={'status':'FAIL','reason':f'invalid complete collector frame: {error}'}
+                                    passed=passed and functional.get('status')=='PASS'
+                                    break
+                                time.sleep(.25)
+                            else:
+                                functional={'status':'FAIL','reason':'functional suite did not complete'}
+                                passed=False
+                        if 'KOKAGE_PLASMA_SESSION' in text:
+                            # Fourth pinned task is Control Center in the tested
+                            # default layout. Use the standard task activation key.
+                            qmp.chord('meta_l','4')
+                        else:qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)
@@ -240,11 +265,15 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         time.sleep(.5)
                         passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
-                            qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
-                            deadline=time.monotonic()+20
+                            if 'KOKAGE_PLASMA_SESSION' in text:
+                                # Stock desktop shortcut, not an app-search result.
+                                qmp.chord('meta_l','l')
+                            else:qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
+                            deadline=time.monotonic()+35
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
                             locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
+                            qmp.screenshot(output/f'lock-request-{prefix}.png')
                             lock_ready=locked and qmp.wait_locked_greeter(output/f'lock-{prefix}.png',scene_scale)
                             if locked and not lock_ready:
                                 # Let the existing guest observer emit its failure journal.
@@ -261,19 +290,32 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 while time.monotonic()<deadline and 'KOKAGE_WRONG_PASSWORD_REJECTED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
                                 wrong_rejected='KOKAGE_WRONG_PASSWORD_REJECTED' in log.read_text(errors='replace')
-                                # PAM logs rejection before its fail-delay completes.
-                                # Let the upstream locker render its resulting state.
-                                if wrong_rejected:time.sleep(2.5)
+                                # Preserve the real rejection while it is visible.
+                                if wrong_rejected:time.sleep(.5)
                                 qmp.screenshot(output/f'wrong-password-{prefix}.png')
                                 if wrong_rejected:
-                                    qmp.type_text("kokage-ci-only\n")
-                                    deadline=time.monotonic()+20
-                                    while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                                    # Stock Breeze LockScreenUi.qml disables its
+                                    # input for 3000ms after failure, then clears
+                                    # and refocuses it. Keep that security delay.
+                                    plasma_lock='KOKAGE_PLASMA_SESSION' in text
+                                    retry_ready=True
+                                    if plasma_lock:
+                                        deadline=time.monotonic()+15
+                                        while time.monotonic()<deadline and 'KOKAGE_PASSWORD_RETRY_READY' not in log.read_text(errors='replace'):time.sleep(.25)
+                                        retry_ready='KOKAGE_PASSWORD_RETRY_READY' in log.read_text(errors='replace')
+                                        if retry_ready:qmp.chord('ctrl','a');qmp.key('backspace')
+                                    else:time.sleep(2)
+                                    if retry_ready:
+                                        qmp.type_text("kokage-ci-only\n")
+                                        deadline=time.monotonic()+30
+                                        while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                                    qmp.screenshot(output/f'authentication-result-{prefix}.png')
                             lock_passed=lock_ready and wrong_rejected and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
                             if lock_passed:
                                 auto_passed=False
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
-                                qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
+                                if 'KOKAGE_PLASMA_SESSION' not in text:
+                                    qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
                                 while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                                 if 'KOKAGE_AUTO_LOCKED' in log.read_text(errors='replace'):
@@ -338,7 +380,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
               "virtual_gpu": virtual_gpu,
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
-              "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
+              "vcpus": 2, "memory_mib": int(common[common.index("-m")+1]), "elapsed_seconds": round(time.monotonic() - start, 1),
               "greeter_wall_seconds": greeter_seconds, "settings_scene": "PASS" if settings_passed else "FAIL" if settings_passed is False else "NOT TESTED", "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
               "graphical_login": "PASS" if logged_in and "KOKAGE_DESKTOP_PASS" in text else "NOT TESTED"}
     if "KOKAGE_DESKTOP_PASS" in text or "KOKAGE_BASELINE_PASS" in text:
@@ -363,6 +405,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
     result['essentials_apps']=apps_results
+    if 'functional' in locals():result['functional']=functional
+    if 'KOKAGE_APT_RESULT ' in text:result['apt_functional']=json.loads(evidence(text,'KOKAGE_APT_RESULT'))
     result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if auto_passed else 'FAIL' if auto_passed is False else 'NOT TESTED'

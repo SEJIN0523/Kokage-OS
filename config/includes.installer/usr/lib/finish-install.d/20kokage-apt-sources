@@ -1,0 +1,7 @@
+#!/bin/sh
+# Preserve an explicitly selected network mirror. Supply signed defaults only
+# when a fresh Kokage installation would otherwise depend on removed media.
+set -eu
+test -f /target/etc/kokage-release || exit 0
+test -r /target/usr/lib/kokage/installer_apt.py || exit 1
+chroot /target /usr/bin/python3 /usr/lib/kokage/installer_apt.py

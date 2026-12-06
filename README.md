@@ -1,6 +1,8 @@
 # Kokage OS
 
-Debian 13 기반의 가볍고 배터리 효율적인 데스크톱 OS 개발 프로젝트.
+Debian 13 Stable 기반의 다양한 데스크톱·노트북용 Kokage Azure 데스크톱 OS 개발 프로젝트.
+디자인·실사용성·적응성·효율성·안정성·유지보수성을 함께 평가한다. RAM/ISO/설치 용량의 절대 제한은 두지 않으며 실제 비용을 측정한다.
+기존 ISO의 네 가지 그래픽 구성 비교 후 다음 Preview는 최소 Plasma + KWin(X11), LightDM, Debian 기본 PAM으로 통합 중이다. 기존 LXQt 성공 ISO와 인증 증거는 보존하며 새 구성의 인증·절전·디자인 승인은 별도로 검증한다.
 Phase 2 최소 LXQt·한국어 데스크톱은 BIOS/UEFI Live·설치·실제 그래픽 로그인 검증을 통과했다.
 Phase 3은 안정 기준선을 보존하고 같은 러너의 전후 자원·반응성 및 데스크톱 회귀 검증을 통과했다(47602702682).
 실기기 전력 효율과 공개 릴리스 전 점검은 남아 있다. [측정 방법과 복구](docs/PHASE3_OPTIMIZATION.md)를 참조한다.
@@ -61,7 +63,7 @@ Get-FileHash .\kokage-phase1-amd64.iso -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
-현재 ISO 기본 부팅은 LXQt Live 데스크톱이다. 설치하려면 부트 메뉴의 **Start installer**에서
+새 통합 후보 ISO의 기본 부팅은 Plasma Live 데스크톱이다. 보존한 Phase2/3 및 이전 Preview ISO는 LXQt다. 설치하려면 부트 메뉴의 **Start installer**에서
 Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상 디스크와 파티션을 설정한다.
 설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 과거 Phase 1 CLI ISO에는 데스크톱이 없으며 현재 Phase 2/3 ISO는 LXQt를 포함한다.
 현재 텍스트 설치기는 English를 선택하고 설치 후 한국어 세션을 설정한다. CI도 이 경로를 검증한다.
@@ -100,10 +102,16 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 제품 d5af867의 표준 VGA BIOS Dark1x/UEFI Light2x 설치·로그인·잘못된/정상 암호·자동 잠금·실제 절전/화면 복귀/인증 및 UEFI 종료는 [47659245822 전체 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47659245822)다. 고정 ISO/원본 실행/측정 요약은 [.ci/preview-validation.json](.ci/preview-validation.json)을 참조한다. VirtIO S3 그래픽 호환성, 실제 AMD/Lenovo·Secure Boot 및 최종 디자인 승인 상태는 KNOWN_ISSUES.md와 구분해서 확인한다. 현재 검증용 Preview이며 공개 릴리스 승인이 아니다.
 
 PR5의 Light 참조를 바탕으로 두 획 로고·물결 배경·Pretendard·JetBrains Mono와
-공통 Qt/GTK 스타일을 통합한다. 기본 앱은 Debian의 FeatherPad, LXImage-Qt,
-qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다.
+공통 Qt/GTK 스타일을 통합한다. 새 후보의 기본 앱은 Debian의 KWrite, LXImage-Qt,
+qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다. KWrite는 한글 시작 UTF16 BOM 자동 판별·저장 문제 때문에 선택했으며 이전 FeatherPad 소스/ISO는 보존한다. 공통 KTextEditor/Kate 의존성은 Debian 업데이트 경로를 따르고 메뉴에는 기본 편집기 하나만 표시한다.
 
-| 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
+Kokage 설정의 **시스템 모드**에서 같은 데스크톱의 Balanced(기본) / Performance / Eco / Lite를 선택한다. Balanced는 기본 효과, Performance는 짧은 애니메이션, Eco는 절제된 효과, Lite는 선택적 효과 최소화다. 모드 전환은 사용자 설정을 백업하고 **원래 설정 복원**을 제공한다. 모드 적용 후 다른 앱에서 설정을 바꾸면 해당 변경을 덮어쓰지 않도록 복원을 중단하고 현재 설정·백업을 보존한다. 전원 공급·지원 기능 감지와 추천은 읽기 전용이며 CPU/EPP/충전 제한을 강제하지 않는다. AC/배터리 자동 전환은 아직 활성화하지 않는다. 실제 배터리 절감 효과는 실기기 검증 전 주장하지 않는다.
+
+터미널에서는 `kokage-profile status`, `kokage-profile set balanced`(또는 `performance`, `eco`, `lite`), `kokage-profile restore`를 사용한다. 미지원 환경에서는 적용을 거부하고 원래 설정을 보존한다. 테마 전환과 화면 효과·하드웨어 전력 정책은 별개다. 여러 데스크톱을 설치해 모드를 전환하지 않는다.
+
+다음 Plasma 통합 후보는 Debian `libkscreenlocker6`의 표준 KScreenLocker를 사용한다. LightDM은 최초 로그인에 유지하고 `/usr/lib/pam.d/kde` 및 공통 PAM 정책을 수정하지 않는다. 잠금·잘못된 암호·정상 인증·자동 잠금·절전 복귀는 새 구성에서 다시 검증한다. Azure 배경·Pretendard·사용자 로고를 표준 Breeze 화면에 적용하며 별도 인증 UI를 개발하지 않는다. 보안 수정은 Debian Stable/보안 저장소의 패키지 업데이트 경로를 따른다. 아래 i3lock-color/xss-lock 설명은 보존한 LXQt 성공 기준선에 해당하며 새 Plasma 이미지에는 중복 설치하지 않는다.
+
+| 이전 LXQt 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
 |---|---|---|
 | Debian i3lock | Stable 패키지/보안 업데이트 경로, 가장 작은 구성 | 정적 배경·기본 인증 표시. 시계·날짜·글꼴 구성 제약. Debian PAM 정책 제공 및 시각 실행 파일 부재 시 단순 대체 |
 | 고정 i3lock-color | 별도 소스 빌드, upstream/Debian 보안 변경 직접 검토, 렌더링 의존성 추가 | Pretendard·한글 상태·시계·날짜·Light/Dark·DPI 대응. Preview 시각 계층으로 통합 |

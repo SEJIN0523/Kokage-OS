@@ -22,11 +22,18 @@ with tempfile.TemporaryDirectory() as directory:
         assert all(a.split('=')[0][2:] in options for a in args[1:])
         assert not any(a.startswith(('--blur','--redraw-thread','--pass-media-keys','--no-unlock-indicator')) for a in args)
 packages=(root/'config/package-lists/desktop.list.chroot').read_text().splitlines()
-assert 'light-locker' not in packages and 'i3lock' in packages and 'xss-lock' in packages
+assert 'light-locker' not in packages
+if (root/'config/includes.chroot/usr/share/kokage/plasma-session').exists():
+    assert 'kde-config-screenlocker' in packages and 'kwin-x11' in packages
+    assert 'i3lock' not in packages and 'xss-lock' not in packages
+    assert not (root/'config/includes.chroot/etc/pam.d/kde').exists()
+    assert not (root/'config/includes.chroot/usr/lib/pam.d/kde').exists()
+else:
+    assert 'i3lock' in packages and 'xss-lock' in packages
 assert not (root/'config/includes.chroot/etc/pam.d/i3lock').exists()
 assert 'pam_start("i3lock"' in source
 assert '--transfer-sleep-lock' in (root/'config/includes.chroot/usr/bin/kokage-lock-session').read_text()
-print('PASS: Light/Dark options exist upstream, no blur/input bypass, packaged PAM preserved, xss sleep FD handoff.')
+print('PASS: selected locker package policy; no PAM override or authentication bypass; legacy source preserved.')
 
 # Binary font assets are exempt from text newline rules, but remain hash-pinned.
 import hashlib

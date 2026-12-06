@@ -1,0 +1,82 @@
+"""Meaningful rollback and user-setting preservation checks; no host changes."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+source=Path(__file__).resolve().parents[1]/'config/includes.chroot/usr/lib/kokage/system_profiles.py'
+spec=importlib.util.spec_from_file_location('system_profiles',source)
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+with tempfile.TemporaryDirectory() as folder:
+    supply=Path(folder)/'supply';(supply/'BAT0').mkdir(parents=True)
+    (supply/'BAT0/type').write_text('Battery')
+    (supply/'BAT0/status').write_text('Discharging')
+    assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
+    (supply/'BAT0/status').write_text('Full')
+    (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
+    assert module.power_source(supply)['source']=='ac'
+    config=Path(folder)/'config';config.mkdir()
+    original='[KDE]\nSingleClick=false\n[Other]\nKeep=사용자 설정\n'
+    (config/'kdeglobals').write_text(original,encoding='utf-8')
+    commands=[]
+    def fake(args):
+        commands.append(args)
+        if args[0]=='kwriteconfig6':
+            path=Path(args[args.index('--file')+1])
+            path.write_text(path.read_text(encoding='utf-8')+'\n# managed update\n' if path.exists() else '[Plugins]\n',encoding='utf-8')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',fake)
+    p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite')
+    assert json.loads((p.state/'current.json').read_text())['mode']=='lite'
+    assert 'Keep=사용자 설정' in (config/'kdeglobals').read_text(encoding='utf-8')
+    assert all(not any('/sys/' in value or 'lock' in value or 'powerprofilesctl' in value for value in args) for args in commands)
+    p.restore()
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (config/'kwinrc').exists()
+    assert json.loads((p.state/'current.json').read_text())['mode']=='balanced'
+    # A different settings app can change the same config file after apply.
+    # Explicit restore must preserve that user's later edit and the backup.
+    p.apply('eco')
+    changed=(config/'kdeglobals').read_bytes()+b'\n# later user preference\n'
+    (config/'kdeglobals').write_bytes(changed)
+    backup=(p.state/'restore.json').read_bytes()
+    try:p.restore()
+    except RuntimeError:pass
+    else:raise AssertionError('later user preferences were overwritten')
+    assert (config/'kdeglobals').read_bytes()==changed
+    assert (p.state/'restore.json').read_bytes()==backup
+    (config/'kdeglobals').write_text(original,encoding='utf-8')
+    (config/'kwinrc').unlink(missing_ok=True)
+    # Fail after a real-looking settings write. Rollback must restore bytes.
+    def failing(args):
+        if args[0]=='kwriteconfig6':
+            (config/'kdeglobals').write_text('partial change',encoding='utf-8')
+            raise subprocess.CalledProcessError(1,args)
+        return ''
+    p.run=failing
+    try:p.apply('performance')
+    except subprocess.CalledProcessError:pass
+    else:raise AssertionError('failed write accepted')
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (p.state/'pending.json').exists()
+    # Simulate termination between settings writes and the state commit.
+    interrupted=p.snapshot()
+    module.atomic(p.state/'pending.json',json.dumps(interrupted))
+    (config/'kdeglobals').write_text('interrupted update',encoding='utf-8')
+    p.run=fake
+    try:p.apply('eco')
+    except RuntimeError:pass
+    else:raise AssertionError('pending interrupted change was overwritten')
+    p.restore()
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (p.state/'pending.json').exists()
+    p.capabilities=lambda:{'effects':None}
+    try:p.apply('eco')
+    except RuntimeError:pass
+    else:raise AssertionError('unsupported backend accepted')
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+print('PASS: mode changes preserve unrelated preferences, rollback exact bytes, unsupported effects refused, hardware/auth untouched')

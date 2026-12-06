@@ -1,12 +1,23 @@
 # Existing maintained applications; no custom app framework or resident indexer.
-featherpad
+# Native KDE editor; handles BOM encodings without a privately maintained fork.
+# Debian kwrite depends on kate's common components; expose one editor launcher.
+kwrite
 lximage-qt
 qpdfview
 lxqt-archiver
 firefox-esr
 # Explicit Korean UI; APT recommends remain disabled.
-featherpad-l10n
 lximage-qt-l10n
 qpdfview-translations
 lxqt-archiver-l10n
 firefox-esr-l10n-ko
+
+# Qt 6 tools reuse the installed runtime. No browser duplication or indexer.
+qalculate-qt
+screengrab
+# Existing authenticated APT UI; no custom privileged updater.
+synaptic
+
+# One on-demand media player; shared FFmpeg codecs also support Firefox H.264/AAC.
+mpv
+mesa-va-drivers
