@@ -216,6 +216,22 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 qmp.screenshot(output/f'app-{app_name}-{prefix}.png')
                                 qmp.chord('alt','f4');time.sleep(.5)
                             passed=passed and apps_ok
+                        if 'KOKAGE_FUNCTIONS_AVAILABLE' in log.read_text(errors='replace'):
+                            qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
+                            seen=set();deadline=time.monotonic()+300
+                            while time.monotonic()<deadline:
+                                observed=log.read_text(errors='replace')
+                                for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
+                                    if name not in seen and name!='finished':
+                                        qmp.screenshot(output/f'function-{name}-{prefix}.png');seen.add(name)
+                                if 'KOKAGE_FUNCTION_RESULT ' in observed:
+                                    functional=json.loads(evidence(observed,'KOKAGE_FUNCTION_RESULT'))
+                                    passed=passed and functional['status']=='PASS'
+                                    break
+                                time.sleep(.25)
+                            else:
+                                functional={'status':'FAIL','reason':'functional suite did not complete'}
+                                passed=False
                         qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
@@ -363,6 +379,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
     result['essentials_apps']=apps_results
+    if 'functional' in locals():result['functional']=functional
     result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if auto_passed else 'FAIL' if auto_passed is False else 'NOT TESTED'

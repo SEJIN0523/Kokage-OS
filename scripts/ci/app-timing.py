@@ -82,8 +82,9 @@ class Event(c.Union):
 
 results = {}
 try:
-    for app, command in [('qterminal', ['qterminal']),
-                         ('pcmanfm-qt', ['pcmanfm-qt', '--new-window', os.environ['HOME']])]:
+    commands=[('qterminal', ['qterminal']),('pcmanfm-qt', ['pcmanfm-qt', '--new-window', os.environ['HOME']])]
+    if Path('/usr/bin/kokage-control').exists():commands.append(('kokage-control',['kokage-control']))
+    for app, command in commands:
         values = []
         for _ in range(3):
             before = windows()

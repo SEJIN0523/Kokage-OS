@@ -8,7 +8,7 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev
+    mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
 dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
@@ -24,6 +24,8 @@ g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includ
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
 for sheet in design/*comparison.svg; do rsvg-convert "$sheet" -o "/out/$(basename "${sheet%.svg}").png"; done
+mkdir -p config/includes.chroot/usr/share/nm-tray
+/usr/lib/qt6/bin/lrelease translations/nm-tray_ko.ts -qm config/includes.chroot/usr/share/nm-tray/nm-tray_ko.qm
 bash scripts/build-control.sh native/kokage-control
 install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
 bash scripts/build-locker.sh
@@ -54,7 +56,7 @@ python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
 test ! -e binary/preseed.cfg
 test ! -e binary/kokage-ci
 # Compiler and test program belong only to the disposable builder / CI artifact.
-apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils
+apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils xdotool xclip
 mkdir -p /out/ci-bundle
 cp -a scripts/ci/. /out/ci-bundle/
 read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
@@ -64,3 +66,7 @@ dpkg-query -W > /out/probe-builder-packages.tsv
 read -r -a gtk_flags <<< "$(pkg-config --cflags --libs gtk+-3.0)"
 gcc -O2 scripts/ci/gtk-probe.c -o /out/ci-bundle/gtk-probe "${gtk_flags[@]}"
 cp /usr/bin/xrandr /out/ci-bundle/xrandr
+mkdir -p /out/ci-bundle/tools
+cp /usr/bin/xdotool /usr/bin/xclip /out/ci-bundle/tools/
+cp -L /usr/lib/x86_64-linux-gnu/libxdo.so.3 /out/ci-bundle/tools/
+ldd /usr/bin/xdotool /usr/bin/xclip > /out/ci-tool-libraries.txt

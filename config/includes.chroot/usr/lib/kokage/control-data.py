@@ -32,7 +32,9 @@ def hardware():
     sections = [{'title': '시스템', 'rows': rows}]
     power = [('AMD P-state', text(report['amd_pstate_status'])),
              ('플랫폼 전원 모드', text(report['platform_profile'])),
-             ('지원 절전 방식', text(report['sleep']['mem_sleep']))]
+             ('지원 절전 방식', text(report['sleep']['mem_sleep'])),
+             ('CPU Idle 정보', '지원됨' if snap['capabilities']['cpu_idle']['status']=='AVAILABLE' else '인터페이스가 노출되지 않음'),
+             ('GPU 정보', '지원됨' if snap['capabilities']['gpu']['status']=='AVAILABLE' else '인터페이스가 노출되지 않음')]
     for name, attrs in snap['cpufreq'].items():
         power += [(name + ' 드라이버', text(attrs['scaling_driver'])),
                   (name + ' EPP', text(attrs['energy_performance_preference']))]
@@ -98,7 +100,7 @@ def network():
     result = subprocess.run(['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE', 'device'],
                             capture_output=True, text=True, timeout=6)
     bluetooth = Path('/sys/class/bluetooth')
-    return {'sections': [{'title': '네트워크 장치', 'rows': [('연결 상태', result.stdout.strip() or 'NetworkManager 정보를 읽을 수 없습니다.'),
+    return {'sections': [{'title': '네트워크 장치', 'rows': [('연결 상태', result.stdout.strip().replace('disconnected', '연결 안 됨').replace('connected', '연결됨').replace('ethernet', '유선').replace('wifi', 'Wi-Fi') or 'NetworkManager 정보를 읽을 수 없습니다.'),
                               ('Bluetooth', '어댑터 감지됨' if bluetooth.exists() and list(bluetooth.iterdir()) else '어댑터가 없거나 드라이버가 지원하지 않습니다.')]}],
             'note': 'Wi-Fi 연결은 상단 네트워크 아이콘 또는 연결 설정에서 관리합니다. MAC·IP 주소는 이 요약에서 수집하지 않습니다.'}
 

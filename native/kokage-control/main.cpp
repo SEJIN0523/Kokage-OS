@@ -30,7 +30,7 @@ class Control final : public QMainWindow {
         auto *b=new QPushButton(text); b->setMinimumHeight(34); b->setCursor(Qt::PointingHandCursor);
         b->setEnabled(!QStandardPaths::findExecutable(program).isEmpty());
         if (!b->isEnabled()) b->setToolTip("이 기능을 제공하는 프로그램이 설치되지 않았습니다.");
-        connect(b,&QPushButton::clicked,this,[=,this]{launch(program,args);}); layout->insertWidget(qMax(0,layout->count()-1),b); return b;
+        connect(b,&QPushButton::clicked,this,[=,this]{launch(program,args);}); layout->addWidget(b); return b;
     }
     void asyncCommand(const QString &program,const QStringList &args,std::function<void(bool,QString)> done) {
         auto *p=new QProcess(this); auto *timer=new QTimer(p); timer->setSingleShot(true);
@@ -135,7 +135,7 @@ public:
                 connect(refreshButton,&QPushButton::clicked,this,[=,this]{refresh(ids[i]);});
                 dataAreas[ids[i]]=new QWidget;layout->addWidget(dataAreas[ids[i]]);
             }
-            layouts[ids[i]]=layout;layout->addStretch();scroll->setWidget(page);pages->addWidget(scroll);
+            layouts[ids[i]]=layout;scroll->setWidget(page);pages->addWidget(scroll);
         }
         action(layouts["network"],"Wi-Fi · 유선 연결 설정","qterminal",{"-e","nmtui"});
         action(layouts["network"],"Bluetooth 장치 관리","blueman-manager");
@@ -158,11 +158,12 @@ public:
         layouts["updates"]->addWidget(label("공식 Debian Stable / 보안 저장소를 사용합니다. 패키지 목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치·제거 중에는 전원을 끄지 마세요.\n\n복구: 부팅 메뉴의 고급 옵션에서 이전 커널이나 복구 모드를 선택할 수 있습니다. 중요한 파일을 먼저 백업하고, 복구·재설치 전 대상 디스크를 확인하세요. 이 Preview의 Secure Boot 및 기기별 호환성은 별도 확인이 필요합니다."));
         const QList<QStringList> apps={{"파일","kokage-files"},{"문서 · FeatherPad","featherpad"},{"사진 · LXImage-Qt","lximage-qt"},{"PDF · qpdfview","qpdfview"},{"압축 · LXQt Archiver","lxqt-archiver"},{"터미널 · QTerminal","qterminal"},{"웹 · Firefox ESR","firefox-esr"},{"계산기 · Qalculate!","qalculate-qt"},{"화면 캡처 · ScreenGrab","screengrab"}};
         for(const auto &a:apps)action(layouts["apps"],a[0],a[1]);
+        for(auto *layout:layouts)layout->addStretch();
         message=new QLabel;message->setTextFormat(Qt::PlainText);message->setWordWrap(true);statusBar()->addWidget(message,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int row){if(row>=0){pages->setCurrentIndex(row);refresh(ids[row]);}});
         nav->setCurrentRow(qMax(0,ids.indexOf(initial)));
     }
-    ~Control() override {for(auto *p:findChildren<QProcess *>()){p->kill();p->waitForFinished(1000);}}
+    ~Control() override {for(auto *p:findChildren<QProcess *>()){p->blockSignals(true);p->kill();p->waitForFinished(1000);}}
 };
 
 int main(int argc,char **argv) {

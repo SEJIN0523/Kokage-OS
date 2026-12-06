@@ -44,7 +44,7 @@ mount --rbind /dev "$builder/dev"
 mount --make-rslave "$builder/dev"
 cp -L /etc/resolv.conf "$builder/etc/resolv.conf"
 mkdir -p "$builder/workspace" "$builder/out"
-cp -a auto config scripts native design "$builder/workspace/"
+cp -a auto config scripts native design translations "$builder/workspace/"
 mount --bind "$out" "$builder/out"
 printf 'commit=%s\nsource_date_epoch=%s\nrunner_os=%s\nrunner_arch=%s\n' \
     "$KOKAGE_SOURCE_COMMIT" "$KOKAGE_SOURCE_EPOCH" \

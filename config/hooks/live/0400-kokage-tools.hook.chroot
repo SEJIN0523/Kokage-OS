@@ -11,6 +11,16 @@ chmod 0755 /usr/bin/kokage-files
 if [ -f /etc/xdg/autostart/blueman.desktop ]; then
     printf "[Desktop Entry]\nType=Application\nName=Blueman applet\nHidden=true\n" > /etc/xdg/autostart/blueman.desktop
 fi
+# One menu entry per application; upstream MIME/action definitions are retained.
+python3 - <<'PYCODE'
+from pathlib import Path
+import re
+for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop'):
+    path=Path('/usr/share/applications')/name
+    if path.exists():
+        text=re.sub(r'^NoDisplay=.*\n', '', path.read_text(), flags=re.M)
+        path.write_text(text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1))
+PYCODE
 fc-cache -f
 test ! -e /usr/bin/light-locker
 test -s /etc/pam.d/i3lock
