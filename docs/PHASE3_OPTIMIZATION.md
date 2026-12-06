@@ -11,6 +11,7 @@ ISO 만료 후에는 기준 레시피 재빌드와 새 패키지 버전/해시 �
 
 | 대상 | 판단 | 근거/복구 |
 |---|---|---|
+| 다양한 NIC/GPU 펌웨어·마이크로코드 | 유지 | 역의존성이 없는 대형 패키지도 장치 탐지 시 필요하다. 미사용 펌웨어는 상주 서비스가 아니며 범용 호환성과 보안 업데이트를 유지 |
 | LLVM/Mesa | 유지 | X11/가상·실기기 그래픽 호환성. 강제 의존성 제거 금지 |
 | Noto CJK/Fcitx5/Qt·GTK 입력 프런트엔드 | 유지 | 한글 표시·Qt/GTK 입력 요구사항 |
 | Breeze/Qt 번역 데이터 | 유지 | 아이콘·한국어 설정. Qt 5 번역 데이터는 nm-tray-l10n의 필수 의존성으로 Qt 5 실행 라이브러리와 구분 |
@@ -22,6 +23,7 @@ ISO 만료 후에는 기준 레시피 재빌드와 새 패키지 버전/해시 �
 | 빈 quicklaunch 영역 | 제거 후보 | 앱을 끌어놓으라는 빈 패널 영역 제거. 새 사용자 panel.conf 기본값만 변경, 기존 사용자 배치 보존 |
 | 배터리 없는 데스크톱의 초기 알림 | 개선 후보 | Xsession 시 최초 설정 파일이 없고 Battery 및 Lid Switch가 없을 때만 LXQt 초기값 생성. 전원 관리 프로세스는 유지 |
 
+실제 manifest에서 큰 역의존성 leaf는 firmware-netronome 143,940 KiB, firmware-iwlwifi 114,123 KiB, firmware-atheros 97,239 KiB 등이다. Bash·sudo·locales도 leaf에 나타나므로 역의존성 부재를 미사용 판정으로 쓰지 않는다. 하드웨어별 선택 이미지는 실제 장치 목록과 복구 테스트를 확보한 뒤 별도 검토한다.
 현재 후보는 패키지/서비스를 억지로 줄이지 않는다. 사용하지 않는 프린터/중복 오디오/중복 입력기 등은 Phase 2에서 이미 배제했다.
 원래 설정으로 돌아가려면 새 기본 panel.conf 및 Xsession 파일을 제거한다. 이미 생성된 사용자 전원 설정은 LXQt 전원 설정에서 바꿀 수 있다.
 배터리/덮개가 있는 장치는 업스트림 최초 탐지 경로를 유지한다. 데스크톱에서 생성한 사용자 프로필을 노트북으로 옮기는 경우 배터리/덮개 감시를 설정에서 다시 확인해야 한다.
@@ -48,7 +50,44 @@ BIOS/UEFI 각각 Live와 새 폐기용 12 GiB 디스크 설치를 검사한다. 
 
 ## 검증 결과
 
-IMPLEMENTED — 실행 47602702682 진행 중. 실제 수치는 완료 후 이 문서와 BENCHMARKS.md에 기록한다.
+PASS — [실행 47602702682](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47602702682), ISO·검증 소스 `2539daf`. 전체 build/paired(bios)/paired(uefi)/report 성공.
+Phase 2·3 각각 BIOS/UEFI Live 및 실제 설치·ISO 없는 부팅·비밀번호 로그인·한글 입력·네트워크/가상 오디오 모두 PASS(총 8 프로필).
+후보 설치 BIOS/UEFI 141/144초. 경량 하드웨어 분기 테스트와 ShellCheck/Python 검사 PASS.
+
+ISO 1,437,204,480 bytes(1.339 GiB)로 크기 차이 0, SHA-256 `8bde91058377546c9f719ed8281865912c47aa7673529fc764021704406af4d7`.
+패키지 691개, 추가/제거/버전 변경 모두 0. CI 계정·preseed·측정 실행 파일 혼입 방지 PASS. ISO는 한 번만 빌드했다.
+
+| 버전/모드 | 펌웨어 | RAM MiB | PSS MiB | CPU % | 게스트 idle-exit/s | 세션 준비 s | QTerminal ms | PCManFM ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| phase2/installed | bios | 420.73 | 344.27 | 0.000 | 33.40 | 13.37 | 62.06 | 57.03 |
+| phase2/installed | uefi | 411.85 | 347.40 | 0.033 | 34.23 | 14.17 | 57.64 | 56.18 |
+| phase2/live | bios | 443.83 | 353.28 | 0.050 | 32.53 | 14.53 | 56.92 | 54.42 |
+| phase2/live | uefi | 454.22 | 350.89 | 0.017 | 31.23 | 13.99 | 57.08 | 51.93 |
+| phase3/installed | bios | 413.10 | 340.22 | 0.017 | 33.00 | 12.56 | 55.85 | 52.89 |
+| phase3/installed | uefi | 416.54 | 340.21 | 0.050 | 34.43 | 14.35 | 57.53 | 53.87 |
+| phase3/live | bios | 447.17 | 349.84 | 0.033 | 30.87 | 14.69 | 64.34 | 52.60 |
+| phase3/live | uefi | 451.46 | 348.86 | 0.000 | 30.57 | 14.01 | 61.93 | 54.91 |
+
+두 펌웨어 잡 모두 Intel Xeon 6975P-C 노출. 펌웨어별 동일 러너/동일 CPU 모델을 확인했다.
+서비스 수는 모든 프로필에서 시스템/사용자 14/9로 같다. 상주 서비스·앱을 추가하지 않았다.
+Idle-exit는 2개 가상 CPU의 합계, 별도 3×10초 평균이며 모든 trace overrun/commit overrun은 0이다. 하드웨어 전력 측정이 아니다.
+앱 값은 3회 관측 중앙값, 10ms 간격 EWMH 창 감시의 지표다. 첫 관측과 warm 실행을 포함하고 캐시를 강제 삭제하지 않았다.
+
+설치된 후보 루트 df 사용량 BIOS/UEFI 2,530,267,136 / 2,544,558,080 bytes(ESP/swap 제외, CI fixture 포함).
+커널+userspace의 systemd-analyze 값은 BIOS 3.410→3.233초, UEFI 3.269→3.247초. 실제 게스트 세션 준비와 다른 지표다.
+호스트 VM 시작부터 greeter 관측은 BIOS 15.01→14.01초, UEFI 12.00→12.01초. 설치 후 전체 CI 172.9초에는 안정화/측정이 포함되어 부팅 시간이 아니다.
+
+설치 PSS는 BIOS -4.04 MiB, UEFI -7.20 MiB로 관측됐다. RAM은 BIOS -7.62 MiB, UEFI +4.68 MiB이며 CPU 차이도 ±0.02%p 수준이다.
+Wakeup/부팅/앱 시간은 방향이 섞이고 차이가 작다. 단일 부팅 쌍으로 속도·전력 개선을 확정하지 않는다.
+이번에 유지하는 효과는 배터리 없는 새 세션의 불필요한 경고·첫 실행 알림 제거와 빈 패널 drop-target 정리다. 실제 전후 화면에서 확인했고 기능 회귀나 상주 비용 증가는 없었다.
+패키지·서비스 제거 후보는 의존성·장치 호환성·잠금/권한/입력/볼륨 기능 비용을 검토했으나 현재 안전하게 제거할 근거가 부족해 유지했다. 효과 없는 공격적 경량화는 적용하지 않았다.
+
+실제 실행 시스템 서비스는 cron, dbus, tty1/serial getty, LightDM, NetworkManager, polkit, journal/logind/udev, UDisks, UPower, user manager, wpa_supplicant다(CI 유닛 제외 14개).
+cron은 유지보수, getty는 복구/진단, UPower는 전원 장치, 나머지는 인증/장치/입력/연결/볼륨 경계에 필요하다.
+XDG autostart 선언은 CI 항목 제외 12개이며 LXQt 데스크톱/단축키/알림/패널/polkit/전원/runner, im-launch, light-locker, nm-tray, xdg-user-dirs 및 xscreensaver 선언이다.
+im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver 패키지/프로세스는 없으며 선언 존재를 중복 실행 서비스로 세지 않는다. 실제 잠금은 light-locker를 유지한다.
+원본 서비스/자동 시작/의존성 그래프는 Actions 아티팩트, 재사용 가능한 요약 수치는 `.ci/phase3-results.json`에 보존한다.
+
 
 ## 다음 단계로 넘길 조건
 
