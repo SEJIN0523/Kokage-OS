@@ -124,7 +124,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     prefix = f"{mode}-{firmware}"
     log = output / f"{prefix}.log"
     qmp_path = work / "qmp.sock"
-    command = common + ["-vga", "virtio", "-audiodev", "none,id=audio0",
+    # Keep paired visual measurements on VirtIO. For ACPI installation/sleep
+    # regression use standard emulated VGA: the observed VirtIO surface stayed
+    # inactive even after kernel resume and neutral keyboard wake events.
+    virtual_gpu = 'std' if mode == 'installed' else 'virtio'
+    command = common + ["-vga", virtual_gpu, "-audiodev", "none,id=audio0",
                         "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
                         "-serial", f"file:{log}", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     command += ["-boot", "d", "-cdrom", str(iso)] if iso else ["-boot", "c"]
@@ -326,6 +330,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                     process.kill()
                     process.wait()
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
+              "virtual_gpu": virtual_gpu,
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
               "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
               "greeter_wall_seconds": greeter_seconds, "settings_scene": "PASS" if settings_passed else "FAIL" if settings_passed is False else "NOT TESTED", "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
