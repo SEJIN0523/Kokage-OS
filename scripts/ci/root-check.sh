@@ -9,6 +9,16 @@ fail() {
     if [ "$result" -ne 0 ]; then
         systemctl --failed --no-pager > /dev/ttyS0 || true
         journalctl -b -u lightdm -u NetworkManager -n 60 --no-pager > /dev/ttyS0 || true
+        printf 'KOKAGE_LOCK_FAILURE_STATE\n' > /dev/ttyS0
+        cat /sys/class/tty/tty0/active > /dev/ttyS0 || true
+        loginctl list-sessions --no-legend > /dev/ttyS0 || true
+        loginctl seat-status seat0 --no-pager > /dev/ttyS0 || true
+        for display_log in /var/log/lightdm/*.log; do
+            if [ -f "$display_log" ]; then
+                printf '\nDISPLAY_LOG %s\n' "$display_log" > /dev/ttyS0
+                tail -80 "$display_log" > /dev/ttyS0 || true
+            fi
+        done
         for log in "$dir"/*.log /home/live/.xsession-errors /home/tester/.xsession-errors; do
             if [ -f "$log" ]; then tail -100 "$log" > /dev/ttyS0 || true; fi
         done
