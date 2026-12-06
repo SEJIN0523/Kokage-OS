@@ -11,7 +11,11 @@ mkdir -p build
 cd build
 CFLAGS='-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE' \
 LDFLAGS='-pie -Wl,-z,relro,-z,now' ../configure --disable-debug --disable-sanitizers
-make -j2
+make -j2 i3lock
 install -Dm755 i3lock /workspace/config/includes.chroot/usr/libexec/kokage/i3lock-color
 # Do not run make install: keep the Debian package's /etc/pam.d/i3lock intact.
 install -Dm644 ../LICENSE /workspace/config/includes.chroot/usr/share/doc/kokage-locker/copyright
+for component in blur.c tinyexpr.c; do
+    printf '\nComponent: %s\n' "$component" >> /workspace/config/includes.chroot/usr/share/doc/kokage-locker/copyright
+    awk '1; /^[[:space:]]*\*\// {exit}' "../$component" >> /workspace/config/includes.chroot/usr/share/doc/kokage-locker/copyright
+done
