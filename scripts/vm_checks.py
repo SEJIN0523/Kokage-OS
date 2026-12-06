@@ -129,6 +129,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     shutdown_passed = None
     shutdown_seconds = None
     suspend_passed = None
+    auto_passed = None
     apps_results = {}
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
@@ -227,8 +228,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                 while time.monotonic()<deadline and 'KOKAGE_CI_FAIL' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
                             wrong_rejected=False
-                            auto_passed=False
-                            suspend_passed=False
+                            auto_passed=None
+                            suspend_passed=None
                             if lock_ready:
                                 qmp.type_text("incorrect-ci-once\n")
                                 deadline=time.monotonic()+20
@@ -245,6 +246,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                     while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                             lock_passed=lock_ready and wrong_rejected and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
                             if lock_passed:
+                                auto_passed=False
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
                                 qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
@@ -255,6 +257,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                     while time.monotonic()<deadline and 'KOKAGE_AUTO_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                                     auto_passed='KOKAGE_AUTO_UNLOCKED' in log.read_text(errors='replace')
                                 deadline=time.monotonic()+40
+                                if auto_passed:suspend_passed=False
                                 woke=False
                                 while auto_passed and time.monotonic()<deadline:
                                     if qmp.call('query-status')['status']=='suspended':
@@ -266,7 +269,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                     time.sleep(.5)
                                 deadline=time.monotonic()+20
                                 while woke and time.monotonic()<deadline and 'KOKAGE_SUSPEND_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
-                                suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
+                                if auto_passed:suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
                             passed=passed and lock_passed and auto_passed and suspend_passed
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
                                 deadline=time.monotonic()+30
@@ -333,7 +336,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result['essentials_apps']=apps_results
     result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
-    result['automatic_lock']='PASS' if 'KOKAGE_AUTO_UNLOCKED' in text else 'NOT TESTED'
+    result['automatic_lock']='PASS' if auto_passed else 'FAIL' if auto_passed is False else 'NOT TESTED'
     result['suspend_resume_lock']='PASS' if suspend_passed else 'FAIL' if suspend_passed is False else 'NOT TESTED'
     cost=re.search(r'KOKAGE_LOCKER_COST pss_kib=(\d+) binary_bytes=(\d+)',text)
     if cost:result['locker_cost']={'locked_pss_kib':int(cost[1]),'binary_bytes':int(cost[2])}

@@ -109,10 +109,13 @@ for _attempt in $(seq 1 90); do
         if [ -z "$session" ]; then exit 0; fi
     fi
     if [ -n "$session" ] && { pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; }; then
-        locker_pid=$(pgrep -u "$uid" -x i3lock-color || pgrep -u "$uid" -x i3lock)
-        locker_pss=$(awk '/^Pss:/{print $2}' "/proc/$locker_pid/smaps_rollup")
-        locker_bytes=$(stat -c %s /usr/libexec/kokage/i3lock-color)
-        printf 'KOKAGE_LOCKER_COST pss_kib=%s binary_bytes=%s\n' "$locker_pss" "$locker_bytes" > /dev/ttyS0
+        # Upstream has a normal raise-window helper child, even with --nofork.
+        locker_pid=$(pgrep -o -u "$uid" -x i3lock-color || pgrep -o -u "$uid" -x i3lock)
+        # Optional cost evidence must never abort the password checks.
+        if locker_pss=$(ps -C i3lock-color,i3lock -o pss= | awk '{sum+=$1}END{print sum+0}') &&
+            locker_bytes=$(stat -c %s /usr/libexec/kokage/i3lock-color); then
+            printf 'KOKAGE_LOCKER_COST pss_kib=%s binary_bytes=%s\n' "$locker_pss" "$locker_bytes" > /dev/ttyS0
+        fi
         echo KOKAGE_LOCKED > /dev/ttyS0
         rejected=false
         for _unlock in $(seq 1 60); do

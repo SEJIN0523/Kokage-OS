@@ -34,6 +34,12 @@ def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=Tru
 
 if __name__=='__main__':
     args=arguments(color=Path('/usr/libexec/kokage/i3lock-color').is_file())
+    try:scale=json.loads((Path.home()/'.config/kokage/azure.json').read_text()).get('scale')
+    except (OSError,ValueError):scale=None
+    if scale==2:
+        # Upstream uses Xft.dpi, not QT_SCALE_FACTOR. XENVIRONMENT overrides
+        # its X resource lookup for this exec only, without mutating xrdb.
+        os.environ['XENVIRONMENT']='/usr/share/kokage/azure/locker-2x.Xresources'
     # Python normally marks inherited fds non-inheritable; explicitly retain the
     # xss-lock readiness descriptor across our final exec, without reading it.
     if 'XSS_SLEEP_LOCK_FD' in os.environ:
