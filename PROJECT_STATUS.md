@@ -14,5 +14,5 @@
 - ISO 소스 8d681b6 / 검사 788bac8: BIOS/UEFI Live, 새 12 GiB 디스크 설치, ISO 없는 부팅, LightDM 계정명·비밀번호 로그인, 한국어 LXQt/Fcitx5 실제 입력, 가상 네트워크/오디오 PASS.
 - 설치 시간 BIOS/UEFI 141/144초. 설치 후 유휴 RAM 423.04/413.59 MiB, PSS 344.93/343.46 MiB. 자세한 조건은 BENCHMARKS.md 참조.
 - CI 계정/자동 설치 설정은 CI 복사본에만 삽입하며 원본 배포 ISO 혼입 검사 PASS. ISO 재빌드·패키지 제거·시간 제한 증가는 수행하지 않았다.
-- PR #2는 OPEN/DRAFT 유지. 이번 설치 회귀 검증은 완료했으며 병합 및 Phase 3 착수는 수행하지 않았다.
+- PR #2 최종 검토 후 병합 완료(main 8b4a900). Phase 2 기준선 .ci/phase2-baseline.json 및 phase2-baseline 태그 보존. Phase 3 측정/UX 후보 IMPLEMENTED, 실제 쌍대 검증 NOT TESTED.
 - Secure Boot, 실기기 Wi-Fi/오디오/절전/전력은 NOT TESTED. 일부 파일 관리자 보조 문자열 번역과 실기기 검증은 남아 있다.

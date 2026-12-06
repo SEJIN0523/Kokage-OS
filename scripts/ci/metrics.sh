@@ -36,3 +36,8 @@ printf 'KOKAGE_PSS %s\n' "$(base64 -w0 "$dir/pss.tsv")" > /dev/ttyS0
 printf 'KOKAGE_DISK %s\n' "$(df -B1 --output=used / | tail -1 | tr -d ' ')" > /dev/ttyS0
 awk -F ': ' '/^model name/{print $2;exit}' /proc/cpuinfo > "$dir/cpu-model.txt"
 printf 'KOKAGE_CPU_MODEL %s\n' "$(base64 -w0 "$dir/cpu-model.txt")" > /dev/ttyS0
+
+if [ "$(cat "$dir/mode")" != baseline ]; then
+python3 "$dir/extended-metrics.py" "$user_name"
+printf 'KOKAGE_EXTENDED %s\n' "$(base64 -w0 "$dir/extended.json")" > /dev/ttyS0
+fi

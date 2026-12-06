@@ -22,6 +22,7 @@ cp -- config/{binary,bootstrap,chroot,common,source} /out/
 cp chroot/etc/apt/sources.list /out/apt-sources.list
 chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
 chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
+chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${Depends}\t\${Pre-Depends}\t\${Recommends}\t\${db:Status-Status}\n" | awk -F '\t' '$7=="installed"{print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6}' > /out/package-dependencies.tsv
 du -sb chroot > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
 stat -c '%s' /out/kokage-amd64.iso > /out/iso-size-bytes.txt

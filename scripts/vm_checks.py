@@ -74,6 +74,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     passed = False
     qmp = None
     logged_in = False
+    greeter_seconds = None
     typed = False
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
@@ -83,6 +84,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                 if qmp is None and qmp_path.exists():
                     qmp = QMP(qmp_path)
                 if mode == "installed" and not logged_in and "KOKAGE_GREETER_READY" in text and qmp:
+                    greeter_seconds = round(time.monotonic() - start, 2)
                     time.sleep(3)
                     qmp.screenshot(output / f"greeter-{firmware}.png")
                     qmp.type_text("tester\n")
@@ -123,6 +125,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
               "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
+              "greeter_wall_seconds": greeter_seconds,
               "graphical_login": "PASS" if passed and logged_in else "NOT TESTED"}
     if passed:
         text = log.read_text(errors="replace")
@@ -139,6 +142,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
         result["user_services"] = int(samples[-1]["user_services"])
         result["pss_processes_tsv"] = evidence(text, "KOKAGE_PSS")
         result["root_used_bytes"] = int(re.search(r"KOKAGE_DISK (\d+)", text)[1])
+        if "KOKAGE_EXTENDED" in text:
+            result["extended"] = json.loads(evidence(text, "KOKAGE_EXTENDED"))
         if mode != "baseline":
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"

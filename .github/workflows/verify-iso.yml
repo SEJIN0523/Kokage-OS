@@ -74,7 +74,7 @@ jobs:
           path: artifacts/ci-bundle
       - name: Refresh CI-only scripts and record ISO identity
         run: |
-          cp scripts/ci/*.sh scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           cp .ci/iso-validation.json artifacts/validation-input.json
       - name: Prepare VM tools
         run: |
@@ -119,7 +119,7 @@ jobs:
           path: artifacts/ci-bundle
       - name: Refresh CI-only scripts and record ISO identity
         run: |
-          cp scripts/ci/*.sh scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           cp .ci/iso-validation.json artifacts/validation-input.json
       - name: Prepare VM tools
         run: |
@@ -165,7 +165,7 @@ jobs:
           path: artifacts/ci-bundle
       - name: Refresh CI-only scripts and record ISO identity
         run: |
-          cp scripts/ci/*.sh scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           cp .ci/iso-validation.json artifacts/validation-input.json
       - name: Prepare VM tools
         run: |
