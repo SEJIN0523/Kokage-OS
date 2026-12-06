@@ -1,0 +1,13 @@
+[Unit]
+Description=Kokage Phase 1 live system readiness check
+After=systemd-user-sessions.service
+ConditionPathExists=/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kokage-live-check
+RemainAfterExit=yes
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

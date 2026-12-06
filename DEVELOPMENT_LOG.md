@@ -1,8 +1,29 @@
 # Development log
+
 - 2026-12-06: Public 저장소 개발 계획 및 AI 운영 규칙 초기화. 아직 ISO 빌드/실기기 테스트 없음.
+- 2026-12-06: Phase 1 로컬 개발 전환 착수. 기존 문서 8개와 clean main을 확인하고
+  `feat/phase1-local-actions` 브랜치를 생성했다. GitHub CLI 인증/저장소 쓰기 권한/Actions 허용 상태 확인.
+  샌드박스 안의 DNS 제한을 실제 토큰 오류로 취급하지 않고 정상 네트워크에서 인증을 확인했다.
+- 2026-12-06: Debian 13 CLI Live 기준선, BIOS/UEFI ISO, 고정 Action SHA와 최소 read 권한,
+  경량 검사, 단기 아티팩트, 커밋/패키지 manifest 및 SHA-256을 구현했다.
+  Ubuntu 도구 버전의 영향을 줄이기 위해 Debian chroot 안에서 공식 Debian live-build를 사용한다.
+  Debian 서명 키는 공식 키링 패키지를 SHA-256으로 검증하며 APT 서명 검증을 유지한다.
+  QEMU는 Actions 러너에만 설치하고 TCG로 실제 ISO의 두 펌웨어 부팅을 검사한다.
+  설치/네트워크/GUI/실기기 검증과 비트 단위 재현성은 아직 주장하지 않는다.
 
 - 2026-12-06: 기반을 Debian 13 Stable 기본 커널로 확정. Backports는 근거 기반 비교 실험으로 제한. OLED/Lenovo/AMD 전력 최적화 및 동일 기기 비교 기준 추가. Codex Cloud 연결 장애에 대응하여 로컬 소스 개발 + GitHub Actions 빌드 방식을 채택. 아직 실기기 결과 없음.
+- 2026-12-06: origin/main 4c07dd7을 병합하고 AGENTS.md 및 마스터 계획을 다시 읽었다. Debian 13 Stable 기본 커널/공식 펌웨어 정책과 전력 실측 지침을 보존했다. 문서 충돌은 양쪽의 정책 및 개발 이력을 모두 유지해 해결했다. 정상 설치/부팅을 우선하며 Backports·디자인·자체 기능은 추가하지 않는다.
+- 2026-12-06: 첫 ISO 실행 [47575676395](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47575676395)은 FAIL. Debian 패키지/Live rootfs와 부트로더 준비 후 사용자 binary hook의 경로 검사에서 실패했다. Debian 공식 live-build 소스를 확인해 binary hook의 현재 디렉터리가 이미 `binary/`임을 확인했고 중복 접두사를 제거했다. 경량 CI에 실제 hook 실행 디렉터리 회귀 검사를 추가했다.
+- 2026-12-06: Debian 공식 텍스트 Live Installer를 포함하고 Stable 기본 `linux-image-amd64`/Backports 비활성화를 명시했다. Actions에만 새 폐기용 qcow2 디스크의 BIOS/UEFI 설치 및 ISO 제거 후 부팅 검사를 추가했다. 자동 파티션·계정 fixture는 CI용 복사본에만 삽입하고 배포 ISO에는 포함하지 않는다. 일반 사용자 권한에서 Git 메타데이터를 수집하도록 정리하고 push/PR 경량 검사 중복도 제거했다. 재빌드/설치 결과는 확인 전까지 NOT TESTED.
 
 - 2026-12-06: Kokage Essentials 기본 앱 전략 추가. Kokage Files를 우선 대상으로 지정하고 PCManFM-Qt 기반 확장, 공통 디자인, 기존 경량 앱 선정과 실측 기반 자체 구현을 지시. 아직 실제 앱 구현/측정은 수행하지 않음.
+- 2026-12-06: 추가 갱신된 origin/main 8c177fa을 병합하고 AGENTS.md 및 마스터 계획을 재확인했다. Kokage Essentials 정책을 보존하며 최소 ISO 이전에 앱 제품군으로 범위를 확대하지 않는다. 문서 변경만 반영하므로 진행 중인 ISO 빌드는 중복 실행하지 않는다.
+- 2026-12-06: [실행 47576845916](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47576845916)에서 ISO 빌드/체크섬/BIOS+UEFI 부트 카탈로그는 PASS. ISO 1,119,682,560바이트, Stable 커널 6.12.118-1. 두 펌웨어 모두 Live 사용자 생성 누락(`id: live: no such user`)으로 readiness FAIL, 설치 검사는 실행하지 않았다. 공식 live-config 소스와 패키지 정보를 확인해 추천 의존성인 user-setup을 명시적으로 추가하고 빌드 시 필수 실행 파일을 검사했다. 게스트 실패 마커로 불필요한 5분 대기를 줄이고, 빌드/Live/설치 잡을 분리해 빌드 ISO 보존과 실패 검증 잡만의 재실행을 가능하게 했다. BIOS/UEFI 검증은 표준 Ubuntu 매트릭스에서 각각 실행한다.
 
 - 2026-12-06: 대표 테마 Kokage Azure 기획 채택. 공개 이미지 컬러 #5195E1을 바탕으로 독자적인 Light/Dark 팔레트와 접근성·OLED·권리 준수 기준을 추가. 테마 구현 및 대비/성능 실측은 아직 미수행.
+- 2026-12-06: 추가 갱신된 origin/main 618b561을 병합하고 AGENTS.md 및 마스터 계획을 재확인했다. 최신 기본 앱/테마 정책을 보존하되 최소 ISO 설치/부팅 검증을 우선하고 기능 범위를 확대하지 않는다. 문서 변경만 반영하므로 진행 중인 ISO 빌드는 중복 실행하지 않는다.
+- 2026-12-06: 경량 CI 47579019470에서 오류 보고 trap의 지역 변수에 ShellCheck SC2154가 발생해 별도 종료 처리 함수로 정리했다. 경량 검사를 공통 check-source.sh로 통합하고 ISO 빌드의 첫 단계에도 적용하여 lint 실패 시 전체 빌드를 시작하지 않도록 했다. 해당 수정으로 이전 진행 빌드는 중복 실행 취소하고 새 커밋에서 재검증한다.
+- 2026-12-06: [47579357662](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47579357662)의 빌드와 BIOS/UEFI Live readiness는 PASS(각 TCG 72/60초). user-setup 1.107 포함 확인. 설치는 TCG 900초 제한으로 FAIL이며, UEFI 콘솔에서 GRUB 설치와 late_command 완료 후 update-initramfs/remove-live-packages까지 진행한 것을 확인했다. 입력 대기 오류로 단정하지 않고 설치 예산을 1800초로 조정했다. 기존 KVM 장치가 있으면 기존 kvm 그룹 권한으로 사용하고, 없으면 TCG로 검증한다. Windows 도구나 장치 권한은 변경하지 않는다. SHA-256과 OS 레시피 동일성을 검사한 기존 ISO 재사용 워크플로로 재빌드 없이 설치를 재검증한다.
+- 2026-12-06: 재사용 검증 47582267642에서 경량 검사/OS 레시피 동일성/고정 SHA-256은 PASS. 러너에 KVM 장치가 있었으나 `sudo -u runner -g kvm` 직접 전환은 비대화식 권한으로 허용되지 않아 설치 시작 전 FAIL. 허용된 root 명령으로 runuser를 호출해 일반 UID와 기존 kvm 그룹으로 실행하도록 수정했다. sudoers/장치 권한 변경 및 로컬 도구 설치는 하지 않는다.
+- 2026-12-06: [재검증 47582573310](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310)에서 BIOS/UEFI 모두 설치 및 ISO 없는 디스크 부팅 PASS. KVM, 2 vCPU/2048 MiB/새 12 GiB qcow2 각 1회. 설치 135/165초, 디스크 부팅 각 12초. ext4 루트/일반 tester 계정/커널 6.12.118+deb13-amd64를 실제 게스트 마커에서 확인했다. 루트 df 사용량은 BIOS 1,675,440,128 / UEFI 1,689,620,480 bytes(ESP·swap 등 별도 영역 제외). 실기기 성능으로 해석하지 않는다.
+- 2026-12-06: Phase 1 최소 CLI ISO/CI 기준선 완료. ISO 소스 51a081b 및 검증 코드 2070391을 분리해 추적하며, 원본 SHA-256 c1b2a87b8711f2d24aea4f32ac61d2c7e058eb53bdfc3f38ce00fce2269cb0f7와 OS 레시피 동일성을 확인했다. 최종 fetch에서 main 618b561 이후 추가 변경이 없었고 PR은 충돌 없이 병합 가능했다. 상태/벤치마크/해결 문제/로드맵/설치 안내를 갱신했다. 대화형 로그인·설치 후 네트워크·Secure Boot·실기기·PSS/CPU/전력은 NOT TESTED. 다음은 LXQt 및 한국어 입력 기준선이며 테마/자체 앱은 이후다. PR 병합 또는 Release 배포는 수행하지 않았다.

@@ -1,0 +1,83 @@
+name: Verify existing Debian ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/phase1-local-actions]
+    paths:
+      - .github/workflows/verify-iso.yml
+      - .ci/iso-validation.json
+      - scripts/install-smoke.py
+      - scripts/run-install-check.sh
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-iso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    if: github.event.repository.fork == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate source and exact ISO build inputs
+        id: input
+        run: |
+          bash scripts/check-source.sh
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          data = json.load(open('.ci/iso-validation.json'))
+          assert isinstance(data['run_id'], int) and data['run_id'] > 0
+          assert re.fullmatch('[0-9a-f]{40}', data['commit'])
+          assert re.fullmatch('[0-9a-f]{64}', data['sha256'])
+          subprocess.run(['git', 'merge-base', '--is-ancestor', data['commit'], 'HEAD'], check=True)
+          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--',
+                          'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh'], check=True)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              for key, value in data.items():
+                  print(f'{key}={value}', file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: phase1-iso-${{ steps.input.outputs.commit }}
+          path: artifacts
+          run-id: ${{ steps.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify pinned ISO checksum and record provenance
+        env:
+          EXPECTED_SHA256: ${{ steps.input.outputs.sha256 }}
+        run: |
+          echo "$EXPECTED_SHA256  artifacts/kokage-phase1-amd64.iso" | sha256sum --check -
+          cp .ci/iso-validation.json artifacts/validation-input.json
+      - name: Install runner-only VM tools and inspect acceleration
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
+          if [ -c /dev/kvm ]; then ls -l /dev/kvm; fi
+          qemu-system-x86_64 --version
+      - name: Install to disposable disk and boot without ISO
+        run: bash scripts/run-install-check.sh artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
+      - name: Summarize verified scope
+        if: always()
+        run: |
+          echo '## Revalidation of the pinned build ISO' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Desktop, interactive login, network and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/install-results.json ]; then cat artifacts/install-results.json >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Preserve installation diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase1-revalidation-${{ matrix.firmware }}-${{ github.sha }}
+          path: |
+            artifacts/*.log
+            artifacts/*.json
+          retention-days: 3
+          if-no-files-found: warn

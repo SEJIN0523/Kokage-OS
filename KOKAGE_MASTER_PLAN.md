@@ -92,6 +92,8 @@ amd-pstate/EPP, CPU idle, GPU DPM, 영상 VA-API, NVMe APST, PCIe ASPM, USB auto
 Public GitHub, Codex Local(Windows)에서 소스 작성 및 Git 관리, GitHub Actions에서 Linux ISO 빌드/검증을 우선한다. Codex Cloud는 선택 사항이다. WSL2/Docker/VM 등 추가 로컬 도구 설치는 필요성이 확인되면 사용자 승인 후 진행한다. 소스와 빌드 레시피만 Git 관리. Actions 표준 Linux 러너에서 Debian live-build 격리 빌드, 패키지 버전/로그/manifest/SHA-256 기록. 로컬 Debian VM으로 재현 가능하게 한다. Codex 환경이 privileged mount를 지원하지 않으면 Actions/VM 이용. QEMU BIOS/UEFI 부팅, 설치(폐기 가능한 가상 디스크), 로그인/재부팅/네트워크 기본 검증. KVM 미지원 시 소프트웨어 에뮬레이션 또는 명확한 BLOCKED 기록.
 PR은 가벼운 검사 위주; 수동/주요 변경 ISO 빌드. 릴리스는 검증 상태를 명시하며 초기 버전은 prerelease. ISO/체크섬 배포, 복구/설치 안내, 라이선스 고지, 의존성 출처, 보안 업데이트 경로. GitHub 토큰 최소 권한, 배포 job에만 필요한 쓰기 권한. 실기기 설치 및 파티션 변경은 사용자 승인.
 
+현재 Phase 1 구현은 표준 Ubuntu 24.04 러너의 일회용 Debian 13 chroot에서 공식 live-build를 실행한다. 로컬 가상화 도구 없이 BIOS/UEFI Live 부팅 및 폐기용 가상 디스크 설치를 검증한다. 초기에는 디자인/자체 기능을 추가하지 않고 정상 설치와 부팅을 우선한다.
+
 ## 8. 단계
 1. 초기 문서, 저장소 구조, 최소 Debian ISO 및 재현 가능한 CI.
 2. LXQt 기본 데스크톱, UEFI/BIOS VM 설치 및 부팅 검증.

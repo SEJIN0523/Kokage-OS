@@ -1,0 +1,22 @@
+# Phase 1 CLI baseline; desktop/input applications start in Phase 2.
+linux-image-amd64
+systemd-sysv
+live-boot
+live-config
+live-config-systemd
+user-setup
+ca-certificates
+locales
+console-setup
+keyboard-configuration
+ifupdown
+isc-dhcp-client
+iproute2
+iputils-ping
+sudo
+less
+nano
+amd64-microcode
+firmware-amd-graphics
+firmware-iwlwifi
+firmware-realtek

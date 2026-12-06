@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --linux-flavours amd64 \
+    --linux-packages linux-image \
+    --backports false \
+    --binary-image iso-hybrid \
+    --bootloaders "syslinux grub-efi" \
+    --archive-areas "main non-free-firmware" \
+    --apt-recommends false \
+    --apt-indices false \
+    --apt-secure true \
+    --apt-source-archives true \
+    --security true \
+    --updates true \
+    --firmware-chroot true \
+    --firmware-binary false \
+    --debian-installer live \
+    --debian-installer-distribution trixie \
+    --debian-installer-gui false \
+    --memtest none \
+    --checksums sha256 \
+    --iso-application "Kokage OS Phase 1" \
+    --iso-publisher "Kokage OS project" \
+    --iso-volume "KOKAGE_PHASE1" \
+    --image-name kokage-phase1 \
+    --mirror-bootstrap https://deb.debian.org/debian \
+    --mirror-chroot https://deb.debian.org/debian \
+    --mirror-binary https://deb.debian.org/debian \
+    --mirror-chroot-security https://security.debian.org/debian-security \
+    --mirror-binary-security https://security.debian.org/debian-security \
+    --bootappend-live "boot=live components hostname=kokage username=live locales=en_US.UTF-8 console=tty0 console=ttyS0,115200n8" \
+    "${@}"

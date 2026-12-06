@@ -1,0 +1,10 @@
+build/
+artifacts/
+cache/
+__pycache__/
+*.pyc
+*.iso
+*.img
+*.qcow2
+*.vdi
+*.vmdk
