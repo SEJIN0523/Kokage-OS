@@ -1,0 +1,82 @@
+{
+  "version": "1.0-reference",
+  "status": "proposal; merge into existing azure.tokens.json after verification",
+  "brand": "#5195E1",
+  "light": {
+    "background": "#F3F7FC",
+    "surface": "#FFFFFF",
+    "surfaceAlt": "#EDF3FA",
+    "text": "#192B4B",
+    "muted": "#52647C",
+    "border": "#C6D5E5",
+    "selection": "#DCEBFA",
+    "action": "#245C9D"
+  },
+  "dark": {
+    "background": "#0B1020",
+    "surface": "#141D30",
+    "surfaceAlt": "#1A293E",
+    "text": "#EAF2FC",
+    "muted": "#A8B9D1",
+    "border": "#3B4F68",
+    "selection": "#253D60",
+    "action": "#82B9F4"
+  },
+  "iconAccents": {
+    "azure": "#5195E1",
+    "mint": "#72B9AA",
+    "lavender": "#A696D7",
+    "amber": "#D4B478",
+    "slate": "#778DA8"
+  },
+  "type": {
+    "ui": "Pretendard Variable",
+    "fallback": "Noto Sans CJK KR",
+    "monospace": "JetBrains Mono",
+    "bodyPx": 13,
+    "secondaryPx": 12,
+    "weights": {
+      "body": 400,
+      "control": 500,
+      "title": 600
+    }
+  },
+  "geometry": {
+    "unit": "logical px",
+    "spacing": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "windowRadius": 9,
+    "border": 1,
+    "controlRadius": 6,
+    "titlebarHeight": 32,
+    "controlHeight": [
+      30,
+      36
+    ],
+    "topPanelHeight": 32,
+    "bottomPanelHeight": 52,
+    "bottomMargin": 10,
+    "panelRadius": 12,
+    "launcherIcon": 32,
+    "toolbarIcon": 20,
+    "trayIcon": 16
+  },
+  "iconGrid": {
+    "units": 24,
+    "safeMargin": 2,
+    "stroke": 1.5,
+    "tileRadius": 5
+  },
+  "budget": {
+    "ramTargetMiB": 500,
+    "designDeltaTargetMiB": 30,
+    "newResidentServices": 0,
+    "targetsNotHardLimits": true
+  }
+}
