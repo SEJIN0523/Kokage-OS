@@ -73,29 +73,30 @@ def apply(variant, home, defaults=False, scale=None):
         atomic(backup / 'manifest.json', json.dumps(manifest))
     ini(files[0], {'General': {'theme': name, 'icon_theme': 'Kokage-Azure', 'palette_override': 'true',
                               'single_click_activate': 'false'},
-                   'Qt': {'style': 'Fusion', 'font': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"'},
+                   'Qt': {'style': 'Kokage', 'font': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"'},
                    'Palette': {'window_color': palette['window'], 'base_color': palette['surface'],
                                'window_text_color': palette['text'], 'text_color': palette['text'],
                                'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
                                'link_color': palette['link'], 'link_visited_color': palette['link'],
                                'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}})
-    ini(files[1], {'General': {'panels': 'panel1'},
-                   'panel1': {'plugins': 'fancymenu,desktopswitch,taskbar,statusnotifier,tray,volume,worldclock,showdesktop',
-                              'position': 'Bottom', 'desktop': 0, 'panelSize': 40, 'iconSize': 24},
-                   'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
-                                 'icon': '/usr/share/icons/Kokage-Azure/scalable/apps/start-here.svg',
-                                 'showText': 'true', 'text': 'Kokage', 'filterClear': 'true', 'categoriesAtRight': 'false'},
-                   'desktopswitch': {'type': 'desktopswitch'},
-                   'taskbar': {'type': 'taskbar', 'buttonWidth': 220, 'groupingEnabled': 'true'},
-                   'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
-                   'tray': {'type': 'tray', 'alignment': 'Right'},
-                   'volume': {'type': 'volume', 'device': 0}, 'worldclock': {'type': 'worldclock'},
-                   'showdesktop': {'type': 'showdesktop', 'alignment': 'Right'}})
+    ini(files[1], {'General': {'panels': 'panel1,panel2'},
+        'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
+            'position':'Top','desktop':0,'panelSize':32,'iconSize':18,'width':100,'width-percent':'true','reserve-space':'true'},
+        'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
+            'panelSize':56,'iconSize':32,'width':440,'width-percent':'false','alignment':'Center','reserve-space':'true'},
+        'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
+            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false'},
+        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/pcmanfm-qt.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/lxqt-config.desktop'},
+        'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
+        'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
+        'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
+        'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
+        'showdesktop':{'type':'showdesktop','alignment':'Right'}})
     ET.register_namespace('', namespace)
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:
         raise RuntimeError('Openbox theme section missing; original config backup retained')
-    for key, value in (('name', name + ('-HiDPI' if scale == 2 else '')), ('titleLayout', 'NLIMC')):
+    for key, value in (('name', name + ('-HiDPI' if scale == 2 else '')), ('titleLayout', 'LIMC')):
         item = theme.find(f'{{{namespace}}}{key}')
         if item is None:
             item = ET.SubElement(theme, f'{{{namespace}}}{key}')
@@ -109,7 +110,7 @@ def apply(variant, home, defaults=False, scale=None):
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"',
-                              'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow']}})
+                              'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
                                'gtk-font-name': 'Noto Sans CJK KR 10', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})

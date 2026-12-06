@@ -56,3 +56,6 @@ liblxqt-l10n
 # QSS/file icons and GTK greeter SVG loading are separate from the SVG library.
 qt6-svg-plugins
 librsvg2-common
+
+# Transient boot/shutdown renderer; no session daemon.
+plymouth

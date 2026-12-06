@@ -55,3 +55,21 @@ echo KOKAGE_NETWORK_AUDIO_PASS > /dev/ttyS0
 sleep 60
 sh "$dir/metrics.sh" "$$" "$user_name"
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
+
+# CI-only post-metrics lock round trip. No guest sleeps are added to product startup.
+if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
+    session=$(loginctl list-sessions --no-legend | awk -v name="$user_name" '$3==name {print $1;exit}')
+    test -n "$session"
+    for _attempt in $(seq 1 60); do
+        if [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
+            echo KOKAGE_LOCKED > /dev/ttyS0
+            for _unlock in $(seq 1 40); do
+                if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then echo KOKAGE_UNLOCKED > /dev/ttyS0; exit 0; fi
+                sleep 1
+            done
+            exit 1
+        fi
+        sleep 1
+    done
+    exit 1
+fi

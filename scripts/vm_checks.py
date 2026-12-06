@@ -81,6 +81,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     greeter_seconds = None
     typed = False
     gtk_captured = False
+    boot_frames = set()
+    lock_passed = None
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -88,6 +90,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                 text = log.read_text(errors="replace") if log.exists() else ""
                 if qmp is None and qmp_path.exists():
                     qmp = QMP(qmp_path)
+                if qmp and mode != "baseline":
+                    elapsed = int(time.monotonic() - start)
+                    if elapsed in (3, 5, 7, 9) and elapsed not in boot_frames:
+                        qmp.screenshot(output / f"boot-{prefix}-{elapsed}.png")
+                        boot_frames.add(elapsed)
                 if mode == "installed" and not logged_in and "KOKAGE_GREETER_READY" in text and qmp:
                     greeter_seconds = round(time.monotonic() - start, 2)
                     time.sleep(3)
@@ -111,11 +118,38 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                 if marker in text:
                     passed = True
                     if qmp and mode != "baseline":
+                        qmp.screenshot(output / f"files-{prefix}.png")
+                        qmp.chord("alt", "f4")
+                        time.sleep(.5)
                         qmp.screenshot(output / f"desktop-{prefix}.png")
                         qmp.chord("alt", "f1")
                         time.sleep(1)
                         qmp.screenshot(output / f"menu-{prefix}.png")
                         qmp.key("esc")
+                        qmp.chord("alt", "f2")
+                        time.sleep(.5)
+                        qmp.type_text("lxqt-config\n")
+                        time.sleep(2)
+                        qmp.screenshot(output / f"settings-{prefix}.png")
+                        qmp.chord("alt", "f4")
+                        if mode == "installed":
+                            qmp.chord("alt", "f2")
+                            time.sleep(.5)
+                            qmp.type_text("light-locker-command -l\n")
+                            deadline=time.monotonic()+20
+                            while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
+                                time.sleep(.5)
+                            locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
+                            qmp.screenshot(output / f"lock-{prefix}.png")
+                            if locked:
+                                qmp.type_text("tester\n")
+                                time.sleep(.5)
+                                qmp.type_text("kokage-ci-only\n")
+                                deadline=time.monotonic()+20
+                                while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):
+                                    time.sleep(.5)
+                            lock_passed=locked and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
+                            passed=passed and lock_passed
                     break
                 if "KOKAGE_CI_FAIL" in text or "Kernel panic" in text or process.poll() is not None:
                     break
@@ -138,7 +172,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
               "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
-              "greeter_wall_seconds": greeter_seconds,
+              "greeter_wall_seconds": greeter_seconds, "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
               "graphical_login": "PASS" if passed and logged_in else "NOT TESTED"}
     if passed:
         text = log.read_text(errors="replace")

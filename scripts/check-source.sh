@@ -29,3 +29,5 @@ shellcheck config/includes.chroot/usr/bin/kokage-diagnostics
 python3 scripts/check-azure.py
 sh -n config/includes.chroot/usr/bin/kokage-azure
 shellcheck config/includes.chroot/usr/bin/kokage-azure
+
+python3 scripts/check-design.py

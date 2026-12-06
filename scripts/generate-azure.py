@@ -11,13 +11,7 @@ def write(path, text):
     target.write_text(text, encoding='utf-8', newline='\n')
 
 
-palettes = {
-    'light': {'window': '#F3F7FC', 'surface': '#FFFFFF', 'text': '#192B4B', 'muted': '#52647C',
-              'border': '#D7E3F0', 'selection': '#DCEBFA', 'link': '#245C9D', 'focus': '#245C9D',
-              'desktop_text': '#192B4B', 'desktop_shadow': '#F3F7FC'},
-    'dark': {'window': '#0B1020', 'surface': '#141D30', 'text': '#EAF2FC', 'muted': '#A8B9D1',
-             'border': '#2B3B54', 'selection': '#253D60', 'link': '#82B9F4', 'focus': '#82B9F4',
-             'desktop_text': '#EAF2FC', 'desktop_shadow': '#0B1020'}}
+palettes = json.loads((Path(__file__).resolve().parents[1] / 'design/azure.tokens.json').read_text(encoding='utf-8'))['palettes']
 write('usr/share/kokage/azure/palettes.json', json.dumps(palettes, indent=2)+'\n')
 logo = '<path d="M12 8h9v17L40 8h12L30 28l23 28H41L21 31v25h-9z" fill="#5195E1"/><path d="M21 25L40 8h12L30 28z" fill="#A8D0EF"/>'
 write('usr/share/kokage/azure/logo.svg', f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">{logo}</svg>\n')
@@ -192,3 +186,6 @@ xft-hintstyle=hintslight
 ''')
 write('usr/share/kokage/azure/ASSETS.txt', 'Original Kokage geometric vector artwork and static theme configuration.\nPalette: KOKAGE_MASTER_PLAN.md. No third-party character/logo/artwork assets.\nUses installed LXQt/Fusion, Openbox and GTK3 engines; icon fallback remains Breeze.\nProject license applies to original assets; upstream package notices remain in /usr/share/doc.\n')
 print('Generated Azure Light/Dark static vector themes')
+
+import runpy
+runpy.run_path(str(Path(__file__).with_name('generate-design.py')))

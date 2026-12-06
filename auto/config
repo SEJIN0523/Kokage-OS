@@ -32,5 +32,5 @@ lb config noauto \
     --mirror-binary https://deb.debian.org/debian \
     --mirror-chroot-security https://security.debian.org/debian-security \
     --mirror-binary-security https://security.debian.org/debian-security \
-    --bootappend-live "boot=live components hostname=kokage username=live locales=ko_KR.UTF-8 keyboard-layouts=us console=ttyS0,115200n8 console=tty0" \
+    --bootappend-live "boot=live components quiet splash hostname=kokage username=live locales=ko_KR.UTF-8 keyboard-layouts=us console=ttyS0,115200n8 console=tty0" \
     "${@}"

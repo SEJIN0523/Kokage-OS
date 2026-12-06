@@ -4,10 +4,10 @@ padding.width: 12
 padding.height: 8
 window.handle.width: 0
 window.client.padding.width: 0
-window.active.border.color: #82B9F4
-window.inactive.border.color: #2B3B54
+window.active.border.color: #283449
+window.inactive.border.color: #283449
 window.active.title.bg: flat solid
-window.active.title.bg.color: #141D30
+window.active.title.bg.color: #11192A
 window.active.label.bg: parentrelative
 window.active.label.text.color: #EAF2FC
 window.active.label.text.font: shadow=n
@@ -26,13 +26,13 @@ window.active.button.hover.bg.color: #253D60
 window.active.button.hover.image.color: #EAF2FC
 window.inactive.button.unpressed.bg: parentrelative
 window.inactive.button.unpressed.image.color: #A8B9D1
-menu.border.color: #2B3B54
+menu.border.color: #283449
 menu.border.width: 2
 menu.title.bg: flat solid
-menu.title.bg.color: #141D30
+menu.title.bg.color: #11192A
 menu.title.text.color: #EAF2FC
 menu.items.bg: flat solid
-menu.items.bg.color: #141D30
+menu.items.bg.color: #11192A
 menu.items.text.color: #EAF2FC
 menu.items.disabled.text.color: #A8B9D1
 menu.items.active.bg: flat solid
@@ -41,5 +41,5 @@ menu.items.active.text.color: #EAF2FC
 menu.overlap.x: 0
 menu.overlap.y: 0
 osd.bg: flat solid
-osd.bg.color: #141D30
+osd.bg.color: #11192A
 osd.label.text.color: #EAF2FC
