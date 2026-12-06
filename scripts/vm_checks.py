@@ -114,7 +114,9 @@ class QMP:
 
 
 def evidence(log, marker):
-    match = re.search(marker + r" ([A-Za-z0-9+/=]+)", log)
+    # Serial files may be read while printf is still writing a long frame.
+    # Only a complete newline-terminated message is evidence.
+    match = re.search(re.escape(marker) + r" ([A-Za-z0-9+/=]+)\r?\n", log)
     if not match:
         raise RuntimeError(f"Missing guest evidence: {marker}")
     return base64.b64decode(match[1]).decode("utf-8")
@@ -134,7 +136,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
         # test monitor before Xorg starts; never add this to the product image.
         graphics+=['-global','VGA.xres=1920','-global','VGA.yres=1200',
                    '-global','VGA.vgamem_mb=32']
-    command = common + graphics + ["-audiodev", "none,id=audio0",
+    command = common + graphics + ['-device','qemu-xhci,id=kokage-xhci'] + ["-audiodev", "none,id=audio0",
                         "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
                         "-serial", f"file:{log}", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     command += ["-boot", "d", "-cdrom", str(iso)] if iso else ["-boot", "c"]
@@ -216,6 +218,32 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 qmp.screenshot(output/f'app-{app_name}-{prefix}.png')
                                 qmp.chord('alt','f4');time.sleep(.5)
                             passed=passed and apps_ok
+                        if 'KOKAGE_FUNCTIONS_AVAILABLE' in log.read_text(errors='replace'):
+                            # A labelled disposable FAT image is hotplugged only after idle metrics.
+                            # Neither the installer nor the host's real disks can be selected.
+                            usb=work/'ci-usb.img'
+                            with usb.open('wb') as stream:stream.truncate(64*1024*1024)
+                            subprocess.run(['mkfs.vfat','-n','KOKAGECI',str(usb)],check=True,stdout=subprocess.DEVNULL)
+                            qmp.call('blockdev-add',{'driver':'raw','node-name':'kokage-usb','file':{'driver':'file','filename':str(usb)}})
+                            qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
+                            qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
+                            seen=set();deadline=time.monotonic()+300
+                            while time.monotonic()<deadline:
+                                observed=log.read_text(errors='replace')
+                                for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
+                                    if name not in seen and name!='finished':
+                                        qmp.screenshot(output/f'function-{name}-{prefix}.png');seen.add(name)
+                                if re.search(r'KOKAGE_FUNCTION_RESULT [A-Za-z0-9+/=]+\r?\n', observed):
+                                    try:
+                                        functional=json.loads(evidence(observed,'KOKAGE_FUNCTION_RESULT'))
+                                    except (ValueError, RuntimeError) as error:
+                                        functional={'status':'FAIL','reason':f'invalid complete collector frame: {error}'}
+                                    passed=passed and functional.get('status')=='PASS'
+                                    break
+                                time.sleep(.25)
+                            else:
+                                functional={'status':'FAIL','reason':'functional suite did not complete'}
+                                passed=False
                         qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
@@ -363,6 +391,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
     result['essentials_apps']=apps_results
+    if 'functional' in locals():result['functional']=functional
+    if 'KOKAGE_APT_RESULT ' in text:result['apt_functional']=json.loads(evidence(text,'KOKAGE_APT_RESULT'))
     result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if auto_passed else 'FAIL' if auto_passed is False else 'NOT TESTED'

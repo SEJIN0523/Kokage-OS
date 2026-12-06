@@ -1,0 +1,198 @@
+#!/usr/bin/python3
+"""On-demand user profiles. Never writes sysfs, PAM, locker or power policies."""
+import argparse
+import base64
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+MODES = {
+    'balanced': {'label':'Balanced · 균형', 'animation':1.0, 'popups':True,
+                 'description':'기본 모드. 자연스러운 효과와 반응속도의 균형을 유지합니다.'},
+    'performance': {'label':'Performance · 빠른 반응', 'animation':0.5, 'popups':True,
+                    'description':'애니메이션을 짧게 합니다. 하드웨어 성능 정책은 자동 변경하지 않습니다.'},
+    'eco': {'label':'Eco · 효율', 'animation':0.0, 'popups':False,
+            'description':'움직임 효과를 줄입니다. 실제 전력 절감 효과는 기기별 측정이 필요합니다.'},
+    'lite': {'label':'Lite · 간결', 'animation':0.0, 'popups':False,
+             'description':'선택적 화면 효과를 최소화합니다. 데스크톱과 인증 기능은 유지합니다.'},
+}
+
+
+def command(args):
+    return subprocess.run(args,check=True,capture_output=True,text=True,timeout=6).stdout.strip()
+
+
+def atomic(path, content):
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with tempfile.NamedTemporaryFile('wb',dir=path.parent,delete=False) as stream:
+        stream.write(content.encode('utf-8') if isinstance(content,str) else content)
+        temporary=Path(stream.name)
+    try:
+        temporary.chmod(0o600)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_json(path, default):
+    if not path.exists():
+        return default
+    value=json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(value,dict):
+        raise ValueError('invalid profile state')
+    return value
+
+
+def power_source(root=Path('/sys/class/power_supply')):
+    battery=False
+    discharging=False
+    online=False
+    for folder in root.glob('*'):
+        try:
+            kind=(folder/'type').read_text().strip()
+            if kind=='Battery':
+                battery=True
+                discharging=discharging or (folder/'status').read_text().strip()=='Discharging'
+            elif (folder/'online').exists():
+                online=online or (folder/'online').read_text().strip()=='1'
+        except OSError:
+            continue
+    return {'battery_detected':battery,'source':'battery' if discharging else 'ac' if online else 'unknown'}
+
+
+class Profiles:
+    def __init__(self, config=None, state=None, runner=command):
+        self.config=Path(config) if config is not None else Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
+        self.state=Path(state) if state is not None else Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'kokage/profiles'
+        self.run=runner
+
+    def capabilities(self):
+        available=False
+        if shutil.which('kwriteconfig6') and os.environ.get('DBUS_SESSION_BUS_ADDRESS'):
+            try:
+                reply=self.run(['dbus-send','--session','--print-reply','--dest=org.freedesktop.DBus',
+                                '/org/freedesktop/DBus','org.freedesktop.DBus.NameHasOwner','string:org.kde.KWin'])
+                available='boolean true' in reply
+            except (OSError,subprocess.SubprocessError):
+                pass
+        return {'effects':'kwin' if available else None,
+                'power':'read-only; existing OS policy preserved',
+                'automatic_switching':'NOT ENABLED: manual selection has priority',
+                'session':os.environ.get('XDG_SESSION_TYPE','unknown')}
+
+    def status(self):
+        state=read_json(self.state/'current.json',{'mode':'balanced','automatic':False})
+        if state.get('mode') not in MODES:
+            raise ValueError('unknown saved mode')
+        caps=self.capabilities()
+        supply=power_source()
+        battery=supply['battery_detected']
+        memory=None
+        try:
+            for line in Path('/proc/meminfo').read_text().splitlines():
+                if line.startswith('MemTotal:'):memory=int(line.split()[1])
+        except OSError:
+            pass
+        recommendation='lite' if memory is not None and memory<3*1024*1024 else 'eco' if supply['source']=='battery' else 'balanced'
+        return {'mode':state['mode'],'capabilities':caps,'modes':MODES,
+                'can_restore':(self.state/'restore.json').exists(),
+                'pending_recovery':(self.state/'pending.json').exists(),
+                'recommendation':recommendation,**supply,
+                'sections':[{'title':'시스템 모드','rows':[
+                    ['현재 모드',MODES[state['mode']]['label']],
+                    ['화면 효과','KWin 지원 감지됨' if caps['effects'] else '현재 그래픽 구성에서 아직 지원되지 않습니다.'],
+                    ['하드웨어 전원 정책','기존 시스템 정책 유지 · 강제 변경 없음'],
+                    ['권장 모드',MODES[recommendation]['label']+' · 참고용, 자동 적용 안 함'],
+                    ['배터리','감지됨' if battery else '감지되지 않음 / 미지원'],
+                    ['현재 전원',{'battery':'배터리 사용 중','ac':'외부 전원','unknown':'정보 없음 / 미지원'}[supply['source']]],
+                    ['AC / 배터리 자동 전환','기본 꺼짐 · 현재는 수동 선택만 제공'],
+                    ['복구','중단된 적용을 복원하세요.' if (self.state/'pending.json').exists() else '설정 변경 전 복원 지점을 보존합니다.']]}],
+                'note':'효과 설정과 하드웨어 전원 정책은 독립적입니다. 지원되지 않는 기능은 적용하지 않습니다. 절전·충전 제한·CPU/GPU 정책 및 잠금/인증은 변경하지 않습니다.'}
+
+    def snapshot(self):
+        result={}
+        for name in ('kdeglobals','kwinrc'):
+            path=self.config/name
+            result[name]=base64.b64encode(path.read_bytes()).decode() if path.exists() else None
+        result['previous_state']=read_json(self.state/'current.json',{'mode':'balanced','automatic':False})
+        return result
+
+    def restore_snapshot(self, snapshot):
+        for name in ('kdeglobals','kwinrc'):
+            path=self.config/name
+            data=snapshot[name]
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic(path,base64.b64decode(data,validate=True))
+        atomic(self.state/'current.json',json.dumps(snapshot['previous_state']))
+        self.run(['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'])
+
+    def apply(self, mode):
+        if mode not in MODES:
+            raise ValueError('unknown mode')
+        if not self.capabilities()['effects']:
+            raise RuntimeError('현재 그래픽 구성은 모드 적용을 지원하지 않습니다. 설정을 변경하지 않았습니다.')
+        if (self.state/'pending.json').exists():
+            raise RuntimeError('이전 적용이 중단되었습니다. 먼저 이전 설정 복원을 선택하세요.')
+        before=self.snapshot()
+        atomic(self.state/'pending.json',json.dumps(before))
+        definition=MODES[mode]
+        try:
+            self.run(['kwriteconfig6','--file',str(self.config/'kdeglobals'),'--group','KDE',
+                      '--key','AnimationDurationFactor',str(definition['animation'])])
+            for key,value in {'blurEnabled':False,'contrastEnabled':False,
+                              'fadingpopupsEnabled':definition['popups'],
+                              'slidingpopupsEnabled':definition['popups']}.items():
+                self.run(['kwriteconfig6','--file',str(self.config/'kwinrc'),'--group','Plugins','--key',key,
+                          '--type','bool','true' if value else 'false'])
+            self.run(['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'])
+            atomic(self.state/'restore.json',json.dumps(before))
+            atomic(self.state/'current.json',json.dumps({'mode':mode,'automatic':False,'hardware_policy':'unchanged'}))
+            (self.state/'pending.json').unlink()
+        except (OSError,subprocess.SubprocessError,ValueError):
+            # Leave pending recovery evidence if the rollback itself fails.
+            self.restore_snapshot(before)
+            (self.state/'pending.json').unlink()
+            raise
+        return {'message':MODES[mode]['label']+' 적용 완료. 하드웨어 전원 정책은 유지했습니다.'}
+
+    def restore(self):
+        pending=self.state/'pending.json'
+        path=pending if pending.exists() else self.state/'restore.json'
+        if not path.exists():
+            raise RuntimeError('저장된 복원 지점이 없습니다.')
+        self.restore_snapshot(read_json(path,{}))
+        pending.unlink(missing_ok=True)
+        return {'message':'변경 전 화면 효과 설정과 모드 선택을 복원했습니다.'}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=('status','set','restore'),nargs='?',default='status')
+    parser.add_argument('mode',nargs='?',choices=tuple(MODES))
+    args=parser.parse_args()
+    try:
+        profiles=Profiles()
+        if args.action=='status':
+            result=profiles.status()
+        else:
+            if os.geteuid()==0:
+                raise RuntimeError('일반 사용자 세션에서 실행하세요.')
+            # A short-lived advisory lock prevents concurrent settings windows.
+            import fcntl
+            profiles.state.mkdir(parents=True,exist_ok=True,mode=0o700)
+            with (profiles.state/'operation.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                result=profiles.apply(args.mode) if args.action=='set' else profiles.restore()
+        print(json.dumps(result,ensure_ascii=False))
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:
+        print(json.dumps({'error':str(error)},ensure_ascii=False))
+        raise SystemExit(1)
+
+
+if __name__=='__main__':
+    main()

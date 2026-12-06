@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 exec > /run/kokage-ci/user.log 2>&1
+if [ -f /run/kokage-ci/desktop-stack ]; then
+    exec sh /run/kokage-ci/desktop-stack-user.sh
+fi
 printf '%s\n' "$XDG_SESSION_ID" > /run/kokage-ci/original-session
 printf '%s\n' "$DISPLAY" > /run/kokage-ci/session-display
 printf '%s\n' "${XAUTHORITY:-$HOME/.Xauthority}" > /run/kokage-ci/session-xauthority

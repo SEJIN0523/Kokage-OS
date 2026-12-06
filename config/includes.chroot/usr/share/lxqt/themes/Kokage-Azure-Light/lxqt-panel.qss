@@ -3,7 +3,7 @@ LXQtPanel #BackgroundWidget {background:#FFFFFF;color:#192B4B;border:1px solid #
 Plugin {padding:2px;}
 QToolButton {color:#192B4B;border:0;border-radius:6px;padding:5px;}
 QToolButton:hover,QToolButton:checked {background:#DCEBFA;}
-#FancyMenu {qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}
+#FancyMenu {qproperty-icon:url(mainmenu.svg);}
 LXQtPanel[objectName="LXQtPanel panel1"] #BackgroundWidget {border-radius:0;border-top:0;border-left:0;border-right:0;}
 #TaskBar QToolButton:checked {border-bottom:2px solid #5195E1;}
 #TopLevelFancyMenu {min-height:380px;max-height:440px;background:#FFFFFF;color:#192B4B;border:1px solid #C6D5E5;padding:12px;}
@@ -14,3 +14,4 @@ LXQtPanel[objectName="LXQtPanel panel1"] #BackgroundWidget {border-radius:0;bord
 QMenu {background:#FFFFFF;color:#192B4B;border:1px solid #C6D5E5;padding:6px;}
 QMenu::item {padding:7px 16px;}
 QMenu::item:selected {background:#DCEBFA;}
+QTabBar::tab {padding:7px 12px;min-width:72px;}

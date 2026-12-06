@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
+
+전원/배터리의 읽기 전용 감지와 추천을 추가했다. 배터리 방전 시 Eco, 낮은 메모리에서는 Lite를 참고로 제안하되 저장된 수동 선택을 덮어쓰지 않는다. AC/배터리 fixture와 설정 복구 테스트 PASS. 저장장치 개요에서는 미디어 없는 가상 플로피 슬롯을 제외하며 실제 마운트/USB/시스템 보호 경계는 유지한다.
+
+Debian main/non-free-firmware 범위에서 Intel 마이크로코드·그래픽/SOF, Nouveau용 NVIDIA 펌웨어 및 Atheros/MediaTek/Broadcom 무선 펌웨어를 명시적으로 보완했다. AMD/Intel/Realtek 기존 지원은 유지한다. 독점 NVIDIA DKMS·외부 드라이버 저장소·기기별 강제 전력 정책은 추가하지 않는다. 패키지 제공 범위는 공식 Debian13 자료로 확인했고 최종 이미지 빌드 시 용량/가용성/라이선스와 회귀를 수집한다. 실기기 호환성 PASS 주장이 아니다. 제어 센터의 CPU 전원 드라이버는 벤더 공통 정보를 먼저 표시하고 AMD P-state는 AMD에서만 표시한다.
+
+29cc903 System Profiles 제어 센터는 Source 47677505657 및 Native 47677501041 PASS. 그래픽 비교 47676989365는 같은 e6 ISO 설치를 마치고 후보 실행 중이다. FeatherPad 공식 설정 darkColorScheme을 Azure Light/Dark와 함께 적용·백업해 Dark에서도 편집 영역이 흰색으로 남는 기본값을 개선했다(열린 미저장 문서는 재시작하지 않음). 색상·복원 로컬 검사는 PASS, 실제 화면은 후속 확인이다. ScreenGrab 공식 2.9.0 저장 단축키는 Ctrl+S가 맞음을 확인했고 초기 캡처 중 창 숨김/복원 이후 포커스를 다시 맞추도록 CI 입력만 보완했다.
+
+System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구현했다. Balanced/Performance/Eco/Lite 선택, KWin 지원 감지, 애니메이션/선택 효과 설정, 사용자 설정 보존, 적용 실패 시 바이트 단위 복원 및 중단 복구를 제공한다. Qt 제어 센터에서 미지원 시 적용을 비활성화한다. 별도 상주 프로세스·sysfs 쓰기·하드웨어 전원 변경·인증 수정은 없다. 자동 전환은 기본 꺼짐이며 현재 수동 기능만 제공한다고 명시한다. Windows 임시 폴더에서 적용/복원/쓰기 실패/미지원 거부 테스트 PASS; 실제 KWin 적용은 비교 후 검증 전까지 IMPLEMENTED로 유지한다.
+
+기존 e6fb37c ISO(47666175080, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00)를 한 번 설치하고 읽기 전용 backing + 후보별 qcow2 overlay에서 baseline / Picom / KWin / 최소 Plasma를 비교하는 Actions를 추가했다. 후보 ISO 빌드는 하지 않는다. 2vCPU/4GiB/BIOS/VGA/1280×800/1x, 설치 후 cold boot 및 같은 앱 warmup/유휴 수집기를 재사용한다. 비교는 현재 소스 전체가 ISO에 들어갔다는 주장이 아니며, 실기기 GPU/전력·후보 잠금/절전 승인은 별도다. Plasma 실험 디스크에 남아 있는 비활성 LXQt 패키지 비용은 최종 최소 Plasma ISO 비용으로 간주하지 않는다.
+
+기존 앱 테스트의 부분 UART 프레임을 완성된 JSON으로 읽던 수집 오류를 개행 완료 후 파싱하도록 수정했다. 불량 프레임은 기능 FAIL로 기록하고 이후 인증 검증을 계속한다. QTerminal 실제 붙여넣기 단축키, XIM 경로 입력 간격, 독립 FeatherPad 창, 다운로드 바이트 완료 대기 및 장면 이름도 수정했다. 47671326887의 부분 앱 성공 증거를 전체 앱/인증 PASS로 승격하지 않는다. 로컬 Python 구문·Azure 토큰·디자인 생성·파일 기본값·완전/부분 시리얼 프레임 검사는 PASS. Windows cp949 기본 인코딩 때문에 실패한 디자인 검사 한 곳은 명시적 UTF-8로 수정했다. Linux 경량 검사와 실제 비교는 Actions 결과를 기다린다.
+
+## 2026-12-06 — 일상 사용 Preview 후속 구현 시작
+
+- PR6 adbac6e / d5af867 ISO와 측정값을 `.ci/preview-baseline.json`에 고정하고 후속 브랜치에서 보존한다. main 46d0b4a 및 PR4/5/6은 병합하지 않는다.
+- PCManFM-Qt 파일 엔진을 유지하고 도구 모음·탭·즐겨찾기 기본값 및 독립 저장장치 개요를 통합한다. Qt6 on-demand Control Center로 기존 LXQt 설정·Phase4A 읽기 전용 진단·공식 APT UI를 연결한다. 새로운 인증·파일 연산 엔진은 작성하지 않는다.
+- 알림 X Shape 영역과 이벤트 기반 부팅 상태를 개선한다. 계산기/캡처는 Qt6 기존 앱을 사용하고 Bluetooth 매니저의 트레이 자동 시작을 억제한다. 구현/기능 검증은 진행 중이며 VM 통과로 기록하지 않는다.
+
 - 2026-12-06: Public 저장소 개발 계획 및 AI 운영 규칙 초기화. 아직 ISO 빌드/실기기 테스트 없음.
 - 2026-12-06: Phase 1 로컬 개발 전환 착수. 기존 문서 8개와 clean main을 확인하고
   `feat/phase1-local-actions` 브랜치를 생성했다. GitHub CLI 인증/저장소 쓰기 권한/Actions 허용 상태 확인.
@@ -121,3 +141,18 @@
 - 실제 암호 오류 문구가 인증 원을 가로질러 짧은 한국어 상태와 14px 글꼴로 다듬었다. 기존 784ca8c ISO의 패키지/커널/initrd/두 native ELF를 그대로 쓰는 설정 갱신이며 전체 visual/패키지 빌드는 반복하지 않는다. 최종 설치 매트릭스는 BIOS Dark1x + UEFI Light2x 두 경로로 정리하고 네 가지 디자인/자원 비교는 기존 PASS 증거를 유지한다.
 - 최종 d5af867 재사용 조립 47658440798 PASS, SHA256 3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764. 47659245822 전체 PASS: 표준 VGA BIOS Dark1x / UEFI Light2x의 설치·디스크 부팅·실제 로그인·PAM 파일 무결성·잘못된/정상 암호·자동 잠금·실제 S3/wake·커널/화면 복귀·동일 세션 인증, UEFI 종료를 확인했다. 실제 새 오류 상태 문구/로그인/복귀/종료 화면도 검토했다. 설치 RAM 375.79/431.73MiB, PSS 319.93/358.27MiB.
 - ISO 1,642,070,016 bytes/732패키지 및 정적 검사/일반 ISO CI 혼입 방지 PASS. 별도 인증 구현이나 정책 우회 없음. 소스·수치 요약은 .ci/preview-validation.json, 전체 원본은 실행 아티팩트와 로컬 결과에 보존한다. 원본 ISO도 로컬에 SHA 검증 후 보존했다. PR6은 Draft, 최종 디자인·실기기 전력/절전·Secure Boot·기본 앱 심화 기능은 후속이며 공개 Release나 실사용 승인은 하지 않았다.
+
+- 47665255285: 소스 검사/외부 SDK 컴파일·번역은 통과했으나 live-build 설치 목록의 존재하지 않는 screengrab-l10n 때문에 ISO 생성 전 실패했다. 해당 번역은 별도 패키지를 가정하지 않으며 명시적 기본 앱의 apt-cache 사전 확인을 추가했다. GUI 연결 편집기는 nm-connection-editor 단독 패키지로 통합해 중복 nm-applet을 추가하지 않는다. 자유 형식 부팅 오류/복구 메시지는 그대로 보존하고 단독 서비스명만 친화적 상태로 분류한다.
+
+- 원래 Preview manifest에 libvpx9만 있고 libavcodec/format이 없음을 확인했다. 일상 웹의 H.264/AAC와 로컬 동영상 재생을 위해 기존 mpv 및 공유 FFmpeg 런타임·Mesa VA 드라이버를 후속 배치로 통합한다. 브라우저·앱 엔진을 중복 개발하지 않고 실기기 가속·전력 효과는 주장하지 않는다. 현재 e6fb37c 검증은 그대로 보존하고 실제 결과를 확인한 후 이 패키지 변경과 필요한 수정을 묶어 검증한다.
+
+- e6fb37c ISO 47666175080 빌드/혼입 검사 PASS (1,662,976,000 bytes, 775패키지, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00). 완료된 Dark1x/Light2x visual PASS. 대표 작업 결과가 없음을 확인했고 아티팩트 복원 후 xdotool/xclip 실행 비트를 복원하지 않은 CI 설치 오류를 수정했다. 실행되지 않은 기능 검사를 PASS로 해석하지 않으며 이후 결과 필드도 필수 확인한다. 기존 ISO의 단일 BIOS 프로필에서 먼저 실제 기능 흐름을 확인한다.
+
+- 첫 화면에서 HiDPI 파일 창 하단이 잘리고 탭 닫기 아이콘이 오래된 비트맵으로 남음을 확인해 실제 작업 영역 기준 크기 제한과 평면 SVG를 적용한다. 긴 진단 메뉴명을 줄이고 계산기/캡처 즐겨찾기 및 공통 아이콘을 보완한다. no-compositor 모서리는 X Shape와 불투명 backing으로 개선한다.
+- 첫 비교의 추가 user service는 BlueZ mpris-proxy(약 469KiB PSS)다. 어댑터 없는 환경에서 불필요하게 실행하지 않도록 stock unit의 하드웨어 조건을 추가하고 Control Center의 Bluetooth 진입 시 재평가한다. 또한 후보만 Control Center를 3회 실행한 뒤 유휴 측정을 한 조건 차이를 확인했다. 전후 모두 동일한 기존 두 앱 준비 절차를 유지하고 Control Center 실행 시간은 측정 뒤 분리한다. 첫 비교를 순수 추가 RAM 비용으로 해석하지 않는다.
+
+- 기존 ISO 단일 BIOS 47669711022는 설치/로그인/한글/네트워크/오디오 PASS 이후 CI 도구 실행 사전 조건에서 중단됐다. /run이 noexec인 원본 로그를 확인했으며 chmod만으로는 해결되지 않는다. 기존 gui-probe와 동일한 /opt 실행 경로에 xdotool/xclip/라이브러리를 유지하고 /run에는 Python·셸·결과 데이터만 둔다. OS 잠금 기능 실패로 분류하지 않고 동일 ISO로 수정된 파일 전달 경로만 확인한다.
+
+## 2026-12-07 — 올라운드 OS·그래픽 구조 정책 갱신
+
+특정 노트북·자원 절대 제한·무컴포지터/LXQt 고정을 해제하고 기존 e6fb37c ISO·기준선·PR7 구현을 보존한다. 그래픽 후보의 실제 화면/비용은 같은 폐기용 디스크 기반에서 비교하며 후보별 전체 ISO를 만들지 않는다. Balanced/Performance/Eco/Lite는 하나의 선택 DE 안에서 시각 효과와 지원되는 전력 정책을 분리해 전환하는 구조로 통합한다. 현재 실제 앱 동작은 이미지 확대/회전/저장, 압축 왕복·경로 순회 canary, USB 마운트/재마운트/안전 제거 및 실제 Polkit 인증 창 통과 증거를 확보했다. 나머지 GUI 조작·시리얼 완전 프레임 수집은 수정 중이며 미실행/수집 예외를 OS 기능 합격으로 기록하지 않는다.

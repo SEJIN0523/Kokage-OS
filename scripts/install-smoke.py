@@ -40,7 +40,7 @@ def wait_vm(command, log, errors, timeout, marker=None):
     return success, round(time.monotonic() - start, 1)
 
 
-def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None):
+def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None, prepare_only=False):
     work = temporary / firmware
     work.mkdir()
     acceleration = "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG"
@@ -171,6 +171,13 @@ WantedBy=multi-user.target
         install_log, output / f"install-qemu-{firmware}.log", timeout)
     booted = False
     boot_seconds = None
+    if installed and prepare_only:
+        # Installation evidence does not imply boot, desktop or authentication.
+        shutil.copyfile(disk, output / f'prepared-{firmware}.qcow2')
+        return {'firmware': firmware, 'installation': 'PASS', 'verification': 'NOT TESTED',
+                'installed_boot': 'NOT TESTED', 'graphical_login': 'NOT TESTED',
+                'lock_unlock': 'NOT TESTED', 'install_seconds': install_seconds,
+                'acceleration': acceleration, 'purpose': 'CI-only disposable backing disk'}
     if installed:
         if desktop:
             from vm_checks import desktop_boot
@@ -208,6 +215,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
     parser.add_argument("--desktop", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true", help="Retain CI disk; skip boot/auth")
     parser.add_argument("--fixture", type=pathlib.Path, default=pathlib.Path("artifacts/ci-bundle"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -216,10 +224,11 @@ def main():
     for firmware in modes:
         with tempfile.TemporaryDirectory(prefix="kokage-install-", dir=os.environ["RUNNER_TEMP"]) as temp:
             results.append(validate(args.iso.resolve(), args.output.resolve(), firmware,
-                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve()))
+                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve(), args.prepare_only))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
-    raise SystemExit(0 if all(item["verification"] == "PASS" for item in results) else 1)
+    criterion = 'installation' if args.prepare_only else 'verification'
+    raise SystemExit(0 if all(item[criterion] == "PASS" for item in results) else 1)
 
 
 if __name__ == "__main__":

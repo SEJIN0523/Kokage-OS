@@ -94,9 +94,30 @@ if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     if pgrep -u "$uid" -x light-locker >/dev/null; then exit 1; fi
     test -n "$session"
 fi
+mkdir -p "$dir/denied"
+chmod 0700 "$dir/denied"
 settings_seen=false
+functional_seen=false
+functional_scene=
+if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
+    test -x /opt/kokage-ci/tools/xdotool
+    test -x /opt/kokage-ci/tools/xclip
+    echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0
+fi
 apps_seen=" "
-for _attempt in $(seq 1 90); do
+for _attempt in $(seq 1 360); do
+    if [ -f "$dir/functional-scene" ]; then
+        current_scene=$(cat "$dir/functional-scene")
+        if [ "$current_scene" != "$functional_scene" ]; then
+            printf 'KOKAGE_FUNCTION_SCENE %s\n' "$current_scene" > /dev/ttyS0
+            functional_scene=$current_scene
+        fi
+    fi
+    if [ "$functional_seen" = false ] && [ -f "$dir/functional-result.json" ]; then
+        printf 'KOKAGE_FUNCTION_RESULT %s\n' "$(base64 -w0 "$dir/functional-result.json")" > /dev/ttyS0
+        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & fi
+        functional_seen=true
+    fi
     for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
         case "$apps_seen" in *" $app_name "*) continue ;; esac
         if pgrep -u "$uid" -x "$app_name" >/dev/null && runuser -u "$user_name" -- \

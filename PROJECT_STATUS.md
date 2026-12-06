@@ -1,5 +1,7 @@
 # Project status
 
+현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 검증된 Preview를 보존하며 동일 기반의 그래픽 환경 비교와 System Profiles 통합을 진행한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
+
 ## 현재 Preview 개발 상태 — 2026-12-06
 
 - 최종 제품 소스 d5af867, [재사용 조립 47658440798 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47658440798). ISO 1,642,070,016 bytes, 732패키지. SHA256 `3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764`. 784ca8c에서 한국어 인증 상태 문구/글꼴 크기만 다듬었고 패키지·커널·initrd·설치기·native ELF 유지 및 CI 설정 배제 PASS.
@@ -46,3 +48,6 @@
 - Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
 - 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
 - VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.
+
+
+2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.

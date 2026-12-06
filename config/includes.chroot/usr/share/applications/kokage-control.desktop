@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage Control Center
+Name[ko]=Kokage 설정
+Comment=System settings, hardware and battery information
+Comment[ko]=시스템 설정, 하드웨어 및 배터리 정보
+Exec=kokage-control
+Icon=preferences-system
+Categories=Settings;System;
+Keywords=설정;배터리;네트워크;전원;시스템;Settings;Battery;
+StartupNotify=true

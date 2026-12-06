@@ -178,7 +178,9 @@ def collect(reader, seconds=0, interval=5):
     first = snapshot(reader)
     dmi = reader.attributes('/sys/class/dmi/id', ('sys_vendor', 'product_name', 'product_version', 'bios_vendor', 'bios_version', 'bios_date'))
     modules = reader.read('/proc/modules')
-    wanted = {'amdgpu', 'amd_pstate', 'ideapad_laptop', 'nvme', 'kvm', 'kvm_amd', 'kvm_intel'}
+    wanted = {'amdgpu', 'i915', 'xe', 'nouveau', 'nvidia', 'amd_pstate',
+              'ideapad_laptop', 'thinkpad_acpi', 'asus_wmi', 'dell_laptop', 'hp_wmi',
+              'nvme', 'kvm', 'kvm_amd', 'kvm_intel'}
     loaded = [line.split()[0] for line in modules.get('value', '').splitlines() if line.split() and line.split()[0] in wanted]
     conservation = {}
     for path in reader.glob('/sys/bus/platform/devices/*/conservation_mode'):

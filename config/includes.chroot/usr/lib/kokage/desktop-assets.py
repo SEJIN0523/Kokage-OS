@@ -6,7 +6,7 @@ mapping={
  'lxqt-config-appearance':'preferences-desktop-theme','lxqt-config-brightness':'kokage-brightness',
  'lxqt-config-session':'kokage-session','lxqt-config-notificationd':'kokage-notifications',
  'lxqt-config-powermanagement':'kokage-power','fcitx5-config-qt':'kokage-keyboard','featherpad':'accessories-text-editor',
- 'lximage-qt':'image-x-generic','qpdfview':'application-pdf','lxqt-archiver':'package-x-generic'}
+ 'lximage-qt':'image-x-generic','qpdfview':'application-pdf','lxqt-archiver':'package-x-generic','qalculate-qt':'accessories-calculator','screengrab':'camera-photo','mpv':'video-player','blueman-manager':'bluetooth','synaptic-pkexec':'package-x-generic'}
 for path in Path('/usr/share/applications').glob('*.desktop'):
     text=path.read_text(encoding='utf-8')
     command=next((line[5:].split()[0] for line in text.splitlines() if line.startswith('Exec=')), '')

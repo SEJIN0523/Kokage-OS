@@ -1,0 +1,55 @@
+name: Installed desktop stack comparison
+on:
+  push:
+    branches: [feat/essentials-daily-preview]
+    paths: [.ci/desktop-stacks-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: desktop-stacks
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Lightweight checks before any VM
+        run: bash scripts/check-source.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-e6fb37c4c3931594c8c7e60943cc0ca57ef198ce
+          run-id: 47666175080
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-fixture-e6fb37c4c3931594c8c7e60943cc0ca57ef198ce
+          run-id: 47666175080
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Reuse immutable ISO and prepare one installed backing disk
+        run: |
+          echo '5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00  artifacts/kokage-amd64.iso' | sha256sum --check -
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          echo dark > artifacts/ci-bundle/ui-theme
+          echo 1 > artifacts/ci-bundle/ui-scale
+          touch artifacts/ci-bundle/cold-theme
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware bios --desktop --prepare-only --output "$(pwd)/artifacts/backing"
+      - name: Installed overlays - same runner and conditions, no full ISO rebuilds
+        run: bash scripts/run-vm-check.sh scripts/desktop-stacks.py --disk "$(pwd)/artifacts/backing/prepared-bios.qcow2" --output "$(pwd)/artifacts/stack-comparison"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: desktop-stack-comparison-${{ github.sha }}
+          path: |
+            artifacts/stack-comparison
+            artifacts/backing/*.log
+            artifacts/backing/*.json
+          retention-days: 3
