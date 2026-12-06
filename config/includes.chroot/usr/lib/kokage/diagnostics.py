@@ -168,9 +168,22 @@ def collect(reader, seconds=0, interval=5):
     conservation = {}
     for path in reader.glob('/sys/bus/platform/devices/*/conservation_mode'):
         conservation[f'platform-{len(conservation)}'] = reader.read('/' + str(path.relative_to(reader.root)))
+    identity = {}
+    cpuinfo = reader.read('/proc/cpuinfo')
+    for line in cpuinfo.get('value', '').splitlines():
+        if ':' in line:
+            key, value = (part.strip() for part in line.split(':', 1))
+            if key in ('vendor_id', 'model name') and key not in identity:
+                identity[key] = value
+    nvme = []
+    for path in reader.glob('/sys/class/nvme/nvme*'):
+        base = '/' + str(path.relative_to(reader.root))
+        nvme.append(reader.attributes(base, ('model', 'firmware_rev', 'state')))
     report = {'schema': 1, 'created_utc': datetime.now(timezone.utc).isoformat(),
               'privacy': 'allowlist; no hostname, username, serial, UUID, MAC, network addresses, kernel command line or raw journals',
               'policy': 'READ ONLY; no EPP/ASPM/boost/suspend/charge-limit writes, automatic root elevation, daemon or network requests',
+              'cpu_identity': identity, 'nvme': nvme,
+              'units': {'cpufreq': 'kHz', 'cpu_idle_time': 'microseconds', 'battery_energy': 'microWh raw / Wh converted', 'battery_power': 'microW raw / W converted'},
               'kernel': platform.release() if reader.root == Path('/') else 'FIXTURE', 'dmi': dmi,
               'firmware': {'validation': 'NOT_TESTED: version detection is not a firmware update/security audit'},
               'amd_pstate_status': reader.read('/sys/devices/system/cpu/amd_pstate/status'),

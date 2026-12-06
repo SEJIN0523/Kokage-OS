@@ -48,3 +48,7 @@ lxqt-powermanagement-l10n
 lxqt-runner-l10n
 pcmanfm-qt-l10n
 qterminal-l10n
+
+# Missing library translations used by the file manager and common LXQt dialogs.
+libfm-qt-l10n
+liblxqt-l10n

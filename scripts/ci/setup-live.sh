@@ -7,7 +7,13 @@ chmod 1777 /run/kokage-ci
 chmod +x /run/kokage-ci/*.sh /run/kokage-ci/gui-probe
 mkdir -p /opt/kokage-ci
 cp "$bundle/gui-probe" /opt/kokage-ci/gui-probe
-chmod 0755 /opt/kokage-ci/gui-probe
+cp "$bundle/gtk-probe" "$bundle/xrandr" /opt/kokage-ci/
+chmod 0755 /opt/kokage-ci/*
+if [ -f "$bundle/ui-scale" ]; then
+    scale=$(cat "$bundle/ui-scale")
+    case "$scale" in 1|2) ;; *) exit 1 ;; esac
+    printf 'QT_SCALE_FACTOR=%s\nGDK_SCALE=%s\n' "$scale" "$scale" >> /etc/environment
+fi
 findmnt -n -o OPTIONS /run > /run/kokage-ci/run-mount.log
 cp "$bundle/kokage-ci.service" /etc/systemd/system/
 if [ "$(cat /run/kokage-ci/mode)" != baseline ]; then

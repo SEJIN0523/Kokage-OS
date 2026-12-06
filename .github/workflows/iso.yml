@@ -1,15 +1,26 @@
-name: Phase 3 paired desktop validation
+name: Azure Alpha paired desktop and design validation
 on:
   workflow_dispatch:
     inputs:
       reuse_run_id:
-        description: Existing Phase 3 build run (empty builds once)
+        description: Existing Azure Alpha build run (empty builds once)
         default: ''
       reuse_commit:
         description: Existing build source SHA
         default: ''
       reuse_sha256:
         description: Existing ISO SHA256
+        default: ''
+  workflow_call:
+    inputs:
+      reuse_run_id:
+        type: string
+        default: ''
+      reuse_commit:
+        type: string
+        default: ''
+      reuse_sha256:
+        type: string
         default: ''
 permissions:
   contents: read
@@ -44,13 +55,13 @@ jobs:
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
           sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
-      - name: Obtain Phase 2 package baseline
+      - name: Obtain Phase 3 package baseline
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: kokage-build-8d681b6fb6ec14551f7c7fb6d985ea7d6ba10716
-          run-id: 47587587735
+          name: kokage-build-2539daf55f03d54a32faa5575fe8afa1c86edccc
+          run-id: 47602702682
           github-token: ${{ github.token }}
-          path: artifacts/phase2-baseline
+          path: artifacts/phase3-baseline
       - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -95,7 +106,7 @@ jobs:
               assert re.fullmatch('[0-9a-f]{40}', commit)
               assert re.fullmatch('[0-9a-f]{64}', sha)
               subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], check=True)
-              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp'], check=True)
+              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
           else:
               run, commit = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_SHA']
               sha = pathlib.Path('artifacts/SHA256SUMS').read_text().split()[0]
@@ -119,16 +130,16 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: kokage-iso-8d681b6fb6ec14551f7c7fb6d985ea7d6ba10716
-          run-id: 47587587735
+          name: kokage-iso-2539daf55f03d54a32faa5575fe8afa1c86edccc
+          run-id: 47602702682
           github-token: ${{ github.token }}
-          path: artifacts/phase2-source
+          path: artifacts/phase3-source
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: kokage-iso-${{ needs.build.outputs.commit }}
           run-id: ${{ needs.build.outputs.run_id }}
           github-token: ${{ github.token }}
-          path: artifacts/phase3-source
+          path: artifacts/azure-source
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: kokage-fixture-${{ needs.build.outputs.commit }}
@@ -137,14 +148,14 @@ jobs:
           path: artifacts/ci-bundle
       - name: Check ISO identity and prepare CI tools
         run: |
-          echo 'be62f4bbf7b10ad346f3d7b812559840b54503bfc1d3242adb67c12848114dc2  artifacts/phase2-source/kokage-amd64.iso' | sha256sum --check -
-          echo '${{ needs.build.outputs.sha256 }}  artifacts/phase3-source/kokage-amd64.iso' | sha256sum --check -
+          echo '8bde91058377546c9f719ed8281865912c47aa7673529fc764021704406af4d7  artifacts/phase3-source/kokage-amd64.iso' | sha256sum --check -
+          echo '${{ needs.build.outputs.sha256 }}  artifacts/azure-source/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
       - name: Measure and regress both desktops on the same runner
         run: |
-          for variant in phase2 phase3; do
+          for variant in phase3 azure; do
             iso="$(pwd)/artifacts/$variant-source/kokage-amd64.iso"
             bash scripts/run-vm-check.sh scripts/desktop-smoke.py "$iso" --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/evidence/$variant/live"
             bash scripts/run-vm-check.sh scripts/install-smoke.py "$iso" --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/evidence/$variant/installed"
@@ -153,11 +164,56 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase3-paired-${{ matrix.firmware }}-${{ github.sha }}
+          name: azure-paired-${{ matrix.firmware }}-${{ github.sha }}
           path: artifacts/evidence
           retention-days: 3
+  visual:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+        scale: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-iso-${{ needs.build.outputs.commit }}
+          run-id: ${{ needs.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ needs.build.outputs.commit }}
+          run-id: ${{ needs.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Prepare visual fixture
+        run: |
+          echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
+          echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+      - name: Verify palette, Korean input and scaled Qt GTK desktop
+        run: bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware uefi --output "$(pwd)/artifacts/visual"
+      - name: Preserve real VM screenshots and measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: azure-visual-${{ matrix.theme }}-${{ matrix.scale }}-${{ github.sha }}
+          path: artifacts/visual
+          retention-days: 3
   report:
-    needs: [build, paired]
+    needs: [build, paired, visual]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -175,13 +231,17 @@ jobs:
           path: artifacts/build
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: phase3-paired-*
+          pattern: azure-paired-*
           path: artifacts/evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: azure-visual-*
+          path: artifacts/visual
       - run: |
-          python3 scripts/phase3-report.py artifacts
-          cat artifacts/phase3-report.md >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/azure-report.py artifacts
+          cat artifacts/azure-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase3-report-${{ github.sha }}
-          path: artifacts/phase3-report.*
+          name: azure-report-${{ github.sha }}
+          path: artifacts/azure-report.*
           retention-days: 3

@@ -1,0 +1,10 @@
+/* Kokage original Azure dark; no blur or animation. */
+LXQtPanel #BackgroundWidget { background: #141D30; color: #EAF2FC; border-top: 1px solid #2B3B54; }
+Plugin { padding: 2px; }
+QToolButton { color: #EAF2FC; border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; }
+QToolButton:hover, QToolButton:checked { background: #253D60; border-color: #82B9F4; }
+#FancyMenu { qproperty-icon: url(/usr/share/kokage/azure/logo.svg); font-weight: bold; }
+#TaskBar QToolButton { text-align: left; }
+#TaskBar QToolButton[urgent="true"] { border-color: #5195E1; }
+QMenu { background: #141D30; color: #EAF2FC; border: 1px solid #2B3B54; padding: 5px; }
+QMenu::item:selected { background: #253D60; color: #EAF2FC; }

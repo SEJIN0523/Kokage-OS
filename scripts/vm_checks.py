@@ -76,6 +76,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     logged_in = False
     greeter_seconds = None
     typed = False
+    gtk_captured = False
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -98,11 +99,19 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                     qmp.screenshot(output / f"input-{prefix}.png")
                     qmp.key("ret")
                     typed = True
+                if not gtk_captured and "KOKAGE_GTK_READY" in text and qmp:
+                    time.sleep(1)
+                    qmp.screenshot(output / f"gtk-{prefix}.png")
+                    gtk_captured = True
                 marker = "KOKAGE_BASELINE_PASS" if mode == "baseline" else "KOKAGE_DESKTOP_PASS"
                 if marker in text:
                     passed = True
                     if qmp and mode != "baseline":
                         qmp.screenshot(output / f"desktop-{prefix}.png")
+                        qmp.key("meta_l")
+                        time.sleep(1)
+                        qmp.screenshot(output / f"menu-{prefix}.png")
+                        qmp.key("esc")
                     break
                 if "KOKAGE_CI_FAIL" in text or "Kernel panic" in text or process.poll() is not None:
                     break

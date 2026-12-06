@@ -1,3 +1,5 @@
 #!/bin/sh
 set -eu
 chmod 0755 /usr/bin/kokage-diagnostics
+chmod 0755 /usr/bin/kokage-azure
+python3 /usr/lib/kokage/azure.py dark --install-defaults

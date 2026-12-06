@@ -24,6 +24,7 @@ if [ "$mode" = baseline ]; then
 fi
 greeter=0
 input=0
+gtk=0
 for _attempt in $(seq 1 480); do
     if [ "$greeter" -eq 0 ] && pgrep -f '(^|/)lightdm-gtk-greeter($| )' >/dev/null; then
         echo KOKAGE_GREETER_READY > /dev/ttyS0; greeter=1
@@ -31,6 +32,7 @@ for _attempt in $(seq 1 480); do
     if [ "$input" -eq 0 ] && [ -f "$dir/input-armed" ]; then
         echo KOKAGE_INPUT_READY > /dev/ttyS0; input=1
     fi
+    if [ "$gtk" -eq 0 ] && [ -f "$dir/gtk-ready" ]; then echo KOKAGE_GTK_READY > /dev/ttyS0; gtk=1; fi
     if [ -f "$dir/input-result.json" ] && [ -f "$dir/user-finished" ]; then break; fi
     if [ -f "$dir/user-finished" ] && [ ! -f "$dir/input-result.json" ]; then exit 1; fi
     sleep 1

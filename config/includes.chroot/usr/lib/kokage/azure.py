@@ -1,0 +1,160 @@
+#!/usr/bin/python3
+"""Apply static upstream LXQt/Openbox/GTK settings; no resident theme engine."""
+import argparse
+import configparser
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+SHARE = Path('/usr/share/kokage/azure')
+
+
+def atomic(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', delete=False) as stream:
+        stream.write(content)
+        temporary = Path(stream.name)
+    os.chmod(temporary, 0o600)
+    temporary.replace(path)
+
+
+def ini(path, updates):
+    import io
+    config = configparser.ConfigParser(interpolation=None, strict=False)
+    config.optionxform = str
+    if path.exists():
+        text = path.read_text(encoding='utf-8')
+        first = next((line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith(('#', ';'))), '')
+        config.read_string(text if first.startswith('[') else '[General]\n' + text)
+    for section, values in updates.items():
+        if not config.has_section(section):
+            config.add_section(section)
+        for key, value in values.items():
+            config.set(section, key, str(value))
+    stream = io.StringIO()
+    config.write(stream, space_around_delimiters=False)
+    atomic(path, stream.getvalue())
+
+
+def apply(variant, home, defaults=False):
+    palette = json.loads((SHARE / 'palettes.json').read_text(encoding='utf-8'))[variant]
+    name = 'Kokage-Azure-' + variant.title()
+    config = home / '.config'
+    files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
+                                        'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json')]
+    theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
+    tree = ET.parse(theme_source)
+    namespace = 'http://openbox.org/3.4/rc'
+    if tree.getroot().find(f'{{{namespace}}}theme') is None:
+        raise RuntimeError('Openbox theme section missing; no settings changed')
+    backup = None
+    if not defaults:
+        backup = home / '.local/state/kokage/azure-backup' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
+        backup.mkdir(parents=True, mode=0o700)
+        manifest = {}
+        for index, path in enumerate(files):
+            relative = str(path.relative_to(home))
+            manifest[relative] = str(index) if path.exists() else None
+            if path.exists():
+                shutil.copyfile(path, backup / str(index))
+                os.chmod(backup / str(index), 0o600)
+        atomic(backup / 'manifest.json', json.dumps(manifest))
+    ini(files[0], {'General': {'theme': name, 'icon_theme': 'Kokage-Azure', 'palette_override': 'true',
+                              'single_click_activate': 'false'},
+                   'Qt': {'style': 'Fusion', 'font': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"'},
+                   'Palette': {'window_color': palette['window'], 'base_color': palette['surface'],
+                               'window_text_color': palette['text'], 'text_color': palette['text'],
+                               'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
+                               'link_color': palette['link'], 'link_visited_color': palette['link'],
+                               'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}})
+    ini(files[1], {'General': {'panels': 'panel1'},
+                   'panel1': {'plugins': 'fancymenu,desktopswitch,taskbar,statusnotifier,tray,volume,worldclock,showdesktop',
+                              'position': 'Bottom', 'desktop': 0, 'panelSize': 40, 'iconSize': 24},
+                   'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
+                                 'icon': '/usr/share/icons/Kokage-Azure/scalable/apps/start-here.svg',
+                                 'showText': 'true', 'text': 'Kokage', 'filterClear': 'true', 'categoriesAtRight': 'false'},
+                   'desktopswitch': {'type': 'desktopswitch'},
+                   'taskbar': {'type': 'taskbar', 'buttonWidth': 220, 'groupingEnabled': 'true'},
+                   'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
+                   'tray': {'type': 'tray', 'alignment': 'Right'},
+                   'volume': {'type': 'volume', 'device': 0}, 'worldclock': {'type': 'worldclock'},
+                   'showdesktop': {'type': 'showdesktop', 'alignment': 'Right'}})
+    ET.register_namespace('', namespace)
+    theme = tree.getroot().find(f'{{{namespace}}}theme')
+    if theme is None:
+        raise RuntimeError('Openbox theme section missing; original config backup retained')
+    for key, value in (('name', name), ('titleLayout', 'NLIMC')):
+        item = theme.find(f'{{{namespace}}}{key}')
+        if item is None:
+            item = ET.SubElement(theme, f'{{{namespace}}}{key}')
+        item.text = value
+    for font in theme.findall(f'{{{namespace}}}font'):
+        for key, value in (('name', 'Noto Sans CJK KR'), ('size', '10')):
+            item = font.find(f'{{{namespace}}}{key}')
+            if item is not None:
+                item.text = value
+    atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
+    wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
+    ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
+                              'DesktopFont': '"Noto Sans CJK KR,10,-1,5,50,0,0,0,0,0"',
+                              'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow']}})
+    ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
+                               'gtk-font-name': 'Noto Sans CJK KR 10', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
+                               'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
+    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'Noto Sans Mono CJK KR', 'fontSize': 10}})
+    atomic(files[6], json.dumps({'variant': variant, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
+    if backup:
+        # Preserve applied snapshots so restore can detect later manual edits.
+        for index, path in enumerate(files):
+            shutil.copyfile(path, backup / (str(index)+'.applied'))
+    if not defaults and os.environ.get('DISPLAY'):
+        for command in (['openbox', '--reconfigure'],
+                        ['pcmanfm-qt', '--profile=lxqt', '--set-wallpaper', wallpaper, '--wallpaper-mode=zoom']):
+            try:
+                subprocess.run(command, timeout=5, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                print('일부 구성요소는 다음 로그인에 적용됩니다.')
+
+
+def restore(home):
+    backups = sorted((home / '.local/state/kokage/azure-backup').glob('*/manifest.json'))
+    if not backups:
+        raise RuntimeError('복구할 백업이 없습니다.')
+    backup = backups[-1].parent
+    manifest = json.loads(backups[-1].read_text(encoding='utf-8'))
+    # Check every file before mutating any file.
+    for index, relative in enumerate(manifest):
+        current = home / relative
+        if not current.exists() or current.read_bytes() != (backup / (str(index)+'.applied')).read_bytes():
+            raise RuntimeError('적용 후 수정된 설정이 있습니다. 백업을 확인해 수동 복구하세요.')
+    for relative, saved in manifest.items():
+        current = home / relative
+        if saved is None:
+            current.unlink()
+        else:
+            atomic(current, (backup / saved).read_text(encoding='utf-8'))
+    print('이전 설정 복구 완료. 로그아웃 후 다시 로그인하세요.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
+    parser.add_argument('variant', choices=('light', 'dark', 'restore'))
+    parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.install_defaults and os.geteuid() != 0:
+        parser.error('builder defaults require root')
+    home = Path('/etc/skel') if args.install_defaults else Path.home()
+    if args.variant == 'restore':
+        restore(home)
+    else:
+        apply(args.variant, home, args.install_defaults)
+        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 LXQt 디스플레이 설정에서 조정하세요.')
+
+
+if __name__ == '__main__':
+    main()

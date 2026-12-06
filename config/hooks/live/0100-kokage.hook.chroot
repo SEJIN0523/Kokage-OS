@@ -4,7 +4,7 @@ test -x /usr/lib/user-setup/user-setup-apply
 apt-get purge --yes ifupdown isc-dhcp-client isc-dhcp-common
 chmod 0755 /usr/local/sbin/kokage-live-check
 systemctl enable kokage-live-check.service
-printf 'Kokage OS Phase 2 (Debian 13) — minimal LXQt development image\n' > /etc/kokage-release
+printf 'Kokage OS Azure Alpha (Debian 13) — LXQt development image\n' > /etc/kokage-release
 sed -i -e 's/^# *ko_KR.UTF-8 UTF-8/ko_KR.UTF-8 UTF-8/' -e 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
 locale-gen
 update-locale LANG=ko_KR.UTF-8

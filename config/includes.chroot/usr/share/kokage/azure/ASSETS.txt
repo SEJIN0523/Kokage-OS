@@ -1,0 +1,4 @@
+Original Kokage geometric vector artwork and static theme configuration.
+Palette: KOKAGE_MASTER_PLAN.md. No third-party character/logo/artwork assets.
+Uses installed LXQt/Fusion, Openbox and GTK3 engines; icon fallback remains Breeze.
+Project license applies to original assets; upstream package notices remain in /usr/share/doc.

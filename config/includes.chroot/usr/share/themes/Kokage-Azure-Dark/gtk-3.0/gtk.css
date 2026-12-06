@@ -1,0 +1,30 @@
+/* Original Kokage Azure dark, GTK 3, static CSS. */
+@define-color theme_bg_color #0B1020;
+@define-color theme_fg_color #EAF2FC;
+@define-color theme_base_color #141D30;
+@define-color theme_text_color #EAF2FC;
+@define-color theme_selected_bg_color #253D60;
+@define-color theme_selected_fg_color #EAF2FC;
+@define-color insensitive_fg_color #A8B9D1;
+* { -GtkWidget-focus-line-width: 2; -GtkWidget-focus-padding: 2; outline-color: #82B9F4; outline-width: 2px; outline-style: solid; outline-offset: -2px; }
+window, dialog, .background { background-color: #0B1020; color: #EAF2FC; }
+headerbar, toolbar, menubar { background: #141D30; color: #EAF2FC; padding: 6px; border-bottom: 1px solid #2B3B54; box-shadow: none; }
+label { color: inherit; }
+button { background-image: none; background-color: #141D30; color: #EAF2FC; border: 1px solid #2B3B54; border-radius: 5px; padding: 7px 12px; box-shadow: none; text-shadow: none; }
+button:hover, button:checked { background-color: #253D60; border-color: #82B9F4; }
+button:focus, entry:focus { border-color: #82B9F4; }
+button:disabled, entry:disabled { color: #A8B9D1; }
+entry, textview, treeview, list, iconview { background-color: #141D30; color: #EAF2FC; border-radius: 4px; }
+entry { padding: 7px; border: 1px solid #2B3B54; }
+selection, *:selected, row:selected { background-color: #253D60; color: #EAF2FC; }
+menu, popover { background-color: #141D30; color: #EAF2FC; padding: 5px; border: 1px solid #2B3B54; }
+menuitem { padding: 7px 12px; }
+menuitem:hover { background-color: #253D60; }
+scrollbar { background: #0B1020; }
+scrollbar slider { background: #A8B9D1; border-radius: 5px; min-width: 7px; min-height: 7px; }
+tooltip { background: #141D30; color: #EAF2FC; border: 1px solid #2B3B54; }
+check, radio { background: #141D30; border: 1px solid #A8B9D1; min-width: 16px; min-height: 16px; }
+check:checked, radio:checked { background: #253D60; color: #EAF2FC; border-color: #82B9F4; }
+progressbar trough { background: #253D60; }
+progressbar progress { background: #5195E1; }
+separator { background: #2B3B54; min-width: 1px; min-height: 1px; }

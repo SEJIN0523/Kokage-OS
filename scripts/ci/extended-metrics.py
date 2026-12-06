@@ -85,4 +85,11 @@ record = {'wakeups': wakeups,
           'panel': (home / '.config/lxqt/panel.conf').read_text() if (home / '.config/lxqt/panel.conf').exists() else '',
           'session_ready_uptime': (directory / 'session-ready').read_text().strip(),
           'apps': json.loads((directory / 'apps.json').read_text())}
+record['gtk'] = json.loads((directory / 'gtk-result.json').read_text())
+if (directory / 'hardware.json').exists():
+    hardware = json.loads((directory / 'hardware.json').read_text())
+    assert hardware['schema'] == 1 and hardware['measurement']['status'] == 'OBSERVED'
+    record['diagnostics'] = hardware
+if (home / '.config/kokage/azure.json').exists():
+    record['azure'] = json.loads((home / '.config/kokage/azure.json').read_text())
 (directory / 'extended.json').write_text(json.dumps(record), encoding='utf-8')
