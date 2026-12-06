@@ -39,7 +39,7 @@ class Control final : public QMainWindow {
         ++changing;
         auto *p=new QProcess(this); auto *timer=new QTimer(p); timer->setSingleShot(true);
         connect(timer,&QTimer::timeout,p,[p]{p->setProperty("timedOut",true);p->kill();});
-        connect(p,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[p,done](int code,QProcess::ExitStatus status){
+        connect(p,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[p,done,this](int code,QProcess::ExitStatus status){
             const bool ok=code==0 && status==QProcess::NormalExit && !p->property("timedOut").toBool();
             changing=qMax(0,changing-1);
             done(ok,QString::fromUtf8(p->readAllStandardOutput()+p->readAllStandardError())); p->deleteLater();
