@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "iso_commit": "ae9da1a2fde928eed5e3ca0a7b475d435b811ad6",
+  "run": 47698073169,
+  "iso_bytes": 1979711488,
+  "iso_sha256": "5e98c3e3f1b1455d59ffda7b5e776f49cf2432f8fe41731335cb984474040270",
+  "packages": 1159,
+  "conditions": {
+    "vm_ram_mib": 4096,
+    "vcpu": 2,
+    "visual_gpu": "virtio; virtual software renderer, not physical GPU/energy",
+    "visual_firmware": "UEFI",
+    "scale1": "1280x800",
+    "scale2": "1920x1200",
+    "baseline": "preserved e6fb37c LXQt",
+    "measurement": "same warmup; cold login; idle samples; app workflows after metrics"
+  },
+  "paired_visual": [
+    {
+      "profile": "dark-1",
+      "side": "baseline",
+      "status": "FAIL",
+      "ram_mib": 503.04,
+      "pss_mib": 317.16,
+      "cpu_percent": 0.0167,
+      "services": [
+        14,
+        8
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "dark-1",
+      "side": "candidate",
+      "status": "PASS",
+      "ram_mib": 1170.43,
+      "pss_mib": 1043.31,
+      "cpu_percent": 0.0669,
+      "services": [
+        14,
+        28
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "dark-2",
+      "side": "baseline",
+      "status": "PASS",
+      "ram_mib": 553.04,
+      "pss_mib": 366.67,
+      "cpu_percent": 0.0167,
+      "services": [
+        14,
+        8
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "dark-2",
+      "side": "candidate",
+      "status": "PASS",
+      "ram_mib": 1292.44,
+      "pss_mib": 1147.72,
+      "cpu_percent": 0.0836,
+      "services": [
+        14,
+        28
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "light-1",
+      "side": "baseline",
+      "status": "PASS",
+      "ram_mib": 495.88,
+      "pss_mib": 321.32,
+      "cpu_percent": 0.0,
+      "services": [
+        14,
+        8
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "light-1",
+      "side": "candidate",
+      "status": "PASS",
+      "ram_mib": 1189.29,
+      "pss_mib": 1049.26,
+      "cpu_percent": 0.0669,
+      "services": [
+        14,
+        28
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "light-2",
+      "side": "baseline",
+      "status": "FAIL",
+      "ram_mib": 569.02,
+      "pss_mib": 379.72,
+      "cpu_percent": 0.0334,
+      "services": [
+        14,
+        8
+      ],
+      "settings": "PASS"
+    },
+    {
+      "profile": "light-2",
+      "side": "candidate",
+      "status": "PASS",
+      "ram_mib": 1298.2,
+      "pss_mib": 1153.58,
+      "cpu_percent": 0.0335,
+      "services": [
+        14,
+        28
+      ],
+      "settings": "PASS"
+    }
+  ],
+  "installation": "BIOS and UEFI PASS; disk boot and real LightDM login PASS",
+  "authentication": "NOT TESTED: stock shortcut did not produce observed lock; unresolved",
+  "functional": "KWrite UTF8/UTF16 content, profiles exact restore/unchanged lock policy, image rotation/save, media, network/audio, browser Hangul/download, USB PASS; file workflow and some CI GUI handling FAIL; PDF search/zoom evidence incomplete",
+  "approval": "NOT approved for daily use, final design, physical hardware, main merge or public release"
+}

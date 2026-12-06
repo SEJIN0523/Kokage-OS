@@ -22,7 +22,6 @@ var menu = dock.addWidget("org.kde.plasma.kickoff");
 menu.globalShortcut = "Alt+F1";
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "/usr/share/kokage/azure/logo.svg");
-menu.writeConfig("favorites", ["kokage-files.desktop","firefox-esr.desktop","kokage-control.desktop","kokage-notes.desktop","qterminal.desktop"]);
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", ["applications:kokage-files.desktop","applications:firefox-esr.desktop","applications:qterminal.desktop","applications:kokage-control.desktop"]);

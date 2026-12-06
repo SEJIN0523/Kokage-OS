@@ -1,11 +1,7 @@
-// Plasma invokes this standard setup hook when a new applet is created,
-// before Kickoff ports its initial favorites into KActivities. No daemon or
-// upstream QML patch; existing user favorites are never replaced.
+// Standard new-applet presentation hook. Initial favorites are supplied via
+// upstream kicker-extra-favoritesrc before KActivities imports them, avoiding
+// a race with QML model initialization. Existing user favorites remain intact.
 applet.currentConfigGroup = ["General"];
-if (!applet.readConfig("favoritesPortedToKAstats", false)) {
-    applet.writeConfig("favorites", ["kokage-files.desktop", "firefox-esr.desktop",
-        "kokage-control.desktop", "kokage-notes.desktop", "qterminal.desktop"]);
-}
 applet.writeConfig("favoritesDisplay", 1);
 applet.writeConfig("compactMode", true);
 applet.writeConfig("appNameFormat", 0);
