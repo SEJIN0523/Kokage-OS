@@ -1,1 +1,1 @@
-{"revision":4,"scope":"final corrected menu/raster image; Light2x actual login and password-only lock authentication after visible greeter"}
+{"revision":5,"scope":"same image; wake inactive display with QMP pointer activity; retain guest failure journal if no greeter; no full rebuild or visual repeat"}

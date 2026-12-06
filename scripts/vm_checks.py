@@ -84,8 +84,6 @@ class QMP:
 
     def wait_locked_greeter(self, proof, scale):
         from PIL import Image
-        # Wake DPMS with a modifier, which cannot enter text into a password field.
-        self.key('ctrl')
         deadline=time.monotonic()+15
         while time.monotonic()<deadline:
             self.screenshot(proof)
@@ -94,6 +92,11 @@ class QMP:
                 card=frame.crop((width//4,height//4,3*width//4,3*height//4))
                 logo=sum(1 for pixel in card.getdata() if max(abs(a-b) for a,b in zip(pixel,(81,149,225)))<=5)
             if logo>=500*scale*scale:return True
+            # A modifier before the VT/DPMS transition can be lost. Pointer activity
+            # after observing the inactive display wakes it without editing fields.
+            self.call('input-send-event',{'events':[
+                {'type':'rel','data':{'axis':'x','value':1}},
+                {'type':'rel','data':{'axis':'y','value':1}}]})
             time.sleep(.25)
         return False
 
@@ -206,6 +209,12 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                 time.sleep(.5)
                             locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
                             lock_ready=locked and qmp.wait_locked_greeter(output/f'lock-{prefix}.png',scene_scale)
+                            if locked and not lock_ready:
+                                # Let the existing guest observer emit its failure journal.
+                                # This is bounded diagnostic collection, not an OS boot delay.
+                                deadline=time.monotonic()+30
+                                while time.monotonic()<deadline and 'KOKAGE_CI_FAIL' not in log.read_text(errors='replace'):
+                                    time.sleep(.5)
                             if lock_ready:
                                 # The locked account is already selected; focus is the password.
                                 # Typing the username here submitted it as a wrong password.
