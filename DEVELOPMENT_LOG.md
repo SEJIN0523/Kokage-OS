@@ -190,3 +190,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 
 - 47696674405의 네 시각 잡은 기존 LXQt 기준선의 긴 settings-scene 셸 경로를 실행기가 아직 처리 중인 단계에서 활성화하여 settings FAIL로 끝났다. 한국어·Qt/GTK·네트워크/오디오·기본 앱 및 유휴 표본은 수집됐지만 fail-fast 루프 때문에 Plasma 후보는 시작되지 않았다. OS/테마 회귀로 단정하지 않는다. 긴 CI 전용 실행 스크립트를 제거하고 기준선은 검증된 짧은 lxqt-config 명령, Plasma는 기본 패널 네 번째 고정 앱의 표준 Meta+4 활성화를 사용한다. 어느 환경이 실패해도 두 원본을 수집하되 전체 실패 상태는 유지한다.
 - Native47696876164/Source47696882127 PASS 후 KWrite 패키지 변경·4K 배경·구분된 Eco/Lite 효과를 묶어 필요한 전체 이미지 빌드 및 최종 기본 매트릭스를 실행한다. 임의 암호 우회나 파일 보호 해제는 없으며 한글 시작 UTF16 시험 원문도 그대로 유지한다.
+
+- 47698073169: ae9da1a 통합 ISO 빌드·혼입 검사 PASS. SHA256 5e98c3e3f1b1455d59ffda7b5e776f49cf2432f8fe41731335cb984474040270, 1,979,711,488 bytes/1159패키지. 새 Plasma Live Light/Dark 1x/2x와 설정 창 모두 PASS. 전체 visual 두 FAIL은 보존 LXQt Firefox 창 감지에 한정됐다. BIOS/UEFI 설치·디스크 부팅·실제 LightDM 로그인, KWrite 한글 UTF8/UTF16 내용 저장, 네 프로필 전환·정확한 복원·잠금 정책 유지 PASS. 잠금 진입은 관측되지 않아 인증 NOT TESTED, 미해결 상태로 보존한다. BIOS 파일 첫 복사 준비와 UEFI 별도 /tmp 마운트 휴지통 경로 가정, ScreenGrab 파일 쓰기 완료·X11 창 소멸 경합을 CI에서 수정한다. 기존 ISO를 재사용해 BIOS 설치 범위만 확인하며 원래 실패·미검증 결과를 덮어쓰지 않는다. PDF 실제 확대값 및 UTF16 BOM 보존 검사를 보강하고 잠금 요청 화면/기존 실패 저널을 호스트 종료 전에 보존한다.

@@ -269,10 +269,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 # Stock desktop shortcut, not an app-search result.
                                 qmp.chord('meta_l','l')
                             else:qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
-                            deadline=time.monotonic()+20
+                            deadline=time.monotonic()+35
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
                             locked='KOKAGE_LOCKED' in log.read_text(errors='replace')
+                            qmp.screenshot(output/f'lock-request-{prefix}.png')
                             lock_ready=locked and qmp.wait_locked_greeter(output/f'lock-{prefix}.png',scene_scale)
                             if locked and not lock_ready:
                                 # Let the existing guest observer emit its failure journal.

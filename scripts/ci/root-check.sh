@@ -9,6 +9,10 @@ fail() {
     if [ "$result" -ne 0 ]; then
         systemctl --failed --no-pager > /dev/ttyS0 || true
         journalctl -b -u lightdm -u NetworkManager -u kokage-ci -n 60 --no-pager > /dev/ttyS0 || true
+        if [ -n "${uid:-}" ]; then
+            journalctl -b "_UID=$uid" -n 80 --no-pager > /dev/ttyS0 || true
+            ps -u "$uid" -o pid=,comm=,args= > /dev/ttyS0 || true
+        fi
         printf 'KOKAGE_LOCK_FAILURE_STATE\n' > /dev/ttyS0
         cat /sys/class/tty/tty0/active > /dev/ttyS0 || true
         loginctl list-sessions --no-legend > /dev/ttyS0 || true
@@ -120,6 +124,7 @@ fi
 mkdir -p "$dir/denied"
 chmod 0700 "$dir/denied"
 settings_seen=false
+lock_wait=0
 functional_seen=false
 functional_scene=
 if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
@@ -159,6 +164,12 @@ for _attempt in $(seq 1 360); do
         echo KOKAGE_SETTINGS_READY > /dev/ttyS0
         settings_seen=true
         if [ -z "$session" ]; then exit 0; fi
+    fi
+    if [ -n "$session" ] && [ "$settings_seen" = true ] && ! locker_running; then
+        lock_wait=$((lock_wait + 1))
+        # Emit the existing failure evidence before the host tears down the
+        # guest when the requested manual lock has not become observable.
+        if [ "$lock_wait" -ge 25 ]; then exit 1; fi
     fi
     if [ -n "$session" ] && locker_running; then
         # Upstream has a normal raise-window helper child, even with --nofork.

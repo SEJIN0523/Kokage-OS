@@ -47,6 +47,11 @@ def wait(predicate, seconds=10):
 
 def xdo(*args):
     result=run([XDO, *map(str, args)], text=True)
+    # A window can disappear while xdotool walks the X11 tree. Retry only
+    # this search race; unrelated X/keyboard errors remain failures.
+    if args[0]=='search' and 'BadWindow' in result.stderr and 'X_GetWindowAttributes' in result.stderr:
+        time.sleep(.1)
+        result=run([XDO, *map(str, args)], text=True)
     if result.returncode and not (args[0]=='search' and result.returncode==1 and not result.stderr.strip()):
         raise RuntimeError(f'xdotool {args[0]}: {result.stderr.strip()[:160]}')
     return result.stdout.strip()
@@ -152,10 +157,11 @@ def notes():
     key('ctrl+End'); paste('encoding check');key('ctrl+s')
     wait(lambda: utf16.stat().st_size > 28)
     data = utf16.read_bytes()
-    decoded = data.decode('utf-16') if data.startswith((b'\xff\xfe', b'\xfe\xff')) else data.decode('utf-8-sig')
+    assert data.startswith((b'\xff\xfe',b'\xfe\xff')), 'UTF16 encoding was silently changed'
+    decoded = data.decode('utf-16')
     assert '한국어 UTF16' in decoded and 'encoding check' in decoded
     close()
-    return {'editor':editor,'utf8_save': 'PASS', 'unsaved_warning_cancel': 'PASS', 'utf16_content_roundtrip': 'PASS'}
+    return {'editor':editor,'utf8_save': 'PASS', 'unsaved_warning_cancel': 'PASS', 'utf16_content_roundtrip': 'PASS','utf16_bom_preserved':'PASS'}
 
 
 def files():
@@ -164,7 +170,14 @@ def files():
     original = source / '한글 원본.txt'; original.write_bytes('파일 작업 검증\n'.encode()*100)
     digest = hashlib.sha256(original.read_bytes()).hexdigest()
     window = start(['kokage-files', '--new-window', str(source)], 'pcmanfm-qt')
-    key('ctrl+a');key('ctrl+c');navigate(str(target));key('ctrl+v')
+    # A mapped window may precede its asynchronous folder listing. Require
+    # the real selected URI in the file clipboard before leaving the folder.
+    def copy_selected():
+        key('ctrl+a');key('ctrl+c')
+        uri=run([XCLIP,'-selection','clipboard','-o','-target','text/uri-list'],text=True)
+        return original.as_uri() in uri.stdout
+    wait(copy_selected)
+    navigate(str(target));key('ctrl+v')
     copied = target / original.name
     wait(copied.exists)
     assert hashlib.sha256(copied.read_bytes()).hexdigest()==digest and original.exists()
@@ -198,9 +211,12 @@ def files():
     navigate(str(trash_test));key('ctrl+a');key('Delete');time.sleep(.5)
     if trash_path.exists():key('Return')
     wait(lambda:not trash_path.exists())
-    trash_root=Path.home()/'.local/share/Trash/files'
-    trashed=next(p for p in trash_root.iterdir() if p.name.startswith('휴지통 복원'))
-    restored=run(['gio','move','trash:///'+urllib.parse.quote(trashed.name),str(trash_path)])
+    # /tmp can be a separate mount with its own .Trash-$uid. Enumerate the
+    # actual GIO trash namespace instead of assuming the home trash directory.
+    listed=run(['gio','list','trash:///'],text=True)
+    assert listed.returncode==0,listed.stderr
+    trashed=next(name for name in listed.stdout.splitlines() if name.startswith('휴지통 복원'))
+    restored=run(['gio','move','trash:///'+urllib.parse.quote(trashed),str(trash_path)])
     assert restored.returncode==0 and hashlib.sha256(trash_path.read_bytes()).hexdigest()==digest
     navigate('/run/kokage-ci/denied');scene('files-permission-error');key('Escape');navigate(str(source))
     # GIO is the same file backend used by libfm-qt. Test errors as this user.
@@ -251,9 +267,16 @@ def pdf():
     for i,obj in enumerate(objects,1):offsets.append(len(data));data+=str(i).encode()+b' 0 obj\n'+obj+b'\nendobj\n'
     xref=len(data);data+=b'xref\n0 6\n0000000000 65535 f \n'+b''.join(f'{v:010} 00000 n \n'.encode() for v in offsets[1:])
     data+=f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode();path.write_bytes(data)
-    start(['qpdfview',str(path)],'qpdfview');key('ctrl+f');paste('Needle');key('Return');key('Escape');key('ctrl+plus');scene('pdf-search-zoom');close()
+    start(['qpdfview',str(path)],'qpdfview');key('ctrl+f');paste('Needle');key('Return')
+    # Linux qpdfview uses Ctrl+Up. Escape cancels and removes all search
+    # highlights, so keep the real search visible until its evidence frame.
+    key('ctrl+k');key('ctrl+Up');key('ctrl+l');key('ctrl+c')
+    zoom=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
+    percent=float(zoom.replace('%','').strip())
+    assert percent>100,zoom
+    scene('pdf-search-zoom');key('Escape');close()
     assert path.read_bytes()==data
-    return {'open_search_zoom':'EXECUTED; screenshot reviewed separately','original_unchanged':'PASS'}
+    return {'search':'EXECUTED; highlighted result screenshot reviewed separately','actual_zoom_percent':percent,'original_unchanged':'PASS'}
 
 
 def archives():
@@ -340,7 +363,7 @@ def calculator_capture():
     dialog_after(lambda:key('ctrl+s'),'screengrab')
     key('ctrl+a');paste(str(path));key('Return')
     wait(path.exists)
-    assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+    wait(lambda:path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
     scene('capture-saved');close()
     return {'calculator_expression':'PASS: 2+3*4 = 14, copied actual application result','capture_save_png':'PASS','bytes':path.stat().st_size}
 
