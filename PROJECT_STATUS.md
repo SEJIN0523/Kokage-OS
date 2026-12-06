@@ -1,5 +1,20 @@
 # Project status
 
+## 현재 Preview 개발 상태 — 2026-12-06
+
+- 제품 소스 784ca8c, [재사용 조립 47651843905 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47651843905). ISO 1,642,070,016 bytes, 732패키지. SHA256 `2b8b5a9d36c9861f004357bf4dc59a52124d57208a589e9446b3a11d9a0fb3fc`. 패키지·커널·initrd·설치기 유지 및 CI 계정/자동 설치 설정 배제 PASS.
+- light-locker 제거, xss-lock + 고정 i3lock-color로 교체. LightDM과 Debian i3lock PAM 파일 유지. 상시 잠금 이벤트 수신기 하나이며 별도 인증·상주 테마 서비스를 만들지 않았다.
+- [47652666538](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47652666538): BIOS/UEFI 및 Light2x 설치·디스크 부팅·실제 로그인·Debian PAM 패키지 무결성·잘못된 암호 거부·정상 암호·원래 세션 복귀·LXQt 자동 잠금 PASS. 절전 복귀 최종 인증 FAIL이며 아직 실사용 승인하지 않는다.
+- 절전 직후 비활성 QMP 화면에 입력한 CI 순서를 수정했다. 커널 복귀 카운터·실제 화면·인증을 구분하며 [동일 ISO 설치 범위 검증 47654915298](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47654915298) 진행 중. 성공한 visual 비교나 ISO 전체 빌드는 반복하지 않는다.
+- PR5 선택 참조의 로고·물결 배경·Pretendard·JetBrains Mono·다색 아이콘·창 버튼·도크/메뉴를 통합했다. Light/Dark 1x/2x 실제 화면·한글/Fcitx5·Qt/GTK·네트워크/오디오 4쌍 PASS. 디자인 총괄 승인은 별도다.
+- 기존 앱을 재사용한 FeatherPad/LXImage-Qt/qpdfview/LXQt Archiver/Firefox ESR 및 번역 통합, 실제 GUI 창 생성 PASS. 자체 제작 앱으로 표기하지 않는다. 문서 편집/저장·압축 파일 안전성 등 심화 기능 검증은 후속이다.
+- Live 유휴 RAM Dark/Light 1x 405.07/404.15MiB, 2x 473.11/468.59MiB. 설치 RAM 378.00/381.17/425.57MiB, 설치 사용량 약 2.81~2.83GiB. 조건과 비교는 BENCHMARKS.md 참조.
+- [PR #6](https://github.com/SEJIN0523/Kokage-OS/pull/6)에 보존한다. PR 병합·Release 배포 없음. 실제 AMD/Lenovo 전력·배터리·절전 및 Secure Boot는 NOT TESTED.
+
+## 이전 단계 검증 이력
+
+아래는 당시 기준의 이력이다. 개발 중단·실행 횟수 제한·독립 앱 통합 보류는 최신 사용자 지시와 AGENTS.md의 현재 운영 규칙을 따른다.
+
 - 기준 main: Phase 2 병합 8b4a900. 최신 fetch에서 추가 main 변경 없음. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인.
 - 개발 환경: PASS — Windows 로컬 소스/Git 관리, GitHub 표준 Ubuntu 24.04 러너의 Debian 13 chroot 빌드 및 QEMU 검증.
 - Phase 1: PASS — Debian 13 Stable 기본 커널 기반 최소 amd64 CLI Live ISO, 공식 텍스트 설치 프로그램, CI 및 BIOS/UEFI 설치·부팅 기준선 확보.
