@@ -1,0 +1,29 @@
+"""Assert that CI users, passwords, unattended settings and probes are absent."""
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+banned = ['home/tester', 'opt/kokage-ci', 'run/kokage-ci', 'kokage-ci', 'preseed.cfg',
+          'usr/local/sbin/kokage-installed-check', 'etc/systemd/system/kokage-ci.service',
+          'etc/systemd/system/kokage-installed-check.service', 'etc/xdg/autostart/kokage-ci.desktop',
+          'etc/lightdm/lightdm.conf.d/90-kokage-ci.conf']
+errors = [f'CI path: {name}' for name in banned if (root / name).exists()]
+installed = set()
+for block in (root / 'var/lib/dpkg/status').read_text().split('\n\n'):
+    fields = dict(line.split(': ', 1) for line in block.splitlines() if ': ' in line and not line.startswith(' '))
+    if fields.get('Status') == 'install ok installed':
+        installed.add(fields['Package'])
+conflicts = installed & {'pulseaudio', 'ibus', 'sddm', 'gdm3', 'connman', 'ifupdown', 'isc-dhcp-client', 'modemmanager', 'cups', 'avahi-daemon'}
+errors += [f'Unwanted duplicate/server package: {name}' for name in sorted(conflicts)]
+if any(line.startswith('tester:') for line in (root / 'etc/passwd').read_text().splitlines()):
+    errors.append('CI account tester')
+for folder in ('etc', 'usr/local', 'home'):
+    for path in (root / folder).rglob('*'):
+        if path.is_symlink() or not path.is_file():
+            continue
+        data = path.read_bytes()
+        if any(token in data for token in (b'kokage-ci-only', b'KOKAGE_INSTALL_LATE_OK', b'partman-auto/disk')):
+            errors.append(f'CI content: {path.relative_to(root)}')
+print(json.dumps({'status': 'FAIL' if errors else 'PASS', 'checks': banned + ['CI account/content'], 'errors': errors}, indent=2))
+raise SystemExit(bool(errors))

@@ -40,7 +40,7 @@ def wait_vm(command, log, errors, timeout, marker=None):
     return success, round(time.monotonic() - start, 1)
 
 
-def validate(iso, output, firmware, temporary, timeout):
+def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None):
     work = temporary / firmware
     work.mkdir()
     acceleration = "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG"
@@ -94,6 +94,16 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
 """
     if firmware == "uefi":
         preseed += "d-i partman-partitioning/default_label string gpt\n"
+    if desktop:
+        preseed = preseed.replace('en_US.UTF-8', 'ko_KR.UTF-8')
+        late = ("mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
+                "cp /cdrom/kokage-ci/kokage-ci.service /target/etc/systemd/system/; "
+                "sed -i 's@ExecStart=.*@ExecStart=/bin/sh /opt/kokage-ci/setup-installed.sh@' /target/etc/systemd/system/kokage-ci.service; "
+                "cp /cdrom/kokage-ci/kokage-ci.desktop /target/etc/xdg/autostart/; "
+                "printf '[Seat:*]\\ngreeter-hide-users=true\\n' > /target/etc/lightdm/lightdm.conf.d/90-kokage-ci.conf; "
+                "in-target systemctl enable kokage-ci.service; echo KOKAGE_INSTALL_LATE_OK > /dev/ttyS0")
+        preseed = '\n'.join('d-i preseed/late_command string ' + late if line.startswith('d-i preseed/late_command ') else line
+                            for line in preseed.splitlines()) + '\n'
     (work / "preseed.cfg").write_text(preseed)
     (work / "installed-check").write_text("""#!/bin/sh
 set -eu
@@ -120,7 +130,7 @@ WantedBy=multi-user.target
         "deb https://deb.debian.org/debian trixie-updates main non-free-firmware\n"
         "deb https://security.debian.org/debian-security trixie-security main non-free-firmware\n")
     arguments = ("auto=true priority=critical file=/cdrom/preseed.cfg "
-                 "locale=en_US.UTF-8 keymap=us interface=auto "
+                 f"locale={'ko_KR' if desktop else 'en_US'}.UTF-8 keymap=us interface=auto "
                  "--- console=tty0 console=ttyS0,115200n8")
     (work / "isolinux.cfg").write_text(
         "default ci-install\nprompt 0\ntimeout 1\nlabel ci-install\n"
@@ -131,15 +141,17 @@ WantedBy=multi-user.target
         f" linux /install/vmlinuz {arguments}\n initrd /install/initrd.gz\n}}\n")
     test_iso = work / "test-only.iso"
     with (output / f"remaster-{firmware}.log").open("w") as log:
-        run(["xorriso", "-indev", str(iso), "-outdev", str(test_iso),
+        remaster = ["xorriso", "-indev", str(iso), "-outdev", str(test_iso),
              "-boot_image", "any", "replay",
              "-map", str(work / "isolinux.cfg"), "/isolinux/isolinux.cfg",
              "-map", str(work / "grub.cfg"), "/boot/grub/grub.cfg",
              "-map", str(work / "preseed.cfg"), "/preseed.cfg",
              "-map", str(work / "installed-check"), "/kokage-ci/installed-check",
              "-map", str(work / "installed-check.service"), "/kokage-ci/installed-check.service",
-             "-map", str(work / "sources.list"), "/kokage-ci/sources.list"],
-            stdout=log, stderr=subprocess.STDOUT)
+             "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
+        if desktop:
+            remaster += ["-map", str(fixture), "/kokage-ci"]
+        run(remaster, stdout=log, stderr=subprocess.STDOUT)
     common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", "2048",
               "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
               "-nic", "user,model=virtio-net-pci",
@@ -158,12 +170,15 @@ WantedBy=multi-user.target
     booted = False
     boot_seconds = None
     if installed:
-        boot_log = output / f"installed-boot-{firmware}.log"
-        # No ISO and no direct kernel: firmware must boot the installed disk.
-        booted, boot_seconds = wait_vm(
-            common + ["-boot", "c", "-serial", f"file:{boot_log}"], boot_log,
-            output / f"installed-qemu-{firmware}.log", 300,
-            "KOKAGE_INSTALLED_READY debian=13 rootfs=ext4 kernel=6.12.")
+        if desktop:
+            from vm_checks import desktop_boot
+            booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed")
+        else:
+            boot_log = output / f"installed-boot-{firmware}.log"
+            booted, boot_seconds = wait_vm(
+                common + ["-boot", "c", "-serial", f"file:{boot_log}"], boot_log,
+                output / f"installed-qemu-{firmware}.log", 300,
+                "KOKAGE_INSTALLED_READY debian=13 rootfs=ext4 kernel=6.12.")
     return {"firmware": firmware, "installation": "PASS" if installed else "FAIL",
             "installed_boot": "PASS" if booted else ("FAIL" if installed else "NOT TESTED"),
             "install_seconds": install_seconds, "boot_seconds": boot_seconds,
@@ -179,6 +194,8 @@ def main():
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("artifacts"))
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
+    parser.add_argument("--desktop", action="store_true")
+    parser.add_argument("--fixture", type=pathlib.Path, default=pathlib.Path("artifacts/ci-bundle"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     results = []
@@ -186,7 +203,7 @@ def main():
     for firmware in modes:
         with tempfile.TemporaryDirectory(prefix="kokage-install-", dir=os.environ["RUNNER_TEMP"]) as temp:
             results.append(validate(args.iso.resolve(), args.output.resolve(), firmware,
-                                    pathlib.Path(temp), args.timeout))
+                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve()))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
     raise SystemExit(0 if all(item["installed_boot"] == "PASS" for item in results) else 1)

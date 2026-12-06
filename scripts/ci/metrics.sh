@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C SYSTEMD_COLORS=0
+agent_pid=$1
+user_name=${2:-live}
+uid=$(id -u "$user_name")
+dir=/run/kokage-ci
+printf 'sample\tavailable_kib\tpss_kib\tsystem_services\tuser_services\tcpu_total\tcpu_busy\n' > "$dir/metrics.tsv"
+for sample in 1 2 3; do
+    : > "$dir/pss.tsv"
+    for file in /proc/[0-9]*/smaps_rollup; do
+        pid=${file#/proc/}; pid=${pid%/smaps_rollup}
+        [ "$pid" != "$$" ] && [ "$pid" != "$agent_pid" ] || continue
+        [ -r "$file" ] || continue
+        pss=$(awk '/^Pss:/{print $2}' "$file" 2>/dev/null) || continue
+        comm=$(cat "/proc/$pid/comm" 2>/dev/null) || continue
+        printf '%s\t%s\n' "$comm" "${pss:-0}" >> "$dir/pss.tsv"
+    done
+    pss=$(awk '{sum+=$NF}END{print sum+0}' "$dir/pss.tsv")
+    available=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+    services=$(systemctl list-units --type=service --state=running --no-legend --no-pager | grep -v 'kokage-ci' | wc -l)
+    user_services=0
+    if [ -S "/run/user/$uid/bus" ]; then
+        user_services=$(runuser -u "$user_name" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user list-units --type=service --state=running --no-legend --no-pager | wc -l)
+    fi
+    before=$(awk '/^cpu /{total=0;for(i=2;i<=9;i++)total+=$i;print total, total-$5-$6}' /proc/stat)
+    sleep 10
+    after=$(awk '/^cpu /{total=0;for(i=2;i<=9;i++)total+=$i;print total, total-$5-$6}' /proc/stat)
+    delta=$(printf '%s\n%s\n' "$before" "$after" | awk 'NR==1{t=$1;b=$2}NR==2{print $1-t,$2-b}')
+    total=${delta% *}; busy=${delta#* }
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$sample" "$available" "$pss" "$services" "$user_services" "$total" "$busy" >> "$dir/metrics.tsv"
+done
+printf 'KOKAGE_METRICS %s\n' "$(base64 -w0 "$dir/metrics.tsv")" > /dev/ttyS0
+printf 'KOKAGE_PSS %s\n' "$(base64 -w0 "$dir/pss.tsv")" > /dev/ttyS0
+printf 'KOKAGE_DISK %s\n' "$(df -B1 --output=used / | tail -1 | tr -d ' ')" > /dev/ttyS0

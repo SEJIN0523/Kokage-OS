@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=CI-only input verification
+Exec=/bin/sh /run/kokage-ci/user-check.sh
+OnlyShowIn=LXQt;

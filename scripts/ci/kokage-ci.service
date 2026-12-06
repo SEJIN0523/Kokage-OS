@@ -1,0 +1,9 @@
+[Unit]
+Description=CI-only guest verification
+After=systemd-user-sessions.service NetworkManager.service
+[Service]
+Type=simple
+ExecStart=/bin/sh /run/kokage-ci/root-check.sh
+RuntimeMaxSec=900
+[Install]
+WantedBy=multi-user.target

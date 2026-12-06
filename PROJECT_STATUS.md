@@ -9,7 +9,7 @@
 - Live readiness: PASS — 같은 ISO의 BIOS/UEFI TCG 부팅 및 Live 사용자 생성 확인.
 - 설치 및 ISO 없는 디스크 부팅: PASS — 검증 코드 2070391, [재검증 47582573310](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310). 새 12 GiB qcow2, BIOS/UEFI 각각 KVM. ext4 루트, tester 계정, 커널 6.12.118+deb13-amd64 확인.
 - 검증 ISO의 SHA-256과 현재 OS 레시피가 원본 51a081b와 같은지 확인했다. 원본 실행의 TCG 900초 설치 제한 실패는 재검증 결과와 별도로 이력에 유지한다.
-- 결과 및 변경은 [PR #1](https://github.com/SEJIN0523/Kokage-OS/pull/1)에 보존. PR 병합 및 Release 배포는 수행하지 않음.
-- Phase 2: NOT TESTED — LXQt 데스크톱/한국어 입력/GUI 로그인 통합 전. CLI 설치 기초 검증은 Phase 1에서 완료.
+- [PR #1](https://github.com/SEJIN0523/Kokage-OS/pull/1) 최종 검토 후 병합 완료(main 6e9f19f). Release 배포는 수행하지 않음.
+- Phase 2: IMPLEMENTED — 최소 LXQt/한국어 입력/네트워크/오디오 및 GUI·입력·자원 비교 CI 구현. 실제 빌드/검증은 NOT TESTED, 최초 Actions 실행 예정.
 - 대화형 로그인, 설치 후 네트워크 통신, Secure Boot, 실제 노트북 호환성·절전·전력·유휴 PSS/CPU는 NOT TESTED.
-- 다음: LXQt 최소 데스크톱 및 한국어 입력 기준선을 추가하고 패키지·서비스·용량 증가와 설치/부팅 회귀를 비교한다. 테마와 자체 앱은 해당 기준선 이후 진행한다.
+- 다음: Phase 2 ISO를 빌드하고 BIOS/UEFI Live·설치·그래픽 로그인·한글 실제 입력·네트워크/오디오를 검증하며 Phase 1 자원 비용을 비교한다.

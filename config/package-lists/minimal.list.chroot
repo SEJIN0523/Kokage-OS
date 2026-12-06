@@ -9,8 +9,6 @@ ca-certificates
 locales
 console-setup
 keyboard-configuration
-ifupdown
-isc-dhcp-client
 iproute2
 iputils-ping
 sudo

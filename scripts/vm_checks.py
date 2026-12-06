@@ -1,0 +1,138 @@
+"""QMP keyboard/screenshots and guest evidence collection for CI VMs."""
+import base64
+import csv
+import io
+import json
+import os
+import pathlib
+import re
+import socket
+import statistics
+import subprocess
+import time
+
+
+class QMP:
+    def __init__(self, path):
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.settimeout(5)
+        self.socket.connect(str(path))
+        self.stream = self.socket.makefile("rwb")
+        self.stream.readline()
+        self.call("qmp_capabilities")
+
+    def call(self, command, arguments=None):
+        data = {"execute": command}
+        if arguments is not None:
+            data["arguments"] = arguments
+        self.stream.write(json.dumps(data).encode() + b"\n")
+        self.stream.flush()
+        while True:
+            reply = json.loads(self.stream.readline())
+            if "error" in reply:
+                raise RuntimeError(reply["error"])
+            if "return" in reply:
+                return reply["return"]
+
+    def key(self, key):
+        self.call("send-key", {"keys": [{"type": "qcode", "data": key}], "hold-time": 80})
+        time.sleep(0.12)
+
+    def type_text(self, text):
+        for character in text:
+            self.key({"-": "minus", " ": "spc", "\n": "ret"}.get(character, character))
+
+    def screenshot(self, target):
+        from PIL import Image
+        ppm = target.with_suffix(".ppm")
+        self.call("screendump", {"filename": str(ppm)})
+        with Image.open(ppm) as screenshot:
+            screenshot.save(target)
+        ppm.unlink()
+
+    def close(self):
+        self.stream.close()
+        self.socket.close()
+
+
+def evidence(log, marker):
+    match = re.search(marker + r" ([A-Za-z0-9+/=]+)", log)
+    if not match:
+        raise RuntimeError(f"Missing guest evidence: {marker}")
+    return base64.b64decode(match[1]).decode("utf-8")
+
+
+def desktop_boot(common, work, output, firmware, mode, iso=None):
+    prefix = f"{mode}-{firmware}"
+    log = output / f"{prefix}.log"
+    qmp_path = work / "qmp.sock"
+    command = common + ["-vga", "virtio", "-audiodev", "none,id=audio0",
+                        "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
+                        "-serial", f"file:{log}", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
+    command += ["-boot", "d", "-cdrom", str(iso)] if iso else ["-boot", "c"]
+    start = time.monotonic()
+    passed = False
+    qmp = None
+    logged_in = False
+    typed = False
+    with (output / f"{prefix}-qemu.log").open("w") as errors:
+        process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
+        try:
+            while time.monotonic() - start < 900:
+                text = log.read_text(errors="replace") if log.exists() else ""
+                if qmp is None and qmp_path.exists():
+                    qmp = QMP(qmp_path)
+                if mode == "installed" and not logged_in and "KOKAGE_GREETER_READY" in text and qmp:
+                    time.sleep(3)
+                    qmp.screenshot(output / f"greeter-{firmware}.png")
+                    qmp.type_text("tester\n")
+                    time.sleep(1)
+                    qmp.type_text("kokage-ci-only\n")
+                    logged_in = True
+                if not typed and "KOKAGE_INPUT_READY" in text and qmp:
+                    time.sleep(1)
+                    qmp.type_text("gksrmf ")
+                    time.sleep(1)
+                    qmp.screenshot(output / f"input-{prefix}.png")
+                    qmp.key("ret")
+                    typed = True
+                marker = "KOKAGE_BASELINE_PASS" if mode == "baseline" else "KOKAGE_DESKTOP_PASS"
+                if marker in text:
+                    passed = True
+                    if qmp and mode != "baseline":
+                        qmp.screenshot(output / f"desktop-{prefix}.png")
+                    break
+                if "KOKAGE_CI_FAIL" in text or "Kernel panic" in text or process.poll() is not None:
+                    break
+                time.sleep(1)
+        finally:
+            if qmp:
+                qmp.close()
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+    result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
+              "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
+              "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
+              "graphical_login": "PASS" if passed and logged_in else "NOT TESTED"}
+    if passed:
+        text = log.read_text(errors="replace")
+        samples = list(csv.DictReader(io.StringIO(evidence(text, "KOKAGE_METRICS")), delimiter="\t"))
+        result["samples"] = [{key: int(value) for key, value in sample.items()} for sample in samples]
+        result["idle_pss_kib_mean"] = statistics.mean(int(item["pss_kib"]) for item in samples)
+        result["available_kib_mean"] = statistics.mean(int(item["available_kib"]) for item in samples)
+        result["cpu_percent_mean"] = statistics.mean(100 * int(item["cpu_busy"]) / int(item["cpu_total"]) for item in samples)
+        result["system_services"] = int(samples[-1]["system_services"])
+        result["user_services"] = int(samples[-1]["user_services"])
+        result["pss_processes_tsv"] = evidence(text, "KOKAGE_PSS")
+        result["root_used_bytes"] = int(re.search(r"KOKAGE_DISK (\d+)", text)[1])
+        if mode != "baseline":
+            result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
+            result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
+    (output / f"result-{prefix}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False), flush=True)
+    return passed, result["elapsed_seconds"]
