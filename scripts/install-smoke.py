@@ -95,8 +95,9 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
     if firmware == "uefi":
         preseed += "d-i partman-partitioning/default_label string gpt\n"
     if desktop:
-        preseed = preseed.replace('en_US.UTF-8', 'ko_KR.UTF-8')
-        late = ("mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
+        # Text installer supports English; test Korean in the installed desktop.
+        late = ("in-target locale-gen ko_KR.UTF-8; in-target update-locale LANG=ko_KR.UTF-8; "
+                "mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
                 "cp /cdrom/kokage-ci/kokage-ci.service /target/etc/systemd/system/; "
                 "sed -i 's@ExecStart=.*@ExecStart=/bin/sh /opt/kokage-ci/setup-installed.sh@' /target/etc/systemd/system/kokage-ci.service; "
                 "cp /cdrom/kokage-ci/kokage-ci.desktop /target/etc/xdg/autostart/; "
@@ -130,7 +131,7 @@ WantedBy=multi-user.target
         "deb https://deb.debian.org/debian trixie-updates main non-free-firmware\n"
         "deb https://security.debian.org/debian-security trixie-security main non-free-firmware\n")
     arguments = ("auto=true priority=critical file=/cdrom/preseed.cfg "
-                 f"locale={'ko_KR' if desktop else 'en_US'}.UTF-8 keymap=us interface=auto "
+                 "locale=en_US.UTF-8 keymap=us interface=auto "
                  "--- console=tty0 console=ttyS0,115200n8")
     (work / "isolinux.cfg").write_text(
         "default ci-install\nprompt 0\ntimeout 1\nlabel ci-install\n"
