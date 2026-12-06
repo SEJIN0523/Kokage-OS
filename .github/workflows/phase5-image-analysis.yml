@@ -1,0 +1,51 @@
+name: Phase 5 existing image cost analysis
+on:
+  push:
+    branches: [feat/phase4a-azure-alpha]
+    paths: [.github/workflows/phase5-image-analysis.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  initrd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-407d941f22792f485b0752d66d0bbed0a38d2c35
+          run-id: 47618784335
+          github-token: ${{ github.token }}
+          path: artifacts/candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-ed8098437221ee8e5d7a5262b607b3daff173500
+          run-id: 47611203717
+          github-token: ${{ github.token }}
+          path: artifacts/baseline
+      - name: Inspect existing initramfs without rebuilding or booting
+        run: |
+          echo 'e112125386fbc098bd7ba6f965844063d7b6d4248bc2ddfc387633a76c156b44  artifacts/candidate/kokage-amd64.iso' | sha256sum --check -
+          echo '5f23de36098d980c404e809912b1e6b04d4acc48b2dbc4675d59aa16aaeba04b  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends initramfs-tools-core zstd lz4 cpio
+          point=$(mktemp -d "$RUNNER_TEMP/kokage-iso-readonly.XXXXXX")
+          trap 'sudo umount "$point" 2>/dev/null || true' EXIT
+          for profile in baseline candidate; do
+            sudo mount -o loop,ro "artifacts/$profile/kokage-amd64.iso" "$point"
+            cp "$point/live/initrd.img" "artifacts/$profile/initrd.img"
+            sudo umount "$point"
+            unmkinitramfs "artifacts/$profile/initrd.img" "artifacts/$profile/unpacked"
+          done
+          python3 scripts/initrd-cost.py artifacts
+          cat artifacts/initrd-cost.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phase5-initrd-cost-${{ github.sha }}
+          path: artifacts/initrd-cost.*
+          retention-days: 3

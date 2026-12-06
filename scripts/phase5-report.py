@@ -17,8 +17,8 @@ def compact(d):
     e=d.get('extended',{})
     wake=e.get('wakeups',{})
     samples=[s['idle_exit_events_per_second'] for s in wake.get('samples',[]) if s.get('idle_exit_events_per_second') is not None]
-    return {'ram_mib':d.get('ram_used_kib_mean',0)/1024,
-            'pss_mib':d.get('idle_pss_kib_mean',0)/1024,
+    return {'ram_mib':d['ram_used_kib_mean']/1024 if 'ram_used_kib_mean' in d else None,
+            'pss_mib':d['idle_pss_kib_mean']/1024 if 'idle_pss_kib_mean' in d else None,
             'cpu_percent':d.get('cpu_percent_mean'),
             'services':[d.get('system_services'),d.get('user_services')],
             'session_ready_s':e.get('session_ready_uptime'),
@@ -61,6 +61,9 @@ for folder in sorted(root.glob('phase5-visual-*')):
         if sizes!={expected_size}: errors.append(f'{folder.name}/{profile}: dimensions {sizes}')
     if len(pair)==2:
         b,c=pair['baseline'],pair['candidate']
+        if any(item[key] is None for item in (b,c) for key in ('ram_mib','pss_mib')):
+            errors.append(f'{folder.name}: resource samples unavailable, not zero')
+            continue
         if b['cpu_model']!=c['cpu_model']:errors.append(f'{folder.name}: CPU differs')
         delta=c['ram_mib']-b['ram_mib']
         budget={'idle_ram_500_mib':'PASS' if c['ram_mib']<=500 else 'FAIL',
