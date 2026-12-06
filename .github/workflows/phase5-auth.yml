@@ -47,7 +47,7 @@ jobs:
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           echo light > artifacts/ci-bundle/ui-theme
           echo 2 > artifacts/ci-bundle/ui-scale
-          touch artifacts/ci-bundle/design-review
+          touch artifacts/ci-bundle/design-review artifacts/ci-bundle/shutdown-proof
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
           bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware uefi --desktop --output "$(pwd)/artifacts/auth"

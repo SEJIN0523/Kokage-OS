@@ -143,6 +143,7 @@ for _attempt in $(seq 1 90); do
                 done
                 if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
                 if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
                 echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
                 suspend_before=$(cat /sys/power/suspend_stats/success)
                 if systemctl --no-block suspend; then
@@ -163,6 +164,7 @@ for _attempt in $(seq 1 90); do
                     done
                     if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
                     if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
+                    test "$(loginctl show-session "$session" -p Active --value)" = yes
                     echo KOKAGE_SUSPEND_UNLOCKED > /dev/ttyS0
                 else
                     echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0
