@@ -80,7 +80,17 @@ public:
                 if (settings.value("panel2/width").toInt()==1 && w->layout() && w->screen()) {
                     const auto screen=w->screen()->geometry();
                     const int limit=qMax(1,screen.width()-24);
-                    const int desired=qMin(limit,qMax(224,w->layout()->minimumSize().width()));
+                    // QuickLaunch has a zero minimum width even when it contains
+                    // more launchers. Count actual embedded buttons so they cannot
+                    // disappear beyond a dock sized for the old three-app default.
+                    int content=0,count=0;
+                    for (auto *button:w->findChildren<QToolButton *>()) {
+                        if (!button->isVisible() || button->window()!=w) continue;
+                        content+=qMax(40,qMin(button->maximumWidth(),button->sizeHint().width()));
+                        ++count;
+                    }
+                    content+=16+qMax(0,count-1)*4;
+                    const int desired=qMin(limit,qMax(224,qMax(content,w->layout()->minimumSize().width())));
                     auto geometry=w->geometry();
                     geometry.setWidth(desired);
                     geometry.moveLeft(screen.x()+(screen.width()-desired)/2);

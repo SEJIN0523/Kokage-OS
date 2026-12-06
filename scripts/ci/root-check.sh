@@ -96,7 +96,9 @@ apps_seen=" "
 for _attempt in $(seq 1 90); do
     for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
         case "$apps_seen" in *" $app_name "*) continue ;; esac
-        if pgrep -u "$uid" -x "$app_name" >/dev/null; then
+        if pgrep -u "$uid" -x "$app_name" >/dev/null && runuser -u "$user_name" -- \
+            env DISPLAY="$(cat "$dir/session-display")" XAUTHORITY="$(cat "$dir/session-xauthority")" \
+            python3 "$dir/app-timing.py" --wait-window "$app_name"; then
             echo "KOKAGE_APP_READY $app_name" > /dev/ttyS0
             apps_seen="$apps_seen$app_name "
         fi

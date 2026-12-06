@@ -112,3 +112,4 @@
 - 47646252487: ISO 빌드/배포 혼입 방지 및 Light/Dark 1x/2x 4쌍 PASS. BIOS 설치·실제 로그인·수동 잠금·잘못된 암호 거부·정상 암호·세션 복귀 PASS. 자동 잠금 단계는 FAIL: LXQt 2.1 IdlenessWatcher가 XScreenSaver timeout을 suspend하므로 xset timeout 단독 검증/기본값 가정이 부적절했다. 기존 LXQt idle action -2(잠금)로 10분 기본값을 연결하며 CI도 같은 정책의 시간만 단축한다. watcher를 끄거나 인증을 우회하지 않는다.
 - 실제 화면의 로고/시계 겹침 및 창 버튼 미세 표시를 수정한다. XBM 데이터를 선언과 같은 줄에 쓴 것이 Xlib에서 거부되어 내장 버튼으로 대체됨을 Xlib 원본으로 확인했다. 데이터 개행과 실제 XReadBitmapFileData 정적 회귀를 추가한다. 기본 앱 번역/즐겨찾기/범주 아이콘과 Qt 컨트롤 크기도 함께 마무리한다. 아직 최종 ISO 검증 전이다.
 - 배포 기본 LightDM 설정에 남은 Noto 글꼴을 Pretendard로 수정한다. CI가 글꼴까지 덮어써 제품 기본값 차이를 가렸으므로 CI의 font-name 덮어쓰기를 제거한다. 패키지·커널·initrd·native 실행 파일은 그대로인 자산 변경이므로 기존 refine 경로로 ISO를 재사용한다. 전체 live-build는 반복하지 않는다.
+- 55d8007 실제 화면에서 늘어난 즐겨찾기 중 마지막 앱이 잘리는 것을 확인했다. QuickLaunch 최소 폭이 0이라 이전 3앱용 최소 도크 폭이 유지되던 문제다. 기존 네이티브 스타일에서 실제 패널 버튼의 크기를 합산한다. Firefox 창 캡처도 프로세스만이 아닌 기존 app-timing의 EWMH 창 관측을 재사용한다. 기존 ISO의 패키지·커널·initrd는 유지하고 작은 Qt 스타일만 재컴파일한다.

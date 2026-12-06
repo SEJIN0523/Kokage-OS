@@ -129,6 +129,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     shutdown_passed = None
     shutdown_seconds = None
     suspend_passed = None
+    apps_results = {}
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -180,10 +181,12 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
                                 command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
                                 launched=qmp.launch(command,output/f'launch-{app_name}-{prefix}.png',scene_scale,scene_light)
-                                deadline=time.monotonic()+8
+                                deadline=time.monotonic()+12
                                 while time.monotonic()<deadline and ('KOKAGE_APP_READY '+app_name) not in log.read_text(errors='replace'):
                                     time.sleep(.25)
-                                apps_ok=apps_ok and launched and ('KOKAGE_APP_READY '+app_name) in log.read_text(errors='replace')
+                                app_ready=launched and ('KOKAGE_APP_READY '+app_name) in log.read_text(errors='replace')
+                                apps_results[app_name]='PASS' if app_ready else 'FAIL'
+                                apps_ok=apps_ok and app_ready
                                 qmp.screenshot(output/f'app-{app_name}-{prefix}.png')
                                 qmp.chord('alt','f4');time.sleep(.5)
                             passed=passed and apps_ok
@@ -327,6 +330,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
+    result['essentials_apps']=apps_results
     result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if 'KOKAGE_AUTO_UNLOCKED' in text else 'NOT TESTED'
