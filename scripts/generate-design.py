@@ -52,6 +52,12 @@ for name,(color,mark) in marks.items():
     write(f'usr/share/kokage/azure/icon-candidates/outline-{name}.svg',svg(tile(T['semantic'][color],mark,True)))
 aliases={'qterminal':'utilities-terminal','pcmanfm-qt':'system-file-manager','lxqt-config':'preferences-system','preferences-desktop':'preferences-system','preferences-desktop-keyboard':'preferences-system','lxqt-config-appearance':'preferences-desktop-theme','network-manager':'preferences-system-network','pavucontrol-qt':'multimedia-volume-control'}
 for name,target in aliases.items(): icons[name]=icons[target]
+for name,target in {'applications-graphics':'image-x-generic','applications-utilities':'accessories-text-editor',
+    'applications-system':'preferences-system','applications-office':'application-pdf',
+    'applications-multimedia':'multimedia-volume-control','applications-internet':'kokage-locale',
+    'applications-other':'preferences-system','applications-development':'utilities-terminal',
+    'applications-science':'kokage-diagnostics','preferences-desktop-peripherals':'preferences-system'}.items():
+    icons[name]=icons[target]
 icons['start-here']=logo
 for name,body in icons.items(): write(f'usr/share/icons/Kokage-Azure/scalable/apps/{name}.svg',svg(body))
 folder='<path d="M3 6h7l2 3h9v10H3Z" fill="#5195E1"/><path d="M3 10h18v3H3Z" fill="#A8D0EF"/>'
@@ -68,7 +74,7 @@ for variant,p in T['palettes'].items():
     a='#172F4C' if dark else '#E4EFF9'; b='#204265' if dark else '#D4E6F6'; c='#2F5A80' if dark else '#BAD6EF'
     wallpaper=f'<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600"><rect width="2560" height="1600" fill="{bg}"/><path d="M0 1130C610 750 1270 1450 2560 770V1600H0Z" fill="{a}"/><path d="M0 1320C880 840 1440 1660 2560 1040V1600H0Z" fill="{b}"/><path d="M0 1490C900 1100 1770 1690 2560 1270V1600H0Z" fill="{c}" opacity=".55"/></svg>\n'
     write(f'usr/share/backgrounds/kokage-azure/azure-{variant}.svg',wallpaper)
-    lock=wallpaper.replace('</svg>',f'<g transform="translate(1236 500) scale(3.67)">{logo}</g></svg>')
+    lock=wallpaper.replace('</svg>',f'<g transform="translate(1236 300) scale(3.67)">{logo}</g></svg>')
     write(f'usr/share/kokage/azure/lock-{variant}.svg',lock)
     qss=f"""/* Token-generated native LXQt; no blur, timers or compositor. */
 LXQtPanel #BackgroundWidget {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};border-radius:12px;}}

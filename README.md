@@ -94,6 +94,31 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 계획은 [KOKAGE_MASTER_PLAN.md](KOKAGE_MASTER_PLAN.md), 진행 상태는
 [PROJECT_STATUS.md](PROJECT_STATUS.md), 이력은 [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)를 참조한다.
 
+## Azure Preview 개발 구성
+
+PR5의 Light 참조를 바탕으로 두 획 로고·물결 배경·Pretendard·JetBrains Mono와
+공통 Qt/GTK 스타일을 통합한다. 기본 앱은 Debian의 FeatherPad, LXImage-Qt,
+qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다.
+
+| 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
+|---|---|---|
+| Debian i3lock | Stable 패키지/보안 업데이트 경로, 가장 작은 구성 | 정적 배경·기본 인증 표시. 시계·날짜·글꼴 구성 제약. Debian PAM 정책 제공 및 시각 실행 파일 부재 시 단순 대체 |
+| 고정 i3lock-color | 별도 소스 빌드, upstream/Debian 보안 변경 직접 검토, 렌더링 의존성 추가 | Pretendard·한글 상태·시계·날짜·Light/Dark·DPI 대응. Preview 시각 계층으로 통합 |
+
+LightDM은 최초 로그인용으로 유지한다. xss-lock 하나가 기존 세션/logind 이벤트를
+받고, LXQt의 유휴 잠금과 수동 잠금도 같은 경로로 처리한다. 기존 LXQt idle watcher가
+XScreenSaver timeout을 중지하므로 LXQt의 잠금 action을 사용한다. 새 프로필 기본값은
+10분이고 기존 사용자 설정을 강제 변경하지 않는다. 절전은 xss-lock의 readiness FD로 연동한다.
+인증은 upstream의 `pam_start("i3lock")`와 Debian `/etc/pam.d/i3lock`을 유지한다.
+별도 실행 파일 `/usr/libexec/kokage/i3lock-color`는 패키지 파일을 덮어쓰지 않는다.
+블러·애니메이션·상주 테마 서비스는 없고 시계는 잠긴 동안만 초 단위 갱신한다.
+
+`native/locker-source.json`에 소스 커밋/해시, `design/font-sources.json`에 글꼴 출처/해시를
+고정한다. BSD-3-Clause 및 포함 코드 고지와 글꼴 OFL 고지를 이미지에 보존한다.
+i3lock-color는 Debian 보안 업데이트로 자동 갱신되지 않으므로 upstream 수정과 Debian
+i3lock 보안 변경을 검토하고 새 빌드로 반영해야 한다. 인증 소스·PAM 정책은 변경하지 않는다.
+실제 검증 상태는 PROJECT_STATUS.md/BENCHMARKS.md를 참조하며 잠금 회귀 통과 전 배포하지 않는다.
+
 ## 기술 근거
 
 - [Debian Live 빌드 요구 사항](https://live-team.pages.debian.net/live-manual/html/live-manual/installation.en.html)

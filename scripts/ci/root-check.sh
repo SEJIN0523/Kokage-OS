@@ -105,18 +105,23 @@ for _attempt in $(seq 1 90); do
         if [ -z "$session" ]; then exit 0; fi
     fi
     if [ -n "$session" ] && { pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; }; then
+        locker_pid=$(pgrep -u "$uid" -x i3lock-color || pgrep -u "$uid" -x i3lock)
+        locker_pss=$(awk '/^Pss:/{print $2}' "/proc/$locker_pid/smaps_rollup")
+        locker_bytes=$(stat -c %s /usr/libexec/kokage/i3lock-color)
+        printf 'KOKAGE_LOCKER_COST pss_kib=%s binary_bytes=%s\n' "$locker_pss" "$locker_bytes" > /dev/ttyS0
         echo KOKAGE_LOCKED > /dev/ttyS0
         rejected=false
         for _unlock in $(seq 1 60); do
             if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q 'pam_unix(i3lock:auth): authentication failure;.*user=tester'; then
                 test "$(loginctl show-session "$session" -p Active --value)" = yes
+                kill -0 "$locker_pid"
                 echo KOKAGE_WRONG_PASSWORD_REJECTED > /dev/ttyS0
                 rejected=true
             fi
             if [ "$rejected" = true ] && ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then
                 test "$(loginctl show-session "$session" -p Active --value)" = yes
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
-                # The host now requests a short XSS timeout in this disposable VM.
+                # The host now shortens the actual LXQt idle policy in this VM.
                 for _auto in $(seq 1 40); do
                     if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
                         echo KOKAGE_AUTO_LOCKED > /dev/ttyS0

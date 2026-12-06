@@ -108,3 +108,6 @@
 - 사용자 지시에 따라 light-locker 추적 종료, 기존 중단/횟수 제한 해제. Debian i3lock PAM + xss-lock 이벤트 연동, 고정 upstream i3lock-color 시각 계층을 구현했다. 인증 소스/배포 PAM은 변경하지 않는다. 소스 고정/재배포 고지 및 업데이트 검토 책임은 native/locker-source.json에 기록한다.
 - PR5 참조를 실제 토큰/로고/파도 배경/글꼴/도크에 통합. Pretendard Variable과 필요한 JetBrains Mono 두 weight만 OFL 고지와 해시로 포함한다. 기존 앱 재사용으로 편집기/사진/PDF/압축/브라우저를 구성하며 새 상주 앱은 만들지 않는다.
 - 정적 검사와 빌드/VM 작업을 분리한다. 실사용 배포는 잠금·인증 및 설치 검증 통과 전 금지한다. 실제 검증 결과는 실행 후 갱신한다.
+
+- 47646252487: ISO 빌드/배포 혼입 방지 및 Light/Dark 1x/2x 4쌍 PASS. BIOS 설치·실제 로그인·수동 잠금·잘못된 암호 거부·정상 암호·세션 복귀 PASS. 자동 잠금 단계는 FAIL: LXQt 2.1 IdlenessWatcher가 XScreenSaver timeout을 suspend하므로 xset timeout 단독 검증/기본값 가정이 부적절했다. 기존 LXQt idle action -2(잠금)로 10분 기본값을 연결하며 CI도 같은 정책의 시간만 단축한다. watcher를 끄거나 인증을 우회하지 않는다.
+- 실제 화면의 로고/시계 겹침 및 창 버튼 미세 표시를 수정한다. XBM 데이터를 선언과 같은 줄에 쓴 것이 Xlib에서 거부되어 내장 버튼으로 대체됨을 Xlib 원본으로 확인했다. 데이터 개행과 실제 XReadBitmapFileData 정적 회귀를 추가한다. 기본 앱 번역/즐겨찾기/범주 아이콘과 Qt 컨트롤 크기도 함께 마무리한다. 아직 최종 ISO 검증 전이다.

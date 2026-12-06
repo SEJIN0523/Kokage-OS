@@ -128,7 +128,7 @@ osd.label.text.color: {p['text']}
     write(f'usr/share/themes/{name}/openbox-3/themerc', ob)
     for button, bits in {'close': [0x41,0x22,0x14,0x08,0x14,0x22,0x41], 'iconify': [0,0,0,0,0,0x7f,0],
                          'max': [0x7f,0x41,0x41,0x41,0x41,0x41,0x7f], 'desk': [0x08,0x1c,0x3e,0x08,0x08,0x08,0]}.items():
-        write(f'usr/share/themes/{name}/openbox-3/{button}.xbm', '#define glyph_width 7\n#define glyph_height 7\nstatic unsigned char glyph_bits[] = {'+', '.join(hex(value) for value in bits)+'};\n')
+        write(f'usr/share/themes/{name}/openbox-3/{button}.xbm', '#define glyph_width 7\n#define glyph_height 7\nstatic unsigned char glyph_bits[] = {\n'+', '.join(hex(value) for value in bits)+'\n};\n')
     hidpi_name = name + '-HiDPI'
     write(f'usr/share/themes/{hidpi_name}/openbox-3/themerc', ob.replace('border.width: 1', 'border.width: 2').replace('padding.width: 8', 'padding.width: 12').replace('padding.height: 8', 'padding.height: 16'))
     for button in ('close', 'iconify', 'max', 'desk'):
@@ -139,7 +139,7 @@ osd.label.text.color: {p['text']}
         for row in rows:
             wide = sum(3 << (2*bit) for bit in range(7) if row & (1 << bit))
             scaled.extend([wide & 255, wide >> 8] * 2)
-        write(f'usr/share/themes/{hidpi_name}/openbox-3/{button}.xbm', '#define glyph_width 14\n#define glyph_height 14\nstatic unsigned char glyph_bits[] = {'+', '.join(hex(value) for value in scaled)+'};\n')
+        write(f'usr/share/themes/{hidpi_name}/openbox-3/{button}.xbm', '#define glyph_width 14\n#define glyph_height 14\nstatic unsigned char glyph_bits[] = {\n'+', '.join(hex(value) for value in scaled)+'\n};\n')
     colors = ([p['window'], '#D45B70', '#639A80', '#A88546', '#5195E1', '#A482C5', '#579CAE', p['text']] if dark else
               [p['text'], '#9B233F', '#286348', '#785C24', '#245C9D', '#71498E', '#236775', p['text']])
     terminal = f'[General]\nDescription=Kokage Azure {variant.title()}\nOpacity=1\n[Background]\nColor='+','.join(str(int(p['window'][i:i+2],16)) for i in (1,3,5))+'\n[Foreground]\nColor='+','.join(str(int(p['text'][i:i+2],16)) for i in (1,3,5))+'\n'

@@ -5,5 +5,6 @@ case "$XDG_SESSION_ID" in *[!a-zA-Z0-9]*|'') exit 1 ;; esac
 # A per-session lock prevents duplicate event listeners without a new service.
 exec 9>"$XDG_RUNTIME_DIR/kokage-lock-$XDG_SESSION_ID.lock"
 flock -n 9 || exit 0
-# Preserve the X server's configured idle timeout. New profiles default to 10 min.
+# LXQt owns idle timing (10 min defaults) and calls kokage-lock. Its idle
+# watcher suspends the X server timeout, so do not create a competing timer.
 exec xss-lock --transfer-sleep-lock --session "$XDG_SESSION_ID" -- /usr/lib/kokage/lock-screen

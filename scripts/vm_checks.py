@@ -128,6 +128,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     activation = 'keypad-enter-after-visible-selection'
     shutdown_passed = None
     shutdown_seconds = None
+    suspend_passed = None
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -231,6 +232,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                 while time.monotonic()<deadline and 'KOKAGE_WRONG_PASSWORD_REJECTED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
                                 wrong_rejected='KOKAGE_WRONG_PASSWORD_REJECTED' in log.read_text(errors='replace')
+                                # PAM logs rejection before its fail-delay completes.
+                                # Let the upstream locker render its resulting state.
+                                if wrong_rejected:time.sleep(2.5)
                                 qmp.screenshot(output/f'wrong-password-{prefix}.png')
                                 if wrong_rejected:
                                     qmp.type_text("kokage-ci-only\n")
@@ -239,7 +243,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                             lock_passed=lock_ready and wrong_rejected and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
                             if lock_passed:
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
-                                qmp.launch('xset s 3 0',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
+                                qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
                                 while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                                 if 'KOKAGE_AUTO_LOCKED' in log.read_text(errors='replace'):
@@ -325,7 +329,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if 'KOKAGE_AUTO_UNLOCKED' in text else 'NOT TESTED'
-    result['suspend_resume_lock']='PASS' if 'KOKAGE_SUSPEND_UNLOCKED' in text else 'NOT TESTED'
+    result['suspend_resume_lock']='PASS' if suspend_passed else 'FAIL' if suspend_passed is False else 'NOT TESTED'
+    cost=re.search(r'KOKAGE_LOCKER_COST pss_kib=(\d+) binary_bytes=(\d+)',text)
+    if cost:result['locker_cost']={'locked_pss_kib':int(cost[1]),'binary_bytes':int(cost[2])}
     result['runner_activation']=activation
     result['shutdown']='PASS' if shutdown_passed else 'FAIL' if shutdown_passed is False else 'NOT TESTED'
     result['shutdown_request_to_exit_seconds']=shutdown_seconds

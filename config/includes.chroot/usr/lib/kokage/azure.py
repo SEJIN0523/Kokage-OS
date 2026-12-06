@@ -93,6 +93,13 @@ def apply(variant, home, defaults=False, scale=None):
         'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
         'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
         'showdesktop':{'type':'showdesktop','alignment':'Right'}})
+    # Include installed Essentials in the same existing panel/menu. No new app shell.
+    browser=Path('/usr/share/applications/firefox-esr.desktop')
+    notes=Path('/usr/share/applications/featherpad.desktop')
+    if browser.exists() and notes.exists():
+        ini(files[1], {'fancymenu': {'favorites\\size':6,
+            'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
+            'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
     ET.register_namespace('', namespace)
     theme = tree.getroot().find(f'{{{namespace}}}theme')
     if theme is None:
