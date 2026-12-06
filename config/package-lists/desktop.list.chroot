@@ -59,3 +59,5 @@ librsvg2-common
 
 # Transient boot/shutdown renderer; no session daemon.
 plymouth
+# Text and password/question rendering share the existing GTK/Pango libraries.
+plymouth-label

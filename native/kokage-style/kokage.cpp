@@ -11,12 +11,14 @@
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
+    QJsonObject palettes;
 public:
     KokageStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {
         setObjectName("Kokage");
         QFile file("/usr/share/kokage/azure/design-tokens.json");
         if (file.open(QIODevice::ReadOnly)) {
             const auto root = QJsonDocument::fromJson(file.readAll()).object();
+            palettes = root.value("palettes").toObject();
             radius = qBound(0, root.value("radius").toObject().value("control").toInt(6), 12);
         }
     }
@@ -40,7 +42,9 @@ public:
         const bool enabled=opt->state.testFlag(State_Enabled);
         QColor fill=pe==PE_PanelLineEdit ? opt->palette.color(QPalette::Base) : opt->palette.color(QPalette::Window);
         if ((hover||active) && enabled) fill=opt->palette.color(QPalette::Highlight);
-        QColor border=focus ? QColor(dark?"#82B9F4":"#245C9D") : QColor(dark?"#283449":"#D7E3F0");
+        const auto theme=palettes.value(dark?"dark":"light").toObject();
+        QColor border(theme.value(focus?"focus":"border").toString());
+        if (!border.isValid()) border=opt->palette.color(QPalette::Mid);
         p->save();p->setRenderHint(QPainter::Antialiasing);
         if (!enabled) p->setOpacity(.55);
         p->setPen(QPen(border,focus?2:1));p->setBrush(fill);

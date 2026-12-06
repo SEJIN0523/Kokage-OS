@@ -54,6 +54,7 @@ printf 'KOKAGE_INPUT_RESULT %s\n' "$(base64 -w0 "$dir/input-result.json")" > /de
 echo KOKAGE_NETWORK_AUDIO_PASS > /dev/ttyS0
 sleep 60
 sh "$dir/metrics.sh" "$$" "$user_name"
+if [ -f "$dir/design-review" ]; then echo KOKAGE_LOCK_COVERAGE > /dev/ttyS0; fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 
 # CI-only post-metrics lock round trip. No guest sleeps are added to product startup.

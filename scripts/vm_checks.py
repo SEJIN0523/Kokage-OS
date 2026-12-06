@@ -132,7 +132,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         time.sleep(2)
                         qmp.screenshot(output / f"settings-{prefix}.png")
                         qmp.chord("alt", "f4")
-                        if mode == "installed":
+                        if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
                             qmp.chord("alt", "f2")
                             time.sleep(.5)
                             qmp.type_text("light-locker-command -l\n")
