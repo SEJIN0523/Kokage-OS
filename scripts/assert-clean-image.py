@@ -21,7 +21,7 @@ if (root/'usr/share/kokage/plasma-session').exists():
     errors += [f'Duplicate desktop or locker: {name}' for name in sorted(duplicates)]
     for name in ('etc/xdg/autostart/kokage-lock.desktop','usr/libexec/kokage/i3lock-color'):
         if (root/name).exists():errors.append('Legacy lock payload: '+name)
-    if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6'}<=installed:
+    if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6','upower'}<=installed:
         errors.append('Missing selected desktop/login/authentication package')
 if (root/'usr/bin/kokage-notes').exists():
     if 'kwrite' not in installed or 'featherpad' in installed:

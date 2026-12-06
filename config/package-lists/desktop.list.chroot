@@ -12,6 +12,8 @@ plasma-nm
 plasma-pa
 bluedevil
 powerdevil
+# Stock battery/device provider used by Plasma/Solid; no custom power daemon.
+upower
 kde-config-screenlocker
 polkit-kde-agent-1
 xdg-desktop-portal-kde

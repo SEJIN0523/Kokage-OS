@@ -172,10 +172,12 @@ def files():
     window = start(['kokage-files', '--new-window', str(source)], 'pcmanfm-qt')
     # A mapped window may precede its asynchronous folder listing. Require
     # the real selected URI in the file clipboard before leaving the folder.
-    def copy_selected():
-        key('ctrl+a');key('ctrl+c')
+    def copy_selected(path=original):
+        # Ctrl+A selects rows without necessarily setting a current index.
+        # Native inline F2 editing requires a real current item (Home).
+        key('Home');key('ctrl+a');key('ctrl+c')
         uri=run([XCLIP,'-selection','clipboard','-o','-target','text/uri-list'],text=True)
-        return original.as_uri() in uri.stdout
+        return path.as_uri() in uri.stdout
     wait(copy_selected)
     navigate(str(target));key('ctrl+v')
     copied = target / original.name
@@ -185,7 +187,8 @@ def files():
     destination = moved / original.name
     wait(lambda: destination.exists() and not copied.exists())
     xdo('windowactivate','--sync',window)
-    key('ctrl+a');key('F2')
+    wait(lambda:copy_selected(destination))
+    key('F2')
     # A single item uses the native inline editor, with only its basename
     # selected. A new top-level dialog is not expected for this path.
     time.sleep(.4);paste('이름 변경');key('Return')
@@ -207,8 +210,9 @@ def files():
     wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
     assert renamed.exists()
     # A separate disposable single-file folder prevents selection ambiguity.
-    trash_test=BASE/'trash-test';trash_test.mkdir();trash_path=trash_test/'휴지통 복원.txt';trash_path.write_bytes(original.read_bytes())
-    navigate(str(trash_test));key('ctrl+a');key('Delete');time.sleep(.5)
+    trash_test=Path(tempfile.mkdtemp(prefix='kokage-trash-',dir=Path.home()))
+    trash_path=trash_test/'휴지통 복원.txt';trash_path.write_bytes(original.read_bytes())
+    navigate(str(trash_test));wait(lambda:copy_selected(trash_path));key('Delete');time.sleep(.5)
     if trash_path.exists():key('Return')
     wait(lambda:not trash_path.exists())
     # /tmp can be a separate mount with its own .Trash-$uid. Enumerate the
@@ -476,7 +480,9 @@ def settings():
     timed=run(['python3',str(ROOT/'app-timing.py'),'--control-only'])
     assert timed.returncode==0
     RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
-    for page in ('system','storage','power','network','appearance','updates'):
+    pages=['system','storage','power','network','appearance','updates']
+    if Path('/usr/share/kokage/plasma-session').exists():pages.append('profiles')
+    for page in pages:
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
         # UI must respond while data collection is a child process.
         assert window in mapped('kokage-control');close()

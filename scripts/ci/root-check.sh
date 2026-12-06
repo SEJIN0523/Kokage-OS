@@ -38,7 +38,8 @@ if [ -f /usr/share/kokage/plasma-session ]; then
 fi
 locker_pid() {
     if [ "$plasma" = true ]; then
-        pgrep -o -u "$uid" -f '^/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet( |$)'
+        # KLibexec may return /lib on a merged-/usr Debian installation.
+        pgrep -o -u "$uid" -f '^(/usr)?/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet( |$)'
     else
         pgrep -o -u "$uid" -x i3lock-color || pgrep -o -u "$uid" -x i3lock
     fi
@@ -89,6 +90,10 @@ if [ "$plasma" = true ]; then processes='plasmashell kwin_x11 pcmanfm-qt fcitx5'
 for process in $processes; do pgrep -x "$process" >/dev/null; done
 if [ "$mode" = installed ]; then user_name=tester; test "$greeter" -eq 1; else user_name=live; fi
 uid=$(id -u "$user_name")
+if [ "$plasma" = true ]; then
+    # The stock provider is needed on real battery-equipped systems as well.
+    busctl --system --timeout=5 get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower DaemonVersion > "$dir/upower.log"
+fi
 nmcli -t -f STATE general | grep -q '^connected'
 ping -c 1 -W 5 10.0.2.2 >/dev/null
 getent ahostsv4 deb.debian.org >/dev/null
