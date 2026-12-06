@@ -21,7 +21,17 @@
 - Debian ISO 빌드 및 Linux 검증은 GitHub Actions 표준 Ubuntu 러너에서 수행한다. 기존 클라우드 연결 장애나 Docker mount 권한 문제를 반복 해결하지 않는다. GitHub CLI로 브랜치/커밋/push/PR/Actions 실행과 로그 분석/수정을 진행하고 의미 있는 작업 단위마다 개발 기록과 GitHub 브랜치를 갱신한다.
 
 
-## 현재 운영 지시 — 2026-12-06 제품 개발 재개
+## 현재 운영 지시 — 2026-12-07 올라운드 데스크톱 OS
+
+최신 사용자 지시가 과거 수치·특정 하드웨어·무컴포지터·LXQt/Openbox 고정 규칙에 우선한다. 다양한 데스크톱·노트북에서의 디자인, 실사용성, 적응성, 효율성, 안정성 및 유지보수성을 목표로 한다. RAM/ISO/설치 용량의 절대 제한과 디자인 추가 RAM 30MiB 제한을 폐지한다. 실제 비용을 지속 측정하되 UI 품질을 수치만으로 희생하지 않는다. GPU 가속·컴포지터·그림자·둥근 모서리·절제된 투명도/애니메이션을 허용한다.
+
+Debian13 Stable·Firefox ESR·검증된 기능과 인증 보안을 유지하며 LXQt+Openbox+Picom, LXQt+KWin, 합리적 대안 및 필요시 최소 Plasma를 기존 ISO/일회용 디스크 환경에서 비교한다. 후보마다 전체 ISO를 만들지 않는다. 최종 ISO는 선택한 하나의 데스크톱으로 통합하며 여러 DE를 중복 탑재해 모드를 구현하지 않는다.
+
+Kokage System Profiles: Balanced(기본), Performance, Eco, Lite를 동일 OS/DE 내 전환하도록 설계한다. 시각 효과와 하드웨어 전력 정책을 구분하고 지원되는 기능만 적용한다. 자동 감지·추천·선택적 AC/배터리 전환·사용자 설정 보존·안전 복구를 고려한다. 실기기 검증 전 공격적 전력 정책을 강제하지 않는다. Lenovo/8640HS/760M은 유일한 대상이 아닌 향후 검증 기기 중 하나다.
+
+선택 Azure 시안·Pretendard·Files·Control Center·Essentials 로드맵을 이어가되 검증된 기존 구성 요소를 우선 재사용한다. 현재 소스·ISO·원본 증거를 보존한다. main 병합·공개 Release·실기기 파티션 변경은 별도 최종 검토 전 금지 상태를 유지한다. Windows 로컬 Git/소스와 GitHub 표준 Ubuntu Linux 빌드 원칙, WSL/Docker/VM/유료 서비스 임의 설치 금지, 기존 데이터 보존·인증 우회 금지 원칙은 그대로다.
+
+## 이전 운영 지시 — 제품 개발 재개 이력
 
 PR6 표준 VGA Preview 인증·설치·절전 기준선을 보존하며 Phase5 마감과 Phase6A Files / 6B 기본 앱 / 6C Control Center를 구현한다. Firefox ESR만 기본 브라우저로 사용한다. PCManFM-Qt/libfm-qt 파일 엔진, LXQt/Openbox, Debian13과 기존 PAM 유지. 테스트 임시 폴더에서 데이터 안전성을 검사하고 새 상시 인덱서·Electron·중복 런타임을 추가하지 않는다. 최종 검토 전 main 병합·공개 Release·실기기 파티션 변경 금지. 최종 대상은 Lenovo IdeaPad Slim3 15AHP10 OLED / 8640HS / Radeon760M이며 실기기 승인과 디자인 승인은 미완료다.
 

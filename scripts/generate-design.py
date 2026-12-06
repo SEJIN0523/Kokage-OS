@@ -90,7 +90,7 @@ LXQtPanel #BackgroundWidget {{background:{p['surface']};color:{p['text']};border
 Plugin {{padding:2px;}}
 QToolButton {{color:{p['text']};border:0;border-radius:6px;padding:5px;}}
 QToolButton:hover,QToolButton:checked {{background:{p['selection']};}}
-#FancyMenu {{qproperty-icon:url(/usr/share/kokage/azure/logo.svg);}}
+#FancyMenu {{qproperty-icon:url(mainmenu.svg);}}
 LXQtPanel[objectName=\"LXQtPanel panel1\"] #BackgroundWidget {{border-radius:0;border-top:0;border-left:0;border-right:0;}}
 #TaskBar QToolButton:checked {{border-bottom:2px solid #5195E1;}}
 #TopLevelFancyMenu {{min-height:380px;max-height:440px;background:{p['surface']};color:{p['text']};border:1px solid {p['border']};padding:12px;}}

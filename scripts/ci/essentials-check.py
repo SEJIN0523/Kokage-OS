@@ -25,9 +25,9 @@ import zlib
 ROOT = Path('/run/kokage-ci')
 BASE = Path(tempfile.mkdtemp(prefix='kokage-use-', dir='/tmp'))
 ENV = os.environ.copy()
-ENV['LD_LIBRARY_PATH'] = str(ROOT / 'tools')
-XDO = str(ROOT / 'tools/xdotool')
-XCLIP = str(ROOT / 'tools/xclip')
+ENV['LD_LIBRARY_PATH'] = '/opt/kokage-ci/tools'
+XDO = '/opt/kokage-ci/tools/xdotool'
+XCLIP = '/opt/kokage-ci/tools/xclip'
 RESULT = {'scope': 'temporary files only; real GUI keyboard operations and existing backends', 'checks': {}}
 
 

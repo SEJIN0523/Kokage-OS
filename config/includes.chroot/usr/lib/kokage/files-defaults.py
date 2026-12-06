@@ -6,7 +6,7 @@ import subprocess
 
 
 def initialize(home):
-    config = Path(os.environ.get('XDG_CONFIG_HOME', home / '.config'))
+    config = Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config')
     directories = config / 'user-dirs.dirs'
     if not directories.exists():
         subprocess.run(['xdg-user-dirs-update'], timeout=8, check=True)

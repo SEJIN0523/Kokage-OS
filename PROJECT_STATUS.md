@@ -1,5 +1,7 @@
 # Project status
 
+현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 검증된 Preview를 보존하며 동일 기반의 그래픽 환경 비교와 System Profiles 통합을 진행한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
+
 ## 현재 Preview 개발 상태 — 2026-12-06
 
 - 최종 제품 소스 d5af867, [재사용 조립 47658440798 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47658440798). ISO 1,642,070,016 bytes, 732패키지. SHA256 `3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764`. 784ca8c에서 한국어 인증 상태 문구/글꼴 크기만 다듬었고 패키지·커널·initrd·설치기·native ELF 유지 및 CI 설정 배제 PASS.

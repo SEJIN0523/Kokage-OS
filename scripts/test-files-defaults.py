@@ -22,6 +22,9 @@ try:
         module.initialize(home)
         assert bookmark.read_text()=='keep user bookmarks\n'
         assert not (home/'should-not-exist').exists()
+        os.environ['XDG_CONFIG_HOME']=''
+        module.initialize(home)
+        assert bookmark.read_text()=='keep user bookmarks\n'
 finally:
     if previous is None:os.environ.pop('XDG_CONFIG_HOME',None)
     else:os.environ['XDG_CONFIG_HOME']=previous

@@ -26,8 +26,8 @@ def hardware():
     rows = [('운영체제', 'Kokage OS · Debian 13 Stable'), ('커널', report['kernel']),
             ('제조사 / 모델', text(report['dmi']['sys_vendor']) + ' / ' + text(report['dmi']['product_name'])),
             ('CPU', report['cpu_identity'].get('model name', '정보 없음')),
-            ('메모리', f"{memory.get('MemTotal_kib', 0)/1024/1024:.2f} GiB"),
-            ('사용 가능한 메모리', f"{memory.get('MemAvailable_kib', 0)/1024:.0f} MiB"),
+            ('메모리', f"{memory['MemTotal_kib']/1024/1024:.2f} GiB" if 'MemTotal_kib' in memory else '정보 없음'),
+            ('사용 가능한 메모리', f"{memory['MemAvailable_kib']/1024:.0f} MiB" if 'MemAvailable_kib' in memory else '정보 없음'),
             ('펌웨어', text(report['dmi']['bios_version']))]
     sections = [{'title': '시스템', 'rows': rows}]
     power = [('AMD P-state', text(report['amd_pstate_status'])),
@@ -51,7 +51,10 @@ def hardware():
         attrs, battery = item['attributes'], item['battery']
         health = battery['health_percent']
         watts = battery['power_w']
-        rows = [('상태', text(attrs['status'])), ('충전량', text(attrs['capacity']) + '%'),
+        capacity = number(attrs.get('capacity', {}))
+        status = text(attrs['status'])
+        status = {'Charging':'충전 중','Discharging':'배터리 사용 중','Full':'충전 완료','Not charging':'충전 대기','Unknown':'알 수 없음'}.get(status,status)
+        rows = [('상태', status), ('충전량', f'{capacity:g}%' if capacity is not None else '정보 없음'),
                 ('설계 용량', energy(attrs, 'energy_full_design')),
                 ('완전 충전 용량', energy(attrs, 'energy_full')),
                 ('건강도', f'{health:.1f}%' if health is not None else '정보 없음'),
