@@ -23,14 +23,14 @@ lb config noauto \
     --debian-installer-gui false \
     --memtest none \
     --checksums sha256 \
-    --iso-application "Kokage OS Phase 1" \
+    --iso-application "Kokage OS Phase 2" \
     --iso-publisher "Kokage OS project" \
-    --iso-volume "KOKAGE_PHASE1" \
-    --image-name kokage-phase1 \
+    --iso-volume "KOKAGE_PHASE2" \
+    --image-name kokage \
     --mirror-bootstrap https://deb.debian.org/debian \
     --mirror-chroot https://deb.debian.org/debian \
     --mirror-binary https://deb.debian.org/debian \
     --mirror-chroot-security https://security.debian.org/debian-security \
     --mirror-binary-security https://security.debian.org/debian-security \
-    --bootappend-live "boot=live components hostname=kokage username=live locales=en_US.UTF-8 console=tty0 console=ttyS0,115200n8" \
+    --bootappend-live "boot=live components hostname=kokage username=live locales=ko_KR.UTF-8 keyboard-layouts=us console=ttyS0,115200n8 console=tty0" \
     "${@}"

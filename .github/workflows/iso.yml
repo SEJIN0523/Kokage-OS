@@ -1,13 +1,6 @@
-name: Minimal Debian ISO
+name: Debian desktop ISO
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/phase1-local-actions]
-    paths:
-      - auto/**
-      - config/**
-      - scripts/build-in-debian.sh
-      - scripts/ci-build.sh
 permissions:
   contents: read
 concurrency:
@@ -17,50 +10,108 @@ jobs:
   build:
     if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Run lightweight checks before any ISO work
-        run: bash scripts/check-source.sh
+      - run: bash scripts/check-source.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: cache
           key: debian-keyring-2025.1-${{ runner.os }}
-      - name: Build in disposable Debian 13 chroot
+      - name: Build Debian ISO and CI-only probe
         run: |
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
           sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
-      - name: Summarize build
+      - name: Obtain Phase 1 package baseline
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: phase1-logs-51a081b3f86beaf97a18a52261e2b2ca31f53464
+          run-id: 47579357662
+          github-token: ${{ github.token }}
+          path: artifacts/phase1-baseline
+      - name: Normalize baseline manifest
         run: |
-          echo '## Build PASS; boot/install results are separate jobs' >> "$GITHUB_STEP_SUMMARY"
-          cat artifacts/iso-size-bytes.txt artifacts/SHA256SUMS artifacts/kernel-packages.tsv >> "$GITHUB_STEP_SUMMARY"
-      - name: Preserve build diagnostics
+          python3 - <<'PY'
+          import pathlib, shutil
+          files = list(pathlib.Path('artifacts/phase1-baseline').glob('*.packages'))
+          assert len(files) == 1
+          shutil.copyfile(files[0], 'artifacts/phase1-packages.tsv')
+          PY
+      - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase1-logs-${{ github.sha }}
+          name: kokage-build-${{ github.sha }}
           path: |
             artifacts/**
             !artifacts/*.iso
+            !artifacts/ci-bundle/**
+            !artifacts/phase1-baseline/**
           retention-days: 3
           if-no-files-found: warn
-      - name: Preserve unvalidated development ISO
+      - name: Preserve development ISO
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase1-iso-${{ github.sha }}
+          name: kokage-iso-${{ github.sha }}
           path: |
             artifacts/*.iso
             artifacts/SHA256SUMS
           compression-level: 0
           retention-days: 1
-          if-no-files-found: error
+      - name: Preserve CI-only fixture
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/ci-bundle
+          retention-days: 3
+  baseline:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: phase1-iso-51a081b3f86beaf97a18a52261e2b2ca31f53464
+          run-id: 47579357662
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/ci-bundle
+      - name: Prepare VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf xorriso python3-pil
+      - name: Measure Phase 1 under identical VM resources
+        run: |
+          echo 'c1b2a87b8711f2d24aea4f32ac61d2c7e058eb53bdfc3f38ce00fce2269cb0f7  artifacts/kokage-phase1-amd64.iso' | sha256sum --check -
+          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-phase1-amd64.iso --mode baseline --firmware bios
+      - name: Preserve baseline
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-baseline-${{ github.sha }}
+          path: |
+            artifacts/*.json
+            artifacts/*.log
+          retention-days: 3
   live:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -71,30 +122,34 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: phase1-iso-${{ github.sha }}
+          name: kokage-iso-${{ github.sha }}
           path: artifacts
-      - name: Install runner-only VM tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/ci-bundle
+      - name: Prepare VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
-      - name: Verify checksum and actual Live ISO boot
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf xorriso python3-pil
+      - name: Verify Live desktop, Korean input, network, audio and idle resources
         run: |
           (cd artifacts && sha256sum --check SHA256SUMS)
-          python3 scripts/boot-smoke.py artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
-      - name: Preserve Live result
+          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }}
+      - name: Preserve Live evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase1-live-${{ matrix.firmware }}-${{ github.sha }}
+          name: kokage-live-${{ matrix.firmware }}-${{ github.sha }}
           path: |
             artifacts/*.log
             artifacts/*.json
+            artifacts/*.png
           retention-days: 3
-          if-no-files-found: warn
   install:
     needs: [build, live]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -105,29 +160,62 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: phase1-iso-${{ github.sha }}
+          name: kokage-iso-${{ github.sha }}
           path: artifacts
-      - name: Install runner-only VM tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/ci-bundle
+      - name: Prepare VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
-      - name: Install to disposable disk and boot without ISO
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+      - name: Verify graphical login and installed desktop without ISO
         run: |
           (cd artifacts && sha256sum --check SHA256SUMS)
-          bash scripts/run-install-check.sh artifacts/kokage-phase1-amd64.iso --firmware ${{ matrix.firmware }}
-      - name: Summarize installation scope
-        if: always()
-        run: |
-          echo '## Installation and installed-disk boot' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Desktop, interactive login, network and real hardware: NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f artifacts/install-results.json ]; then cat artifacts/install-results.json >> "$GITHUB_STEP_SUMMARY"; fi
-      - name: Preserve installation diagnostics
+          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop
+      - name: Preserve installation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: phase1-install-${{ matrix.firmware }}-${{ github.sha }}
+          name: kokage-install-${{ matrix.firmware }}-${{ github.sha }}
           path: |
             artifacts/*.log
             artifacts/*.json
+            artifacts/*.png
           retention-days: 3
-          if-no-files-found: warn
+  report:
+    needs: [build, baseline, live, install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: kokage-build-*
+          path: artifacts/evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: kokage-baseline-*
+          path: artifacts/evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: kokage-live-*
+          path: artifacts/evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: kokage-install-*
+          path: artifacts/evidence
+      - name: Compare Phase 1 and desktop costs
+        run: |
+          python3 scripts/resource-report.py artifacts/evidence
+          cat artifacts/evidence/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-comparison-${{ github.sha }}
+          path: |
+            artifacts/evidence/comparison.json
+            artifacts/evidence/comparison.md
+          retention-days: 3

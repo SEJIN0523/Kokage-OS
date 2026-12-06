@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C SYSTEMD_COLORS=0
+dir=/run/kokage-ci
+fail() {
+    result=$?
+    if [ "$result" -ne 0 ]; then
+        systemctl --failed --no-pager > /dev/ttyS0 || true
+        journalctl -b -u lightdm -u NetworkManager -n 60 --no-pager > /dev/ttyS0 || true
+        for log in "$dir"/*.log /home/live/.xsession-errors /home/tester/.xsession-errors; do
+            if [ -f "$log" ]; then tail -100 "$log" > /dev/ttyS0 || true; fi
+        done
+        if [ -f "$dir/input-result.json" ]; then cat "$dir/input-result.json" > /dev/ttyS0; fi
+        printf 'KOKAGE_CI_FAIL exit=%s\n' "$result" > /dev/ttyS0
+    fi
+}
+trap fail EXIT
+mode=$(cat "$dir/mode")
+if [ "$mode" = baseline ]; then
+    sleep 60
+    sh "$dir/metrics.sh" "$$" live
+    echo KOKAGE_BASELINE_PASS > /dev/ttyS0
+    exit 0
+fi
+greeter=0
+input=0
+for _attempt in $(seq 1 480); do
+    if [ "$greeter" -eq 0 ] && pgrep -f '(^|/)lightdm-gtk-greeter($| )' >/dev/null; then
+        echo KOKAGE_GREETER_READY > /dev/ttyS0; greeter=1
+    fi
+    if [ "$input" -eq 0 ] && [ -f "$dir/input-armed" ]; then
+        echo KOKAGE_INPUT_READY > /dev/ttyS0; input=1
+    fi
+    if [ -f "$dir/input-result.json" ] && [ -f "$dir/user-finished" ]; then break; fi
+    if [ -f "$dir/user-finished" ] && [ ! -f "$dir/input-result.json" ]; then exit 1; fi
+    sleep 1
+done
+test -f "$dir/input-result.json"
+grep -q '"input_matches":true' "$dir/input-result.json"
+grep -q '"font_korean":true' "$dir/input-result.json"
+if grep -q '"uid":0' "$dir/input-result.json"; then exit 1; fi
+grep -q '"lang":"ko_KR' "$dir/input-result.json"
+for process in lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5; do pgrep -x "$process" >/dev/null; done
+if [ "$mode" = installed ]; then user_name=tester; test "$greeter" -eq 1; else user_name=live; fi
+uid=$(id -u "$user_name")
+nmcli -t -f STATE general | grep -q '^connected'
+ping -c 1 -W 5 10.0.2.2 >/dev/null
+getent ahostsv4 deb.debian.org >/dev/null
+runuser -u "$user_name" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+    sh -ec 'systemctl --user is-active pipewire pipewire-pulse wireplumber; wpctl inspect @DEFAULT_AUDIO_SINK@; pw-play /usr/share/sounds/alsa/Front_Center.wav' > "$dir/audio.log" 2>&1
+printf 'KOKAGE_INPUT_RESULT %s\n' "$(base64 -w0 "$dir/input-result.json")" > /dev/ttyS0
+echo KOKAGE_NETWORK_AUDIO_PASS > /dev/ttyS0
+sleep 60
+sh "$dir/metrics.sh" "$$" "$user_name"
+echo KOKAGE_DESKTOP_PASS > /dev/ttyS0

@@ -8,7 +8,7 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools file
+    mtools dosfstools squashfs-tools file python3
 dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
@@ -16,20 +16,31 @@ lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
 test "${#images[@]}" -eq 1
-cp "${images[0]}" /out/kokage-phase1-amd64.iso
+cp "${images[0]}" /out/kokage-amd64.iso
 cp -- *.packages /out/
 cp -- config/{binary,bootstrap,chroot,common,source} /out/
 cp chroot/etc/apt/sources.list /out/apt-sources.list
 chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
+chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
 du -sb chroot > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
-stat -c '%s' /out/kokage-phase1-amd64.iso > /out/iso-size-bytes.txt
+stat -c '%s' /out/kokage-amd64.iso > /out/iso-size-bytes.txt
 # Retain per-package redistribution notices in the filesystem, and list them.
 find chroot/usr/share/doc -name copyright -printf '%P\n' | sort > /out/copyright-index.txt
-test "$(stat -c '%s' /out/kokage-phase1-amd64.iso)" -lt 2147483648
-(cd /out && sha256sum kokage-phase1-amd64.iso > SHA256SUMS)
-xorriso -indev /out/kokage-phase1-amd64.iso -report_el_torito plain > /out/boot-catalog.txt 2>&1
+test "$(stat -c '%s' /out/kokage-amd64.iso)" -lt 2147483648
+(cd /out && sha256sum kokage-amd64.iso > SHA256SUMS)
+xorriso -indev /out/kokage-amd64.iso -report_el_torito plain > /out/boot-catalog.txt 2>&1
 grep -q BIOS /out/boot-catalog.txt
 grep -q UEFI /out/boot-catalog.txt
 test -s binary/install/vmlinuz
 test -s binary/install/initrd.gz
+python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
+test ! -e binary/preseed.cfg
+test ! -e binary/kokage-ci
+# Compiler and test program belong only to the disposable builder / CI artifact.
+apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev
+mkdir -p /out/ci-bundle
+cp -a scripts/ci/. /out/ci-bundle/
+read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+g++ -O2 -std=c++17 scripts/ci/gui-probe.cpp -o /out/ci-bundle/gui-probe "${qt_flags[@]}"
+dpkg-query -W > /out/probe-builder-packages.tsv
