@@ -115,3 +115,8 @@
 ## 2026-12-06 잠금 검증 단순화 검토 — 계획만 제출
 
 기존 성공 코드와 진단 EIO 흐름을 비교했다. systemd257 serial-getty의 TTYVHangup=yes와 장기간 열린 fd의 관계를 유력 후보로 정리하되 실제 트리거는 미확정이다. LightDM1.33.0 알려진 회귀는 현재1.32.0과 구분했고 light-locker upstream 정체 및 i3lock+xss-lock/xfce4-screensaver/XSecureLock 유지보수를 조사했다. 새 프레임워크/소스 수정/Actions/VM/ISO 빌드/패키지 설치 없이 계획서만 작성했다.
+
+
+## 2026-12-06 승인된 단일 BIOS/1x 비교 준비
+
+기존 ISO 두 개와 동일 Phase3 GUI fixture 재사용, 메시지별 ttyS0 재개방, 독립 QMP 촬영, 실제 잘못된/올바른 암호와 원 SID 복귀를 기존 코드에 작은 분기로 구현했다. 제품 소스와 디자인은 유지한다. 단일 수동 실행 후 재시도 없이 중단한다. 첫 수집 실패 중단 mock/Python/셸 구문 확인, 실제 Linux 결과는 실행 후 기록한다.

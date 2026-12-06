@@ -23,3 +23,8 @@
 ## 2026-12-06 단일 진단 승인 소진
 
 총괄이 예외 승인한 진단 Actions 47638249836 attempt1이 실패로 종료되어 1/1 소진됐다. 현재 STOP. 추가 Actions/재실행/VM/ISO 빌드 및 실행을 유발하는 push 금지. 진단 수집 EIO로 실제 잠금0회이며 기존 결함 원인은 미확정이다. 저장된 로그 분석/기록만 허용하고 별도 총괄 지시 전 재개하지 않는다. 잠금/인증 유지, PR #4/Phase6 보류. docs/LOCK_ONCE_RESULT.md 및 .ci/lock-investigation-state.json을 먼저 읽는다.
+
+
+## 2026-12-06 BIOS/1x 쌍대 비교 1회 예외 승인
+
+총괄이 단순화 계획6b58330을 승인하고 기존 Phase3/후보 ISO의 동일 러너 비교1회만 허용했다. docs/LOCK_PAIR_EXECUTION.md 및 .ci/authorized-lock-pair.json 범위에 한한다. 첫 수집기 실패 시 후보 실행 중단. 새 ISO 빌드/추가 실행/재시도 금지. 끝나면 STOP, 원본 증거 제출, PR4/Phase6 보류.

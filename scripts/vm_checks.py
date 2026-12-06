@@ -294,3 +294,91 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     (output / f"result-{prefix}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return passed, result["elapsed_seconds"]
+
+
+def lock_pair_boot(common, work, output, firmware):
+    """One lock cycle using the existing QMP and Phase 3 GUI fixture."""
+    from PIL import Image
+    import hashlib
+    log=output/'pair-serial.log'; sock=work/'pair-qmp.sock'
+    result={key:'NOT TESTED' for key in ('disk_boot','graphical_login','lock_request','lock_presentation','wrong_password_rejection','unlock_authentication','original_session_return')}
+    result.update(collection='FAIL',frames=[],original_session=None,password_submissions=0,wrong_password_submissions=0)
+    qmp=None; start=time.monotonic(); next_frame=0; initial=False; input_typed=False; wrong=False; correct=False
+    text=''; errors=[]; next_gate=0
+    known=json.loads(pathlib.Path('scripts/lock-placeholder-hashes.json').read_text())['pixel_sha256']
+    def capture(name):
+        record={'file':name+'.png','host_elapsed':round(time.monotonic()-start,3)}
+        try:
+            target=output/record['file'];qmp.screenshot(target)
+            with Image.open(target) as im:
+                rgb=im.convert('RGB');record.update(size=list(rgb.size),pixel_sha256=hashlib.sha256(rgb.tobytes()).hexdigest(),nonblack=bool(rgb.getbbox()))
+            record['inactive_placeholder']=record['pixel_sha256'] in known
+            record['vm_status']=qmp.call('query-status')
+        except (OSError,RuntimeError,ValueError) as exc:
+            record['error']=str(exc)
+        result['frames'].append(record)
+        return not record.get('error') and record.get('nonblack') and not record.get('inactive_placeholder')
+    command=common+['-vga','virtio','-audiodev','none,id=audio0','-device','intel-hda','-device','hda-duplex,audiodev=audio0',
+        '-serial',f'file:{log}','-qmp',f'unix:{sock},server=on,wait=off','-boot','c']
+    with (output/'pair-qemu.log').open('w') as stream:
+        process=subprocess.Popen(command,stdout=stream,stderr=subprocess.STDOUT)
+        try:
+            while time.monotonic()-start<300 and process.poll() is None:
+                if qmp is None and sock.exists():qmp=QMP(sock)
+                # Camera schedule is independent of every guest marker.
+                if qmp and time.monotonic()-start>=next_frame:
+                    capture(f'periodic-{len(result["frames"]):03}')
+                    next_frame=time.monotonic()-start+2
+                text=log.read_text(errors='replace') if log.exists() else ''
+                if 'KOKAGE_PAIR_BOOT' in text:result['disk_boot']='PASS'
+                if qmp and not initial and 'KOKAGE_GREETER_READY' in text and time.monotonic()-start>=next_gate:
+                    next_gate=time.monotonic()-start+2
+                    if capture('initial-greeter'):
+                        qmp.type_text('tester\n');time.sleep(1);qmp.type_text('kokage-ci-only\n');initial=True
+                if qmp and not input_typed and 'KOKAGE_INPUT_READY' in text:
+                    qmp.type_text('gksrmf \n');input_typed=True
+                match=re.search(r'KOKAGE_PAIR_LOGIN ([a-zA-Z0-9]+)',text)
+                if match and result['graphical_login']!='PASS':
+                    result['graphical_login']='PASS';result['original_session']=match[1];capture('logged-in')
+                if 'KOKAGE_PAIR_LOCK_REQUEST exit=0' in text:result['lock_request']='PASS'
+                if qmp and not wrong and 'KOKAGE_PAIR_LOCK_GREETER' in text and time.monotonic()-start>=next_gate:
+                    next_gate=time.monotonic()-start+2
+                    if capture('lock-before-wrong'):
+                        result['lock_presentation']='PASS_OBSERVED'
+                        qmp.chord('ctrl','a');qmp.type_text('wrong-ci-once\n');wrong=True;result['wrong_password_submissions']=1
+                if qmp and not correct and 'KOKAGE_PAIR_REJECTED' in text and wrong and time.monotonic()-start>=next_gate:
+                    next_gate=time.monotonic()-start+2
+                    result['wrong_password_rejection']='PASS'
+                    if capture('wrong-password-rejected'):
+                        qmp.chord('ctrl','a');qmp.type_text('kokage-ci-only\n');correct=True;result['password_submissions']=1
+                if 'KOKAGE_PAIR_UNLOCKED' in text and wrong and correct:
+                    result['unlock_authentication']='PASS';result['original_session_return']='PASS'
+                if 'KOKAGE_PAIR_DONE' in text:
+                    capture('final')
+                    if result['frames'][-1].get('error'):errors.append('Final camera capture failed')
+                    if result['original_session_return']=='PASS':capture('unlocked')
+                    break
+                time.sleep(.2)
+        except Exception as exc:errors.append(type(exc).__name__+': '+str(exc))
+        finally:
+            if qmp:qmp.close()
+            if process.poll() is None:
+                process.terminate()
+                try:process.wait(timeout=10)
+                except subprocess.TimeoutExpired:process.kill();process.wait()
+    files=[]
+    for name,payload in re.findall(r'KOKAGE_PAIR_FILE ([\w.-]+) ([A-Za-z0-9+/=]+)',text):
+        try:
+            data=base64.b64decode(payload,validate=True);(output/name).write_bytes(data);files.append(name)
+        except (OSError,ValueError) as exc:errors.append('evidence decode: '+str(exc))
+    done=re.search(r'KOKAGE_PAIR_DONE result=(\d+) collection=(PASS|FAIL)',text)
+    if done and done[2]=='PASS' and not errors and 'final-state.log' in files and 'final-journal.log' in files:
+        result['collection']='PASS'
+    result.update(collection_errors=errors,guest_exit=int(done[1]) if done else None,evidence_files=files,
+        elapsed_seconds=round(time.monotonic()-start,2),profile='BIOS 1280x800 1x; 2 vCPU/2048MiB',
+        teardown='host terminates VM after observation; not an OS crash',security_bypass=False)
+    if result['lock_request']=='PASS' and result['lock_presentation']=='NOT TESTED':result['lock_presentation']='FAIL'
+    if wrong and result['wrong_password_rejection']!='PASS':result['wrong_password_rejection']='FAIL'
+    if correct and result['unlock_authentication']!='PASS':result['unlock_authentication']='FAIL'
+    (output/'lock-results.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result

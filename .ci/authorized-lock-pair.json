@@ -1,0 +1,18 @@
+{
+  "authorization": "lock-pair-20261206-1",
+  "max_runs": 1,
+  "actions_runs_consumed": 0,
+  "dispatch_requested": false,
+  "state": "PREPARED_NOT_DISPATCHED",
+  "branch": "fix/lock-pair-20261206",
+  "profiles": [
+    "phase3 BIOS1x",
+    "candidate BIOS1x"
+  ],
+  "stop_second_if_first_collection_fails": true,
+  "iso_builds": 0,
+  "retries_forbidden": true,
+  "phase3_run": 47602702682,
+  "candidate_iso_run": 47630441876,
+  "after_run": "STOP; preserve evidence and report; PR4/Phase6 held"
+}

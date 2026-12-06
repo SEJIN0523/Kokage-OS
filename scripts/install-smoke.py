@@ -173,6 +173,11 @@ WantedBy=multi-user.target
     boot_seconds = None
     if installed:
         if desktop:
+            if (fixture / 'lock-pair').exists():
+                from vm_checks import lock_pair_boot
+                result = lock_pair_boot(common, work, output, firmware)
+                result.update(installation='PASS', install_seconds=install_seconds)
+                return result
             if (fixture / 'diagnostic-once').exists():
                 from lock_diag_host import diagnostic_boot
                 diagnostic = diagnostic_boot(common, work, output, firmware)

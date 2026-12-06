@@ -1,69 +1,83 @@
-name: One authorized lock observation
+name: One approved Phase3 candidate lock comparison
 on:
   workflow_dispatch:
     inputs:
       authorization:
-        description: One diagnostic only; no reruns or ISO builds
+        description: One BIOS 1x pair only; no rerun or build
         required: true
         type: string
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: lock-once-20261206
+  group: lock-pair-20261206
   cancel-in-progress: false
 jobs:
-  observe-one-profile:
+  compare-on-same-runner:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
-      - name: Enforce single authorized observation
+      - name: Guard the single approved comparison
         env:
           AUTHORIZATION: ${{ inputs.authorization }}
         run: |
-          test "$AUTHORIZATION" = lock-one-20261206-1
+          test "$AUTHORIZATION" = lock-pair-20261206-1
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF_NAME" = diag/lock-once-20261206
+          test "$GITHUB_REF_NAME" = fix/lock-pair-20261206
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Static preflight and immutable OS source guard
+      - name: Static checks and immutable product source guard
         run: |
           bash scripts/check-source.sh
           git diff --exit-code 1ebd33d595435d9fab87ee3fd63681b9f5cf12bd HEAD -- auto config native design/azure.tokens.json scripts/build-in-debian.sh scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
+          name: kokage-iso-2539daf55f03d54a32faa5575fe8afa1c86edccc
+          run-id: 47602702682
+          github-token: ${{ github.token }}
+          path: artifacts/phase3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
           name: kokage-iso-1ebd33d595435d9fab87ee3fd63681b9f5cf12bd
           run-id: 47630441876
           github-token: ${{ github.token }}
-          path: artifacts
+          path: artifacts/candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-fixture-1ebd33d595435d9fab87ee3fd63681b9f5cf12bd
-          run-id: 47630441876
+          name: kokage-fixture-2539daf55f03d54a32faa5575fe8afa1c86edccc
+          run-id: 47602702682
           github-token: ${{ github.token }}
           path: artifacts/ci-bundle
-      - name: Reuse exact ISO and prepare read-only observation
+      - name: Reuse exact ISOs and the original compiled GUI fixture
         run: |
-          echo 'db100d39735f78662413a25145b217d9679ff2762f9dd4ffc97044c737143391  artifacts/kokage-amd64.iso' | sha256sum --check -
-          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
-          echo light > artifacts/ci-bundle/ui-theme
-          echo 2 > artifacts/ci-bundle/ui-scale
-          touch artifacts/ci-bundle/diagnostic-once
+          echo '8bde91058377546c9f719ed8281865912c47aa7673529fc764021704406af4d7  artifacts/phase3/kokage-amd64.iso' | sha256sum --check -
+          echo 'db100d39735f78662413a25145b217d9679ff2762f9dd4ffc97044c737143391  artifacts/candidate/kokage-amd64.iso' | sha256sum --check -
+          sha256sum artifacts/ci-bundle/gui-probe > artifacts/shared-fixture.sha256
+          cp scripts/ci/root-check.sh scripts/ci/user-check.sh scripts/ci/setup-installed.sh scripts/ci/kokage-ci.service scripts/ci/configure-greeter.py artifacts/ci-bundle/
+          touch artifacts/ci-bundle/lock-pair
+          test ! -e artifacts/ci-bundle/diagnostic-once
+          test ! -e artifacts/ci-bundle/ui-theme
+          test ! -e artifacts/ci-bundle/ui-scale
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
-          python3 scripts/test-lock-diag.py
-      - name: One UEFI Light2x installation and one lock observation
-        run: |
-          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware uefi --desktop --output "$(pwd)/artifacts/observation"
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils xorriso python3-pil
+          test -c /dev/kvm
+          lscpu | grep -E 'Architecture:|Model name:|Virtualization:' > artifacts/runner-cpu.txt
+          qemu-system-x86_64 --version > artifacts/qemu-version.txt
+          python3 scripts/test-lock-pair.py
+      - name: One sequential BIOS 1x comparison; abort second on collector failure
+        run: bash scripts/run-vm-check.sh scripts/compare-lock-pair.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: lock-observation-${{ github.run_id }}
-          path: artifacts/observation
+          name: lock-pair-${{ github.run_id }}
+          path: |
+            artifacts/comparison
+            artifacts/shared-fixture.sha256
+            artifacts/runner-cpu.txt
+            artifacts/qemu-version.txt
           retention-days: 3
-      - name: Stop after this observation regardless of outcome
+      - name: Stop after this comparison
         if: always()
-        run: |
-          echo 'Exactly one diagnostic run. No retry, no additional profile, no ISO build. PR4/Phase6 held.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Single approved comparison consumed. No reruns/builds. PR4 and Phase6 held.' >> "$GITHUB_STEP_SUMMARY"
