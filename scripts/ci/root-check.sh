@@ -57,6 +57,7 @@ echo KOKAGE_NETWORK_AUDIO_PASS > /dev/ttyS0
 sleep 60
 sh "$dir/metrics.sh" "$$" "$user_name"
 if [ -f "$dir/design-review" ]; then echo KOKAGE_LOCK_COVERAGE > /dev/ttyS0; fi
+if [ "$mode" = installed ] && [ -f "$dir/shutdown-proof" ]; then echo KOKAGE_SHUTDOWN_COVERAGE > /dev/ttyS0; fi
 if [ -f "$dir/scene-debug" ]; then
     python3 "$dir/scene-env.py" > /dev/ttyS0
     echo KOKAGE_SCENE_DEBUG > /dev/ttyS0
@@ -79,7 +80,16 @@ for _attempt in $(seq 1 90); do
     if [ -n "$session" ] && [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
         echo KOKAGE_LOCKED > /dev/ttyS0
         for _unlock in $(seq 1 40); do
-            if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then echo KOKAGE_UNLOCKED > /dev/ttyS0; exit 0; fi
+            if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then
+                echo KOKAGE_UNLOCKED > /dev/ttyS0
+                if [ -f "$dir/shutdown-proof" ]; then
+                    # Test witness time after metrics/authentication; absent from production ISO.
+                    sleep 3
+                    echo KOKAGE_POWEROFF_REQUESTED > /dev/ttyS0
+                    systemctl --no-block poweroff
+                fi
+                exit 0
+            fi
             sleep 1
         done
         exit 1

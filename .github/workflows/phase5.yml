@@ -146,6 +146,7 @@ jobs:
           echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           touch artifacts/ci-bundle/design-review
+          if [ '${{ matrix.firmware }}' = uefi ]; then touch artifacts/ci-bundle/shutdown-proof; fi
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
       - name: Live and installed real password login and lock

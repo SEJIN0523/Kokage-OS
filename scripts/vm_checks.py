@@ -113,6 +113,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     lock_passed = None
     settings_passed = None
     activation = 'keypad-enter-after-visible-selection'
+    shutdown_passed = None
+    shutdown_seconds = None
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -200,6 +202,23 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                             lock_passed=locked and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
                             if lock_passed: qmp.screenshot(output/f'unlocked-{prefix}.png')
                             passed=passed and lock_passed
+                            if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
+                                deadline=time.monotonic()+30
+                                requested=None
+                                frame=0
+                                while time.monotonic()<deadline and process.poll() is None:
+                                    if requested is None and 'KOKAGE_POWEROFF_REQUESTED' in log.read_text(errors='replace'):
+                                        requested=time.monotonic()
+                                    if requested is not None:
+                                        try:qmp.screenshot(output/f'shutdown-{prefix}-{frame:03}.png')
+                                        except (OSError,RuntimeError,ValueError):break
+                                        frame+=1
+                                    time.sleep(.15)
+                                try:process.wait(timeout=2)
+                                except subprocess.TimeoutExpired:pass
+                                shutdown_passed=requested is not None and process.poll()==0
+                                shutdown_seconds=round(time.monotonic()-requested,2) if requested else None
+                                passed=passed and shutdown_passed
                     break
                 if "KOKAGE_CI_FAIL" in text or "Kernel panic" in text or process.poll() is not None:
                     break
@@ -245,6 +264,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['runner_activation']=activation
+    result['shutdown']='PASS' if shutdown_passed else 'FAIL' if shutdown_passed is False else 'NOT TESTED'
+    result['shutdown_request_to_exit_seconds']=shutdown_seconds
     result['diagnostic_only']='KOKAGE_SCENE_DEBUG' in text
     (output / f"result-{prefix}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False), flush=True)
