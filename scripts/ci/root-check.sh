@@ -99,7 +99,11 @@ chmod 0700 "$dir/denied"
 settings_seen=false
 functional_seen=false
 functional_scene=
-if [ "$mode" = installed ] && command -v kokage-control >/dev/null && [ -x "$dir/tools/xdotool" ]; then echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0; fi
+if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
+    test -x "$dir/tools/xdotool"
+    test -x "$dir/tools/xclip"
+    echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0
+fi
 apps_seen=" "
 for _attempt in $(seq 1 360); do
     if [ -f "$dir/functional-scene" ]; then

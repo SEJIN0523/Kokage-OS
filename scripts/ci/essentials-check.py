@@ -170,6 +170,7 @@ def files():
     trashed=next(p for p in trash_root.iterdir() if p.name.startswith('휴지통 복원'))
     restored=run(['gio','move','trash:///'+urllib.parse.quote(trashed.name),str(trash_path)])
     assert restored.returncode==0 and hashlib.sha256(trash_path.read_bytes()).hexdigest()==digest
+    navigate('/run/kokage-ci/denied');scene('files-permission-error');key('Escape');navigate(str(source))
     # GIO is the same file backend used by libfm-qt. Test errors as this user.
     denied=run(['gio','copy',str(original),'/run/kokage-ci/denied/copy.txt'])
     assert denied.returncode!=0 and original.exists()
@@ -398,7 +399,11 @@ def settings():
     return {'on_demand_pages':'PASS','battery_missing':'shown as unsupported, not zero','power_policy_writes':'NONE'}
 
 
-for name,check in [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]:
+checks = [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]
+if not shutil.which('mpv') or not (ROOT/'ci-media.mp4').exists():
+    checks=[(name,check) for name,check in checks if name!='media']
+    RESULT['excluded_media']='Not in this pinned ISO; separate media candidate is not certified by this run'
+for name,check in checks:
     try:
         RESULT['checks'][name]={'status':'PASS','details':check()}
     except Exception as error:

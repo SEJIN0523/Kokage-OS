@@ -167,10 +167,22 @@ jobs:
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
       - name: Live and installed real password login and lock
         run: |
+          result=0
           if [ '${{ needs.build.outputs.scope }}' != installed ]; then
-            bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/regression/live"
+            if ! bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/regression/live"; then result=1; fi
           fi
-          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/regression/installed"
+          if ! bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/regression/installed"; then result=1; fi
+          exit "$result"
+      - name: Require real file app USB and APT workflow evidence
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          files=list(pathlib.Path('artifacts/regression/installed').glob('result-installed-*.json'))
+          assert len(files)==1, 'missing installed evidence'
+          result=json.loads(files[0].read_text())
+          assert result.get('functional',{}).get('status')=='PASS', 'representative user workflows did not pass'
+          assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
