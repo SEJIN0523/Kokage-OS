@@ -1,8 +1,9 @@
 # Kokage OS
 
 Debian 13 기반의 가볍고 배터리 효율적인 데스크톱 OS 개발 프로젝트.
-현재 Phase 1은 **Debian Stable 기본 커널과 공식 텍스트 설치 프로그램을 포함한 amd64 CLI Live ISO** 기준선이다.
-개발용 CLI 기준선이며 실기기 검증과 공개 릴리스 전 점검은 남아 있다.
+Phase 2 최소 LXQt·한국어 데스크톱은 BIOS/UEFI Live·설치·실제 그래픽 로그인 검증을 통과했다.
+현재 Phase 3은 안정 기준선을 보존하고 같은 러너에서 전후 자원·반응성 및 데스크톱 회귀를 비교한다.
+실기기 전력 효율과 공개 릴리스 전 점검은 남아 있다. [측정 방법과 복구](docs/PHASE3_OPTIMIZATION.md)를 참조한다.
 
 ## 개발 환경
 
@@ -26,32 +27,33 @@ gh run view <실행-ID> --log-failed
 ```
 
 `Source checks`는 main push와 PR마다 실행해 기능 브랜치의 중복 검사를 피한다. 전체 ISO는 수동 실행이 원칙이다.
-초기 구현 검증을 위해 `feat/phase1-local-actions`의 OS 레시피와 빌드 스크립트 push만 자동 ISO 빌드한다.
+Phase 3 전체 빌드는 수동 실행이며, 기존 Phase 2 ISO와 후보 ISO를 같은 러너에서 순차 검증한다.
 워크플로가 main에 등록된 이후에는 다음 명령으로 다른 개발 브랜치에서도 수동 실행할 수 있다.
 
 ```powershell
 gh workflow run iso.yml --ref <브랜치>
 gh run list --workflow iso.yml --branch <브랜치>
-gh run download <실행-ID> --name phase1-logs-<전체-커밋-SHA> --dir artifacts
+gh run download <실행-ID> --name kokage-build-<전체-커밋-SHA> --dir artifacts
 ```
 
 실행 로그와 버전/패키지 manifest는 3일, 빌드 성공한 개발 ISO와 SHA-256은 1일 보존한다.
 ISO 빌드/Live 부팅/설치 후 부팅은 독립 잡으로 실행하므로 각 검증 상태를 확인한다.
 검증 실패 시에도 빌드 ISO를 보존하며 `gh run rerun <실행-ID> --failed`는 실패한 잡만 재실행한다.
-검증 코드만 고칠 때에는 `Verify existing Debian ISO`를 사용한다. `.ci/iso-validation.json`의
+.ci/iso-validation.json을 사용하는 Phase 2 검증과 별개로, Phase 3 검증 코드만 고칠 때에는 iso.yml의 reuse_run_id/reuse_commit/reuse_sha256 입력으로 기존 Phase 3 ISO를 재사용한다. 소스 동일성 검사를 통과해야 한다.
+기존 `Verify existing desktop ISO`는 Phase 2 계열 고정 ISO용이다. `.ci/iso-validation.json`의
 실행 ID/원본 커밋/SHA-256을 고정하며 OS 레시피가 원본과 다르면 재사용을 거부한다.
 아티팩트가 만료되거나 OS 레시피가 바뀌면 전체 ISO를 다시 빌드하고 입력을 갱신한다.
 설치는 러너의 사용 가능한 기존 KVM을 우선하고 없으면 TCG를 사용한다. 가속 방식을 결과에 기록한다.
 자동 Release 게시나 PR 병합은 하지 않는다. 아티팩트 만료 후에는 해당 커밋에서 다시 빌드한다.
 
-## 최소 설치 경로
+## Phase 1 설치 이력과 현재 데스크톱 경로
 
 2026-12-06 검증: [ISO 빌드 및 BIOS/UEFI Live PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47579357662),
 [같은 ISO의 BIOS/UEFI 설치 및 ISO 없는 부팅 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310).
 원본 실행의 TCG 900초 설치 제한 실패는 이력에 유지하며, 설치 완료는 별도 KVM 재검증 결과다.
 ISO는 약 1.043 GiB, 커널은 Debian 공식 6.12.118-1이다. 자세한 조건과 해시는 [BENCHMARKS.md](BENCHMARKS.md)를 참조한다.
 
-Actions 실행의 ISO 아티팩트에는 `kokage-phase1-amd64.iso`와 `SHA256SUMS`가 들어 있다.
+과거 Phase 1 ISO는 `kokage-phase1-amd64.iso`, 현재 Phase 2/3 아티팩트는 `kokage-amd64.iso`와 `SHA256SUMS`다.
 Windows에서는 내려받은 디렉터리에서 해시를 비교할 수 있다.
 
 ```powershell
@@ -61,7 +63,8 @@ Get-Content .\SHA256SUMS
 
 ISO 기본 부팅은 CLI Live 세션이다. 설치하려면 부트 메뉴의 **Start installer**에서
 Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상 디스크와 파티션을 설정한다.
-설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 이 단계에는 데스크톱이 없다.
+설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 과거 Phase 1 CLI ISO에는 데스크톱이 없으며 현재 Phase 2/3 ISO는 LXQt를 포함한다.
+현재 텍스트 설치기는 English를 선택하고 설치 후 한국어 세션을 설정한다. CI도 이 경로를 검증한다.
 물리 디스크 설치는 사용자 승인 후 별도 진행하며, CI는 새 가상 디스크만 사용한다.
 
 ## 구조 및 검증 범위
