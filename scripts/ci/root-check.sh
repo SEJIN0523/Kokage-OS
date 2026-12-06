@@ -84,7 +84,7 @@ if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     session=$(cat "$dir/original-session")
     test "$(loginctl show-session "$session" -p Class --value)" = user
     pgrep -u "$uid" -x xss-lock >/dev/null
-    ! pgrep -u "$uid" -x light-locker >/dev/null
+    if pgrep -u "$uid" -x light-locker >/dev/null; then exit 1; fi
     test -n "$session"
 fi
 settings_seen=false
@@ -119,8 +119,8 @@ for _attempt in $(seq 1 90); do
                     if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
                     sleep 1
                 done
-                ! pgrep -u "$uid" -x i3lock-color >/dev/null
-                ! pgrep -u "$uid" -x i3lock >/dev/null
+                if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
+                if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
                 echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
                 if systemctl --no-block suspend; then
                     for _sleep in $(seq 1 60); do
@@ -134,8 +134,8 @@ for _attempt in $(seq 1 90); do
                         if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
                         sleep 1
                     done
-                    ! pgrep -u "$uid" -x i3lock-color >/dev/null
-                    ! pgrep -u "$uid" -x i3lock >/dev/null
+                    if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
+                    if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
                     echo KOKAGE_SUSPEND_UNLOCKED > /dev/ttyS0
                 else
                     echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0

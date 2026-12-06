@@ -2,7 +2,7 @@ name: Source checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/preview-azure]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
