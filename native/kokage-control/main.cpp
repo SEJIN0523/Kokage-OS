@@ -16,7 +16,9 @@ class Control final : public QMainWindow {
     QHash<QString,QVBoxLayout *> layouts;
     QHash<QString,QWidget *> dataAreas;
     QHash<QString,QProcess *> pending;
-    QStringList ids={"system","network","display","audio","appearance","hardware","power","storage","updates","apps"};
+    QList<QPushButton *> profileButtons;
+    QPushButton *restoreProfile=nullptr;
+    QStringList ids={"system","network","display","audio","appearance","profiles","hardware","power","storage","updates","apps"};
     QLabel *message;
     int changing=0;
     QLabel *label(const QString &text, QWidget *parent=nullptr) {
@@ -71,6 +73,11 @@ class Control final : public QMainWindow {
         });
     }
     void render(const QString &id,const QJsonObject &data) {
+        if(id=="profiles") {
+            const bool supported=!data["capabilities"].toObject()["effects"].isNull() && !data.contains("error");
+            for(auto *button:profileButtons)button->setEnabled(supported && !data["pending_recovery"].toBool());
+            if(restoreProfile)restoreProfile->setEnabled(supported && (data["can_restore"].toBool() || data["pending_recovery"].toBool()));
+        }
         auto *area=dataAreas[id]; auto *old=area->layout();
         if(old){while(auto *item=old->takeAt(0)){delete item->widget();delete item;}delete old;}
         auto *box=new QVBoxLayout(area);box->setContentsMargins(0,0,0,0);box->setSpacing(14);
@@ -134,7 +141,9 @@ class Control final : public QMainWindow {
         connect(process,&QProcess::errorOccurred,this,[=,this](QProcess::ProcessError error){
             if(error==QProcess::FailedToStart){pending.remove(id);render(id,{{"error","정보 수집기를 실행할 수 없습니다."}});process->deleteLater();}
         });
-        process->start("python3",{"/usr/lib/kokage/control-data.py",id=="storage"?"storage":id=="network"?"network":"hardware"});timer->start(12000);
+        if(id=="profiles")process->start("kokage-profile",{"status"});
+        else process->start("python3",{"/usr/lib/kokage/control-data.py",id=="storage"?"storage":id=="network"?"network":"hardware"});
+        timer->start(12000);
     }
 protected:
     void closeEvent(QCloseEvent *event) override {
@@ -153,13 +162,13 @@ public:
         auto *left=new QVBoxLayout;auto *brand=label("Kokage\n설정");auto font=brand->font();font.setPointSizeF(18);font.setBold(true);brand->setFont(font);left->addWidget(brand);
         nav=new QListWidget;nav->setFixedWidth(170);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(3);left->addWidget(nav,1);outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
-        const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
+        const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","시스템 모드","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
         for(int i=0;i<ids.size();++i) {
             auto *item=new QListWidgetItem(titles[i],nav);item->setSizeHint(QSize(155,36));
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
             auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(17);f.setBold(true);heading->setFont(f);layout->addWidget(heading);
-            if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network") {
+            if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network" || ids[i]=="profiles") {
                 auto *refreshButton=new QPushButton("새로 고침 / 수집 취소");layout->addWidget(refreshButton);
                 connect(refreshButton,&QPushButton::clicked,this,[=,this]{refresh(ids[i]);});
                 dataAreas[ids[i]]=new QWidget;layout->addWidget(dataAreas[ids[i]]);
@@ -179,6 +188,31 @@ public:
             connect(b,&QPushButton::clicked,this,[=,this]{asyncCommand("kokage-azure",{variant},[this](bool ok,QString out){QMessageBox::information(this,ok?"개인화 적용":"적용 오류",out);});});
         }
         action(layouts["appearance"],"글꼴 · 아이콘 · Qt / GTK 스타일","lxqt-config-appearance");
+        const QList<QStringList> modes={
+            {"balanced","Balanced · 균형","기본 모드 · 자연스러운 효과와 반응속도"},
+            {"performance","Performance · 빠른 반응","짧은 애니메이션 · 하드웨어 성능 정책은 별도"},
+            {"eco","Eco · 효율","움직임 효과 절제 · 실기기 소비전력은 별도 측정"},
+            {"lite","Lite · 간결","선택적 시각 효과 최소화 · 동일 데스크톱 유지"}};
+        for(const auto &mode:modes) {
+            auto *button=new QPushButton(mode[1]+"\n"+mode[2]);button->setMinimumHeight(54);
+            button->setEnabled(false);profileButtons.append(button);layouts["profiles"]->addWidget(button);
+            connect(button,&QPushButton::clicked,this,[this,mode]{
+                asyncCommand("kokage-profile",{"set",mode[0]},[this](bool ok,QString output){
+                    const auto data=QJsonDocument::fromJson(output.toUtf8()).object();
+                    message->setText(ok?data["message"].toString():data["error"].toString("모드를 적용할 수 없습니다."));
+                    refresh("profiles");
+                });
+            });
+        }
+        restoreProfile=new QPushButton("변경 전 화면 효과 설정 복원");restoreProfile->setEnabled(false);
+        layouts["profiles"]->addWidget(restoreProfile);
+        connect(restoreProfile,&QPushButton::clicked,this,[this]{
+            if(QMessageBox::question(this,"화면 효과 복원","저장된 복원 지점의 화면 설정으로 돌아갑니다. 이후 수동으로 바꾼 관련 설정도 복원될 수 있습니다. 계속할까요?")!=QMessageBox::Yes)return;
+            asyncCommand("kokage-profile",{"restore"},[this](bool ok,QString output){
+                const auto data=QJsonDocument::fromJson(output.toUtf8()).object();
+                message->setText(ok?data["message"].toString():data["error"].toString("복원할 수 없습니다."));refresh("profiles");
+            });
+        });
         layouts["appearance"]->addWidget(label("테마 변경 전 설정은 자동으로 백업합니다. 로그인 화면은 시스템 기본 Azure Dark를 사용합니다. OLED의 전력 효과는 실제 노트북에서 별도로 측정해야 합니다."));
         action(layouts["hardware"],"상세 진단 보고서","qterminal",{"-e","kokage-diagnostics","--interactive"});
         action(layouts["power"],"자동 잠금 · 절전 설정","lxqt-config-powermanagement");

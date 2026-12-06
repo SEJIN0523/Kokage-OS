@@ -2,6 +2,8 @@
 
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
+System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구현했다. Balanced/Performance/Eco/Lite 선택, KWin 지원 감지, 애니메이션/선택 효과 설정, 사용자 설정 보존, 적용 실패 시 바이트 단위 복원 및 중단 복구를 제공한다. Qt 제어 센터에서 미지원 시 적용을 비활성화한다. 별도 상주 프로세스·sysfs 쓰기·하드웨어 전원 변경·인증 수정은 없다. 자동 전환은 기본 꺼짐이며 현재 수동 기능만 제공한다고 명시한다. Windows 임시 폴더에서 적용/복원/쓰기 실패/미지원 거부 테스트 PASS; 실제 KWin 적용은 비교 후 검증 전까지 IMPLEMENTED로 유지한다.
+
 기존 e6fb37c ISO(47666175080, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00)를 한 번 설치하고 읽기 전용 backing + 후보별 qcow2 overlay에서 baseline / Picom / KWin / 최소 Plasma를 비교하는 Actions를 추가했다. 후보 ISO 빌드는 하지 않는다. 2vCPU/4GiB/BIOS/VGA/1280×800/1x, 설치 후 cold boot 및 같은 앱 warmup/유휴 수집기를 재사용한다. 비교는 현재 소스 전체가 ISO에 들어갔다는 주장이 아니며, 실기기 GPU/전력·후보 잠금/절전 승인은 별도다. Plasma 실험 디스크에 남아 있는 비활성 LXQt 패키지 비용은 최종 최소 Plasma ISO 비용으로 간주하지 않는다.
 
 기존 앱 테스트의 부분 UART 프레임을 완성된 JSON으로 읽던 수집 오류를 개행 완료 후 파싱하도록 수정했다. 불량 프레임은 기능 FAIL로 기록하고 이후 인증 검증을 계속한다. QTerminal 실제 붙여넣기 단축키, XIM 경로 입력 간격, 독립 FeatherPad 창, 다운로드 바이트 완료 대기 및 장면 이름도 수정했다. 47671326887의 부분 앱 성공 증거를 전체 앱/인증 PASS로 승격하지 않는다. 로컬 Python 구문·Azure 토큰·디자인 생성·파일 기본값·완전/부분 시리얼 프레임 검사는 PASS. Windows cp949 기본 인코딩 때문에 실패한 디자인 검사 한 곳은 명시적 UTF-8로 수정했다. Linux 경량 검사와 실제 비교는 Actions 결과를 기다린다.

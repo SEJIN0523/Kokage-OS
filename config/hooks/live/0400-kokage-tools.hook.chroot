@@ -7,6 +7,7 @@ python3 /usr/lib/kokage/desktop-assets.py
 
 chmod 0755 /usr/bin/kokage-lock /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
 chmod 0755 /usr/bin/kokage-files
+chmod 0755 /usr/bin/kokage-profile
 # A single manager is available on demand; do not start a Bluetooth tray applet.
 if [ -f /etc/xdg/autostart/blueman.desktop ]; then
     printf "[Desktop Entry]\nType=Application\nName=Blueman applet\nHidden=true\n" > /etc/xdg/autostart/blueman.desktop

@@ -1,0 +1,51 @@
+"""Meaningful rollback and user-setting preservation checks; no host changes."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+source=Path(__file__).resolve().parents[1]/'config/includes.chroot/usr/lib/kokage/system_profiles.py'
+spec=importlib.util.spec_from_file_location('system_profiles',source)
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+with tempfile.TemporaryDirectory() as folder:
+    config=Path(folder)/'config';config.mkdir()
+    original='[KDE]\nSingleClick=false\n[Other]\nKeep=사용자 설정\n'
+    (config/'kdeglobals').write_text(original,encoding='utf-8')
+    commands=[]
+    def fake(args):
+        commands.append(args)
+        if args[0]=='kwriteconfig6':
+            path=Path(args[args.index('--file')+1])
+            path.write_text(path.read_text(encoding='utf-8')+'\n# managed update\n' if path.exists() else '[Plugins]\n',encoding='utf-8')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',fake)
+    p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite')
+    assert json.loads((p.state/'current.json').read_text())['mode']=='lite'
+    assert 'Keep=사용자 설정' in (config/'kdeglobals').read_text(encoding='utf-8')
+    assert all(not any('/sys/' in value or 'lock' in value or 'powerprofilesctl' in value for value in args) for args in commands)
+    p.restore()
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (config/'kwinrc').exists()
+    assert json.loads((p.state/'current.json').read_text())['mode']=='balanced'
+    # Fail after a real-looking settings write. Rollback must restore bytes.
+    def failing(args):
+        if args[0]=='kwriteconfig6':
+            (config/'kdeglobals').write_text('partial change',encoding='utf-8')
+            raise subprocess.CalledProcessError(1,args)
+        return ''
+    p.run=failing
+    try:p.apply('performance')
+    except subprocess.CalledProcessError:pass
+    else:raise AssertionError('failed write accepted')
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (p.state/'pending.json').exists()
+    p.capabilities=lambda:{'effects':None}
+    try:p.apply('eco')
+    except RuntimeError:pass
+    else:raise AssertionError('unsupported backend accepted')
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+print('PASS: mode changes preserve unrelated preferences, rollback exact bytes, unsupported effects refused, hardware/auth untouched')
