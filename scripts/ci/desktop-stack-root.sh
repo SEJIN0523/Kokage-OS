@@ -3,6 +3,8 @@
 set -eu
 export LC_ALL=C SYSTEMD_COLORS=0 DEBIAN_FRONTEND=noninteractive
 dir=/run/kokage-ci
+# Invoked indirectly by EXIT, including errors before the first scene.
+# shellcheck disable=SC2317
 fail() {
     result=$?
     if [ "$result" -ne 0 ]; then

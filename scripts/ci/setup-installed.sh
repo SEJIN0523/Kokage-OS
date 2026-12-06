@@ -1,6 +1,15 @@
 #!/bin/sh
 set -eu
-trap 'result=$?; if [ "$result" -ne 0 ]; then journalctl -b -u kokage-ci --no-pager -n 40 > /dev/ttyS0; echo KOKAGE_STACK_FAILED > /dev/ttyS0; fi' EXIT
+# Invoked indirectly by EXIT before control transfers to the observer.
+# shellcheck disable=SC2317
+setup_failure() {
+    setup_result=$?
+    if [ "$setup_result" -ne 0 ]; then
+        journalctl -b -u kokage-ci --no-pager -n 40 > /dev/ttyS0 || true
+        echo KOKAGE_STACK_FAILED > /dev/ttyS0
+    fi
+}
+trap setup_failure EXIT
 echo KOKAGE_FIXTURE_SETUP_STARTED > /dev/ttyS0
 mkdir -p /run/kokage-ci
 cp -a /opt/kokage-ci/. /run/kokage-ci/
