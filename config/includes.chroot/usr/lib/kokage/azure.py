@@ -122,6 +122,7 @@ def apply(variant, home, defaults=False, scale=None):
     if defaults:
         ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
                        'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+                       'System': {'SuCommand':''},
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},
                        'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})

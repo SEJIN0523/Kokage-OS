@@ -137,7 +137,7 @@ public:
             }
             layouts[ids[i]]=layout;scroll->setWidget(page);pages->addWidget(scroll);
         }
-        action(layouts["network"],"Wi-Fi · 유선 연결 설정","qterminal",{"-e","nmtui"});
+        action(layouts["network"],"Wi-Fi · 유선 연결 설정","nm-connection-editor");
         action(layouts["network"],"Bluetooth 장치 관리","blueman-manager");
         action(layouts["display"],"화면 배치 · 해상도 · 배율","lxqt-config-monitor");
         action(layouts["display"],"밝기 조절","lxqt-config-brightness");

@@ -9,6 +9,11 @@ apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
     mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
+# Check explicit app names against the signed Debian index before live-build.
+while IFS= read -r package; do
+    case "$package" in ''|\#*) continue ;; esac
+    apt-cache show --no-all-versions "$package" >/dev/null
+done < config/package-lists/essentials.list.chroot
 dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*

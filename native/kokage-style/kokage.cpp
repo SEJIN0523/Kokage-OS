@@ -60,6 +60,7 @@ public:
         auto *window=bar->window();auto *go=window->findChild<QAction *>("actionGo");
         if(!go || !window->findChild<QAction *>("actionComputer"))return;
         bar->setProperty("kokageFilesReady",true);
+        if(auto *root=window->findChild<QAction *>("actionOpenAsRoot"))root->setVisible(false);
         // Native actions/shortcuts survive; file operations stay in libfm-qt.
         for(const auto &name:{"actionThumbnailView","actionCompactView","actionNewTab"})
             if(auto *a=window->findChild<QAction *>(name))bar->removeAction(a);

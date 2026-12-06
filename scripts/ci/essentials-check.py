@@ -72,6 +72,12 @@ def start(command, klass):
 
 
 def scene(name):
+    try:
+        process=run(['ps','-u',str(os.getuid()),'-o','comm=,rss=,pss='],text=True)
+        wanted={'pcmanfm-qt','featherpad','lximage-qt','qpdfview','lxqt-archiver','qterminal','firefox-esr','qalculate-qt','screengrab','kokage-control'}
+        rows=[line.split() for line in process.stdout.splitlines()]
+        RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
+    except (OSError,ValueError,subprocess.SubprocessError):pass
     (ROOT / 'functional-scene').write_text(name)
     time.sleep(2.5)  # Evidence time only; never part of a product startup path.
 
@@ -84,7 +90,9 @@ def close():
 def navigate(path):
     key('ctrl+l')
     key('ctrl+a')
-    paste(path)
+    # Preserve file-copy MIME clipboard while editing the ASCII test path.
+    assert str(path).isascii()
+    xdo('type','--clearmodifiers','--delay','1',str(path))
     key('Return')
     time.sleep(.6)
 
@@ -148,6 +156,10 @@ def files():
     scene('files-conflict')
     key('Escape')
     assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
+    navigate(str(moved));key('ctrl+a');key('ctrl+c');navigate(str(source));key('ctrl+v')
+    scene('files-overwrite-confirmation');key('Return')
+    wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
+    assert renamed.exists()
     # A separate disposable single-file folder prevents selection ambiguity.
     trash_test=BASE/'trash-test';trash_test.mkdir();trash_path=trash_test/'휴지통 복원.txt';trash_path.write_bytes(original.read_bytes())
     navigate(str(trash_test));key('ctrl+a');key('Delete');time.sleep(.5)
@@ -155,7 +167,7 @@ def files():
     wait(lambda:not trash_path.exists())
     trash_root=Path.home()/'.local/share/Trash/files'
     trashed=next(p for p in trash_root.iterdir() if p.name.startswith('휴지통 복원'))
-    restored=run(['gio','move','trash:///'+trashed.name,str(trash_path)])
+    restored=run(['gio','move','trash:///'+urllib.parse.quote(trashed.name),str(trash_path)])
     assert restored.returncode==0 and hashlib.sha256(trash_path.read_bytes()).hexdigest()==digest
     # GIO is the same file backend used by libfm-qt. Test errors as this user.
     denied=run(['gio','copy',str(original),'/run/kokage-ci/denied/copy.txt'])
@@ -167,10 +179,14 @@ def files():
     wait(lambda:'Kokage-Files-Test' in xdo('getwindowname',window))
     latency=round(time.monotonic()-started,3)
     assert latency<5
-    key('ctrl+f');scene('files-scoped-search');key('Escape');close()
-    return {'gui_copy_move_rename': 'PASS','tabs':'PASS','conflict_cancel_preserves_both':'PASS',
+    key('ctrl+f');scene('files-scoped-search');paste('*.txt');key('Return');scene('files-search-results');key('Escape')
+    # Select a single folder, so the existing PCManFM search starts within it.
+    scope=BASE/'selection-parent';scope.mkdir();selected=scope/'selected-scope';selected.mkdir()
+    (selected/'inside.txt').write_text('inside')
+    navigate(str(scope));key('ctrl+a');key('ctrl+f');scene('files-selected-search');key('Escape');close()
+    return {'gui_copy_move_rename': 'PASS','tabs':'PASS','conflict_cancel_preserves_both':'PASS','explicit_overwrite':'PASS',
             'gui_trash_gio_restore':'PASS','permission_denial':'PASS','large_folder_items':3000,
-            'navigate_after_large_seconds':latency,'search_dialog':'OPENED; results separately reviewed'}
+            'navigate_after_large_seconds':latency,'current_and_selected_search':'EXECUTED; scope/results screenshots reviewed separately'}
 
 
 def image_file(path):
@@ -280,14 +296,17 @@ def browser():
 
 def calculator_capture():
     start(['qalculate-qt'],'qalculate-qt')
-    paste('2+3*4');key('Return');scene('calculator-result');close()
+    paste('2+3*4');key('Return');key('ctrl+alt+c')
+    calculated=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
+    assert calculated=='14', calculated
+    scene('calculator-result');close()
     start(['screengrab'],'screengrab');time.sleep(1)
     path=BASE/'user-screenshot.png'
     key('ctrl+s');time.sleep(.5);key('ctrl+a');paste(str(path));key('Return')
     wait(path.exists)
     assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     scene('capture-saved');close()
-    return {'calculator_expression':'EXECUTED 2+3*4; result screenshot reviewed separately','capture_save_png':'PASS','bytes':path.stat().st_size}
+    return {'calculator_expression':'PASS: 2+3*4 = 14, copied actual application result','capture_save_png':'PASS','bytes':path.stat().st_size}
 
 
 def settings():
@@ -307,5 +326,6 @@ for name,check in [('files',files),('notes',notes),('photos',photos),('pdf',pdf)
         # Close an error dialog or app normally before the independent next test.
         key('Escape');close();key('Escape')
 RESULT['status']='PASS' if all(v['status']=='PASS' for v in RESULT['checks'].values()) else 'FAIL'
-(ROOT/'functional-result.json').write_text(json.dumps(RESULT,ensure_ascii=False),encoding='utf-8')
+(ROOT/'functional-result.tmp').write_text(json.dumps(RESULT,ensure_ascii=False),encoding='utf-8')
+(ROOT/'functional-result.tmp').replace(ROOT/'functional-result.json')
 (ROOT/'functional-scene').write_text('finished')
