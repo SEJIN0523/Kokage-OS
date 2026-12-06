@@ -1,9 +1,9 @@
 {
   "authorization": "lock-pair-20261206-1",
   "max_runs": 1,
-  "actions_runs_consumed": 0,
-  "dispatch_requested": false,
-  "state": "PREPARED_NOT_DISPATCHED",
+  "actions_runs_consumed": 1,
+  "dispatch_requested": true,
+  "state": "COMPLETED_AND_STOPPED",
   "branch": "fix/lock-pair-20261206",
   "profiles": [
     "phase3 BIOS1x",
@@ -14,5 +14,15 @@
   "retries_forbidden": true,
   "phase3_run": 47602702682,
   "candidate_iso_run": 47630441876,
-  "after_run": "STOP; preserve evidence and report; PR4/Phase6 held"
+  "after_run": "STOP; preserve evidence and report; PR4/Phase6 held",
+  "source_commit": "b2c43939d7634a3d10564e9635cbb19de185e08d",
+  "run_id": 47643297404,
+  "url": "https://github.com/SEJIN0523/Kokage-OS/actions/runs/47643297404",
+  "conclusion": "failure",
+  "run_attempt": 1,
+  "completed_at": "2026-12-06T11:20:49Z",
+  "failure_stage": "ShellCheck preflight",
+  "actual_vm_starts": 0,
+  "actual_lock_requests": 0,
+  "additional_dispatch_forbidden": true
 }

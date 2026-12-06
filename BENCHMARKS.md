@@ -115,3 +115,7 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 ## 2026-12-06 잠금 검증 단순화 검토 — 계획만 제출
 
 이번에는 성능/설치/잠금 측정을 수행하지 않았다. 기존 값 보존. 대체 locker의 Installed Size는 개별 패키지 표기이며 의존성 순증가량/RAM/PSS/wakeup 실측이 아니다. 제안한 Phase3/후보 쌍대 비교도 미승인·미실행이다.
+
+## 2026-12-06 BIOS/1x 비교 실행 종료 — 정적 검사 실패
+
+단일 승인 Actions47643297404 attempt1은 ShellCheck SC2016/SC2009로 ISO 다운로드 전 FAIL. 두 VM/설치/잠금/암호 제출0회, 전체 OS 비교 NOT TESTED. 경고 두 구문은 로컬 수정하고 셸 구문/소스 위생만 확인했으며 ShellCheck/Linux 재검증 없음. 실행 승인1/1 소진, 추가 실행/ISO 빌드 금지. light-locker 유지·대체 우위 판단 자료 없음, 기존 구성/디자인/성능 보존, PR4/Phase6 보류. docs/LOCK_PAIR_RESULT.md 참조.

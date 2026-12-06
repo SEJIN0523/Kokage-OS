@@ -45,3 +45,7 @@
 ## 2026-12-06 잠금 검증 단순화 검토 — 계획만 제출
 
 분석/계획만 완료. 기존 GUI/QMP 및 메시지별 ttyS0 재개방 방식 재사용, 촬영 독립화, Phase3/후보 BIOS1x 최소 비교와 대체 locker 평가를 docs/LOCK_SIMPLIFIED_PLAN.md에 기록했다. 실행 승인은 없으며 STOP, PR4/Phase6 보류 유지.
+
+## 2026-12-06 BIOS/1x 비교 실행 종료 — 정적 검사 실패
+
+단일 승인 Actions47643297404 attempt1은 ShellCheck SC2016/SC2009로 ISO 다운로드 전 FAIL. 두 VM/설치/잠금/암호 제출0회, 전체 OS 비교 NOT TESTED. 경고 두 구문은 로컬 수정하고 셸 구문/소스 위생만 확인했으며 ShellCheck/Linux 재검증 없음. 실행 승인1/1 소진, 추가 실행/ISO 빌드 금지. light-locker 유지·대체 우위 판단 자료 없음, 기존 구성/디자인/성능 보존, PR4/Phase6 보류. docs/LOCK_PAIR_RESULT.md 참조.

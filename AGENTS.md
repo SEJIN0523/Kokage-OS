@@ -28,3 +28,8 @@
 ## 2026-12-06 BIOS/1x 쌍대 비교 1회 예외 승인
 
 총괄이 단순화 계획6b58330을 승인하고 기존 Phase3/후보 ISO의 동일 러너 비교1회만 허용했다. docs/LOCK_PAIR_EXECUTION.md 및 .ci/authorized-lock-pair.json 범위에 한한다. 첫 수집기 실패 시 후보 실행 중단. 새 ISO 빌드/추가 실행/재시도 금지. 끝나면 STOP, 원본 증거 제출, PR4/Phase6 보류.
+
+
+## 2026-12-06 BIOS/1x 승인 소진 후 중단
+
+Actions47643297404는 정적 검사에서 실패했고 두 환경 모두 미실행이다. 승인1/1 소진. 추가 Actions/재실행/VM/ISO 빌드 금지. 저장된 증거 분석/기록만 허용한다. 수정된 셸 코드의 Linux 검증은 미실행. PR4/Phase6 보류, docs/LOCK_PAIR_RESULT.md 참조.

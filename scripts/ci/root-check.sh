@@ -5,7 +5,7 @@ dir=/run/kokage-ci
 # Short, one-way lines: open/write/close for every message, as in Phase 3.
 emit() {
     printf '%s\n' "$*" >> "$dir/pair-local.log"
-    if ! timeout 3 sh -c 'printf "%s\n" "$1" > /dev/ttyS0' sh "$*"; then
+    if ! printf '%s\n' "$*" | timeout 3 sh -c 'cat > /dev/ttyS0'; then
         touch "$dir/collection-error"
         logger -t kokage-ci 'pair serial write failed; local log preserved'
     fi
@@ -19,7 +19,7 @@ collect() {
         for sid in $(loginctl list-sessions --no-legend | awk '{print $1}'); do
             timeout 3 loginctl show-session "$sid" -p Id -p User -p Class -p Type -p Seat -p VTNr -p Display -p Active -p State -p LockedHint || printf 'Session disappeared or unavailable: %s\n' "$sid"
         done
-        ps -eo pid,uid,tty,comm | grep -E 'Xorg|lightdm|light-locker|lxqt-session' || true
+        ps -C Xorg,lightdm,light-locker,lxqt-session -o pid,uid,tty,comm || true
         timeout 3 systemctl show serial-getty@ttyS0.service -p ActiveState -p ActiveEnterTimestampMonotonic -p TTYVHangup || printf 'Getty state unavailable\n'
         for path in /sys/class/drm/card*-*/status /sys/class/drm/card*-*/enabled /sys/class/drm/card*-*/dpms; do
             if [ -r "$path" ]; then printf '%s ' "$path"; cat "$path" || true; fi
