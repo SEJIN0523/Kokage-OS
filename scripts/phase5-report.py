@@ -60,6 +60,17 @@ for folder in sorted(root.glob('phase5-visual-*')):
             if bottoms:
                 dock=bottoms[0]
                 valid=valid and dock['width']>=196*int(scale) and abs(dock['x']+dock['width']/2-screen_width/2)<=2*int(scale)
+            # A popup must not cover the central status-bar strip at either scale.
+            # This catches the observed 2x top-edge clipping from the raw screenshot.
+            menu=next(path.parent.glob('menu-*.png'),None)
+            if menu:
+                factor=int(scale)
+                with Image.open(menu).convert('RGB') as im:
+                    strip=im.crop((screen_width//2-50*factor,4*factor,screen_width//2+50*factor,28*factor))
+                    surface=(17,25,42) if theme=='dark' else (255,255,255)
+                    pixels=list(strip.getdata())
+                    clear=sum(max(abs(a-b) for a,b in zip(pixel,surface))<=3 for pixel in pixels)/len(pixels)
+                    valid=valid and clear>=.98
         if not valid: errors.append(f'{folder.name}/{profile}: functional or toolkit gate')
         sizes=set()
         for scene in ('desktop','menu','files','settings','gtk'):
