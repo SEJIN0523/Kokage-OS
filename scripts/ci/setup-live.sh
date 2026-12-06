@@ -4,6 +4,7 @@ bundle=/run/live/medium/kokage-ci
 mkdir -p /run/kokage-ci
 cp -a "$bundle"/. /run/kokage-ci/
 chmod 1777 /run/kokage-ci
+if [ -f /run/kokage-ci/stock-profile ]; then python3 /run/kokage-ci/stock-profile.py; fi
 chmod +x /run/kokage-ci/*.sh /run/kokage-ci/gui-probe
 mkdir -p /opt/kokage-ci
 cp "$bundle/gui-probe" /opt/kokage-ci/gui-probe

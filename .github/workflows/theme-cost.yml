@@ -1,0 +1,116 @@
+name: Azure isolated appearance cost
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/phase4a-azure-alpha]
+    paths:
+      - .ci/alpha-validation.json
+      - .github/workflows/theme-cost.yml
+      - scripts/theme-cost-report.py
+      - scripts/ci/stock-profile.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: theme-cost-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  input:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_id: ${{ steps.pin.outputs.run_id }}
+      commit: ${{ steps.pin.outputs.commit }}
+      sha256: ${{ steps.pin.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify immutable Alpha source and stock profile
+        id: pin
+        run: |
+          bash scripts/check-source.sh
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          data = json.load(open('.ci/alpha-validation.json'))
+          assert isinstance(data['run_id'], int) and data['run_id'] > 0
+          assert re.fullmatch('[0-9a-f]{40}', data['commit'])
+          assert re.fullmatch('[0-9a-f]{64}', data['sha256'])
+          subprocess.run(['git', 'merge-base', '--is-ancestor', data['commit'], 'HEAD'], check=True)
+          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
+          expected = subprocess.check_output(['git', 'show', '46d0b4a5389f02f48ef78ebc39162dde0b152142:config/includes.chroot/etc/skel/.config/lxqt/panel.conf'])
+          assert pathlib.Path('.ci/phase3-panel.conf').read_bytes() == expected
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              for key, value in data.items():
+                  print(f'{key}={value}', file=out)
+          PY
+  measure:
+    needs: input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-iso-${{ needs.input.outputs.commit }}
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ needs.input.outputs.commit }}
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Prepare identical ISO and measurement tooling
+        run: |
+          echo '${{ needs.input.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          cp .ci/phase3-panel.conf artifacts/ci-bundle/stock-panel.conf
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+      - name: Measure stock, Dark and Light sequentially on identical packages
+        run: |
+          for appearance in stock dark light; do
+            if [ "$appearance" = stock ]; then
+              touch artifacts/ci-bundle/stock-profile
+            else
+              rm -f artifacts/ci-bundle/stock-profile
+              echo "$appearance" > artifacts/ci-bundle/ui-theme
+              echo 1 > artifacts/ci-bundle/ui-scale
+            fi
+            bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/measure/$appearance"
+          done
+          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/measure/light/installed"
+      - name: Preserve isolated evidence and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: azure-cost-${{ matrix.firmware }}-${{ github.sha }}
+          path: artifacts/measure
+          retention-days: 3
+  report:
+    needs: measure
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: azure-cost-*
+          path: artifacts
+      - run: |
+          python3 scripts/theme-cost-report.py artifacts
+          cat artifacts/theme-cost.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: azure-cost-report-${{ github.sha }}
+          path: artifacts/theme-cost.*
+          retention-days: 3

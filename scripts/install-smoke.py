@@ -102,6 +102,7 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
                 "sed -i 's@ExecStart=.*@ExecStart=/bin/sh /opt/kokage-ci/setup-installed.sh@' /target/etc/systemd/system/kokage-ci.service; "
                 "cp /cdrom/kokage-ci/kokage-ci.desktop /target/etc/xdg/autostart/; "
                 "printf '[Seat:*]\\ngreeter-hide-users=true\\n' > /target/etc/lightdm/lightdm.conf.d/90-kokage-ci.conf; "
+                "in-target python3 /opt/kokage-ci/configure-greeter.py; "
                 "in-target systemctl enable kokage-ci.service; echo KOKAGE_INSTALL_LATE_OK > /dev/ttyS0")
         preseed = '\n'.join('d-i preseed/late_command string ' + late if line.startswith('d-i preseed/late_command ') else line
                             for line in preseed.splitlines()) + '\n'

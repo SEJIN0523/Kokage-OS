@@ -38,6 +38,10 @@ class QMP:
         self.call("send-key", {"keys": [{"type": "qcode", "data": key}], "hold-time": 80})
         time.sleep(0.12)
 
+    def chord(self, *keys):
+        self.call("send-key", {"keys": [{"type": "qcode", "data": key} for key in keys], "hold-time": 80})
+        time.sleep(0.12)
+
     def type_text(self, text):
         for character in text:
             self.key({"-": "minus", " ": "spc", "\n": "ret"}.get(character, character))
@@ -108,7 +112,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                     passed = True
                     if qmp and mode != "baseline":
                         qmp.screenshot(output / f"desktop-{prefix}.png")
-                        qmp.key("meta_l")
+                        qmp.chord("alt", "f1")
                         time.sleep(1)
                         qmp.screenshot(output / f"menu-{prefix}.png")
                         qmp.key("esc")
