@@ -191,3 +191,4 @@ jobs:
           name: phase5-visual-${{ matrix.theme }}-${{ matrix.scale }}-${{ github.sha }}
           path: artifacts/visual
           retention-days: 3
+# Full builds are explicit design checkpoints; later fixture fixes reuse the ISO.
