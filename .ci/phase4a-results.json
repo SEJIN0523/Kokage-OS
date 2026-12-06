@@ -1,0 +1,78 @@
+{
+  "run_id": 47611203717,
+  "scope": "VM only; read-only unprivileged CLI plus privacy/unit fixtures; physical devices not tested",
+  "records": [
+    {
+      "firmware": "bios",
+      "mode": "installed",
+      "tool_uid": 1000,
+      "schema": 1,
+      "measurement": "OBSERVED",
+      "capabilities": {
+        "system_battery": "NOT_AVAILABLE",
+        "battery_power": "NOT_AVAILABLE",
+        "cpufreq": "NOT_AVAILABLE",
+        "epp": "NOT_AVAILABLE",
+        "cpu_idle": "NOT_AVAILABLE",
+        "gpu": "AVAILABLE",
+        "package_energy": "NOT_AVAILABLE"
+      },
+      "hardware_validation": "NOT_TESTED: detected interfaces do not establish Lenovo/AMD model compatibility",
+      "suspend_resume_validation": "NOT_TESTED: advertised states are not suspend/resume validation"
+    },
+    {
+      "firmware": "bios",
+      "mode": "live",
+      "tool_uid": 1000,
+      "schema": 1,
+      "measurement": "OBSERVED",
+      "capabilities": {
+        "system_battery": "NOT_AVAILABLE",
+        "battery_power": "NOT_AVAILABLE",
+        "cpufreq": "NOT_AVAILABLE",
+        "epp": "NOT_AVAILABLE",
+        "cpu_idle": "NOT_AVAILABLE",
+        "gpu": "AVAILABLE",
+        "package_energy": "NOT_AVAILABLE"
+      },
+      "hardware_validation": "NOT_TESTED: detected interfaces do not establish Lenovo/AMD model compatibility",
+      "suspend_resume_validation": "NOT_TESTED: advertised states are not suspend/resume validation"
+    },
+    {
+      "firmware": "uefi",
+      "mode": "installed",
+      "tool_uid": 1000,
+      "schema": 1,
+      "measurement": "OBSERVED",
+      "capabilities": {
+        "system_battery": "NOT_AVAILABLE",
+        "battery_power": "NOT_AVAILABLE",
+        "cpufreq": "NOT_AVAILABLE",
+        "epp": "NOT_AVAILABLE",
+        "cpu_idle": "NOT_AVAILABLE",
+        "gpu": "AVAILABLE",
+        "package_energy": "NOT_AVAILABLE"
+      },
+      "hardware_validation": "NOT_TESTED: detected interfaces do not establish Lenovo/AMD model compatibility",
+      "suspend_resume_validation": "NOT_TESTED: advertised states are not suspend/resume validation"
+    },
+    {
+      "firmware": "uefi",
+      "mode": "live",
+      "tool_uid": 1000,
+      "schema": 1,
+      "measurement": "OBSERVED",
+      "capabilities": {
+        "system_battery": "NOT_AVAILABLE",
+        "battery_power": "NOT_AVAILABLE",
+        "cpufreq": "NOT_AVAILABLE",
+        "epp": "NOT_AVAILABLE",
+        "cpu_idle": "NOT_AVAILABLE",
+        "gpu": "AVAILABLE",
+        "package_energy": "NOT_AVAILABLE"
+      },
+      "hardware_validation": "NOT_TESTED: detected interfaces do not establish Lenovo/AMD model compatibility",
+      "suspend_resume_validation": "NOT_TESTED: advertised states are not suspend/resume validation"
+    }
+  ]
+}

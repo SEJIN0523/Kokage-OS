@@ -80,13 +80,16 @@ def sheet(logosheet):
     body=f'<rect width="{width}" height="{height}" fill="#F3F7FC"/><text x="40" y="48" fill="#192B4B" font-size="24" font-family="sans-serif">KOKAGE / {"WIND + CANOPY" if logosheet else "ICON SYSTEM"} / DESIGN REVIEW 01</text><text x="40" y="78" fill="#52647C" font-size="14" font-family="sans-serif">Original vector candidates · not a VM screenshot · design approval pending</text>'
     items=list(logos.items()) if logosheet else [(k,icons[k]) for k in marks]
     for i,(key,art) in enumerate(items):
-        x=40+(i%3)*390; y=105+(i//3)*(400 if logosheet else 190)
+        x=40+(i%3)*380; y=105+(i//3)*(400 if logosheet else 190)
         body+=f'<rect x="{x}" y="{y}" width="360" height="{340 if logosheet else 170}" rx="12" fill="white"/><text x="{x+16}" y="{y+26}" fill="#192B4B" font-size="13" font-family="sans-serif">{key}</text>'
         sizes=[96,32,24,16] if logosheet else [48,32,24,16]
         for j,size in enumerate(sizes):
-            body+=f'<g transform="translate({x+20+j*82},{y+50}) scale({size/24})">{art}</g>'
-        body+=f'<rect x="{x+12}" y="{y+(190 if logosheet else 112)}" width="336" height="45" rx="6" fill="#0B1020"/>'
-        body+=f'<g transform="translate({x+30},{y+(196 if logosheet else 120)}) scale(1.1)">{art}</g>'
+            sx,sy=(x+132,y+62) if logosheet and j==0 else (x+40+(j-1)*96,y+190+(32-size)/2) if logosheet else (x+20+j*82,y+50)
+            body+=f'<g transform="translate({sx},{sy}) scale({size/24})">{art}</g>'
+            if logosheet and j>0:
+                body+=f'<text x="{sx}" y="{y+242}" fill="#52647C" font-size="12" font-family="sans-serif">{size}px</text>'
+        body+=f'<rect x="{x+12}" y="{y+(262 if logosheet else 112)}" width="336" height="45" rx="6" fill="#0B1020"/>'
+        body+=f'<g transform="translate({x+30},{y+(270 if logosheet else 120)}) scale(1.1)">{art}</g>'
         if not logosheet:
             color,mark=marks[key]; body+=f'<g transform="translate({x+105},{y+120}) scale(1.1)">{tile(T["semantic"][color],mark,True)}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{body}</svg>\n'
