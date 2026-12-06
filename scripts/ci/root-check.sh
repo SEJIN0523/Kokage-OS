@@ -151,7 +151,9 @@ for _attempt in $(seq 1 360); do
         fi
     done
     if [ "$plasma" = true ]; then settings_app=kokage-control; else settings_app=lxqt-config; fi
-    if [ "$settings_seen" = false ] && [ -f "$dir/settings-requested" ] && pgrep -u "$uid" -x "$settings_app" >/dev/null && runuser -u "$user_name" -- \
+    settings_allowed=true
+    if [ "$plasma" = true ] && [ "$mode" = installed ] && [ ! -f "$dir/functional-result.json" ]; then settings_allowed=false; fi
+    if [ "$settings_seen" = false ] && [ "$settings_allowed" = true ] && pgrep -u "$uid" -x "$settings_app" >/dev/null && runuser -u "$user_name" -- \
         env DISPLAY="$(cat "$dir/session-display")" XAUTHORITY="$(cat "$dir/session-xauthority")" \
         python3 "$dir/app-timing.py" --wait-window "$settings_app"; then
         echo KOKAGE_SETTINGS_READY > /dev/ttyS0

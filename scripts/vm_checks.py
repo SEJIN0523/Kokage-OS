@@ -237,7 +237,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             else:
                                 functional={'status':'FAIL','reason':'functional suite did not complete'}
                                 passed=False
-                        qmp.launch("/bin/sh /run/kokage-ci/settings-scene.sh",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
+                        if 'KOKAGE_PLASMA_SESSION' in text:
+                            # Fourth pinned task is Control Center in the tested
+                            # default layout. Use the standard task activation key.
+                            qmp.chord('meta_l','4')
+                        else:qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)

@@ -14,7 +14,7 @@ MODES = {
                  'description':'기본 모드. 자연스러운 효과와 반응속도의 균형을 유지합니다.'},
     'performance': {'label':'Performance · 빠른 반응', 'animation':0.5, 'popups':True,
                     'description':'애니메이션을 짧게 합니다. 하드웨어 성능 정책은 자동 변경하지 않습니다.'},
-    'eco': {'label':'Eco · 효율', 'animation':0.0, 'popups':False,
+    'eco': {'label':'Eco · 효율', 'animation':0.5, 'popups':False,
             'description':'움직임 효과를 줄입니다. 실제 전력 절감 효과는 기기별 측정이 필요합니다.'},
     'lite': {'label':'Lite · 간결', 'animation':0.0, 'popups':False,
              'description':'선택적 화면 효과를 최소화합니다. 데스크톱과 인증 기능은 유지합니다.'},

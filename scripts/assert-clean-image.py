@@ -23,6 +23,13 @@ if (root/'usr/share/kokage/plasma-session').exists():
         if (root/name).exists():errors.append('Legacy lock payload: '+name)
     if not {'plasma-desktop','kwin-x11','lightdm','libkscreenlocker6'}<=installed:
         errors.append('Missing selected desktop/login/authentication package')
+if (root/'usr/bin/kokage-notes').exists():
+    if 'kwrite' not in installed or 'featherpad' in installed:
+        errors.append('Missing selected editor or duplicate FeatherPad')
+    for name in ('org.kde.kwrite.desktop','org.kde.kate.desktop'):
+        path=root/'usr/share/applications'/name
+        if path.exists() and 'NoDisplay=true' not in path.read_text():
+            errors.append('Duplicate editor menu entry: '+name)
 if any(line.startswith('tester:') for line in (root / 'etc/passwd').read_text().splitlines()):
     errors.append('CI account tester')
 for folder in ('etc', 'usr/local', 'home'):

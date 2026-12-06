@@ -87,6 +87,7 @@ def scene(name):
     try:
         process=run(['ps','-u',str(os.getuid()),'-o','comm=,rss=,pss='],text=True)
         wanted={'pcmanfm-qt','featherpad','kwrite','lximage-qt','qpdfview','lxqt-archiver','qterminal','firefox-esr','qalculate-qt','screengrab','kokage-control'}
+        if name.startswith('profile-'):wanted.update(('kwin_x11','plasmashell'))
         rows=[line.split() for line in process.stdout.splitlines()]
         RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
     except (OSError,ValueError,subprocess.SubprocessError):pass

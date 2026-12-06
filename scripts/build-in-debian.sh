@@ -24,7 +24,7 @@ lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
 chmod 0755 config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 for variant in light dark; do
-    rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
+    rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
     rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/kokage/azure/lock-$variant.svg" -o "config/includes.chroot/usr/share/kokage/azure/lock-$variant.png"
 done
 # Compiler lives only in the outer builder, never the target rootfs.

@@ -232,9 +232,11 @@ jobs:
           touch artifacts/ci-bundle/cold-theme
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
+          result=0
           for profile in baseline candidate; do
-            bash scripts/run-vm-check.sh scripts/desktop-smoke.py "artifacts/$profile/kokage-amd64.iso" --memory-mib 4096 --firmware uefi --output "$(pwd)/artifacts/visual/$profile"
+            if ! bash scripts/run-vm-check.sh scripts/desktop-smoke.py "artifacts/$profile/kokage-amd64.iso" --memory-mib 4096 --firmware uefi --output "$(pwd)/artifacts/visual/$profile"; then result=1; fi
           done
+          exit "$result"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
