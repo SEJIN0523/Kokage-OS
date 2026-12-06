@@ -55,3 +55,15 @@
 - 2026-12-06: 61b8703 후보의 실제 1x/2x Light/Dark 화면·한글 입력·Qt/GTK 색/배율은 통과했다. 화면에서 시작 로고 누락을 발견하고 Debian 공식 파일 목록과 설치 manifest를 대조해 qt6-svg-plugins 및 librsvg2-common 누락을 확인했다. 남은 47609143500/47610057539 검사를 취소하고 필요한 로더만 추가한다. Qt QIcon/SVG 포맷과 GTK pixbuf의 실제 로고 렌더링을 합격 조건에 추가했다. 핵심 XDG 폴더 아이콘도 같은 원본 스타일로 맞췄고, 진단 보고서의 미지원 기능을 명시적 표와 간단한 터미널 요약으로 보강했다. 이미 확인한 이전 후보의 수치를 최종 결과로 사용하지 않는다.
 
 - 2026-12-06: 47611203717의 모든 실제 VM 잡(build, BIOS/UEFI paired, Light/Dark 1x/2x)은 PASS, 마지막 보고서만 Phase 3 기준선에도 Azure 로고를 요구한 선택 오류로 FAIL이었다. 조건을 Azure에만 유지하도록 수정했고 저장된 아티팩트로 보고서만 재생성한다. 47612177987 순수 외형 비교 및 Light greeter BIOS/UEFI 로그인은 전체 PASS. Light hot-switch의 PCManFM PSS +약34MiB를 분리 확인하기 위해 같은 ISO를 로그인 전 Light 설정으로 측정하는 별도 CI를 추가한다. 제품/컴파일 probe 소스는 바뀌지 않으며 설치 회귀나 ISO 빌드는 반복하지 않는다.
+
+
+## 2026-12-06 재개 점검: 기능 증거 보존 / 디자인 재설계
+
+- Phase 4A: PASS (읽기 전용 Linux VM 및 fixture). 실제 AMD/Lenovo/배터리는 NOT TESTED, 전력 정책 변경 없음.
+- 기존 Azure: 기능 PASS, 디자인 FAIL(총괄 검토). 단순 테마를 제품 완성으로 판단하지 않는다.
+- 원본 47611203717은 모든 VM 잡 PASS, 보고서 범위 오류로 전체 FAIL이라는 이력을 유지한다. 수정된 보고서와 cold Light 검사는 47614761040 전체 PASS. 원본 ISO 재빌드·설치 반복 없음.
+- Cold Light BIOS/UEFI RAM 437.13/422.37 MiB, PSS 342.88/343.10 MiB, 서비스 14/9. Hot-switch PSS 증가가 최초 로그인에서는 재현되지 않았다. 캐시 원인 확정은 아님; 로그인 전 구성과 전환 직후 측정을 구분한다.
+- 기존 2x(1920×1200) Dark/Light RAM 522.14/526.37 MiB: 500 MiB 목표 FAIL. 1x와 다른 화면 조건이며, 같은 2x 기준선 비교 및 개선 필요.
+- Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
+- 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
+- VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.

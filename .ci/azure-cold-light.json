@@ -1,0 +1,24 @@
+{
+  "run_id": 47614761040,
+  "scope": "VM cold Light session; same ISO, not physical power",
+  "results": [
+    {
+      "firmware": "bios",
+      "status": "PASS",
+      "ram_used_kib_mean": 447621.3333333333,
+      "idle_pss_kib_mean": 351105.3333333333,
+      "cpu_percent_mean": 0.01667500416875104,
+      "system_services": 14,
+      "user_services": 9
+    },
+    {
+      "firmware": "uefi",
+      "status": "PASS",
+      "ram_used_kib_mean": 432504,
+      "idle_pss_kib_mean": 351335,
+      "cpu_percent_mean": 0.01667500416875104,
+      "system_services": 14,
+      "user_services": 9
+    }
+  ]
+}
