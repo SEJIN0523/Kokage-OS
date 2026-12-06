@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
+
+기존 e6fb37c ISO(47666175080, SHA256 5029260bd3c0d177f2c3b775a1a3b08dc69bad3a6c6ca490293daf0a796b4a00)를 한 번 설치하고 읽기 전용 backing + 후보별 qcow2 overlay에서 baseline / Picom / KWin / 최소 Plasma를 비교하는 Actions를 추가했다. 후보 ISO 빌드는 하지 않는다. 2vCPU/4GiB/BIOS/VGA/1280×800/1x, 설치 후 cold boot 및 같은 앱 warmup/유휴 수집기를 재사용한다. 비교는 현재 소스 전체가 ISO에 들어갔다는 주장이 아니며, 실기기 GPU/전력·후보 잠금/절전 승인은 별도다. Plasma 실험 디스크에 남아 있는 비활성 LXQt 패키지 비용은 최종 최소 Plasma ISO 비용으로 간주하지 않는다.
+
+기존 앱 테스트의 부분 UART 프레임을 완성된 JSON으로 읽던 수집 오류를 개행 완료 후 파싱하도록 수정했다. 불량 프레임은 기능 FAIL로 기록하고 이후 인증 검증을 계속한다. QTerminal 실제 붙여넣기 단축키, XIM 경로 입력 간격, 독립 FeatherPad 창, 다운로드 바이트 완료 대기 및 장면 이름도 수정했다. 47671326887의 부분 앱 성공 증거를 전체 앱/인증 PASS로 승격하지 않는다. 로컬 Python 구문·Azure 토큰·디자인 생성·파일 기본값·완전/부분 시리얼 프레임 검사는 PASS. Windows cp949 기본 인코딩 때문에 실패한 디자인 검사 한 곳은 명시적 UTF-8로 수정했다. Linux 경량 검사와 실제 비교는 Actions 결과를 기다린다.
+
 ## 2026-12-06 — 일상 사용 Preview 후속 구현 시작
 
 - PR6 adbac6e / d5af867 ISO와 측정값을 `.ci/preview-baseline.json`에 고정하고 후속 브랜치에서 보존한다. main 46d0b4a 및 PR4/5/6은 병합하지 않는다.

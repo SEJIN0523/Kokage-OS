@@ -12,4 +12,9 @@ if [ -d /opt/kokage-ci/tools ]; then
 fi
 findmnt -n -o OPTIONS /run > /run/kokage-ci/run-mount.log
 echo installed > /run/kokage-ci/mode
+if [ -e /dev/disk/by-label/KOKAGECFG ]; then
+    mkdir -p /run/kokage-stack-cd
+    mount -o ro /dev/disk/by-label/KOKAGECFG /run/kokage-stack-cd
+    exec sh /run/kokage-ci/desktop-stack-root.sh
+fi
 exec sh /run/kokage-ci/root-check.sh
