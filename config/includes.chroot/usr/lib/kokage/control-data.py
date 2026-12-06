@@ -89,6 +89,10 @@ def storage():
         kind = device.get('type')
         if kind in ('loop', 'rom'):
             return
+        # QEMU and some older PCs expose an empty floppy controller as a
+        # fictitious 4 KiB drive. Show real inserted media, omit empty slots.
+        if device['path'].startswith('/dev/fd') and not device.get('fstype') and not any(device.get('mountpoints', [])):
+            return
         transport = device.get('tran') or inherited
         mounts = [p for p in device.get('mountpoints', []) if p and p.startswith('/')]
         available = total = None

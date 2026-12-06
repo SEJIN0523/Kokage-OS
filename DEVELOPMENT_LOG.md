@@ -2,6 +2,8 @@
 
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
+전원/배터리의 읽기 전용 감지와 추천을 추가했다. 배터리 방전 시 Eco, 낮은 메모리에서는 Lite를 참고로 제안하되 저장된 수동 선택을 덮어쓰지 않는다. AC/배터리 fixture와 설정 복구 테스트 PASS. 저장장치 개요에서는 미디어 없는 가상 플로피 슬롯을 제외하며 실제 마운트/USB/시스템 보호 경계는 유지한다.
+
 Debian main/non-free-firmware 범위에서 Intel 마이크로코드·그래픽/SOF, Nouveau용 NVIDIA 펌웨어 및 Atheros/MediaTek/Broadcom 무선 펌웨어를 명시적으로 보완했다. AMD/Intel/Realtek 기존 지원은 유지한다. 독점 NVIDIA DKMS·외부 드라이버 저장소·기기별 강제 전력 정책은 추가하지 않는다. 패키지 제공 범위는 공식 Debian13 자료로 확인했고 최종 이미지 빌드 시 용량/가용성/라이선스와 회귀를 수집한다. 실기기 호환성 PASS 주장이 아니다. 제어 센터의 CPU 전원 드라이버는 벤더 공통 정보를 먼저 표시하고 AMD P-state는 AMD에서만 표시한다.
 
 29cc903 System Profiles 제어 센터는 Source 47677505657 및 Native 47677501041 PASS. 그래픽 비교 47676989365는 같은 e6 ISO 설치를 마치고 후보 실행 중이다. FeatherPad 공식 설정 darkColorScheme을 Azure Light/Dark와 함께 적용·백업해 Dark에서도 편집 영역이 흰색으로 남는 기본값을 개선했다(열린 미저장 문서는 재시작하지 않음). 색상·복원 로컬 검사는 PASS, 실제 화면은 후속 확인이다. ScreenGrab 공식 2.9.0 저장 단축키는 Ctrl+S가 맞음을 확인했고 초기 캡처 중 창 숨김/복원 이후 포커스를 다시 맞추도록 CI 입력만 보완했다.

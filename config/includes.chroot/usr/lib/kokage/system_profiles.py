@@ -46,6 +46,23 @@ def read_json(path, default):
     return value
 
 
+def power_source(root=Path('/sys/class/power_supply')):
+    battery=False
+    discharging=False
+    online=False
+    for folder in root.glob('*'):
+        try:
+            kind=(folder/'type').read_text().strip()
+            if kind=='Battery':
+                battery=True
+                discharging=discharging or (folder/'status').read_text().strip()=='Discharging'
+            elif (folder/'online').exists():
+                online=online or (folder/'online').read_text().strip()=='1'
+        except OSError:
+            continue
+    return {'battery_detected':battery,'source':'battery' if discharging else 'ac' if online else 'unknown'}
+
+
 class Profiles:
     def __init__(self, config=None, state=None, runner=command):
         self.config=Path(config) if config is not None else Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
@@ -71,24 +88,26 @@ class Profiles:
         if state.get('mode') not in MODES:
             raise ValueError('unknown saved mode')
         caps=self.capabilities()
-        battery=any(p.read_text().strip()=='Battery' for p in Path('/sys/class/power_supply').glob('*/type'))
+        supply=power_source()
+        battery=supply['battery_detected']
         memory=None
         try:
             for line in Path('/proc/meminfo').read_text().splitlines():
                 if line.startswith('MemTotal:'):memory=int(line.split()[1])
         except OSError:
             pass
-        recommendation='lite' if memory is not None and memory<3*1024*1024 else 'balanced'
+        recommendation='lite' if memory is not None and memory<3*1024*1024 else 'eco' if supply['source']=='battery' else 'balanced'
         return {'mode':state['mode'],'capabilities':caps,'modes':MODES,
                 'can_restore':(self.state/'restore.json').exists(),
                 'pending_recovery':(self.state/'pending.json').exists(),
-                'recommendation':recommendation,'battery_detected':battery,
+                'recommendation':recommendation,**supply,
                 'sections':[{'title':'시스템 모드','rows':[
                     ['현재 모드',MODES[state['mode']]['label']],
                     ['화면 효과','KWin 지원 감지됨' if caps['effects'] else '현재 그래픽 구성에서 아직 지원되지 않습니다.'],
                     ['하드웨어 전원 정책','기존 시스템 정책 유지 · 강제 변경 없음'],
                     ['권장 모드',MODES[recommendation]['label']+' · 참고용, 자동 적용 안 함'],
                     ['배터리','감지됨' if battery else '감지되지 않음 / 미지원'],
+                    ['현재 전원',{'battery':'배터리 사용 중','ac':'외부 전원','unknown':'정보 없음 / 미지원'}[supply['source']]],
                     ['AC / 배터리 자동 전환','기본 꺼짐 · 현재는 수동 선택만 제공'],
                     ['복구','중단된 적용을 복원하세요.' if (self.state/'pending.json').exists() else '설정 변경 전 복원 지점을 보존합니다.']]}],
                 'note':'효과 설정과 하드웨어 전원 정책은 독립적입니다. 지원되지 않는 기능은 적용하지 않습니다. 절전·충전 제한·CPU/GPU 정책 및 잠금/인증은 변경하지 않습니다.'}

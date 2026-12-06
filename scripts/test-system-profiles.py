@@ -11,6 +11,13 @@ module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 with tempfile.TemporaryDirectory() as folder:
+    supply=Path(folder)/'supply';(supply/'BAT0').mkdir(parents=True)
+    (supply/'BAT0/type').write_text('Battery')
+    (supply/'BAT0/status').write_text('Discharging')
+    assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
+    (supply/'BAT0/status').write_text('Full')
+    (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
+    assert module.power_source(supply)['source']=='ac'
     config=Path(folder)/'config';config.mkdir()
     original='[KDE]\nSingleClick=false\n[Other]\nKeep=사용자 설정\n'
     (config/'kdeglobals').write_text(original,encoding='utf-8')
