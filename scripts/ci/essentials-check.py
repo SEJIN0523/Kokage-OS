@@ -169,8 +169,10 @@ def files():
     destination = moved / original.name
     wait(lambda: destination.exists() and not copied.exists())
     xdo('windowactivate','--sync',window)
-    key('ctrl+a');dialog_after(lambda:key('F2'),'pcmanfm-qt')
-    key('ctrl+a');paste('이름 변경.txt');key('Return')
+    key('ctrl+a');key('F2')
+    # A single item uses the native inline editor, with only its basename
+    # selected. A new top-level dialog is not expected for this path.
+    time.sleep(.4);paste('이름 변경');key('Return')
     renamed = moved / '이름 변경.txt';wait(renamed.exists)
     assert hashlib.sha256(renamed.read_bytes()).hexdigest()==digest
     scene('files-korean-rename')

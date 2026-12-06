@@ -263,7 +263,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
                             if 'KOKAGE_PLASMA_SESSION' in text:
                                 # Stock desktop shortcut, not an app-search result.
-                                qmp.chord('ctrl','alt','l')
+                                qmp.chord('meta_l','l')
                             else:qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
                             deadline=time.monotonic()+20
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
