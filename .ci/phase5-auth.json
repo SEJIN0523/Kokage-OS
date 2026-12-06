@@ -1,4 +1,1 @@
-{
-  "revision": 1,
-  "scope": "one additional UEFI Light 2x installed authentication profile; reuse verified image, no rebuild"
-}
+{"revision":2,"scope":"one additional UEFI Light 2x installed authentication profile; reuse verified image, no rebuild"}
