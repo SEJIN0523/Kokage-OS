@@ -21,6 +21,7 @@
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
+    int controlHeight = 30;
     QJsonObject palettes;
 public:
     KokageStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {
@@ -30,6 +31,7 @@ public:
             const auto root = QJsonDocument::fromJson(file.readAll()).object();
             palettes = root.value("palettes").toObject();
             radius = qBound(0, root.value("radius").toObject().value("control").toInt(6), 12);
+            controlHeight = qBound(24, root.value("control").toObject().value("min_height").toInt(30), 40);
         }
     }
     // X Shape clipping avoids black ARGB corners without a compositor.
@@ -121,9 +123,17 @@ public:
         case PM_ButtonMargin: return 12;
         case PM_ScrollBarExtent: return 12;
         case PM_ToolBarItemSpacing: return 4;
+        case PM_ToolBarIconSize: return 20;
         case PM_MenuHMargin: case PM_MenuVMargin: return 6;
         default: return QProxyStyle::pixelMetric(metric,opt,widget);
         }
+    }
+    QSize sizeFromContents(ContentsType type, const QStyleOption *opt, const QSize &content,
+                           const QWidget *widget=nullptr) const override {
+        QSize size=QProxyStyle::sizeFromContents(type,opt,content,widget);
+        if (type==CT_PushButton || type==CT_LineEdit || type==CT_ComboBox)
+            size.setHeight(qMax(size.height(),controlHeight));
+        return size;
     }
     void drawPrimitive(PrimitiveElement pe,const QStyleOption *opt,QPainter *p,const QWidget *widget=nullptr) const override {
         if (pe!=PE_PanelButtonCommand && pe!=PE_PanelLineEdit) {

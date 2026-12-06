@@ -49,3 +49,7 @@ if command -v kokage-diagnostics >/dev/null; then
 fi
 python3 /run/kokage-ci/app-timing.py
 pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+
+if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
+    touch /run/kokage-ci/essentials-available
+fi

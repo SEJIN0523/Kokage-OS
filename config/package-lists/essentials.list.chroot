@@ -4,3 +4,9 @@ lximage-qt
 qpdfview
 lxqt-archiver
 firefox-esr
+# Explicit Korean UI; APT recommends remain disabled.
+featherpad-l10n
+lximage-qt-l10n
+qpdfview-translations
+lxqt-archiver-l10n
+firefox-esr-l10n-ko

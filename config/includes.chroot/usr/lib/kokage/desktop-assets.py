@@ -21,3 +21,9 @@ p=Path('/etc/xdg/lxqt/lxqt.conf')
 text=p.read_text() if p.exists() else ''
 if '[Screensaver]' not in text:
     p.write_text(text+'\n[Screensaver]\nlock_command=/usr/bin/kokage-lock\n')
+
+# liblxqt also consults session.conf: preserve its other system defaults.
+from azure import ini
+p=Path('/etc/xdg/lxqt/session.conf')
+ini(p, {'General': {'lock_command': '/usr/bin/kokage-lock'}})
+p.chmod(0o644)

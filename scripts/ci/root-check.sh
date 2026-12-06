@@ -76,6 +76,7 @@ if [ -f "$dir/scene-debug" ]; then
     python3 "$dir/scene-env.py" > /dev/ttyS0
     echo KOKAGE_SCENE_DEBUG > /dev/ttyS0
 fi
+if [ -f "$dir/essentials-available" ]; then echo KOKAGE_ESSENTIALS_AVAILABLE > /dev/ttyS0; fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 
 # Post-metrics scene checks are CI only and never gate product boot.
@@ -88,7 +89,15 @@ if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     test -n "$session"
 fi
 settings_seen=false
+apps_seen=" "
 for _attempt in $(seq 1 90); do
+    for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
+        case "$apps_seen" in *" $app_name "*) continue ;; esac
+        if pgrep -u "$uid" -x "$app_name" >/dev/null; then
+            echo "KOKAGE_APP_READY $app_name" > /dev/ttyS0
+            apps_seen="$apps_seen$app_name "
+        fi
+    done
     if [ "$settings_seen" = false ] && pgrep -u "$uid" -x lxqt-config >/dev/null; then
         echo KOKAGE_SETTINGS_READY > /dev/ttyS0
         settings_seen=true

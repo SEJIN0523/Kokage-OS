@@ -43,8 +43,12 @@ class QMP:
         time.sleep(0.12)
 
     def type_text(self, text):
+        plain={"-":"minus"," ":"spc","\n":"ret",".":"dot","/":"slash","=":"equal"}
+        shifted={":":"semicolon","_":"minus"}
         for character in text:
-            self.key({"-": "minus", " ": "spc", "\n": "ret"}.get(character, character))
+            if character in shifted:self.chord('shift',shifted[character])
+            elif character.isascii() and character.isupper():self.chord('shift',character.lower())
+            else:self.key(plain.get(character,character))
 
     def launch(self, command, proof, scale=1, light=False):
         from PIL import Image
@@ -170,6 +174,18 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
                         scene_light=input_data.get('window_color')=='#f3f7fc'
+                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text:
+                            apps_ok=True
+                            for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
+                                command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
+                                launched=qmp.launch(command,output/f'launch-{app_name}-{prefix}.png',scene_scale,scene_light)
+                                deadline=time.monotonic()+8
+                                while time.monotonic()<deadline and ('KOKAGE_APP_READY '+app_name) not in log.read_text(errors='replace'):
+                                    time.sleep(.25)
+                                apps_ok=apps_ok and launched and ('KOKAGE_APP_READY '+app_name) in log.read_text(errors='replace')
+                                qmp.screenshot(output/f'app-{app_name}-{prefix}.png')
+                                qmp.chord('alt','f4');time.sleep(.5)
+                            passed=passed and apps_ok
                         qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
