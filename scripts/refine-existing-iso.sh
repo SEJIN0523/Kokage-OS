@@ -38,8 +38,12 @@ mount --rbind /sys "$sdk/sys"
 mount --make-rslave "$sdk/sys"
 mount --rbind /dev "$sdk/dev"
 mount --make-rslave "$sdk/dev"
-chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
-chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev
+# The Live-only file:/run/live/medium index is unavailable in an SDK clone.
+# Use a separate signed official source list; do not edit the deliverable root.
+printf 'deb https://deb.debian.org/debian trixie main non-free-firmware\ndeb https://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb https://security.debian.org/debian-security trixie-security main non-free-firmware\n' > "$sdk/tmp/kokage-sdk.sources.list"
+sdk_apt=(-o Dir::Etc::sourcelist=/tmp/kokage-sdk.sources.list -o Dir::Etc::sourceparts=-)
+chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" update
+chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" install --yes --no-install-recommends g++ pkg-config qt6-base-dev
 mkdir -p "$sdk/tmp/kokage-style"
 cp native/kokage-style/* "$sdk/tmp/kokage-style/"
 cp scripts/build-native-style.sh "$sdk/tmp/kokage-style/build.sh"

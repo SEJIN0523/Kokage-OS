@@ -28,19 +28,24 @@ public:
         }
     }
     // X Shape clipping avoids black ARGB corners without a compositor.
+    void clipPanel(QWidget *w) {
+        QPainterPath path;
+        path.addRoundedRect(QRectF(w->rect()),12,12);
+        w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
         if (w && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
-            QPainterPath path;
-            path.addRoundedRect(QRectF(w->rect()),12,12);
-            w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+            clipPanel(w);
         }
         return QProxyStyle::eventFilter(object,event);
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
-        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu")
+        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") {
             w->installEventFilter(this);
+            clipPanel(w);
+        }
         if (auto *button=qobject_cast<QToolButton *>(w)) {
             if (button->icon().name()=="lxqt-about") {
                 for (auto *parent=w->parentWidget();parent;parent=parent->parentWidget()) {
