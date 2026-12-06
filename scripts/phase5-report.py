@@ -7,6 +7,7 @@ from PIL import Image
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory',type=Path)
+parser.add_argument('--require-auth',action='store_true',help='Require the additional Light 2x installed authentication profile')
 args=parser.parse_args()
 root=args.directory
 rows=[]
@@ -27,7 +28,8 @@ def compact(d):
             'idle_trace_status':wake.get('trace_status'),
             'systemd_boot':e.get('boot'), 'cpu_model':d.get('cpu_model'),
             'login':d.get('graphical_login'), 'lock_unlock':d.get('lock_unlock'),'settings_scene':d.get('settings_scene'),
-            'functional':d.get('status')}
+            'functional':d.get('status'), 'panel_geometry':e.get('panel_geometry'),
+            'shutdown':d.get('shutdown'), 'shutdown_request_to_exit_s':d.get('shutdown_request_to_exit_seconds')}
 
 for folder in sorted(root.glob('phase5-visual-*')):
     theme,scale=folder.name.split('-')[2:4]
@@ -89,13 +91,29 @@ for folder in sorted(root.glob('phase5-regression-*')):
         if d['status']!='PASS' or d.get('network_audio')!='PASS':errors.append(str(path)+': regression')
         if d['mode']=='installed' and (d.get('graphical_login')!='PASS' or d.get('lock_unlock')!='PASS'):
             errors.append(str(path)+': authentication round trip')
+        if d['mode']=='installed' and d['firmware']=='uefi' and d.get('shutdown')!='PASS':
+            errors.append(str(path)+': real shutdown')
 if len(installed)!=4:errors.append('Need BIOS/UEFI Live and installed results')
+
+authentication=[]
+for path in root.glob('phase5-auth-*/result-installed-uefi.json'):
+    d=json.loads(path.read_text())
+    authentication.append({'profile':'Light 2x installed UEFI',**compact(d)})
+    if d.get('status')!='PASS' or d.get('graphical_login')!='PASS' or d.get('lock_unlock')!='PASS' or d.get('input',{}).get('scale')!=2:
+        errors.append(str(path)+': Light HiDPI authentication')
+    for scene in ('greeter-uefi','lock-installed-uefi','unlocked-installed-uefi'):
+        image=path.parent/(scene+'.png')
+        if not image.exists():errors.append(str(image)+': missing authentication image')
+        else:
+            with Image.open(image) as im:
+                if im.size!=(1920,1200):errors.append(str(image)+': incorrect HiDPI dimensions')
+if args.require_auth and len(authentication)!=1:errors.append('Need one Light 2x installed authentication result')
 
 data={'functional':'FAIL' if errors else 'PASS','functional_errors':errors,
       'resource_goals':'FAIL' if resource else 'PASS','resource_issues':resource,
       'design':'NOT TESTED: supervisor acceptance pending; screenshots require human review',
       'scope':'KVM VM only; no physical energy or hardware claims; 1 boot/profile, 60s settle+3x10s idle samples',
-      'visual_pairs':rows,'regression':installed}
+      'visual_pairs':rows,'regression':installed,'authentication':authentication}
 (root/'phase5-report.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 lines=['# Phase 5 기능·자원·디자인 검토','',f"기능: {data['functional']} / 자원 목표: {data['resource_goals']} / 디자인 총괄 승인: NOT TESTED",'',
        '기존/후보를 같은 러너에서 순차 측정. 1x 1280×800, 2x 1920×1200, KVM 2 vCPU/2048MiB.',

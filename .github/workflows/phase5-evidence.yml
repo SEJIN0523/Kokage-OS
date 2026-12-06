@@ -25,7 +25,7 @@ jobs:
           python3 - <<'PY'
           import json,os,re,subprocess
           data=json.load(open('.ci/phase5-evidence.json'))
-          for key in ('build_run_id','visual_run_id','regression_run_id'):
+          for key in ('build_run_id','visual_run_id','regression_run_id','auth_run_id'):
               assert isinstance(data[key],int) and data[key]>0
           assert re.fullmatch('[0-9a-f]{40}',data['commit'])
           assert re.fullmatch('[0-9a-f]{64}',data['sha256'])
@@ -48,6 +48,12 @@ jobs:
           path: evidence
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
+          pattern: phase5-auth-*
+          run-id: ${{ steps.pin.outputs.auth_run_id }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
           name: kokage-build-${{ steps.pin.outputs.commit }}
           run-id: ${{ steps.pin.outputs.build_run_id }}
           github-token: ${{ github.token }}
@@ -57,7 +63,7 @@ jobs:
           test "$(cut -d ' ' -f 1 evidence/build/SHA256SUMS)" = '${{ steps.pin.outputs.sha256 }}'
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends python3-pil
-          python3 scripts/phase5-report.py evidence
+          python3 scripts/phase5-report.py evidence --require-auth
           cat evidence/phase5-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
