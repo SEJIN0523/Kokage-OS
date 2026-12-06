@@ -50,6 +50,14 @@ for folder in sorted(root.glob('phase5-visual-*')):
         if profile=='candidate':
             valid=valid and inp.get('qt_style','').lower()=='kokage'
             valid=valid and 'plymouthd\t' not in d.get('pss_processes_tsv','')
+            geometry=d.get('extended',{}).get('panel_geometry',{})
+            panels=geometry.get('panels',[])
+            screen_width,screen_height=(1280,800) if scale=='1' else (1920,1200)
+            bottoms=[item for item in panels if item['y']>screen_height/2]
+            valid=valid and geometry.get('status')=='OBSERVED' and len(panels)==2 and len(bottoms)==1
+            if bottoms:
+                dock=bottoms[0]
+                valid=valid and dock['width']>=196*int(scale) and abs(dock['x']+dock['width']/2-screen_width/2)<=2*int(scale)
         if not valid: errors.append(f'{folder.name}/{profile}: functional or toolkit gate')
         sizes=set()
         for scene in ('desktop','menu','files','settings','gtk'):

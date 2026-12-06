@@ -92,4 +92,21 @@ if (directory / 'hardware.json').exists():
     record['diagnostics'] = hardware
 if (home / '.config/kokage/azure.json').exists():
     record['azure'] = json.loads((home / '.config/kokage/azure.json').read_text())
+# Run only after idle/trace samples, so this observer cannot inflate the RAM budget.
+import pwd
+try:
+    uid=pwd.getpwnam(user).pw_uid
+    session_environment={}
+    for process in Path('/proc').glob('[0-9]*'):
+        try:
+            if process.stat().st_uid!=uid or (process/'comm').read_text().strip()!='lxqt-panel':continue
+            source=dict(item.split(b'=',1) for item in (process/'environ').read_bytes().split(b'\0') if b'=' in item)
+            session_environment={key:source[key.encode()].decode() for key in ('DISPLAY','XAUTHORITY') if key.encode() in source}
+            break
+        except (OSError,ValueError):continue
+    assert session_environment.get('DISPLAY')
+    observed=subprocess.run(['runuser','-u',user,'--','env']+[f'{key}={value}' for key,value in session_environment.items()]+['python3',str(directory/'panel-geometry.py')],capture_output=True,text=True,timeout=10,check=True)
+    record['panel_geometry']=json.loads(observed.stdout)
+except (OSError,ValueError,AssertionError,subprocess.SubprocessError):
+    record['panel_geometry']={'status':'NOT AVAILABLE','panels':[]}
 (directory / 'extended.json').write_text(json.dumps(record), encoding='utf-8')
