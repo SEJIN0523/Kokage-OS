@@ -2,6 +2,10 @@
 
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
+47681170905: APT 수정으로 첫 baseline의 signed package 준비와 정상 poweroff가 완료됐다. 이후 종료된 QMP socket의 buffered close가 BrokenPipeError를 던지는 호스트 정리 오류로 중단됐다. 종료 후 촬영을 요청하지 않고 close의 정상 연결 종료를 안전하게 처리하도록 수정했으며 Linux Unix socket 회귀를 경량 검사로 분리한다. UART 완전 프레임 검사는 Windows PASS, 실제 Unix socket 검사는 Linux에서만 수행한다. 일반 제품 installer_apt가 존재하는 새 ISO에서는 CI sources 덮어쓰기를 생략하여 최종 설치 기본값을 실제로 검증한다(구 ISO만 검증된 기존 fixture 보정 사용).
+
+Azure 공통 토큰에서 Breeze/KDE 표준 Light/Dark .colors 자산을 생성하도록 추가했다. 새 테마 엔진·상주 서비스 없이 Qt/KDE에서도 기존 브랜드를 재사용한다. 정상/선택/상태 글자 대비를 검사했고 Dark 선택 배경에서 낮았던 coral 상태 글자를 별도 읽기용 토큰으로 조정했다. 생성 일관성·Light/Dark 대비·기존 설정 복원 검사 PASS이며 실제 비교/제품 화면 승인과는 구분한다.
+
 일반 새 설치의 업데이트 경로도 보완했다. Debian Installer의 기존 finish-install 단계에서 네트워크 binary 저장소가 없을 때만 공식 Deb822 Stable/updates/security 기본값을 제공한다. 기존 .list/.sources 사용자 미러는 바이트 그대로 유지하고 제거된 설치 미디어의 CD-ROM 항목은 주석으로 보존한다. 서명 keyring을 명시하고 계정·파티션·PAM·보안 우회·부팅 상주 서비스는 추가하지 않는다. Python 표준 RFC822 파서를 재사용하며 Python3는 이미 사용하던 제품 런타임을 명시적 의존성으로 고정한다. 임시 target에서 미디어 전용·사용자 미러·멀티라인 Deb822·disabled/source-only·반복 적용 검사 PASS. 실제 새 installer initrd는 다음 선택 구성 ISO에서 검증 전까지 IMPLEMENTED다.
 
 47680119796에서 원문 원인을 확보했다: 첫 준비가 16초에 종료됐고 APT가 CD-ROM 저장소만 참조해 Release 파일 오류가 났다. 그래픽 후보는 여전히 실행 전이다. 기존 CLI 설치 fixture는 공식 Debian3개 저장소 파일을 target에 복사하지만 desktop late_command에서 그 한 줄이 빠져 있었다. 이를 재사용하며 remaster의 마지막에 해당 파일을 확실히 매핑했다. 서명·유효기간 검증은 유지한다. e6 빌드 메타데이터의 Live sources에는 이미 HTTPS trixie/trixie-security/trixie-updates가 존재한다. 일반 대화형 설치의 최종 APT 상태를 이 CI 보정으로 인증하지는 않으며 최종 제품 검사에서 별도로 확인한다.

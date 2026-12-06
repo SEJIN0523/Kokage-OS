@@ -109,8 +109,14 @@ class QMP:
         return False
 
     def close(self):
-        self.stream.close()
-        self.socket.close()
+        try:
+            self.stream.close()
+        except OSError:
+            # The guest may already have powered off. A buffered final write
+            # must not turn successful shutdown into a collector exception.
+            pass
+        finally:
+            self.socket.close()
 
 
 def evidence(log, marker):

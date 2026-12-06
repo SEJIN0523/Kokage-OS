@@ -6,6 +6,7 @@ live-config
 live-config-systemd
 user-setup
 ca-certificates
+debian-archive-keyring
 locales
 console-setup
 keyboard-configuration

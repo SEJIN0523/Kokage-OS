@@ -92,8 +92,9 @@ def boot(common, work, output, preparation):
             outcome={'status':'FAIL','reason':str(error)}
         finally:
             if qmp:
-                try:qmp.screenshot(output/'final.png')
-                except (OSError,RuntimeError):pass
+                if process.poll() is None:
+                    try:qmp.screenshot(output/'final.png')
+                    except (OSError,RuntimeError):pass
                 qmp.close()
             if process.poll() is None:
                 process.terminate()

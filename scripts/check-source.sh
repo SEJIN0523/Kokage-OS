@@ -46,3 +46,4 @@ shellcheck config/includes.chroot/usr/bin/kokage-profile
 sh -n config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 shellcheck config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 python3 scripts/test-installer-apt.py
+python3 scripts/test-qmp-transport.py
