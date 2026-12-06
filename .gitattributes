@@ -1,3 +1,13 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+auto/* text eol=lf
+*.chroot text eol=lf
+*.binary text eol=lf
+*.service text eol=lf
+
 *.ttf binary
 # Preserve upstream source and license text byte-for-byte, including whitespace.
 native/i3lock-color/** -whitespace
