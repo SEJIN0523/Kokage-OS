@@ -111,3 +111,7 @@
 이번 실패는 수집기/제어 채널 실패이며 기존 비활성 출력 결함의 재현으로 분류하지 않는다. 장기간 열린 ttyS0 fd로 marker를 쓰는 경로가 유력하나 traceback/getty hangup 추적이 없어 정확한 syscall/트리거는 미확정이다. 보조 UART의 펌웨어 prefix 340 bytes 뒤 정상 gzip EOF/CRC를 확인하여 20개 파일을 로컬 복구했지만 기대 guest SHA marker가 없어 종단간 전송 완료로 처리하지 않았다. QMP 독립 촬영, 전체 Xorg 로그, 실패 전달 경로가 부족했던 진단 구현의 한계를 기록한다.
 
 기존 잠금 결함의 OS/가상화/CI 분류는 여전히 미확정이다. Phase 3은 잠금 왕복 검사가 없어 디자인이 원인이라고 단정하지 않는다. 이전 동일 문제 수정 검증 2회 실패 카운터 유지. 잠금/인증 비활성화나 강제 activate/unlock 우회 없음. 이번 수집기 수정 후 재실행도 하지 않는다. 상세 공개 요약 docs/LOCK_ONCE_RESULT.md 참조. 원본 진단/화면은 로컬 출력물에만 보존한다.
+
+## 2026-12-06 잠금 검증 단순화 검토 — 계획만 제출
+
+기존 성공 코드와 진단 EIO 흐름을 비교했다. systemd257 serial-getty의 TTYVHangup=yes와 장기간 열린 fd의 관계를 유력 후보로 정리하되 실제 트리거는 미확정이다. LightDM1.33.0 알려진 회귀는 현재1.32.0과 구분했고 light-locker upstream 정체 및 i3lock+xss-lock/xfce4-screensaver/XSecureLock 유지보수를 조사했다. 새 프레임워크/소스 수정/Actions/VM/ISO 빌드/패키지 설치 없이 계획서만 작성했다.

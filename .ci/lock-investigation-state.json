@@ -32,5 +32,7 @@
   "report": "docs/LOCK_ONCE_RESULT.md",
   "counter_scope": "same issue across workflows/profiles; no reset by profile changes, success elsewhere, cancellation or collector failure",
   "security": "Keep locking and password authentication; no forced activate/unlock or DPMS disable",
-  "next": "STOP; review saved evidence only; no execution until separate supervisor instruction"
+  "next": "STOP; review saved evidence only; no execution until separate supervisor instruction",
+  "analysis_plan": "docs/LOCK_SIMPLIFIED_PLAN.md",
+  "plan_execution_authorized": false
 }
