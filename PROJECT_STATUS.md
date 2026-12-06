@@ -1,6 +1,6 @@
 # Project status
 
-- 기준 main: 618b561 반영 완료. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인. 2026-12-06 최종 fetch에서 추가 main 변경 없음.
+- 기준 main: Phase 1 병합 6e9f19f. 최신 fetch에서 추가 main 변경 없음. AGENTS.md 및 KOKAGE_MASTER_PLAN.md 재확인.
 - 개발 환경: PASS — Windows 로컬 소스/Git 관리, GitHub 표준 Ubuntu 24.04 러너의 Debian 13 chroot 빌드 및 QEMU 검증.
 - Phase 1: PASS — Debian 13 Stable 기본 커널 기반 최소 amd64 CLI Live ISO, 공식 텍스트 설치 프로그램, CI 및 BIOS/UEFI 설치·부팅 기준선 확보.
 - 커널: Debian 공식 linux-image-amd64 6.12.118-1. Backports 기본 비활성화, 공식 보안 업데이트 유지.
@@ -10,6 +10,9 @@
 - 설치 및 ISO 없는 디스크 부팅: PASS — 검증 코드 2070391, [재검증 47582573310](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47582573310). 새 12 GiB qcow2, BIOS/UEFI 각각 KVM. ext4 루트, tester 계정, 커널 6.12.118+deb13-amd64 확인.
 - 검증 ISO의 SHA-256과 현재 OS 레시피가 원본 51a081b와 같은지 확인했다. 원본 실행의 TCG 900초 설치 제한 실패는 재검증 결과와 별도로 이력에 유지한다.
 - [PR #1](https://github.com/SEJIN0523/Kokage-OS/pull/1) 최종 검토 후 병합 완료(main 6e9f19f). Release 배포는 수행하지 않음.
-- Phase 2: IMPLEMENTED — 최소 LXQt/한국어 입력/네트워크/오디오 및 GUI·입력·자원 비교 CI 구현. 실제 빌드/검증은 NOT TESTED, 최초 Actions 실행 예정.
-- 대화형 로그인, 설치 후 네트워크 통신, Secure Boot, 실제 노트북 호환성·절전·전력·유휴 PSS/CPU는 NOT TESTED.
-- 다음: Phase 2 ISO를 빌드하고 BIOS/UEFI Live·설치·그래픽 로그인·한글 실제 입력·네트워크/오디오를 검증하며 Phase 1 자원 비용을 비교한다.
+- Phase 2 설치 회귀: PASS — CI 설치 언어를 en_US.UTF-8로 복원하고 설치 후 한국어 locale을 설정했다. [기존 ISO 재검증 47600548071](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47600548071) 전체 성공.
+- ISO 소스 8d681b6 / 검사 788bac8: BIOS/UEFI Live, 새 12 GiB 디스크 설치, ISO 없는 부팅, LightDM 계정명·비밀번호 로그인, 한국어 LXQt/Fcitx5 실제 입력, 가상 네트워크/오디오 PASS.
+- 설치 시간 BIOS/UEFI 141/144초. 설치 후 유휴 RAM 423.04/413.59 MiB, PSS 344.93/343.46 MiB. 자세한 조건은 BENCHMARKS.md 참조.
+- CI 계정/자동 설치 설정은 CI 복사본에만 삽입하며 원본 배포 ISO 혼입 검사 PASS. ISO 재빌드·패키지 제거·시간 제한 증가는 수행하지 않았다.
+- PR #2는 OPEN/DRAFT 유지. 이번 설치 회귀 검증은 완료했으며 병합 및 Phase 3 착수는 수행하지 않았다.
+- Secure Boot, 실기기 Wi-Fi/오디오/절전/전력은 NOT TESTED. 일부 파일 관리자 보조 문자열 번역과 실기기 검증은 남아 있다.
