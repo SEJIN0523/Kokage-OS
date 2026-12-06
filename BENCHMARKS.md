@@ -170,3 +170,5 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 | Light2x |569.02→1298.20|379.72→1153.58|0.0334→0.0335|14/8→14/28|
 
 후보의 네 화면·설정·입력 검사는 PASS다. Dark1x/Light2x 전체 잡 FAIL은 이전 LXQt Firefox 창 감지에 한정되며 해당 FAIL을 유지한다. 위 유휴 표본은 이후 앱 검사 실패와 별도로 수집됐고 새 인증/S3 성공을 의미하지 않는다. 1x=1280×800/2x=1920×1200, 가상 GPU 조건으로 실기기 에너지·자원 비용과 구분한다. 설치 BIOS idle RAM/PSS 1115.54/1052.05MiB, CPU0.0838%, sys/user14/27. 절대 수치 제한 대신 이 증가 비용과 표준 데스크톱 기능·유지보수성을 함께 평가한다.
+
+230967a/47703326518: stock UPower 추가는2패키지(upower321KiB/libupower-glib3 167KiB), 기존 패키지 버전 변경0개다. 실제 idle upowerd PSS BIOS2303KiB/UEFI2317KiB, 시스템 서비스15(기존14)/사용자27. 이 프로세스 비용과 실기기 에너지 효과는 구분한다. 같은 러너2vCPU/4GiB/stdVGA 설치에서 BIOS Dark1x RAM1116.80/PSS1056.15MiB/CPU0.1339%, UEFI Light2x1187.89/1122.15MiB/0.1171%. 설치 사용량4,074,897,408/4,089,159,680bytes. systemd kernel+userspace4.939/5.595초는 로그인·그리터 진입 시간과 별개다. QTerminal/PCManFM EWMH 창 생성 중앙값 BIOS201.79/221.80ms, UEFI236.45/263.34ms(first+2warm; 내용 렌더 완료 아님). 호스트 CPU는 AMD EPYC9V74이며 앞선 다른 호스트 실행과 작은 차이를 순수 UPower 인과 효과로 비교하지 않는다.

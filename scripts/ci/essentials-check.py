@@ -47,11 +47,11 @@ def wait(predicate, seconds=10):
 
 def xdo(*args):
     result=run([XDO, *map(str, args)], text=True)
-    # A window can disappear while xdotool walks the X11 tree. Retry only
-    # this search race; unrelated X/keyboard errors remain failures.
-    if args[0]=='search' and 'BadWindow' in result.stderr and 'X_GetWindowAttributes' in result.stderr:
-        time.sleep(.1)
-        result=run([XDO, *map(str, args)], text=True)
+    # A window can disappear while xdotool walks the X11 tree. Discard this
+    # incomplete search, so the existing bounded app-readiness wait polls it
+    # again. Other X/keyboard errors remain failures; no app check is skipped.
+    if args[0]=='search' and 'BadWindow' in result.stderr and any(name in result.stderr for name in ('X_GetWindowAttributes','X_QueryTree')):
+        return ''
     if result.returncode and not (args[0]=='search' and result.returncode==1 and not result.stderr.strip()):
         raise RuntimeError(f'xdotool {args[0]}: {result.stderr.strip()[:160]}')
     return result.stdout.strip()

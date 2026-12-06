@@ -124,5 +124,47 @@
   "installation": "BIOS and UEFI PASS; disk boot and real LightDM login PASS",
   "authentication": "NOT TESTED: stock shortcut did not produce observed lock; unresolved",
   "functional": "KWrite UTF8/UTF16 content, profiles exact restore/unchanged lock policy, image rotation/save, media, network/audio, browser Hangul/download, USB PASS; file workflow and some CI GUI handling FAIL; PDF search/zoom evidence incomplete",
-  "approval": "NOT approved for daily use, final design, physical hardware, main merge or public release"
+  "approval": "NOT approved for daily use, final design, physical hardware, main merge or public release",
+  "integrated_build": {
+    "run": 47703326518,
+    "commit": "230967a2e625f5d3c36f303bd2582689329674dd",
+    "status": "PASS build/clean image; overall FAIL auth observation/input sequence",
+    "sha256": "bdb81b064c8bd5a06ef1fc86fa3a197fe4d64f47c8b491ef6b55b1cfd44bdfae",
+    "bytes": 1979711488,
+    "packages": 1161,
+    "upower_added_installed_kib": 488
+  },
+  "current_iso": {
+    "run": 47705059746,
+    "commit": "b4358627d2a63bf16d19ee8dc6e65614ccbd328c",
+    "sha256": "e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908",
+    "bytes": 1977745408,
+    "packages": 1161,
+    "package_manifest_identical_to": 47703326518,
+    "native_elf": "reused",
+    "clean_image": "PASS",
+    "local_sha": "PASS"
+  },
+  "functional_latest": "47703326518 all13categories PASS BIOS/UEFI, PDFhighlight110% and foldersearchscope manually reviewed; BIOS APT not collected, UEFI APT PASS",
+  "authentication_latest": {
+    "run": 47707076761,
+    "iso": "b435862",
+    "overall": "FAIL: X11 browser collector race both; BIOS correct auth incomplete",
+    "uefi": {
+      "real_wrong_password": "PASS",
+      "real_correct_password": "PASS",
+      "automatic_lock_unlock": "PASS",
+      "real_kernel_s3_resume": "PASS",
+      "display_resume": "PASS",
+      "post_resume_real_auth": "PASS",
+      "shutdown": "PASS"
+    },
+    "bios": {
+      "real_wrong_password": "PASS",
+      "real_correct_password": "FAIL/unresolved input sequence",
+      "auto_s3": "NOT TESTED"
+    },
+    "profile_later_user_edit_preservation": "PASS both, real kwriteconfig6 edit and refusal/normal restore",
+    "next": "same ISO BIOS only; await actual upstream PAM failure-complete then next prompt rather than fixed sleep; no PAM/policy changes"
+  }
 }

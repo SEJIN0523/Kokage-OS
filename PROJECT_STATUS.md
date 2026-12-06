@@ -4,9 +4,17 @@
 
 현재 기본 편집기: 한글 시작 UTF16 BOM의 실제 자동 판별 결함으로 새 후보는 Debian KWrite/KTextEditor를 선택했다. 자체 포크 대신 표준 업데이트를 따르며 사용자 메뉴에 편집기 하나만 노출한다. 소스/네이티브 컴파일 PASS(82896bc), 47698073169 BIOS/UEFI에서 실제 UTF8·한글 시작 UTF16 내용 저장·미저장 취소 PASS. BOM 유지 강화 검사는 후속이다. 기존 6b 이미지 대비 패키지 순증 4개/33.38MiB Installed-Size이며 별도 편집기 포크·서비스는 없다. 기존 FeatherPad ISO/source는 보존한다.
 
-현재 작업(2026-12-07): 47682408982의 기존 ISO 재사용/동일 러너 네 구성 비교 PASS. 다음 Preview 기반은 최소 Plasma+KWin X11로 선택했다. 유휴 RAM 약 1075MiB라는 실측 비용을 받아들이고 업스트림 패널·검색·설정·효과를 재사용한다. Azure 색상/아이콘/레이아웃, PCManFM-Qt의 작은 Breeze 어댑터, Control Center의 표준 KDE 설정 연결, 수동 System Profiles는 IMPLEMENTED. 하나의 DE만 탑재하며 LightDM과 Debian 기본 KScreenLocker/PAM을 사용한다. 이전 i3lock-color/xss-lock 소스와 성공 ISO는 보존하고 새 이미지에는 중복 탑재하지 않는다. 47698073169에서 새 단일 DE ISO 빌드/혼입 방지, BIOS/UEFI 설치·디스크 부팅·LightDM 실제 로그인, 한글/Fcitx5/네트워크/오디오와 후보의 Light/Dark 1x/2x PASS. 네 모드 전환·정확한 복원·잠금 정책 보존 및 다수 일상 앱 실제 작업 PASS. 수동 잠금 진입이 관측되지 않아 새 PAM 인증·유휴 잠금·S3는 NOT TESTED/미해결이다. 파일·일부 GUI 수집 FAIL은 보존하고 같은 ISO의 BIOS 범위에서 수정 확인 중이다. .ci/plasma-preview-validation.json 참조.
+현재 작업(2026-12-07): 47682408982의 기존 ISO 재사용/동일 러너 네 구성 비교 PASS. 다음 Preview 기반은 최소 Plasma+KWin X11로 선택했다. 유휴 RAM 약 1075MiB라는 실측 비용을 받아들이고 업스트림 패널·검색·설정·효과를 재사용한다. Azure 색상/아이콘/레이아웃, PCManFM-Qt의 작은 Breeze 어댑터, Control Center의 표준 KDE 설정 연결, 수동 System Profiles는 IMPLEMENTED. 하나의 DE만 탑재하며 LightDM과 Debian 기본 KScreenLocker/PAM을 사용한다. 이전 i3lock-color/xss-lock 소스와 성공 ISO는 보존하고 새 이미지에는 중복 탑재하지 않는다. 47698073169에서 새 단일 DE ISO 빌드/혼입 방지, BIOS/UEFI 설치·디스크 부팅·LightDM 실제 로그인, 한글/Fcitx5/네트워크/오디오와 후보의 Light/Dark 1x/2x PASS. 네 모드 전환·정확한 복원·잠금 정책 보존 및 다수 일상 앱 실제 작업 PASS. 이후 기능 수정·실제 PAM 오인증 증거와 현재 설치 검사 상태는 아래 최신 통합 상태 및 .ci/plasma-preview-validation.json을 따른다. 기존 실패 원본과 성공 증거는 모두 보존한다.
 
 e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxqt-e6fb37c`로 고정했다. 47683095297의 심화 앱 검사는 8개 범주와 서명 APT 설치/실행/제거 PASS, 파일 이름 변경·UTF16 편집·화면 저장 입력 드라이버 및 후속 설정 장면 FAIL이었다. 이전 인증 성공을 취소하거나 새 테스트를 PASS로 해석하지 않는다. 새 통합 후보에서 실제 창/대화상자 준비를 기다리도록 기존 GUI 코드를 수정한다.
+
+## 최신 통합 상태 — 2026-12-07
+
+230967a 빌드47703326518과 설정 복원 보호 재사용 조립 b435862/47705059746 PASS. b435 ISO 1,977,745,408bytes/1161패키지, SHA256 e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908을 로컬에서도 확인했다. 패키지·커널·initrd·설치기·native ELF는 230 기준선과 동일하다.
+
+47703326518 BIOS/UEFI의 실제 설치·로그인, 13개 일상 기능 범주 모두 PASS. 47707076761에서 UEFI 실제 PAM 오인증 거부·정상 인증·자동 잠금·실제 S3/화면 복귀/복귀 후 인증·종료 PASS. 두 환경의 실제 KConfig 후속 사용자 설정 보존·복원 보호도 PASS. 전체 실행은 브라우저 창 소멸(X_QueryTree BadWindow)과 BIOS 정상 인증 입력 순서 때문에 FAIL이다. 브라우저의 미완성 창 검색은 기존 bounded 준비 대기에 맡기고, BIOS는 upstream PAM 실패 완료 후 새로운 암호 프롬프트 준비를 기존 저널/시리얼로 확인하도록 수정한다. 동일 b435 ISO의 BIOS 설치 경로만 후속 확인한다. 인증 정책·보안 지연은 변경하지 않는다.
+
+실제 메뉴 다섯 즐겨찾기와 모드 설정 페이지는 확인했다. 파일 창의 도크 아이콘 중복은 기존 매핑으로 해결되지 않아 추가 마감이 필요하다. 최종 디자인·다기종 실기기·실사용 승인, main 병합·공개 Release는 보류 상태다.
 
 ## 현재 Preview 개발 상태 — 2026-12-06
 

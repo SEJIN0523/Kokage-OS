@@ -203,13 +203,23 @@ for _attempt in $(seq 1 360); do
         fi
         echo KOKAGE_LOCKED > /dev/ttyS0
         rejected=false
-        for _unlock in $(seq 1 60); do
+        retry_ready=false
+        for _unlock in $(seq 1 30); do
             if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q "pam_unix($pam_service:auth): authentication failure;.*user=tester"; then
                 test "$(loginctl show-session "$session" -p Active --value)" = yes
                 kill -0 "$primary_locker"
                 if [ "$plasma" = true ]; then test "$(loginctl show-session "$session" -p LockedHint --value)" = yes; fi
                 echo KOKAGE_WRONG_PASSWORD_REJECTED > /dev/ttyS0
                 rejected=true
+            fi
+            if [ "$plasma" = true ] && [ "$rejected" = true ] && [ "$retry_ready" = false ]; then
+                if journalctl -b --no-pager -o cat -n 250 | awk '
+                    index($0,"[PAM worker kde]") && /Authenticate: Authentication done, result code: [1-9]/ {failed=1}
+                    failed && index($0,"[PAM worker kde] Starting nested event loop to await response") {ready=1}
+                    END {exit ready ? 0 : 1}'; then
+                    echo KOKAGE_PASSWORD_RETRY_READY > /dev/ttyS0
+                    retry_ready=true
+                fi
             fi
             if [ "$rejected" = true ] && ! locker_running; then
                 session_unlocked
