@@ -119,6 +119,10 @@ i3lock-color는 Debian 보안 업데이트로 자동 갱신되지 않으므로 u
 i3lock 보안 변경을 검토하고 새 빌드로 반영해야 한다. 인증 소스·PAM 정책은 변경하지 않는다.
 실제 검증 상태는 PROJECT_STATUS.md/BENCHMARKS.md를 참조하며 잠금 회귀 통과 전 배포하지 않는다.
 
+연동 근거: [LXQt idle watcher](https://github.com/lxqt/lxqt-powermanagement/blob/2.1.0/src/idlenesswatcher.cpp),
+[LXQt 잠금 action](https://github.com/lxqt/lxqt-powermanagement/blob/2.1.0/src/watcher.cpp),
+[i3lock-color 원본](https://github.com/Raymo111/i3lock-color).
+
 ## 기술 근거
 
 - [Debian Live 빌드 요구 사항](https://live-team.pages.debian.net/live-manual/html/live-manual/installation.en.html)

@@ -132,7 +132,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi]
+        include:
+          - firmware: bios
+            theme: dark
+            scale: 1
+          - firmware: uefi
+            theme: dark
+            scale: 1
+          - firmware: uefi
+            theme: light
+            scale: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -153,6 +162,8 @@ jobs:
         run: |
           echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
+          echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale
           touch artifacts/ci-bundle/design-review
           if [ '${{ matrix.firmware }}' = uefi ]; then touch artifacts/ci-bundle/shutdown-proof; fi
           sudo apt-get update
@@ -166,7 +177,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: phase5-regression-${{ matrix.firmware }}-${{ github.sha }}
+          name: phase5-regression-${{ matrix.firmware }}-${{ matrix.theme }}-${{ matrix.scale }}-${{ github.sha }}
           path: artifacts/regression
           retention-days: 3
   visual:
