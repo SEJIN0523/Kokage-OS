@@ -34,7 +34,7 @@ jobs:
           assert re.fullmatch('[0-9a-f]{40}', data['commit'])
           assert re.fullmatch('[0-9a-f]{64}', data['sha256'])
           subprocess.run(['git', 'merge-base', '--is-ancestor', data['commit'], 'HEAD'], check=True)
-          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
+          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--', 'auto', 'config', 'native', 'design/azure.tokens.json', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
           expected = subprocess.check_output(['git', 'show', '46d0b4a5389f02f48ef78ebc39162dde0b152142:config/includes.chroot/etc/skel/.config/lxqt/panel.conf'])
           assert pathlib.Path('.ci/phase3-panel.conf').read_bytes() == expected
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:

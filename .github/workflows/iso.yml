@@ -103,7 +103,7 @@ jobs:
               assert re.fullmatch('[0-9a-f]{40}', commit)
               assert re.fullmatch('[0-9a-f]{64}', sha)
               subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], check=True)
-              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
+              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'native', 'design/azure.tokens.json', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
           else:
               run, commit = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_SHA']
               sha = pathlib.Path('artifacts/SHA256SUMS').read_text().split()[0]

@@ -10,7 +10,7 @@ on:
         default: ''
   push:
     branches: [feat/phase4a-azure-alpha]
-    paths: [.github/workflows/phase5.yml]
+    paths: [.ci/phase5-request.json]
 permissions:
   contents: read
   actions: read
@@ -26,6 +26,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      scope: ${{ steps.request.outputs.scope }}
       commit: ${{ steps.identity.outputs.commit }}
       run_id: ${{ steps.identity.outputs.run_id }}
       sha256: ${{ steps.identity.outputs.sha256 }}
@@ -34,13 +35,28 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Read explicit build or reuse request
+        id: request
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          path=pathlib.Path('.ci/phase5-request.json')
+          data=json.loads(path.read_text()) if path.exists() else {}
+          assert data.get('scope','all') in ('all','visual','regression','installed')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('scope='+data.get('scope','all'),file=out)
+              for key in ('reuse_run_id','reuse_commit','reuse_sha256'):
+                  value=str(data.get(key,''))
+                  assert not value or re.fullmatch('[0-9]+' if key=='reuse_run_id' else '[0-9a-f]{40}' if key=='reuse_commit' else '[0-9a-f]{64}',value)
+                  print(key+'='+value,file=out)
+          PY
       - run: bash scripts/check-source.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: cache
           key: debian-keyring-2025.1-${{ runner.os }}
       - name: Build Debian ISO and CI-only probe
-        if: inputs.reuse_run_id == ''
+        if: inputs.reuse_run_id == '' && steps.request.outputs.reuse_run_id == ''
         run: |
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
@@ -62,7 +78,7 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: Preserve development ISO
-        if: inputs.reuse_run_id == ''
+        if: inputs.reuse_run_id == '' && steps.request.outputs.reuse_run_id == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kokage-iso-${{ github.sha }}
@@ -72,7 +88,7 @@ jobs:
           compression-level: 0
           retention-days: 1
       - name: Preserve CI-only fixture
-        if: inputs.reuse_run_id == ''
+        if: inputs.reuse_run_id == '' && steps.request.outputs.reuse_run_id == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kokage-fixture-${{ github.sha }}
@@ -81,9 +97,9 @@ jobs:
       - name: Validate build identity
         id: identity
         env:
-          REUSE_RUN: ${{ inputs.reuse_run_id }}
-          REUSE_COMMIT: ${{ inputs.reuse_commit }}
-          REUSE_HASH: ${{ inputs.reuse_sha256 }}
+          REUSE_RUN: ${{ inputs.reuse_run_id || steps.request.outputs.reuse_run_id }}
+          REUSE_COMMIT: ${{ inputs.reuse_commit || steps.request.outputs.reuse_commit }}
+          REUSE_HASH: ${{ inputs.reuse_sha256 || steps.request.outputs.reuse_sha256 }}
         run: |
           python3 - <<'PY'
           import os, pathlib, re, subprocess
@@ -93,7 +109,7 @@ jobs:
               assert re.fullmatch('[0-9a-f]{40}', commit)
               assert re.fullmatch('[0-9a-f]{64}', sha)
               subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], check=True)
-              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
+              subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'native', 'design/azure.tokens.json', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
           else:
               run, commit = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_SHA']
               sha = pathlib.Path('artifacts/SHA256SUMS').read_text().split()[0]
@@ -101,6 +117,7 @@ jobs:
               print(f'run_id={run}\ncommit={commit}\nsha256={sha}', file=out)
           PY
   regression:
+    if: needs.build.outputs.scope != 'visual'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -133,7 +150,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
       - name: Live and installed real password login and lock
         run: |
-          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/regression/live"
+          if [ '${{ needs.build.outputs.scope }}' != installed ]; then
+            bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/regression/live"
+          fi
           bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/regression/installed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -142,6 +161,7 @@ jobs:
           path: artifacts/regression
           retention-days: 3
   visual:
+    if: needs.build.outputs.scope == 'all' || needs.build.outputs.scope == 'visual'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
