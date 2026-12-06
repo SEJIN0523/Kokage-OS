@@ -2,6 +2,8 @@
 set -eu
 export LC_ALL=C SYSTEMD_COLORS=0
 dir=/run/kokage-ci
+# This function is invoked by EXIT, including every explicit post-scene exit.
+# shellcheck disable=SC2317
 fail() {
     result=$?
     if [ "$result" -ne 0 ]; then

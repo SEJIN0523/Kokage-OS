@@ -1,5 +1,5 @@
 {
-  "revision": 1,
+  "revision": 2,
   "base_run_id": 47618784335,
   "base_commit": "407d941f22792f485b0752d66d0bbed0a38d2c35",
   "reason": "Fix observed panel corners/spacing, empty favorites, Files layout and greeter spacing; keep all packages, kernel, initrd and installer"

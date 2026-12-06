@@ -42,12 +42,8 @@ chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev
 mkdir -p "$sdk/tmp/kokage-style"
 cp native/kokage-style/* "$sdk/tmp/kokage-style/"
-chroot "$sdk" /bin/bash -euc '
-    cd /tmp/kokage-style
-    /usr/lib/qt6/libexec/moc kokage.cpp -o kokage.moc
-    read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
-    g++ -O2 -std=c++17 -fPIC -shared kokage.cpp -o libkokage.so "${flags[@]}"
-'
+cp scripts/build-native-style.sh "$sdk/tmp/kokage-style/build.sh"
+chroot "$sdk" /bin/bash /tmp/kokage-style/build.sh /tmp/kokage-style
 chroot "$sdk" dpkg-query -W > "$out/style-builder-packages.tsv"
 cp -a config/includes.chroot/. "$root/"
 cp "$sdk/tmp/kokage-style/libkokage.so" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/"
