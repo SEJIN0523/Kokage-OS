@@ -50,6 +50,17 @@ with tempfile.TemporaryDirectory() as folder:
     else:raise AssertionError('failed write accepted')
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
     assert not (p.state/'pending.json').exists()
+    # Simulate termination between settings writes and the state commit.
+    interrupted=p.snapshot()
+    module.atomic(p.state/'pending.json',json.dumps(interrupted))
+    (config/'kdeglobals').write_text('interrupted update',encoding='utf-8')
+    p.run=fake
+    try:p.apply('eco')
+    except RuntimeError:pass
+    else:raise AssertionError('pending interrupted change was overwritten')
+    p.restore()
+    assert (config/'kdeglobals').read_text(encoding='utf-8')==original
+    assert not (p.state/'pending.json').exists()
     p.capabilities=lambda:{'effects':None}
     try:p.apply('eco')
     except RuntimeError:pass
