@@ -101,3 +101,10 @@
 47628765663의 네 가지 쌍대 기능 잡은 모두 PASS지만 실제 2x 메뉴 원본에서 위쪽 잘림을 발견했다. 기능 잡 성공을 디자인/화면 합격으로 사용하지 않는다. upstream은 sizeHint로 먼저 popup 위치를 정하므로 최종 QSS 크기와 실제 dock geometry에 맞춰 Show/Resize 이벤트 후 화면 안에 재배치한다. 보고서는 실제 메뉴 원본의 상단 중앙 상태 표시줄이 가려지지 않는지도 검사한다.
 
 후보 0c35051의 Dark 2x RAM 505.28MiB로 500MiB 목표 FAIL, 동일 조건 기존 522.67MiB. 후보 PSS 401.66MiB, PCManFM-Qt 54,373KiB 및 Xorg 95,567KiB를 관측했다. idle Plymouthd는 없다. 원본 SVG는 유지하며 미리 렌더링한 배경만 2560x1600→1920x1200으로 낮춰 실제 2x 검증 해상도에 맞춘다. 이론상 단일 RGBA 원본은 약 6.84MiB 작아지지만 효과는 최종 실측 전 확정하지 않는다. 정교한 전력 설정, 패키지/서비스 제거, 커널·initrd 변경 없음. 1ebd33d의 기존 ISO 부분 조립으로 검증하며 성공한 이전 증거와 실패 수치를 보존한다.
+
+
+## 2026-12-06 제품 개발 재개: Azure Preview 통합
+
+- 사용자 지시에 따라 light-locker 추적 종료, 기존 중단/횟수 제한 해제. Debian i3lock PAM + xss-lock 이벤트 연동, 고정 upstream i3lock-color 시각 계층을 구현했다. 인증 소스/배포 PAM은 변경하지 않는다. 소스 고정/재배포 고지 및 업데이트 검토 책임은 native/locker-source.json에 기록한다.
+- PR5 참조를 실제 토큰/로고/파도 배경/글꼴/도크에 통합. Pretendard Variable과 필요한 JetBrains Mono 두 weight만 OFL 고지와 해시로 포함한다. 기존 앱 재사용으로 편집기/사진/PDF/압축/브라우저를 구성하며 새 상주 앱은 만들지 않는다.
+- 정적 검사와 빌드/VM 작업을 분리한다. 실사용 배포는 잠금·인증 및 설치 검증 통과 전 금지한다. 실제 검증 결과는 실행 후 갱신한다.

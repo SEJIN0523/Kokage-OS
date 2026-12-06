@@ -10,7 +10,7 @@ tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().
 for name in filter(None, tracked):
     path = root / name
     data = path.read_bytes()
-    if data.startswith(b"\xef\xbb\xbf") or b"\r\n" in data:
+    if path.suffix.lower() not in {".ttf", ".otf"} and (data.startswith(b"\xef\xbb\xbf") or b"\r\n" in data):
         errors.append(f"{name}: use UTF-8 without BOM and LF")
     if path.suffix.lower() in {".iso", ".img", ".qcow2", ".vdi", ".vmdk"}:
         errors.append(f"{name}: build images must not be tracked")

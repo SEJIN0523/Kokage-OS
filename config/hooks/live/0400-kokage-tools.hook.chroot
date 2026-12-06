@@ -4,3 +4,10 @@ chmod 0755 /usr/bin/kokage-diagnostics
 chmod 0755 /usr/bin/kokage-azure
 python3 /usr/lib/kokage/azure.py dark --install-defaults
 python3 /usr/lib/kokage/desktop-assets.py
+
+chmod 0755 /usr/bin/kokage-lock /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
+fc-cache -f
+test ! -e /usr/bin/light-locker
+test -s /etc/pam.d/i3lock
+ldd /usr/libexec/kokage/i3lock-color > /var/log/kokage-locker-libraries.log
+! grep -q 'not found' /var/log/kokage-locker-libraries.log

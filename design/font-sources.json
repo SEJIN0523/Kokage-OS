@@ -1,0 +1,22 @@
+{
+  "pretendard_commit": "5c41199ea0024a9e0b2cb31735265056e5472d76",
+  "jetbrains_commit": "cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9",
+  "license": "SIL OFL 1.1; notices in /usr/share/doc/kokage-fonts",
+  "fonts": [
+    {
+      "file": "JetBrainsMono-Bold.ttf",
+      "bytes": 277828,
+      "sha256": "5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb"
+    },
+    {
+      "file": "JetBrainsMono-Regular.ttf",
+      "bytes": 273900,
+      "sha256": "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f"
+    },
+    {
+      "file": "PretendardVariable.ttf",
+      "bytes": 6739336,
+      "sha256": "3090ccde0442bb347aa7685d9ba8b17436a60682df6e8f92a9a670de14056e22"
+    }
+  ]
+}

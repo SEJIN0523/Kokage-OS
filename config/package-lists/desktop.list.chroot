@@ -6,7 +6,14 @@ xserver-xorg-input-libinput
 libgl1-mesa-dri
 lightdm
 lightdm-gtk-greeter
-light-locker
+i3lock
+xss-lock
+x11-xserver-utils
+libev4
+libxcb-xrm0
+libxcb-composite0
+libjpeg62-turbo
+libgif7
 libpam-systemd
 dbus-user-session
 polkitd

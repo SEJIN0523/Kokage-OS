@@ -27,6 +27,10 @@ fail() {
     fi
 }
 trap fail EXIT
+if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+    test "$(findmnt -n -o FSTYPE /)" = ext4
+    echo KOKAGE_DISK_BOOT_PASS > /dev/ttyS0
+fi
 mode=$(cat "$dir/mode")
 if [ "$mode" = baseline ]; then
     sleep 60
@@ -77,7 +81,10 @@ echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 # Post-metrics scene checks are CI only and never gate product boot.
 session=
 if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
-    session=$(loginctl list-sessions --no-legend | awk -v name="$user_name" '$3==name {print $1;exit}')
+    session=$(cat "$dir/original-session")
+    test "$(loginctl show-session "$session" -p Class --value)" = user
+    pgrep -u "$uid" -x xss-lock >/dev/null
+    ! pgrep -u "$uid" -x light-locker >/dev/null
     test -n "$session"
 fi
 settings_seen=false
@@ -87,13 +94,53 @@ for _attempt in $(seq 1 90); do
         settings_seen=true
         if [ -z "$session" ]; then exit 0; fi
     fi
-    if [ -n "$session" ] && [ "$(loginctl show-session "$session" -p Active --value)" = no ]; then
+    if [ -n "$session" ] && { pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; }; then
         echo KOKAGE_LOCKED > /dev/ttyS0
-        for _unlock in $(seq 1 40); do
-            if [ "$(loginctl show-session "$session" -p Active --value)" = yes ]; then
+        rejected=false
+        for _unlock in $(seq 1 60); do
+            if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q 'pam_unix(i3lock:auth): authentication failure;.*user=tester'; then
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
+                echo KOKAGE_WRONG_PASSWORD_REJECTED > /dev/ttyS0
+                rejected=true
+            fi
+            if [ "$rejected" = true ] && ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then
+                test "$(loginctl show-session "$session" -p Active --value)" = yes
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
+                # The host now requests a short XSS timeout in this disposable VM.
+                for _auto in $(seq 1 40); do
+                    if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
+                        echo KOKAGE_AUTO_LOCKED > /dev/ttyS0
+                        break
+                    fi
+                    sleep 1
+                done
+                pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
+                for _auto in $(seq 1 40); do
+                    if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                    sleep 1
+                done
+                ! pgrep -u "$uid" -x i3lock-color >/dev/null
+                ! pgrep -u "$uid" -x i3lock >/dev/null
+                echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
+                if systemctl --no-block suspend; then
+                    for _sleep in $(seq 1 60); do
+                        if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
+                            echo KOKAGE_SUSPEND_LOCKED > /dev/ttyS0
+                            break
+                        fi
+                        sleep 1
+                    done
+                    for _sleep in $(seq 1 60); do
+                        if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                        sleep 1
+                    done
+                    ! pgrep -u "$uid" -x i3lock-color >/dev/null
+                    ! pgrep -u "$uid" -x i3lock >/dev/null
+                    echo KOKAGE_SUSPEND_UNLOCKED > /dev/ttyS0
+                else
+                    echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0
+                fi
                 if [ -f "$dir/shutdown-proof" ]; then
-                    # Test witness time after metrics/authentication; absent from production ISO.
                     sleep 3
                     echo KOKAGE_POWEROFF_REQUESTED > /dev/ttyS0
                     systemctl --no-block poweroff

@@ -83,22 +83,13 @@ class QMP:
         ppm.unlink()
 
     def wait_locked_greeter(self, proof, scale):
-        from PIL import Image
-        deadline=time.monotonic()+15
-        while time.monotonic()<deadline:
-            self.screenshot(proof)
-            with Image.open(proof).convert('RGB') as frame:
-                width,height=frame.size
-                card=frame.crop((width//4,height//4,3*width//4,3*height//4))
-                logo=sum(1 for pixel in card.getdata() if max(abs(a-b) for a,b in zip(pixel,(81,149,225)))<=5)
-            if logo>=500*scale*scale:return True
-            # A modifier before the VT/DPMS transition can be lost. Pointer activity
-            # after observing the inactive display wakes it without editing fields.
-            self.call('input-send-event',{'events':[
-                {'type':'rel','data':{'axis':'x','value':1}},
-                {'type':'rel','data':{'axis':'y','value':1}}]})
-            time.sleep(.25)
-        return False
+        # Locker process readiness comes from the guest. Pixels are only a
+        # generic display-health check; never match a brand colour or logo.
+        from PIL import Image, ImageStat
+        time.sleep(1)
+        self.screenshot(proof)
+        with Image.open(proof).convert('RGB') as frame:
+            return min(frame.size)>=480 and sum(ImageStat.Stat(frame).stddev)>1
 
     def close(self):
         self.stream.close()
@@ -203,7 +194,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         time.sleep(.5)
                         passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
-                            qmp.launch("light-locker-command -l",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
+                            qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
                             deadline=time.monotonic()+20
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
@@ -215,17 +206,45 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                                 deadline=time.monotonic()+30
                                 while time.monotonic()<deadline and 'KOKAGE_CI_FAIL' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
+                            wrong_rejected=False
+                            auto_passed=False
+                            suspend_passed=False
                             if lock_ready:
-                                # The locked account is already selected; focus is the password.
-                                # Typing the username here submitted it as a wrong password.
-                                qmp.chord('ctrl','a')
-                                qmp.type_text("kokage-ci-only\n")
+                                qmp.type_text("incorrect-ci-once\n")
                                 deadline=time.monotonic()+20
-                                while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):
+                                while time.monotonic()<deadline and 'KOKAGE_WRONG_PASSWORD_REJECTED' not in log.read_text(errors='replace'):
                                     time.sleep(.5)
-                            lock_passed=lock_ready and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
-                            if lock_passed: qmp.screenshot(output/f'unlocked-{prefix}.png')
-                            passed=passed and lock_passed
+                                wrong_rejected='KOKAGE_WRONG_PASSWORD_REJECTED' in log.read_text(errors='replace')
+                                qmp.screenshot(output/f'wrong-password-{prefix}.png')
+                                if wrong_rejected:
+                                    qmp.type_text("kokage-ci-only\n")
+                                    deadline=time.monotonic()+20
+                                    while time.monotonic()<deadline and 'KOKAGE_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                            lock_passed=lock_ready and wrong_rejected and 'KOKAGE_UNLOCKED' in log.read_text(errors='replace')
+                            if lock_passed:
+                                qmp.screenshot(output/f'unlocked-{prefix}.png')
+                                qmp.launch('xset s 3 0',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
+                                deadline=time.monotonic()+25
+                                while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                                if 'KOKAGE_AUTO_LOCKED' in log.read_text(errors='replace'):
+                                    time.sleep(1);qmp.screenshot(output/f'auto-lock-{prefix}.png');qmp.type_text("kokage-ci-only\n")
+                                    deadline=time.monotonic()+15
+                                    while time.monotonic()<deadline and 'KOKAGE_AUTO_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                                    auto_passed='KOKAGE_AUTO_UNLOCKED' in log.read_text(errors='replace')
+                                deadline=time.monotonic()+40
+                                woke=False
+                                while auto_passed and time.monotonic()<deadline:
+                                    if qmp.call('query-status')['status']=='suspended':
+                                        qmp.call('system_wakeup');woke=True
+                                    current=log.read_text(errors='replace')
+                                    if woke and 'KOKAGE_SUSPEND_LOCKED' in current:
+                                        time.sleep(1);qmp.screenshot(output/f'resume-locked-{prefix}.png');qmp.type_text("kokage-ci-only\n");break
+                                    if 'KOKAGE_SUSPEND_UNSUPPORTED' in current:break
+                                    time.sleep(.5)
+                                deadline=time.monotonic()+20
+                                while woke and time.monotonic()<deadline and 'KOKAGE_SUSPEND_UNLOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
+                                suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
+                            passed=passed and lock_passed and auto_passed and suspend_passed
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
                                 deadline=time.monotonic()+30
                                 requested=None
@@ -287,6 +306,10 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
         if mode != "baseline":
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
+    result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
+    result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
+    result['automatic_lock']='PASS' if 'KOKAGE_AUTO_UNLOCKED' in text else 'NOT TESTED'
+    result['suspend_resume_lock']='PASS' if 'KOKAGE_SUSPEND_UNLOCKED' in text else 'NOT TESTED'
     result['runner_activation']=activation
     result['shutdown']='PASS' if shutdown_passed else 'FAIL' if shutdown_passed is False else 'NOT TESTED'
     result['shutdown_request_to_exit_seconds']=shutdown_seconds

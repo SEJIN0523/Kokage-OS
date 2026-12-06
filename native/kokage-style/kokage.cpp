@@ -82,6 +82,7 @@ public:
                     auto geometry=w->geometry();
                     geometry.setWidth(desired);
                     geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
+                    geometry.moveTop(screen.bottom()-geometry.height()-10+1);
                     // LXQt setPanelGeometry uses setFixedSize; geometry alone stays clamped.
                     if (w->minimumWidth()!=desired || w->maximumWidth()!=desired) w->setFixedWidth(desired);
                     if (w->geometry()!=geometry) w->setGeometry(geometry);

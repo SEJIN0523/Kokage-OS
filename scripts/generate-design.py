@@ -14,7 +14,8 @@ logos={
 '02-canopy': '<path d="M2 12C2 5 10 2 18 4L23 6C15 5 13 12 5 13C12 17 15 10 22 10C20 19 12 23 5 18C10 20 15 16 16 14C9 17 4 16 2 12Z" fill="#5195E1"/><path d="M3 10C6 6 11 5 16 5C11 7 9 10 3 10Z" fill="#A8D0EF"/>',
 '03-current': '<path d="M2 10C6 3 15 2 22 7C14 5 13 12 5 13L2 10ZM3 16C10 18 13 10 22 11C20 19 10 23 3 16Z" fill="#5195E1"/><path d="M7 12C13 11 14 7 20 7C15 8 14 14 7 15Z" fill="#A8D0EF"/>'}
 for key,body in logos.items(): write(f'usr/share/kokage/azure/candidates/{key}.svg',svg(body))
-logo=logos['01-zephyr']
+logo='<g transform="translate(1 1) scale(.5)"><path d="M2 24 C10 5 28 9 40 2 C35 17 19 20 2 24Z" fill="#5195E1" /><path d="M7 28 C16 21 29 24 36 16 C30 27 20 28 7 28Z" fill="#8AB9E8" /></g>'
+logos['03-current']=logo
 write('usr/share/kokage/azure/logo.svg',svg(logo))
 write('usr/share/kokage/azure/logo-login-1x.svg',svg(logo,80))
 write('usr/share/kokage/azure/logo-login-2x.svg',svg(logo,160))
@@ -25,7 +26,10 @@ def tile(color,mark,outline=False):
     if outline: bg=f'<rect x="2.75" y="2.75" width="18.5" height="18.5" rx="4.25" fill="none" stroke="{color}" stroke-width="1.5"/>'
     return bg+f'<g fill="none" stroke="{ "#192B4B" if not outline else color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{mark}</g>'
 marks={
-'system-file-manager':('sand','<path d="M6 8h5l2 2h5v7H6Z"/><path d="M6 12h12"/>'),
+'image-x-generic':('mint','<rect x="5" y="6" width="14" height="12" rx="2"/><path d="m6 16 4-5 4 4 3-3 2 4"/><circle cx="15" cy="9" r="1"/>'),
+'application-pdf':('sand','<path d="M7 4h7l4 4v12H7Zm7 0v5h4M10 13h5m-5 3h4"/>'),
+'package-x-generic':('violet','<path d="m5 8 7-4 7 4v9l-7 4-7-4Zm0 0 7 4 7-4m-7 4v9"/>'),
+'system-file-manager':('azure','<path d="M6 8h5l2 2h5v7H6Z"/><path d="M6 12h12"/>'),
 'utilities-terminal':('slate','<path d="m7 8 4 4-4 4m6 0h4"/>'),
 'preferences-system':('slate','<path d="m10 5-1 2-2-1-2 3 1 2-1 2 2 3 2-1 1 2h4l1-2 2 1 2-3-1-2 1-2-2-3-2 1-1-2Z"/><circle cx="12" cy="11" r="2.5"/>'),
 'kokage-diagnostics':('mint','<path d="M5 13h3l2-5 4 9 2-5h3"/>'),
@@ -34,7 +38,7 @@ marks={
 'multimedia-volume-control':('coral','<path d="m6 10 4-3v10l-4-3H4v-4Zm8-1q4 3 0 6m2-9q7 6 0 12"/>'),
 'preferences-desktop-display':('azure','<rect x="5" y="6" width="14" height="10" rx="1"/><path d="M12 16v3m-4 0h8"/>'),
 'system-shutdown':('coral','<path d="M12 5v7m-4-5a7 7 0 1 0 8 0"/>'),
-'accessories-text-editor':('violet','<path d="M7 5h7l3 3v11H7Zm7 0v4h3M10 12h4m-4 3h4"/>')}
+'accessories-text-editor':('sand','<path d="M7 5h7l3 3v11H7Zm7 0v4h3M10 12h4m-4 3h4"/>')}
 marks.update({
 'kokage-keyboard':('slate','<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M7 10h1m3 0h1m3 0h1M7 13h1m3 0h1m3 0h1m-9 3h10"/>'),
 'kokage-locale':('mint','<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="3" ry="7"/><path d="M5 12h14"/>'),
@@ -50,19 +54,22 @@ aliases={'qterminal':'utilities-terminal','pcmanfm-qt':'system-file-manager','lx
 for name,target in aliases.items(): icons[name]=icons[target]
 icons['start-here']=logo
 for name,body in icons.items(): write(f'usr/share/icons/Kokage-Azure/scalable/apps/{name}.svg',svg(body))
-folder='<path d="M3 6h7l2 3h9v10H3Z" fill="#D7AB67"/><path d="M3 10h18v3H3Z" fill="#EBCB98"/>'
+folder='<path d="M3 6h7l2 3h9v10H3Z" fill="#5195E1"/><path d="M3 10h18v3H3Z" fill="#A8D0EF"/>'
 for name in ['folder','folder-documents','folder-download','folder-publicshare','folder-videos','folder-templates','folder-music','folder-pictures']:
     symbol={'folder-documents':'<path d="M9 14h6m-6 3h4"/>','folder-download':'<path d="M12 12v6m-3-3 3 3 3-3"/>','folder-pictures':'<path d="m7 17 4-4 3 3 2-2 2 3"/>','folder-videos':'<path d="m10 12 6 3-6 3Z"/>','folder-music':'<path d="M11 17v-4l5-1v4m-7 1h2m3-1h2"/>'}.get(name,'')
-    write(f'usr/share/icons/Kokage-Azure/scalable/places/{name}.svg',svg(folder+f'<g fill="none" stroke="#563B20" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">{symbol}</g>'))
+    write(f'usr/share/icons/Kokage-Azure/scalable/places/{name}.svg',svg(folder+f'<g fill="none" stroke="#192B4B" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">{symbol}</g>'))
 write('usr/share/icons/Kokage-Azure/scalable/devices/computer.svg',svg(icons['preferences-desktop-display']))
 for name,body in [('user-home',tile('#72B3A0','<path d="m5 11 7-6 7 6m-12-1v8h10v-8m-7 8v-5h4v5"/>')),('user-desktop',icons['preferences-desktop-display']),('user-trash',tile('#8295AE','<path d="M7 8h10l-1 11H8ZM6 6h12m-8-2h4M10 11v5m4-5v5"/>'))]: write(f'usr/share/icons/Kokage-Azure/scalable/places/{name}.svg',svg(body))
 for variant,p in T['palettes'].items():
     name='Kokage-Azure-'+variant.title()
     write(f'usr/share/lxqt/themes/{name}/mainmenu.svg',svg(logo))
-    # Broad negative space on the left for windows; a flowing folded canopy on the right.
-    dark=variant=='dark'; bg='#070C16' if dark else '#EEF4F9'; back='#101D31' if dark else '#DCE7EE'; mid='#193755' if dark else '#B2CDDF'; light='#315B7D' if dark else '#87AFCD'
-    wallpaper=f'<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="{mid}"/><stop offset="1" stop-color="{back}"/></linearGradient></defs><rect width="2560" height="1600" fill="{bg}"/><path d="M2560 100C1830 20 1420 510 1370 900C1300 1390 2080 1660 2560 1420Z" fill="{back}"/><path d="M2560 220C2050 70 1530 420 1470 840C1550 690 1810 580 2070 590C1770 730 1540 1050 1470 1330C1910 1540 2320 1380 2560 1130Z" fill="url(#g)"/><path d="M2510 290C2000 260 1610 720 1470 1330C1640 960 2010 860 2330 820C2140 640 2100 470 2510 290Z" fill="{light}" opacity=".32"/></svg>\n'
+    # Selected Azure reference: three low-frequency waves, no oversized logo.
+    dark=variant=='dark'; bg='#0B1020' if dark else '#F3F7FC'
+    a='#172F4C' if dark else '#E4EFF9'; b='#204265' if dark else '#D4E6F6'; c='#2F5A80' if dark else '#BAD6EF'
+    wallpaper=f'<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600"><rect width="2560" height="1600" fill="{bg}"/><path d="M0 1130C610 750 1270 1450 2560 770V1600H0Z" fill="{a}"/><path d="M0 1320C880 840 1440 1660 2560 1040V1600H0Z" fill="{b}"/><path d="M0 1490C900 1100 1770 1690 2560 1270V1600H0Z" fill="{c}" opacity=".55"/></svg>\n'
     write(f'usr/share/backgrounds/kokage-azure/azure-{variant}.svg',wallpaper)
+    lock=wallpaper.replace('</svg>',f'<g transform="translate(1236 500) scale(3.67)">{logo}</g></svg>')
+    write(f'usr/share/kokage/azure/lock-{variant}.svg',lock)
     qss=f"""/* Token-generated native LXQt; no blur, timers or compositor. */
 LXQtPanel #BackgroundWidget {{background:{p['surface']};color:{p['text']};border:1px solid {p['border']};border-radius:12px;}}
 Plugin {{padding:2px;}}
@@ -99,18 +106,18 @@ QMenu::item:selected {{background:{p['selection']};}}
 """
     css_path.write_text(css,encoding='utf-8',newline='\n')
 def sheet(logosheet):
-    width=1200; height=560 if logosheet else 1290
-    body=f'<rect width="{width}" height="{height}" fill="#F3F7FC"/><text x="40" y="48" fill="#192B4B" font-size="24" font-family="sans-serif">KOKAGE / {"WIND + CANOPY" if logosheet else "ICON SYSTEM"} / DESIGN REVIEW 01</text><text x="40" y="78" fill="#52647C" font-size="14" font-family="sans-serif">Original vector candidates · not a VM screenshot · design approval pending</text>'
+    width=1200; height=560 if logosheet else 125+((len(marks)+2)//3)*190
+    body=f'<rect width="{width}" height="{height}" fill="#F3F7FC"/><text x="40" y="48" fill="#192B4B" font-size="24" font-family="Pretendard Variable, sans-serif">KOKAGE / {"WIND + CANOPY" if logosheet else "ICON SYSTEM"} / DESIGN REVIEW 01</text><text x="40" y="78" fill="#52647C" font-size="14" font-family="Pretendard Variable, sans-serif">Original vector candidates · not a VM screenshot · design approval pending</text>'
     items=list(logos.items()) if logosheet else [(k,icons[k]) for k in marks]
     for i,(key,art) in enumerate(items):
         x=40+(i%3)*380; y=105+(i//3)*(400 if logosheet else 190)
-        body+=f'<rect x="{x}" y="{y}" width="360" height="{340 if logosheet else 170}" rx="12" fill="white"/><text x="{x+16}" y="{y+26}" fill="#192B4B" font-size="13" font-family="sans-serif">{key}</text>'
+        body+=f'<rect x="{x}" y="{y}" width="360" height="{340 if logosheet else 170}" rx="12" fill="white"/><text x="{x+16}" y="{y+26}" fill="#192B4B" font-size="13" font-family="Pretendard Variable, sans-serif">{key}</text>'
         sizes=[96,32,24,16] if logosheet else [48,32,24,16]
         for j,size in enumerate(sizes):
             sx,sy=(x+132,y+62) if logosheet and j==0 else (x+40+(j-1)*96,y+190+(32-size)/2) if logosheet else (x+20+j*82,y+50)
             body+=f'<g transform="translate({sx},{sy}) scale({size/24})">{art}</g>'
             if logosheet and j>0:
-                body+=f'<text x="{sx}" y="{y+242}" fill="#52647C" font-size="12" font-family="sans-serif">{size}px</text>'
+                body+=f'<text x="{sx}" y="{y+242}" fill="#52647C" font-size="12" font-family="Pretendard Variable, sans-serif">{size}px</text>'
         body+=f'<rect x="{x+12}" y="{y+(262 if logosheet else 112)}" width="336" height="45" rx="6" fill="#0B1020"/>'
         body+=f'<g transform="translate({x+30},{y+(270 if logosheet else 120)}) scale(1.1)">{art}</g>'
         if not logosheet:

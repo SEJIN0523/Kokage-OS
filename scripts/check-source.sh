@@ -31,3 +31,9 @@ sh -n config/includes.chroot/usr/bin/kokage-azure
 shellcheck config/includes.chroot/usr/bin/kokage-azure
 
 python3 scripts/check-design.py
+
+for locker in config/includes.chroot/usr/bin/kokage-lock config/includes.chroot/usr/bin/kokage-lock-session config/includes.chroot/usr/lib/kokage/lock-screen; do
+    sh -n "$locker"
+    shellcheck "$locker"
+done
+python3 scripts/test-locker.py

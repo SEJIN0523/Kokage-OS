@@ -14,6 +14,7 @@ lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
 for variant in light dark; do
     rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
+    rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/kokage/azure/lock-$variant.svg" -o "config/includes.chroot/usr/share/kokage/azure/lock-$variant.png"
 done
 # Compiler lives only in the outer builder, never the target rootfs.
 mkdir -p config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles
@@ -23,6 +24,7 @@ g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includ
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
 for sheet in design/*comparison.svg; do rsvg-convert "$sheet" -o "/out/$(basename "${sheet%.svg}").png"; done
+bash scripts/build-locker.sh
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)

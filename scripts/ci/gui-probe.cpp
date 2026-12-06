@@ -21,7 +21,8 @@ int main(int argc, char **argv) {
     window.setWindowTitle("Kokage CI input verification");
     window.resize(520, 180);
     auto *layout = new QVBoxLayout(&window);
-    QFont font("Noto Sans CJK KR", 14);
+    QFont font = QApplication::font();
+    font.setPointSizeF(11);
     auto *label = new QLabel(QString::fromUtf8("한국어 표시 및 Fcitx5 입력 검증"));
     label->setFont(font);
     auto *edit = new QLineEdit;
@@ -41,6 +42,7 @@ int main(int argc, char **argv) {
         QJsonObject data{{"input_matches", edit->text().trimmed() == QString::fromUtf8("한글")},
                          {"text", edit->text().trimmed()},
                          {"font_korean", QRawFont::fromFont(font).supportsCharacter(0xD55C)},
+                         {"font_family", QRawFont::fromFont(font).familyName()},
                          {"uid", int(getuid())},
                          {"lang", QString::fromLocal8Bit(qgetenv("LANG"))},
                          {"qt_im_module", QString::fromLocal8Bit(qgetenv("QT_IM_MODULE"))},
