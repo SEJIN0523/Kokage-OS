@@ -5,9 +5,6 @@ on:
     branches: [feat/phase4a-azure-alpha]
     paths:
       - .ci/alpha-validation.json
-      - .github/workflows/theme-cost.yml
-      - scripts/theme-cost-report.py
-      - scripts/ci/stock-profile.py
 permissions:
   contents: read
   actions: read
