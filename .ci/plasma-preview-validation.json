@@ -121,10 +121,10 @@
       "settings": "PASS"
     }
   ],
-  "installation": "BIOS and UEFI PASS; disk boot and real LightDM login PASS",
-  "authentication": "NOT TESTED: stock shortcut did not produce observed lock; unresolved",
-  "functional": "KWrite UTF8/UTF16 content, profiles exact restore/unchanged lock policy, image rotation/save, media, network/audio, browser Hangul/download, USB PASS; file workflow and some CI GUI handling FAIL; PDF search/zoom evidence incomplete",
-  "approval": "NOT approved for daily use, final design, physical hardware, main merge or public release",
+  "installation": "PASS BIOS47709135924 and UEFI47707076761 on same b435 ISO; actual disk-only boot and LightDM login.",
+  "authentication": "PASS: actual wrong/correct PAM, automatic lock/unlock and real S3/display/post-resume auth in BIOS47709135924 + UEFI47707076761, standard VGA, identical b435 ISO. UEFI overall FAIL browser collector race is preserved.",
+  "functional": "BIOS b435 all13categories PASS in47709135924 including real browser Hangul/download/HTTPS and profile later-edit guard. UEFI all13passed230 in47703326518; b435 run47707076761 has12PASS and browser collectorFAIL. Do not mark latest UEFI full suite PASS.",
+  "approval": "Development baseline only. NOT approved for final design, physical hardware, daily use, main merge or public Release.",
   "integrated_build": {
     "run": 47703326518,
     "commit": "230967a2e625f5d3c36f303bd2582689329674dd",
@@ -145,26 +145,129 @@
     "clean_image": "PASS",
     "local_sha": "PASS"
   },
-  "functional_latest": "47703326518 all13categories PASS BIOS/UEFI, PDFhighlight110% and foldersearchscope manually reviewed; BIOS APT not collected, UEFI APT PASS",
+  "functional_latest": "BIOS b435 all13categories PASS in47709135924 including real browser Hangul/download/HTTPS and profile later-edit guard. UEFI all13passed230 in47703326518; b435 run47707076761 has12PASS and browser collectorFAIL. Do not mark latest UEFI full suite PASS.",
   "authentication_latest": {
-    "run": 47707076761,
-    "iso": "b435862",
-    "overall": "FAIL: X11 browser collector race both; BIOS correct auth incomplete",
-    "uefi": {
-      "real_wrong_password": "PASS",
-      "real_correct_password": "PASS",
-      "automatic_lock_unlock": "PASS",
-      "real_kernel_s3_resume": "PASS",
-      "display_resume": "PASS",
-      "post_resume_real_auth": "PASS",
-      "shutdown": "PASS"
-    },
     "bios": {
-      "real_wrong_password": "PASS",
-      "real_correct_password": "FAIL/unresolved input sequence",
-      "auto_s3": "NOT TESTED"
+      "run": 47709135924,
+      "overall": "PASS",
+      "raw_result_sha256": "e27dc24bc86c7d49b41e939ce1dce3b1a893838ed9d5ecc09e3fe79800f61f36",
+      "iso_commit": "b4358627d2a63bf16d19ee8dc6e65614ccbd328c",
+      "disk_boot": "PASS",
+      "graphical_login": "PASS",
+      "debian_pam_policy": "PASS",
+      "wrong_password_rejection": "PASS",
+      "lock_unlock": "PASS",
+      "automatic_lock": "PASS",
+      "suspend_resume_lock": "PASS",
+      "kernel_resume": "PASS",
+      "resume_display": "PASS",
+      "shutdown": "NOT TESTED",
+      "ram_used_kib_mean": 1149617.3333333333,
+      "idle_pss_kib_mean": 1068192,
+      "cpu_percent_mean": 0.08366800535475234,
+      "system_services": 15,
+      "user_services": 27,
+      "root_used_bytes": 4074864640,
+      "greeter_wall_seconds": 17.33,
+      "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "functional": {
+        "files": "PASS",
+        "notes": "PASS",
+        "photos": "PASS",
+        "pdf": "PASS",
+        "archives": "PASS",
+        "terminal": "PASS",
+        "browser": "PASS",
+        "calculator_capture": "PASS",
+        "profiles": "PASS",
+        "control": "PASS",
+        "media": "PASS",
+        "usb_storage": "PASS",
+        "software": "PASS"
+      },
+      "profile_guard": {
+        "real_kwin_manual_modes": [
+          "balanced",
+          "performance",
+          "eco",
+          "lite"
+        ],
+        "exact_restore": "PASS",
+        "lock_policy_unchanged": "PASS",
+        "later_user_preference_preserved": "PASS: real kwriteconfig6 edit; restore refused, then normal cleanup",
+        "hardware_power": "read-only; physical energy NOT TESTED",
+        "automatic_switching": "NOT ENABLED"
+      },
+      "apt": {
+        "status": "PASS",
+        "signed_index_refresh": "PASS",
+        "real_install_and_execute": "PASS",
+        "remove_test_package": "PASS",
+        "upgrade_plan": "PASS",
+        "scope": "official configured APT sources; disposable guest hello package; no signature overrides or release policy changes"
+      }
     },
-    "profile_later_user_edit_preservation": "PASS both, real kwriteconfig6 edit and refusal/normal restore",
-    "next": "same ISO BIOS only; await actual upstream PAM failure-complete then next prompt rather than fixed sleep; no PAM/policy changes"
+    "uefi": {
+      "run": 47707076761,
+      "overall": "FAIL",
+      "raw_result_sha256": "31cbe76e94eda46b56b9656102010a8cb3f45f4586c40f822d4130728717e0bd",
+      "iso_commit": "b4358627d2a63bf16d19ee8dc6e65614ccbd328c",
+      "disk_boot": "PASS",
+      "graphical_login": "PASS",
+      "debian_pam_policy": "PASS",
+      "wrong_password_rejection": "PASS",
+      "lock_unlock": "PASS",
+      "automatic_lock": "PASS",
+      "suspend_resume_lock": "PASS",
+      "kernel_resume": "PASS",
+      "resume_display": "PASS",
+      "shutdown": "PASS",
+      "ram_used_kib_mean": 1241837.3333333333,
+      "idle_pss_kib_mean": 1166532,
+      "cpu_percent_mean": 0.10035965918824506,
+      "system_services": 15,
+      "user_services": 27,
+      "root_used_bytes": 4089143296,
+      "greeter_wall_seconds": 13.67,
+      "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "functional": {
+        "files": "PASS",
+        "notes": "PASS",
+        "photos": "PASS",
+        "pdf": "PASS",
+        "archives": "PASS",
+        "terminal": "PASS",
+        "browser": "FAIL",
+        "calculator_capture": "PASS",
+        "profiles": "PASS",
+        "control": "PASS",
+        "media": "PASS",
+        "usb_storage": "PASS",
+        "software": "PASS"
+      },
+      "profile_guard": {
+        "real_kwin_manual_modes": [
+          "balanced",
+          "performance",
+          "eco",
+          "lite"
+        ],
+        "exact_restore": "PASS",
+        "lock_policy_unchanged": "PASS",
+        "later_user_preference_preserved": "PASS: real kwriteconfig6 edit; restore refused, then normal cleanup",
+        "hardware_power": "read-only; physical energy NOT TESTED",
+        "automatic_switching": "NOT ENABLED"
+      },
+      "apt": {
+        "status": "PASS",
+        "signed_index_refresh": "PASS",
+        "real_install_and_execute": "PASS",
+        "remove_test_package": "PASS",
+        "upgrade_plan": "PASS",
+        "scope": "official configured APT sources; disposable guest hello package; no signature overrides or release policy changes"
+      }
+    },
+    "security_scope": "PASS combined supported standard-VGA CI paths; no real hardware/design/release approval",
+    "uefi_functional_collector_note": "overall FAIL due transient X_QueryTree browser lookup; same-image browser verified BIOS after CI fix; previous integrated230 UEFI actual browser PASS"
   }
 }
