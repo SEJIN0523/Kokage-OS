@@ -74,12 +74,14 @@ class Control final : public QMainWindow {
             }
             box->addWidget(group);
         }
+        if(id=="storage" && data.contains("volumes") && data["volumes"].toArray().isEmpty())
+            box->addWidget(label("표시할 저장장치가 없습니다. 장치 연결과 드라이버 지원을 확인하세요."));
         for(const auto &value:data["volumes"].toArray()) {
             const auto v=value.toObject();const auto mounts=v["mounts"].toArray();
             const bool isUsb=v["removable"].toBool() || v["transport"].toString()=="usb";
             auto title=(isUsb ? QStringLiteral("외장 / USB · ") : QStringLiteral("내부 저장장치 · "))+v["device"].toString();
             auto *card=new QGroupBox(title);auto *l=new QVBoxLayout(card);
-            l->addWidget(label(v["model"].toString()+"  "+sizeText(v["size"].toDouble(-1))+" · "+v["filesystem"].toString()));
+            l->addWidget(label(v["model"].toString()+"  "+sizeText(v["size"].toDouble(-1))+" · "+v["filesystem"].toString()+(v["readonly"].toBool()?" · 읽기 전용":"")));
             if(v["available"].isDouble()) {
                 l->addWidget(label("남은 용량 "+sizeText(v["available"].toDouble())+" / "+sizeText(v["total"].toDouble())));
                 auto *bar=new QProgressBar; bar->setRange(0,100);bar->setTextVisible(false);
@@ -89,10 +91,10 @@ class Control final : public QMainWindow {
             for(const auto &pathValue:mounts) {
                 const auto path=pathValue.toString();
                 l->addWidget(label(path));
-                if(path=="/" || path=="/home" || path.startsWith("/boot") || path.startsWith("/usr") || path.startsWith("/var") || path.startsWith("/run")) protectedVolume=true;
+                if(path=="/" || path=="/home" || path.startsWith("/boot") || path.startsWith("/usr") || path.startsWith("/var") || path=="/run" || path.startsWith("/run/live") || path==QDir::homePath() || QDir::homePath().startsWith(path+"/")) protectedVolume=true;
                 action(l,"폴더 열기","pcmanfm-qt",{path});
             }
-            if(v["filesystem"].toString()!="파일시스템 없음" && v["filesystem"].toString()!="swap" && !protectedVolume && !v["readonly"].toBool()) {
+            if(v["filesystem"].toString()!="파일시스템 없음" && v["filesystem"].toString()!="swap" && !protectedVolume) {
                 auto *b=new QPushButton(mounts.isEmpty()?"마운트":"안전 제거 준비 · 마운트 해제");l->addWidget(b);
                 connect(b,&QPushButton::clicked,this,[=,this]{volumeAction(v,!mounts.isEmpty());});
             }
@@ -119,7 +121,9 @@ class Control final : public QMainWindow {
     }
 public:
     explicit Control(const QString &initial) {
-        setWindowTitle("Kokage Control Center");setWindowIcon(QIcon::fromTheme("preferences-system"));resize(880,620);setMinimumSize(640,440);
+        setWindowTitle("Kokage Control Center");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
+        const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
+        resize(qMax(640,qMin(880,available.width())),qMax(440,qMin(620,available.height())));
         auto *central=new QWidget;setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(20);
         auto *left=new QVBoxLayout;auto *brand=label("Kokage\n설정");auto font=brand->font();font.setPointSizeF(18);font.setBold(true);brand->setFont(font);left->addWidget(brand);
         nav=new QListWidget;nav->setFixedWidth(170);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(3);left->addWidget(nav,1);outer->addLayout(left);
@@ -150,7 +154,7 @@ public:
             connect(b,&QPushButton::clicked,this,[=,this]{asyncCommand("kokage-azure",{variant},[this](bool ok,QString out){QMessageBox::information(this,ok?"개인화 적용":"적용 오류",out);});});
         }
         action(layouts["appearance"],"글꼴 · 아이콘 · Qt / GTK 스타일","lxqt-config-appearance");
-        layouts["appearance"]->addWidget(label("테마 변경 전 설정은 자동으로 백업합니다. OLED의 전력 효과는 실제 노트북에서 별도로 측정해야 합니다."));
+        layouts["appearance"]->addWidget(label("테마 변경 전 설정은 자동으로 백업합니다. 로그인 화면은 시스템 기본 Azure Dark를 사용합니다. OLED의 전력 효과는 실제 노트북에서 별도로 측정해야 합니다."));
         action(layouts["hardware"],"상세 진단 보고서","qterminal",{"-e","kokage-diagnostics","--interactive"});
         action(layouts["power"],"자동 잠금 · 절전 설정","lxqt-config-powermanagement");
         action(layouts["storage"],"PCManFM-Qt에서 장치 관리","pcmanfm-qt",{"computer:///"});
@@ -158,6 +162,7 @@ public:
         layouts["updates"]->addWidget(label("공식 Debian Stable / 보안 저장소를 사용합니다. 패키지 목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치·제거 중에는 전원을 끄지 마세요.\n\n복구: 부팅 메뉴의 고급 옵션에서 이전 커널이나 복구 모드를 선택할 수 있습니다. 중요한 파일을 먼저 백업하고, 복구·재설치 전 대상 디스크를 확인하세요. 이 Preview의 Secure Boot 및 기기별 호환성은 별도 확인이 필요합니다."));
         const QList<QStringList> apps={{"파일","kokage-files"},{"문서 · FeatherPad","featherpad"},{"사진 · LXImage-Qt","lximage-qt"},{"PDF · qpdfview","qpdfview"},{"압축 · LXQt Archiver","lxqt-archiver"},{"터미널 · QTerminal","qterminal"},{"웹 · Firefox ESR","firefox-esr"},{"계산기 · Qalculate!","qalculate-qt"},{"화면 캡처 · ScreenGrab","screengrab"}};
         for(const auto &a:apps)action(layouts["apps"],a[0],a[1]);
+        action(layouts["apps"],"동영상 · mpv","mpv",{"--player-operation-mode=pseudo-gui"});
         for(auto *layout:layouts)layout->addStretch();
         message=new QLabel;message->setTextFormat(Qt::PlainText);message->setWordWrap(true);statusBar()->addWidget(message,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int row){if(row>=0){pages->setCurrentIndex(row);refresh(ids[row]);}});

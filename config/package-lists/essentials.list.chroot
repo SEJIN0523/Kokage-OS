@@ -21,3 +21,7 @@ blueman
 
 # Editor only; keep nm-tray as the single network applet.
 nm-connection-editor
+
+# One on-demand media player; shared FFmpeg codecs also support Firefox H.264/AAC.
+mpv
+mesa-va-drivers

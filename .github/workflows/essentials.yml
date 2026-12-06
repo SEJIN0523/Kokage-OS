@@ -164,7 +164,7 @@ jobs:
           touch artifacts/ci-bundle/design-review
           if [ '${{ matrix.firmware }}' = uefi ]; then touch artifacts/ci-bundle/shutdown-proof; fi
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
       - name: Live and installed real password login and lock
         run: |
           if [ '${{ needs.build.outputs.scope }}' != installed ]; then
@@ -218,7 +218,7 @@ jobs:
           echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale
           touch artifacts/ci-bundle/cold-theme
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
           for profile in baseline candidate; do
             bash scripts/run-vm-check.sh scripts/desktop-smoke.py "artifacts/$profile/kokage-amd64.iso" --firmware uefi --output "$(pwd)/artifacts/visual/$profile"
           done

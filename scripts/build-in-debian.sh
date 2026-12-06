@@ -61,7 +61,7 @@ python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
 test ! -e binary/preseed.cfg
 test ! -e binary/kokage-ci
 # Compiler and test program belong only to the disposable builder / CI artifact.
-apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils xdotool xclip
+apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils xdotool xclip ffmpeg
 mkdir -p /out/ci-bundle
 cp -a scripts/ci/. /out/ci-bundle/
 read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
@@ -75,3 +75,6 @@ mkdir -p /out/ci-bundle/tools
 cp /usr/bin/xdotool /usr/bin/xclip /out/ci-bundle/tools/
 cp -L /usr/lib/x86_64-linux-gnu/libxdo.so.3 /out/ci-bundle/tools/
 ldd /usr/bin/xdotool /usr/bin/xclip > /out/ci-tool-libraries.txt
+
+# Synthetic H.264/AAC fixture, never a bundled user media asset.
+ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=128x72:rate=12 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 2 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -movflags +faststart -y /out/ci-bundle/ci-media.mp4
