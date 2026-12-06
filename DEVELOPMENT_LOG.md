@@ -30,3 +30,4 @@
 - 2026-12-06: 사용자 승인에 따라 PR #1 최종 SHA c9459df, 최종 경량 CI, 원본 ISO/Live 검사 및 KVM 설치 재검증을 재검토했다. 검증 소스 동일성, read-only Actions 권한, CI 전용 ISO 복사본의 파티션/계정 경계, 토큰/개인 경로 부재를 확인하고 병합했다. 병합 main 6e9f19f에서 feat/phase2-minimal-lxqt 브랜치를 생성했다.
 - 2026-12-06: Phase 2 LXQt/Openbox/X11, LightDM, PCManFM-Qt, 한국어 번역/Noto CJK/Fcitx5 Hangul, NetworkManager/nm-tray 및 PipeWire/WirePlumber 기준선을 구현했다. 추천 패키지는 계속 비활성화하고 필수 47개 패키지를 Debian 공식 색인에서 확인했다. ifupdown/ISC DHCP, 중복 입력기/오디오 서버 등은 배제한다. 기본 설정은 업스트림 drop-in/skel로 분리해 향후 Azure/Essentials 적용 경계를 마련했다.
 - 2026-12-06: CI 전용 Qt 한글 입력 probe와 QMP 키 입력/화면 캡처, 일반 greeter 로그인, 가상 네트워크/오디오, Phase 1 동일 자원 비교 및 PSS/RAM/CPU/서비스 수 측정을 추가했다. 검사 코드/계정/자동 파티션은 일반 rootfs/ISO에서 제외하는 빌드 검사를 추가했다. 실제 빌드와 GUI 검증 결과는 아직 NOT TESTED이며 Actions에서 검증 후 갱신한다.
+- 2026-12-06: 최초 Phase 2 실행 47587373170은 ISO 생성 전 ShellCheck에서 차단됐다. dpkg 형식 문자열/컴파일러 인수 배열/반복 변수/명시적 실패 분기와 측정 필터를 수정했다. 전체 빌드를 시작하기 전에 공통 경량 검사가 실행되는 경계가 정상 작동함을 확인했다.

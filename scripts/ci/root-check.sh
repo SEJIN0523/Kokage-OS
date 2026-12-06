@@ -20,7 +20,7 @@ if [ "$mode" = baseline ]; then
 fi
 greeter=0
 input=0
-for attempt in $(seq 1 480); do
+for _attempt in $(seq 1 480); do
     if [ "$greeter" -eq 0 ] && pgrep -f '(^|/)lightdm-gtk-greeter($| )' >/dev/null; then
         echo KOKAGE_GREETER_READY > /dev/ttyS0; greeter=1
     fi
@@ -33,7 +33,7 @@ done
 test -f "$dir/input-result.json"
 grep -q '"input_matches":true' "$dir/input-result.json"
 grep -q '"font_korean":true' "$dir/input-result.json"
-! grep -q '"uid":0' "$dir/input-result.json"
+if grep -q '"uid":0' "$dir/input-result.json"; then exit 1; fi
 grep -q '"lang":"ko_KR' "$dir/input-result.json"
 for process in lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5; do pgrep -x "$process" >/dev/null; done
 if [ "$mode" = installed ]; then user_name=tester; test "$greeter" -eq 1; else user_name=live; fi

@@ -10,7 +10,7 @@ for sample in 1 2 3; do
     : > "$dir/pss.tsv"
     for file in /proc/[0-9]*/smaps_rollup; do
         pid=${file#/proc/}; pid=${pid%/smaps_rollup}
-        [ "$pid" != "$$" ] && [ "$pid" != "$agent_pid" ] || continue
+        if [ "$pid" = "$$" ] || [ "$pid" = "$agent_pid" ]; then continue; fi
         [ -r "$file" ] || continue
         pss=$(awk '/^Pss:/{print $2}' "$file" 2>/dev/null) || continue
         comm=$(cat "/proc/$pid/comm" 2>/dev/null) || continue
@@ -18,7 +18,7 @@ for sample in 1 2 3; do
     done
     pss=$(awk '{sum+=$NF}END{print sum+0}' "$dir/pss.tsv")
     available=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
-    services=$(systemctl list-units --type=service --state=running --no-legend --no-pager | grep -v 'kokage-ci' | wc -l)
+    services=$(systemctl list-units --type=service --state=running --no-legend --no-pager | awk '!/kokage-ci/{count++}END{print count+0}')
     user_services=0
     if [ -S "/run/user/$uid/bus" ]; then
         user_services=$(runuser -u "$user_name" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user list-units --type=service --state=running --no-legend --no-pager | wc -l)

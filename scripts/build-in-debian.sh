@@ -21,7 +21,7 @@ cp -- *.packages /out/
 cp -- config/{binary,bootstrap,chroot,common,source} /out/
 cp chroot/etc/apt/sources.list /out/apt-sources.list
 chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
-chroot chroot dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\t${db:Status-Status}\n' | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
+chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
 du -sb chroot > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
 stat -c '%s' /out/kokage-amd64.iso > /out/iso-size-bytes.txt
@@ -41,5 +41,6 @@ test ! -e binary/kokage-ci
 apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev
 mkdir -p /out/ci-bundle
 cp -a scripts/ci/. /out/ci-bundle/
-g++ -O2 -std=c++17 scripts/ci/gui-probe.cpp -o /out/ci-bundle/gui-probe $(pkg-config --cflags --libs Qt6Widgets)
+read -r -a qt_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+g++ -O2 -std=c++17 scripts/ci/gui-probe.cpp -o /out/ci-bundle/gui-probe "${qt_flags[@]}"
 dpkg-query -W > /out/probe-builder-packages.tsv
