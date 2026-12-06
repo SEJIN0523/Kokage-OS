@@ -168,3 +168,7 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 ## 2026-12-07 — 올라운드 OS·그래픽 구조 정책 갱신
 
 특정 노트북·자원 절대 제한·무컴포지터/LXQt 고정을 해제하고 기존 e6fb37c ISO·기준선·PR7 구현을 보존한다. 그래픽 후보의 실제 화면/비용은 같은 폐기용 디스크 기반에서 비교하며 후보별 전체 ISO를 만들지 않는다. Balanced/Performance/Eco/Lite는 하나의 선택 DE 안에서 시각 효과와 지원되는 전력 정책을 분리해 전환하는 구조로 통합한다. 현재 실제 앱 동작은 이미지 확대/회전/저장, 압축 왕복·경로 순회 canary, USB 마운트/재마운트/안전 제거 및 실제 Polkit 인증 창 통과 증거를 확보했다. 나머지 GUI 조작·시리얼 완전 프레임 수집은 수정 중이며 미실행/수집 예외를 OS 기능 합격으로 기록하지 않는다.
+
+- 2026-12-07: 47682408982에서 e6 ISO를 한 번 설치한 뒤 같은 2vCPU/4GiB/BIOS/VGA/1280×800/Dark1x 조건의 일회용 overlay로 LXQt/Openbox, Picom, LXQt/KWin, 최소 Plasma를 비교 PASS. 최종 기반은 최소 Plasma/KWin X11로 선정했다. 네 후보의 전체 ISO 빌드는 하지 않았다. 실제 llvmpipe이며 물리 GPU/전력 주장은 하지 않는다. Plasma 메뉴 캡처는 desktop과 동일하여 NOT CAPTURED, 인증/S3는 이 비교 범위 밖이다.
+- 선택 기반을 제품 패키지 목록에 통합하고 Azure 팔레트·Pretendard·아이콘 대비·상단 상태줄/하단 앱 패널과 표준 Breeze 위젯/장식/잠금 화면을 적용했다. PCManFM 파일 엔진과 작은 도구 모음/저장장치 어댑터, 기존 앱을 보존한다. LightDM 유지, Debian KScreenLocker/PAM으로 통합하며 i3lock-color/xss-lock의 중복 실행·별도 소스 빌드는 새 이미지에서 제외한다. 커스텀 인증을 만들지 않는다. 테마 변경은 패널·수동 효과·잠금 정책을 보존하고 백업/복구한다. 소스 IMPLEMENTED이며 실제 새 ISO 검증은 후속이다.
+- 기존 e6 ISO를 로컬 SHA 검증 및 preview-lxqt-e6fb37c 태그로 보존했다. 47683095297 앱 결과의 8범주/서명 APT PASS와 3 GUI 입력 FAIL을 분리해 보존한다. 기존 EWMH 창 관찰기를 재사용해 실제 관리 창·문서 제목·대화상자 준비를 기다리고, 브랜드 픽셀에 의존한 실행기 선행 판정을 제거했다. PAM 거부/정상 인증, 같은 세션 LockedHint, 실제 kernel resume 증거는 그대로 요구한다.

@@ -27,7 +27,8 @@ class Control final : public QMainWindow {
     }
     void launch(const QString &program, const QStringList &args={}) {
         // Re-evaluate the stock hardware condition after an adapter hotplug.
-        if(program=="blueman-manager")QProcess::startDetached("systemctl",{"--user","start","mpris-proxy.service"});
+        if(program=="blueman-manager" || (program=="systemsettings" && args.contains("kcm_bluetooth")))
+            QProcess::startDetached("systemctl",{"--user","start","mpris-proxy.service"});
         if (QStandardPaths::findExecutable(program).isEmpty() || !QProcess::startDetached(program,args))
             QMessageBox::warning(this,"실행할 수 없습니다", "필요한 프로그램이 설치되지 않았거나 실행에 실패했습니다.\n"+program);
     }
@@ -49,7 +50,7 @@ class Control final : public QMainWindow {
         connect(p,&QProcess::errorOccurred,this,[p,done,this](QProcess::ProcessError error){
             if(error==QProcess::FailedToStart){changing=qMax(0,changing-1);done(false,"프로그램을 실행할 수 없습니다.");p->deleteLater();}
         });
-        timer->start(program=="kokage-azure"?15000:120000);p->start(program,args);
+        timer->start(program=="kokage-azure"?40000:120000);p->start(program,args);
     }
     void volumeAction(const QJsonObject &v,bool remove) {
         const auto device=v["device"].toString();
@@ -155,6 +156,7 @@ protected:
     }
 public:
     explicit Control(const QString &initial) {
+        const bool plasma=QFileInfo::exists("/usr/share/kokage/plasma-session");
         setWindowTitle("Kokage Control Center");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
         const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
         resize(qMax(640,qMin(880,available.width())),qMax(440,qMin(620,available.height())));
@@ -175,19 +177,33 @@ public:
             }
             layouts[ids[i]]=layout;scroll->setWidget(page);pages->addWidget(scroll);
         }
-        action(layouts["network"],"Wi-Fi · 유선 연결 설정","nm-connection-editor");
-        action(layouts["network"],"Bluetooth 장치 관리","blueman-manager");
-        action(layouts["display"],"화면 배치 · 해상도 · 배율","lxqt-config-monitor");
-        action(layouts["display"],"밝기 조절","lxqt-config-brightness");
+        if(plasma) {
+            action(layouts["network"],"Wi-Fi · 유선 연결 설정","systemsettings",{"kcm_networkmanagement"});
+            action(layouts["network"],"Bluetooth 장치 관리","systemsettings",{"kcm_bluetooth"});
+            action(layouts["display"],"화면 배치 · 해상도 · 배율","systemsettings",{"kcm_kscreen"});
+            action(layouts["display"],"밝기 · 전원 설정","systemsettings",{"kcm_powerdevilprofilesconfig"});
+        } else {
+            action(layouts["network"],"Wi-Fi · 유선 연결 설정","nm-connection-editor");
+            action(layouts["network"],"Bluetooth 장치 관리","blueman-manager");
+            action(layouts["display"],"화면 배치 · 해상도 · 배율","lxqt-config-monitor");
+            action(layouts["display"],"밝기 조절","lxqt-config-brightness");
+        }
         layouts["display"]->addWidget(label("지원되는 밝기 장치만 조절할 수 있습니다. HiDPI 전체 적용에는 다시 로그인이 필요할 수 있습니다."));
-        action(layouts["audio"],"출력 · 입력 · 마이크","pavucontrol-qt");
-        action(layouts["audio"],"키보드 · 마우스","lxqt-config-input");
+        if(plasma) {
+            action(layouts["audio"],"출력 · 입력 · 마이크","systemsettings",{"kcm_pulseaudio"});
+            action(layouts["audio"],"키보드","systemsettings",{"kcm_keyboard"});
+            action(layouts["audio"],"마우스 · 터치패드","systemsettings",{"kcm_mouse"});
+        } else {
+            action(layouts["audio"],"출력 · 입력 · 마이크","pavucontrol-qt");
+            action(layouts["audio"],"키보드 · 마우스","lxqt-config-input");
+        }
         action(layouts["audio"],"한국어 입력기 설정","fcitx5-config-qt");
         for(const auto &variant:{QStringLiteral("light"),QStringLiteral("dark")}) {
             auto *b=new QPushButton(variant=="light"?"Azure Light 적용":"Azure Dark 적용");layouts["appearance"]->addWidget(b);
             connect(b,&QPushButton::clicked,this,[=,this]{asyncCommand("kokage-azure",{variant},[this](bool ok,QString out){QMessageBox::information(this,ok?"개인화 적용":"적용 오류",out);});});
         }
-        action(layouts["appearance"],"글꼴 · 아이콘 · Qt / GTK 스타일","lxqt-config-appearance");
+        if(plasma)action(layouts["appearance"],"글꼴 · 아이콘 · 고급 개인화","systemsettings");
+        else action(layouts["appearance"],"글꼴 · 아이콘 · Qt / GTK 스타일","lxqt-config-appearance");
         const QList<QStringList> modes={
             {"balanced","Balanced · 균형","기본 모드 · 자연스러운 효과와 반응속도"},
             {"performance","Performance · 빠른 반응","짧은 애니메이션 · 하드웨어 성능 정책은 별도"},
@@ -215,7 +231,10 @@ public:
         });
         layouts["appearance"]->addWidget(label("테마 변경 전 설정은 자동으로 백업합니다. 로그인 화면은 시스템 기본 Azure Dark를 사용합니다. OLED의 전력 효과는 실제 노트북에서 별도로 측정해야 합니다."));
         action(layouts["hardware"],"상세 진단 보고서","qterminal",{"-e","kokage-diagnostics","--interactive"});
-        action(layouts["power"],"자동 잠금 · 절전 설정","lxqt-config-powermanagement");
+        if(plasma) {
+            action(layouts["power"],"자동 잠금 · 암호 설정","systemsettings",{"kcm_screenlocker"});
+            action(layouts["power"],"절전 · 하드웨어 전원 정책","systemsettings",{"kcm_powerdevilprofilesconfig"});
+        } else action(layouts["power"],"자동 잠금 · 절전 설정","lxqt-config-powermanagement");
         action(layouts["storage"],"PCManFM-Qt에서 장치 관리","pcmanfm-qt",{"computer:///"});
         action(layouts["updates"],"소프트웨어 설치 · 보안 업데이트","synaptic-pkexec");
         layouts["updates"]->addWidget(label("공식 Debian Stable / 보안 저장소를 사용합니다. 패키지 목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치·제거 중에는 전원을 끄지 마세요.\n\n복구: 부팅 메뉴의 고급 옵션에서 이전 커널이나 복구 모드를 선택할 수 있습니다. 중요한 파일을 먼저 백업하고, 복구·재설치 전 대상 디스크를 확인하세요. 이 Preview의 Secure Boot 및 기기별 호환성은 별도 확인이 필요합니다."));

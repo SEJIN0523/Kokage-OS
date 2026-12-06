@@ -1,0 +1,9 @@
+{
+  "KPlugin": {
+    "Id": "KokageAzureDark",
+    "Name": "Kokage Azure Dark",
+    "Version": "0.1",
+    "Description": "Azure colours on the upstream Breeze desktop components",
+    "License": "LicenseRef-Kokage-Assets"
+  }
+}

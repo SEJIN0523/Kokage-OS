@@ -167,4 +167,28 @@ for variant,palette in T['palettes'].items():
     colors.append('[KDE]\ncontrast=4')
     colors.append('[WM]\nactiveBackground='+rgb(palette['window'])+'\nactiveForeground='+rgb(palette['text'])+'\ninactiveBackground='+rgb(palette['window'])+'\ninactiveForeground='+rgb(palette['muted']))
     write('usr/share/color-schemes/KokageAzure'+variant.title()+'.colors','\n\n'.join(colors)+'\n')
+    theme='KokageAzure'+variant.title()
+    write(f'usr/share/plasma/desktoptheme/{theme}/metadata.json',json.dumps({
+        'KPlugin':{'Id':theme,'Name':'Kokage Azure '+variant.title(),'Version':'0.1',
+                   'Description':'Azure colours on the upstream Breeze desktop components',
+                   'License':'LicenseRef-Kokage-Assets'}},indent=2)+'\n')
+    write(f'usr/share/plasma/desktoptheme/{theme}/colors','\n\n'.join(colors)+'\n')
+    write(f'usr/share/plasma/desktoptheme/{theme}/plasmarc',
+          '[Settings]\nFallbackTheme=default\n[BlurBehindEffect]\nenabled=false\n[ContrastEffect]\nenabled=false\n')
+    # Keep original app/places artwork; use the correct upstream symbolic
+    # fallback for dark surfaces instead of black status icons.
+    icon_root=DEST/'usr/share/icons/Kokage-Azure'
+    for path in (icon_root/'scalable').rglob('*.svg'):
+        write('usr/share/icons/Kokage-Azure-'+variant.title()+'/'+path.relative_to(icon_root).as_posix(),path.read_text(encoding='utf-8'))
+    index=(icon_root/'index.theme').read_text()
+    if variant=='dark':index=index.replace('Inherits=breeze,hicolor','Inherits=breeze-dark,breeze,hicolor')
+    write('usr/share/icons/Kokage-Azure-'+variant.title()+'/index.theme',index.replace('Name=Kokage Azure','Name=Kokage Azure '+variant.title()))
+package='usr/share/plasma/look-and-feel/org.kokage.azure.desktop/'
+write(package+'metadata.json',json.dumps({'KPackageStructure':'Plasma/LookAndFeel',
+    'KPlugin':{'Id':'org.kokage.azure.desktop','Name':'Kokage Azure','Version':'0.1',
+               'Description':'Kokage panel layout and Azure defaults; upstream authentication',
+               'License':'LicenseRef-Kokage-Assets'},'X-Plasma-APIVersion':'2'},indent=2)+'\n')
+write(package+'contents/layouts/org.kde.plasma.desktop-layout.js',(ROOT/'design/plasma-layout.js').read_text(encoding='utf-8'))
+write(package+'contents/defaults','[kdeglobals][KDE]\nwidgetStyle=Breeze\n[kdeglobals][General]\nColorScheme=KokageAzureDark\n[kdeglobals][Icons]\nTheme=Kokage-Azure-Dark\n[plasmarc][Theme]\nname=KokageAzureDark\n')
+write(package+'LICENSE.txt','LicenseRef-Kokage-Assets: original Kokage metadata, layout and colour assets.\nPublic redistribution terms remain pending project-owner review.\nUpstream Breeze components are supplied by Debian under their existing notices.\n')
 print('Generated token-based wind/canopy candidates, semantic icons and reusable native colour schemes')

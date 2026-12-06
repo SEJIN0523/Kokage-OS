@@ -29,6 +29,7 @@ ENV['LD_LIBRARY_PATH'] = '/opt/kokage-ci/tools'
 XDO = '/opt/kokage-ci/tools/xdotool'
 XCLIP = '/opt/kokage-ci/tools/xclip'
 RESULT = {'scope': 'temporary files only; real GUI keyboard operations and existing backends', 'checks': {}}
+OPENED=set()
 
 
 def run(command, **kwargs):
@@ -45,7 +46,10 @@ def wait(predicate, seconds=10):
 
 
 def xdo(*args):
-    return run([XDO, *map(str, args)], text=True).stdout.strip()
+    result=run([XDO, *map(str, args)], text=True)
+    if result.returncode and not (args[0]=='search' and result.returncode==1 and not result.stderr.strip()):
+        raise RuntimeError(f'xdotool {args[0]}: {result.stderr.strip()[:160]}')
+    return result.stdout.strip()
 
 
 def key(value):
@@ -59,7 +63,8 @@ def paste(text, shortcut='ctrl+v'):
 
 
 def mapped(klass):
-    return set(xdo('search', '--onlyvisible', '--class', klass).split())
+    managed=set(map(str,json.loads(run(['python3',str(ROOT/'app-timing.py'),'--list-windows'],text=True).stdout)))
+    return set(xdo('search', '--onlyvisible', '--class', klass).split()) & managed
 
 
 def start(command, klass):
@@ -68,7 +73,13 @@ def start(command, klass):
     wait(lambda: mapped(klass) - before, 20)
     window = next(iter(mapped(klass) - before))
     xdo('windowactivate', '--sync', window)
-    time.sleep(.6)
+    wait(lambda:xdo('getactivewindow')==window)
+    OPENED.add(window)
+    # A mapped editor can still be loading its file; its title is the useful
+    # readiness signal, unlike a helper window's existence.
+    if command[0]=='featherpad' and Path(command[-1]).is_file():
+        wait(lambda:Path(command[-1]).name in xdo('getwindowname',window))
+    time.sleep(.3)
     return window
 
 
@@ -86,6 +97,20 @@ def scene(name):
 def close():
     key('alt+F4')
     time.sleep(.4)
+    active=xdo('getactivewindow')
+    title=xdo('getwindowname',active)
+    if 'QTerminal' in title and any(word in title.lower() for word in ('quit','종료')):
+        key('Return')
+
+
+def dialog_after(action,klass):
+    before=mapped(klass)
+    action()
+    wait(lambda:bool(mapped(klass)-before))
+    dialog=next(iter(mapped(klass)-before))
+    xdo('windowactivate','--sync',dialog)
+    wait(lambda:xdo('getactivewindow')==dialog)
+    return dialog
 
 
 def navigate(path):
@@ -143,7 +168,9 @@ def files():
     key('ctrl+a');key('ctrl+x');navigate(str(moved));key('ctrl+v')
     destination = moved / original.name
     wait(lambda: destination.exists() and not copied.exists())
-    key('ctrl+a');key('F2');key('ctrl+a');paste('이름 변경.txt');key('Return')
+    xdo('windowactivate','--sync',window)
+    key('ctrl+a');dialog_after(lambda:key('F2'),'pcmanfm-qt')
+    key('ctrl+a');paste('이름 변경.txt');key('Return')
     renamed = moved / '이름 변경.txt';wait(renamed.exists)
     assert hashlib.sha256(renamed.read_bytes()).hexdigest()==digest
     scene('files-korean-rename')
@@ -305,7 +332,8 @@ def calculator_capture():
     # Initial capture hides/re-shows the main window: refocus its preview.
     time.sleep(3);xdo('windowactivate','--sync',window)
     path=BASE/'user-screenshot.png'
-    key('ctrl+s');time.sleep(1);key('ctrl+a');paste(str(path));key('Return')
+    dialog_after(lambda:key('ctrl+s'),'screengrab')
+    key('ctrl+a');paste(str(path));key('Return')
     wait(path.exists)
     assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     scene('capture-saved');close()
@@ -374,7 +402,7 @@ def software():
     deadline=time.monotonic()+15;challenge=None
     while time.monotonic()<deadline:
         if mapped('synaptic'):break
-        pids=run(['pgrep','-u',str(os.getuid()),'-f','lxqt-policykit'],text=True).stdout.split()
+        pids=run(['pgrep','-u',str(os.getuid()),'-f','lxqt-policykit|polkit-kde-authentication-agent-1'],text=True).stdout.split()
         for pid in pids:
             dialogs=xdo('search','--onlyvisible','--pid',pid).split()
             if dialogs:challenge=dialogs[-1];break
@@ -414,7 +442,21 @@ for name,check in checks:
         scene(name+'-failure')
         RESULT['checks'][name]={'status':'FAIL','error':type(error).__name__+': '+str(error)[:240]}
         # Close an error dialog or app normally before the independent next test.
-        key('Escape');close();key('Escape')
+        try:
+            RESULT['checks'][name]['active_title']=xdo('getwindowname',xdo('getactivewindow'))[:160]
+            key('Escape');close();key('Escape')
+        except Exception as cleanup_error:
+            RESULT['checks'][name]['cleanup_error']=str(cleanup_error)[:160]
+    finally:
+        # Only normally close windows opened by this temporary app test. No
+        # process signals, locker termination or authentication manipulation.
+        for window in list(OPENED):
+            try:
+                current=set(map(str,json.loads(run(['python3',str(ROOT/'app-timing.py'),'--list-windows'],text=True).stdout)))
+                if window in current:
+                    xdo('windowactivate','--sync',window);key('Escape');close()
+            except Exception:pass
+        OPENED.clear()
 RESULT['status']='PASS' if all(v['status']=='PASS' for v in RESULT['checks'].values()) else 'FAIL'
 (ROOT/'functional-result.tmp').write_text(json.dumps(RESULT,ensure_ascii=False),encoding='utf-8')
 (ROOT/'functional-result.tmp').replace(ROOT/'functional-result.json')

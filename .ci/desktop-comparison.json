@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "run": 47682408982,
+  "iso_commit": "e6fb37c4c3931594c8c7e60943cc0ca57ef198ce",
+  "conditions": {
+    "ram_mib": 4096,
+    "vcpu": 2,
+    "gpu": "standard VGA software-rendered guest; not real Radeon energy",
+    "resolution": "1280x800",
+    "scale": 1,
+    "firmware": "BIOS",
+    "acceleration": "kvm",
+    "baseline_iso_commit": "e6fb37c4c3931594c8c7e60943cc0ca57ef198ce",
+    "method": "one installation, read-only backing, fresh overlay and cold measurement boot per stack",
+    "limits": "old LXQt packages remain in experimental Plasma disk, not a final ISO dependency estimate; authentication/suspend NOT TESTED"
+  },
+  "raw_comparison_sha256": "14e957718625e3db2ce8498030018e6e40f23fc93423cd63c7271426dce9fe92",
+  "selection": "minimal Plasma + KWin X11 for the next integrated Preview; LightDM retained",
+  "approval": "NOT approved for real use, final design or physical hardware",
+  "profiles": {
+    "baseline": {
+      "collection_status": "PASS",
+      "ram_mib": 481.13,
+      "pss_mib": 318.19,
+      "cpu_percent": 0.083,
+      "added_package_mib": 3.23,
+      "added_package_count": 4,
+      "system_services": 14,
+      "user_services": 8,
+      "korean_input": "PASS",
+      "network_audio": "PASS",
+      "compositor": null,
+      "menu_capture": "captured, manual review required",
+      "authentication_suspend": "NOT TESTED in this comparison"
+    },
+    "picom": {
+      "collection_status": "PASS",
+      "ram_mib": 584.87,
+      "pss_mib": 453.49,
+      "cpu_percent": 0.067,
+      "added_package_mib": 73.88,
+      "added_package_count": 33,
+      "system_services": 14,
+      "user_services": 8,
+      "korean_input": "PASS",
+      "network_audio": "PASS",
+      "compositor": 0,
+      "menu_capture": "NOT CAPTURED: Meta did not open launcher",
+      "authentication_suspend": "NOT TESTED in this comparison"
+    },
+    "kwin": {
+      "collection_status": "PASS",
+      "ram_mib": 608.79,
+      "pss_mib": 495.11,
+      "cpu_percent": 0.1,
+      "added_package_mib": 129.86,
+      "added_package_count": 99,
+      "system_services": 14,
+      "user_services": 8,
+      "korean_input": "PASS",
+      "network_audio": "PASS",
+      "compositor": 0,
+      "menu_capture": "captured, manual review required",
+      "authentication_suspend": "NOT TESTED in this comparison"
+    },
+    "plasma": {
+      "collection_status": "PASS",
+      "ram_mib": 1074.94,
+      "pss_mib": 998.43,
+      "cpu_percent": 0.067,
+      "added_package_mib": 936.08,
+      "added_package_count": 413,
+      "system_services": 15,
+      "user_services": 23,
+      "korean_input": "PASS",
+      "network_audio": "PASS",
+      "compositor": 0,
+      "menu_capture": "NOT CAPTURED: Meta did not open launcher",
+      "authentication_suspend": "NOT TESTED in this comparison"
+    }
+  }
+}

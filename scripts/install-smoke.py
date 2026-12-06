@@ -40,7 +40,7 @@ def wait_vm(command, log, errors, timeout, marker=None):
     return success, round(time.monotonic() - start, 1)
 
 
-def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None, prepare_only=False):
+def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None, prepare_only=False, memory_mib=2048):
     work = temporary / firmware
     work.mkdir()
     acceleration = "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG"
@@ -96,7 +96,7 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
         preseed += "d-i partman-partitioning/default_label string gpt\n"
     if desktop:
         # Text installer supports English; test Korean in the installed desktop.
-        late = ("in-target locale-gen ko_KR.UTF-8; in-target update-locale LANG=ko_KR.UTF-8; "
+        late = ("in-target locale-gen ko_KR.UTF-8; in-target update-locale LANG=ko_KR.UTF-8 LANGUAGE=ko:en LC_TIME=ko_KR.UTF-8; "
                 "if [ ! -r /target/usr/lib/kokage/installer_apt.py ]; then cp /cdrom/kokage-ci/sources.list /target/etc/apt/sources.list; fi; "
                 "mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
                 "cp /cdrom/kokage-ci/kokage-ci.service /target/etc/systemd/system/; "
@@ -156,7 +156,7 @@ WantedBy=multi-user.target
             remaster += ["-map", str(fixture), "/kokage-ci",
                          "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
         run(remaster, stdout=log, stderr=subprocess.STDOUT)
-    common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", "2048",
+    common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", str(memory_mib),
               "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
               "-nic", "user,model=virtio-net-pci",
               "-drive", f"file={disk},format=qcow2,if=virtio"]
@@ -219,6 +219,7 @@ def main():
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--prepare-only", action="store_true", help="Retain CI disk; skip boot/auth")
     parser.add_argument("--fixture", type=pathlib.Path, default=pathlib.Path("artifacts/ci-bundle"))
+    parser.add_argument("--memory-mib",type=int,choices=(2048,4096),default=2048)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     results = []
@@ -226,7 +227,7 @@ def main():
     for firmware in modes:
         with tempfile.TemporaryDirectory(prefix="kokage-install-", dir=os.environ["RUNNER_TEMP"]) as temp:
             results.append(validate(args.iso.resolve(), args.output.resolve(), firmware,
-                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve(), args.prepare_only))
+                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve(), args.prepare_only, args.memory_mib))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
     criterion = 'installation' if args.prepare_only else 'verification'

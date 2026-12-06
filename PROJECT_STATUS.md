@@ -2,6 +2,10 @@
 
 현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 검증된 Preview를 보존하며 동일 기반의 그래픽 환경 비교와 System Profiles 통합을 진행한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
 
+현재 작업(2026-12-07): 47682408982의 기존 ISO 재사용/동일 러너 네 구성 비교 PASS. 다음 Preview 기반은 최소 Plasma+KWin X11로 선택했다. 유휴 RAM 약 1075MiB라는 실측 비용을 받아들이고 업스트림 패널·검색·설정·효과를 재사용한다. Azure 색상/아이콘/레이아웃, PCManFM-Qt의 작은 Breeze 어댑터, Control Center의 표준 KDE 설정 연결, 수동 System Profiles는 IMPLEMENTED. 하나의 DE만 탑재하며 LightDM과 Debian 기본 KScreenLocker/PAM을 사용한다. 이전 i3lock-color/xss-lock 소스와 성공 ISO는 보존하고 새 이미지에는 중복 탑재하지 않는다. 새 구성의 실제 인증·유휴 잠금·S3 및 일상 앱 검증은 아직 NOT TESTED다.
+
+e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxqt-e6fb37c`로 고정했다. 47683095297의 심화 앱 검사는 8개 범주와 서명 APT 설치/실행/제거 PASS, 파일 이름 변경·UTF16 편집·화면 저장 입력 드라이버 및 후속 설정 장면 FAIL이었다. 이전 인증 성공을 취소하거나 새 테스트를 PASS로 해석하지 않는다. 새 통합 후보에서 실제 창/대화상자 준비를 기다리도록 기존 GUI 코드를 수정한다.
+
 ## 현재 Preview 개발 상태 — 2026-12-06
 
 - 최종 제품 소스 d5af867, [재사용 조립 47658440798 PASS](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47658440798). ISO 1,642,070,016 bytes, 732패키지. SHA256 `3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764`. 784ca8c에서 한국어 인증 상태 문구/글꼴 크기만 다듬었고 패키지·커널·initrd·설치기·native ELF 유지 및 CI 설정 배제 PASS.

@@ -45,3 +45,10 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
 - 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
 - VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.
+
+## 2026-12-07 선택 Plasma 통합 후보
+
+- IMPLEMENTED / NOT TESTED: 새 단일 Plasma 이미지의 LightDM 로그인·Debian KScreenLocker PAM·잘못된/정상 암호·자동 잠금·실제 S3 복귀·HiDPI·일상 앱 검증은 새 ISO에서 확인해야 한다. 기존 LXQt의 PASS를 이 구성으로 전이하지 않는다. 기존 source/ISO/태그와 인증 증거는 보존한다.
+- 비교 원본 Plasma menu.png는 desktop.png와 같아 메뉴 동작 증거가 아니다. 신규 레이아웃은 Alt+F1을 표준 전역 단축키로 지정했다. 비교 프로토타입의 어두운 상태 아이콘은 Dark Breeze fallback 아이콘 변형으로 수정했으나 실제 제품 화면 확인은 후속이다.
+- 47683095297은 설치·로그인과 8개 앱 범주/서명 APT PASS, 파일 이름 변경·UTF16 문서 준비·스크린샷 저장 및 이후 설정/잠금 실행기 장면 FAIL. 인증 거부 재현으로 단정하지 않으며 새 구성에서 기존 GUI 창 관찰 코드로 검사한다.
+- 자체 Plasma 메타데이터·레이아웃·색상 자산의 공개 재배포 라이선스 확정은 소유자 최종 검토 항목이다. Debian Breeze 원본 자산/코드의 기존 라이선스와 고지는 유지하며 자체 자산에 임의의 광범위 라이선스 허락을 부여하지 않았다. 공개 Release는 보류 상태다.

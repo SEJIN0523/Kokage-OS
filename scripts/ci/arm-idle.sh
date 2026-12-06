@@ -2,6 +2,13 @@
 # Disposable guest only: shorten the real LXQt idle policy after manual auth.
 set -eu
 test -d /run/kokage-ci
+if [ -f /usr/share/kokage/plasma-session ]; then
+    # Stock KDE timeout is a double in minutes. Keep mandatory PAM, zero
+    # grace and the real idle watcher; this changes only the disposable user.
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key Timeout 0.05
+    dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver /ScreenSaver org.kde.screensaver.configure
+    exit 0
+fi
 python3 - <<'PY'
 from pathlib import Path
 import configparser

@@ -17,6 +17,8 @@ for path in Path('/usr/share/applications').glob('*.desktop'):
         path.write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 # New profiles use one unified lock command; user preferences remain untouched.
+if Path('/usr/share/kokage/plasma-session').exists():
+    raise SystemExit(0)
 p=Path('/etc/xdg/lxqt/lxqt.conf')
 text=p.read_text() if p.exists() else ''
 if '[Screensaver]' not in text:

@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import sys
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -63,7 +64,7 @@ with tempfile.TemporaryDirectory() as temporary:
     panel.write_text('panels=panel1\n[panel1]\nposition=Bottom\n')
     original = {str(path.relative_to(home)): path.read_bytes() for path in home.rglob('*') if path.is_file()}
     with patch.dict('os.environ', {'DISPLAY': ''}):
-        azure.apply('light', home)
+        azure.apply('light', home, backend='lxqt')
         config = configparser.ConfigParser()
         config.read(home / '.config/lxqt/lxqt.conf')
         assert config['Palette']['window_color'] == '#F3F7FC'
@@ -74,7 +75,7 @@ with tempfile.TemporaryDirectory() as temporary:
         assert (home / relative).read_bytes() == data
     assert not (home / '.config/gtk-3.0/settings.ini').exists()
     with patch.dict('os.environ', {'DISPLAY': ''}):
-        azure.apply('dark', home, scale=2)
+        azure.apply('dark', home, scale=2, backend='lxqt')
         assert 'Kokage-Azure-Dark-HiDPI' in ob.read_text() and '<size>20</size>' in ob.read_text()
         assert 'QT_SCALE_FACTOR=2' in (home / '.config/lxqt/session.conf').read_text()
         assert 'darkColorScheme=true' in (home / '.config/featherpad/fp.conf').read_text()
@@ -82,3 +83,24 @@ with tempfile.TemporaryDirectory() as temporary:
     for relative, data in original.items():
         assert (home / relative).read_bytes() == data
 print('PASS: Light/Dark contrast, safe vectors, Qt root INI, preserved bindings and exact restore')
+sys.path.insert(0,str(root/'usr/lib/kokage'))
+with tempfile.TemporaryDirectory() as temporary, patch.dict('os.environ',{'DISPLAY':'','WAYLAND_DISPLAY':''}):
+    home=Path(temporary)
+    azure.apply('dark',home,defaults=True,backend='plasma')
+    locker=home/'.config/kscreenlockerrc'
+    assert 'RequirePassword=true' in locker.read_text() and 'LockGrace=0' in locker.read_text()
+    panels=home/'.config/plasma-org.kde.plasma.desktop-appletsrc'
+    panels.write_text('[UserPanel]\ncustom=preserve\n')
+    kwin=home/'.config/kwinrc'
+    azure.ini(kwin,{'Plugins':{'slideEnabled':'false'}})
+    original={str(p.relative_to(home)):p.read_bytes() for p in (locker,panels,kwin,home/'.config/kdeglobals')}
+    azure.apply('light',home,scale=2,backend='plasma')
+    assert 'Kokage-Azure-Light' in (home/'.config/kdeglobals').read_text()
+    assert 'RequirePassword=true' in locker.read_text() and 'LockGrace=0' in locker.read_text()
+    assert 'slideEnabled=false' in kwin.read_text()
+    assert panels.read_bytes()==original[str(panels.relative_to(home))]
+    assert 'QT_SCALE_FACTOR=2' in (home/'.config/plasma-workspace/env/kokage-scale.sh').read_text()
+    azure.restore(home)
+    for relative,data in original.items():assert (home/relative).read_bytes()==data
+    assert not (home/'.config/plasma-workspace/env/kokage-scale.sh').exists()
+print('PASS: Plasma theme restores exact settings; panels, manual effects and mandatory lock policy preserved')

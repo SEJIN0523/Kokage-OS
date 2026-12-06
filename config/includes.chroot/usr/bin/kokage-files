@@ -7,4 +7,9 @@ fi
 if [ "${1:-}" = --computer ]; then
     exec /usr/bin/kokage-control --page storage
 fi
+if [ -f /usr/share/kokage/plasma-session ]; then
+    # Upstream Breeze paints all controls; the small adapter retains the
+    # existing safe toolbar and storage overview integration.
+    export QT_STYLE_OVERRIDE=Kokage KOKAGE_STYLE_BASE=Breeze
+fi
 exec /usr/bin/pcmanfm-qt --profile=lxqt "$@"

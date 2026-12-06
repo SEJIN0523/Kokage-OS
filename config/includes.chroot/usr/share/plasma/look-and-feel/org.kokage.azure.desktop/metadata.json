@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.kokage.azure.desktop",
+    "Name": "Kokage Azure",
+    "Version": "0.1",
+    "Description": "Kokage panel layout and Azure defaults; upstream authentication",
+    "License": "LicenseRef-Kokage-Assets"
+  },
+  "X-Plasma-APIVersion": "2"
+}

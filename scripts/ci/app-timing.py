@@ -47,6 +47,10 @@ def windows():
             x.XFree(data)
 
 
+if len(sys.argv)==2 and sys.argv[1]=='--list-windows':
+    print(json.dumps(sorted(windows())))
+    x.XCloseDisplay(display)
+    raise SystemExit(0)
 if len(sys.argv)==3 and sys.argv[1]=='--wait-window':
     # Reuse this existing X11 observer for app smoke readiness, rather than
     # treating a process which has not created a window as a working GUI.

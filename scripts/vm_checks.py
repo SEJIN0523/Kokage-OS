@@ -51,29 +51,14 @@ class QMP:
             else:self.key(plain.get(character,character))
 
     def launch(self, command, proof, scale=1, light=False):
-        from PIL import Image
+        # Execute once through the stock runner. Guest process/window and PAM
+        # evidence decides success; theme pixels never decide command readiness.
         self.chord("alt", "f2")
-        time.sleep(.5)
+        time.sleep(.7)
         self.chord("ctrl", "a")
         self.type_text(command)
-        # Wait for a rendered selected match, not just a text-entry timer.
-        selected=(220,235,250) if light else (37,61,96)
-        ready=False
-        deadline=time.monotonic()+5
-        while time.monotonic()<deadline:
-            self.screenshot(proof)
-            with Image.open(proof).convert('RGB') as frame:
-                width,_=frame.size
-                crop=frame.crop((int(width/2-160*scale),int(80*scale),int(width/2+160*scale),int(130*scale)))
-                count=sum(1 for pixel in crop.getdata() if max(abs(a-b) for a,b in zip(pixel,selected))<=5)
-            if count>=500*scale*scale:
-                ready=True
-                break
-            time.sleep(.2)
-        if not ready:
-            print('Runner match was not visibly selected',flush=True)
-            return False
-        # The keypad Enter activation path was observed to work in the scene diagnostic.
+        time.sleep(.6)
+        self.screenshot(proof)
         self.key("kp_enter")
         time.sleep(1)
         return True
@@ -250,7 +235,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             else:
                                 functional={'status':'FAIL','reason':'functional suite did not complete'}
                                 passed=False
-                        qmp.launch("lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
+                        qmp.launch("kokage-control" if "KOKAGE_PLASMA_SESSION" in text else "lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)
@@ -372,7 +357,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
     result = {"mode": mode, "firmware": firmware, "status": "PASS" if passed else "FAIL",
               "virtual_gpu": virtual_gpu,
               "acceleration": "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG",
-              "vcpus": 2, "memory_mib": 2048, "elapsed_seconds": round(time.monotonic() - start, 1),
+              "vcpus": 2, "memory_mib": int(common[common.index("-m")+1]), "elapsed_seconds": round(time.monotonic() - start, 1),
               "greeter_wall_seconds": greeter_seconds, "settings_scene": "PASS" if settings_passed else "FAIL" if settings_passed is False else "NOT TESTED", "lock_unlock": "PASS" if lock_passed else "FAIL" if lock_passed is False else "NOT TESTED",
               "graphical_login": "PASS" if logged_in and "KOKAGE_DESKTOP_PASS" in text else "NOT TESTED"}
     if "KOKAGE_DESKTOP_PASS" in text or "KOKAGE_BASELINE_PASS" in text:

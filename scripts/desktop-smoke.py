@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--mode", choices=("baseline", "live"), default="live")
     parser.add_argument("--fixture", type=pathlib.Path, default=pathlib.Path("artifacts/ci-bundle"))
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("artifacts"))
+    parser.add_argument("--memory-mib",type=int,choices=(2048,4096),default=2048)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="kokage-desktop-", dir=os.environ["RUNNER_TEMP"]) as temporary:
@@ -41,7 +42,7 @@ def main():
                            check=True, stdout=log, stderr=subprocess.STDOUT)
         kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
         command = ["qemu-system-x86_64", "-accel", "kvm" if kvm else "tcg,thread=multi",
-                   "-m", "2048", "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
+                   "-m", str(args.memory_mib), "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
                    "-nic", "user,model=virtio-net-pci"]
         if kvm:
             command += ["-cpu", "host"]

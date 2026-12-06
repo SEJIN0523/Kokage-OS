@@ -27,10 +27,28 @@ fail() {
     fi
 }
 trap fail EXIT
+plasma=false
+if [ -f /usr/share/kokage/plasma-session ]; then
+    plasma=true
+    echo KOKAGE_PLASMA_SESSION > /dev/ttyS0
+fi
+locker_pid() {
+    if [ "$plasma" = true ]; then
+        pgrep -o -u "$uid" -f '^/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet( |$)'
+    else
+        pgrep -o -u "$uid" -x i3lock-color || pgrep -o -u "$uid" -x i3lock
+    fi
+}
+locker_running() { locker_pid >/dev/null; }
+session_unlocked() {
+    test "$(loginctl show-session "$session" -p Active --value)" = yes
+    if [ "$plasma" = true ]; then test "$(loginctl show-session "$session" -p LockedHint --value)" = no; fi
+}
 if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     test "$(findmnt -n -o FSTYPE /)" = ext4
     echo KOKAGE_DISK_BOOT_PASS > /dev/ttyS0
-    test -z "$(dpkg --verify i3lock)"
+    if [ "$plasma" = true ]; then pam_package=libkscreenlocker6; else pam_package=i3lock; fi
+    test -z "$(dpkg --verify "$pam_package")"
     echo KOKAGE_DEBIAN_PAM_PASS > /dev/ttyS0
 fi
 mode=$(cat "$dir/mode")
@@ -63,7 +81,8 @@ grep -q '"input_matches":true' "$dir/input-result.json"
 grep -q '"font_korean":true' "$dir/input-result.json"
 if grep -q '"uid":0' "$dir/input-result.json"; then exit 1; fi
 grep -q '"lang":"ko_KR' "$dir/input-result.json"
-for process in lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5; do pgrep -x "$process" >/dev/null; done
+if [ "$plasma" = true ]; then processes='plasmashell kwin_x11 pcmanfm-qt fcitx5'; else processes='lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5'; fi
+for process in $processes; do pgrep -x "$process" >/dev/null; done
 if [ "$mode" = installed ]; then user_name=tester; test "$greeter" -eq 1; else user_name=live; fi
 uid=$(id -u "$user_name")
 nmcli -t -f STATE general | grep -q '^connected'
@@ -89,8 +108,11 @@ session=
 if [ "$mode" = installed ] && [ -f "$dir/design-review" ]; then
     session=$(cat "$dir/original-session")
     test "$(loginctl show-session "$session" -p Class --value)" = user
-    pgrep -u "$uid" -x xss-lock >/dev/null
-    test "$(pgrep -u "$uid" -xc xss-lock)" = 1
+    if [ "$plasma" = true ]; then
+        if pgrep -u "$uid" -x xss-lock >/dev/null; then exit 1; fi
+    else
+        test "$(pgrep -u "$uid" -xc xss-lock)" = 1
+    fi
     if pgrep -u "$uid" -x light-locker >/dev/null; then exit 1; fi
     test -n "$session"
 fi
@@ -127,47 +149,58 @@ for _attempt in $(seq 1 360); do
             apps_seen="$apps_seen$app_name "
         fi
     done
-    if [ "$settings_seen" = false ] && pgrep -u "$uid" -x lxqt-config >/dev/null; then
+    if [ "$plasma" = true ]; then settings_app=kokage-control; else settings_app=lxqt-config; fi
+    if [ "$settings_seen" = false ] && pgrep -u "$uid" -x "$settings_app" >/dev/null && runuser -u "$user_name" -- \
+        env DISPLAY="$(cat "$dir/session-display")" XAUTHORITY="$(cat "$dir/session-xauthority")" \
+        python3 "$dir/app-timing.py" --wait-window "$settings_app"; then
         echo KOKAGE_SETTINGS_READY > /dev/ttyS0
         settings_seen=true
         if [ -z "$session" ]; then exit 0; fi
     fi
-    if [ -n "$session" ] && { pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; }; then
+    if [ -n "$session" ] && locker_running; then
         # Upstream has a normal raise-window helper child, even with --nofork.
-        locker_pid=$(pgrep -o -u "$uid" -x i3lock-color || pgrep -o -u "$uid" -x i3lock)
+        primary_locker=$(locker_pid)
+        if [ "$plasma" = true ]; then
+            test "$(loginctl show-session "$session" -p LockedHint --value)" = yes
+            pam_service=kde
+            locker_binary=/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet
+        else
+            pam_service=i3lock
+            locker_binary=/usr/libexec/kokage/i3lock-color
+        fi
         # Optional cost evidence must never abort the password checks.
-        if locker_pss=$(ps -C i3lock-color,i3lock -o pss= | awk '{sum+=$1}END{print sum+0}') &&
-            locker_bytes=$(stat -c %s /usr/libexec/kokage/i3lock-color); then
+        if locker_pss=$(ps -p "$primary_locker" -o pss= | awk '{sum+=$1}END{print sum+0}') &&
+            locker_bytes=$(stat -c %s "$locker_binary"); then
             printf 'KOKAGE_LOCKER_COST pss_kib=%s binary_bytes=%s\n' "$locker_pss" "$locker_bytes" > /dev/ttyS0
         fi
         echo KOKAGE_LOCKED > /dev/ttyS0
         rejected=false
         for _unlock in $(seq 1 60); do
-            if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q 'pam_unix(i3lock:auth): authentication failure;.*user=tester'; then
+            if [ "$rejected" = false ] && journalctl -b --no-pager -o cat -n 150 | grep -q "pam_unix($pam_service:auth): authentication failure;.*user=tester"; then
                 test "$(loginctl show-session "$session" -p Active --value)" = yes
-                kill -0 "$locker_pid"
+                kill -0 "$primary_locker"
+                if [ "$plasma" = true ]; then test "$(loginctl show-session "$session" -p LockedHint --value)" = yes; fi
                 echo KOKAGE_WRONG_PASSWORD_REJECTED > /dev/ttyS0
                 rejected=true
             fi
-            if [ "$rejected" = true ] && ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then
-                test "$(loginctl show-session "$session" -p Active --value)" = yes
+            if [ "$rejected" = true ] && ! locker_running; then
+                session_unlocked
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
-                # The host now shortens the actual LXQt idle policy in this VM.
+                # The host now shortens the actual desktop idle policy in this VM.
                 for _auto in $(seq 1 40); do
-                    if pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null; then
+                    if locker_running; then
                         echo KOKAGE_AUTO_LOCKED > /dev/ttyS0
                         break
                     fi
                     sleep 1
                 done
-                pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
+                locker_running
                 for _auto in $(seq 1 40); do
-                    if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                    if ! locker_running; then break; fi
                     sleep 1
                 done
-                if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
-                if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
-                test "$(loginctl show-session "$session" -p Active --value)" = yes
+                if locker_running; then exit 1; fi
+                session_unlocked
                 echo KOKAGE_AUTO_UNLOCKED > /dev/ttyS0
                 suspend_before=$(cat /sys/power/suspend_stats/success)
                 if systemctl --no-block suspend; then
@@ -176,19 +209,18 @@ for _attempt in $(seq 1 360); do
                         # that the kernel and devices have completed resume.
                         if [ "$(cat /sys/power/suspend_stats/success)" -gt "$suspend_before" ]; then
                             echo KOKAGE_KERNEL_RESUMED > /dev/ttyS0
-                            pgrep -u "$uid" -x i3lock-color >/dev/null || pgrep -u "$uid" -x i3lock >/dev/null
+                            locker_running
                             echo KOKAGE_SUSPEND_LOCKED > /dev/ttyS0
                             break
                         fi
                         sleep 1
                     done
                     for _sleep in $(seq 1 60); do
-                        if ! pgrep -u "$uid" -x i3lock-color >/dev/null && ! pgrep -u "$uid" -x i3lock >/dev/null; then break; fi
+                        if ! locker_running; then break; fi
                         sleep 1
                     done
-                    if pgrep -u "$uid" -x i3lock-color >/dev/null; then exit 1; fi
-                    if pgrep -u "$uid" -x i3lock >/dev/null; then exit 1; fi
-                    test "$(loginctl show-session "$session" -p Active --value)" = yes
+                    if locker_running; then exit 1; fi
+                    session_unlocked
                     echo KOKAGE_SUSPEND_UNLOCKED > /dev/ttyS0
                 else
                     echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0

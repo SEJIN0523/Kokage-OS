@@ -1,0 +1,3 @@
+LicenseRef-Kokage-Assets: original Kokage metadata, layout and colour assets.
+Public redistribution terms remain pending project-owner review.
+Upstream Breeze components are supplied by Debian under their existing notices.

@@ -23,12 +23,17 @@
 #include <QProcess>
 #include <QAction>
 
+static QStyle *kokageBaseStyle() {
+    QStyle *style=QStyleFactory::create(qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze"?"Breeze":"Fusion");
+    return style?style:QStyleFactory::create("Fusion");
+}
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
     int controlHeight = 30;
     QJsonObject palettes;
+    bool nativeWidgets=qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze";
 public:
-    KokageStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {
+    KokageStyle() : QProxyStyle(kokageBaseStyle()) {
         setObjectName("Kokage");
         QFile file("/usr/share/kokage/azure/design-tokens.json");
         if (file.open(QIODevice::ReadOnly)) {
@@ -152,6 +157,10 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
+        if(nativeWidgets) {
+            if(w->objectName()=="toolBar")w->installEventFilter(this);
+            return;
+        }
         if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
@@ -182,6 +191,7 @@ public:
         return QProxyStyle::standardIcon(icon,option,widget);
     }
     int pixelMetric(PixelMetric metric, const QStyleOption *opt=nullptr, const QWidget *widget=nullptr) const override {
+        if(nativeWidgets)return QProxyStyle::pixelMetric(metric,opt,widget);
         switch (metric) {
         case PM_ButtonMargin: return 12;
         case PM_ScrollBarExtent: return 12;
@@ -194,11 +204,13 @@ public:
     QSize sizeFromContents(ContentsType type, const QStyleOption *opt, const QSize &content,
                            const QWidget *widget=nullptr) const override {
         QSize size=QProxyStyle::sizeFromContents(type,opt,content,widget);
+        if(nativeWidgets)return size;
         if (type==CT_PushButton || type==CT_LineEdit || type==CT_ComboBox)
             size.setHeight(qMax(size.height(),controlHeight));
         return size;
     }
     void drawPrimitive(PrimitiveElement pe,const QStyleOption *opt,QPainter *p,const QWidget *widget=nullptr) const override {
+        if(nativeWidgets) {QProxyStyle::drawPrimitive(pe,opt,p,widget);return;}
         if (pe!=PE_PanelButtonCommand && pe!=PE_PanelLineEdit) {
             QProxyStyle::drawPrimitive(pe,opt,p,widget); return;
         }

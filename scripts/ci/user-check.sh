@@ -9,7 +9,9 @@ printf '%s\n' "$DISPLAY" > /run/kokage-ci/session-display
 printf '%s\n' "${XAUTHORITY:-$HOME/.Xauthority}" > /run/kokage-ci/session-xauthority
 trap 'touch /run/kokage-ci/user-finished' EXIT
 for _attempt in $(seq 1 60); do
-    if pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
+    if [ -f /usr/share/kokage/plasma-session ]; then
+        if pgrep -x kwin_x11 >/dev/null && pgrep -x plasmashell >/dev/null; then break; fi
+    elif pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
     sleep 1
 done
 cut -d " " -f 1 /proc/uptime > /run/kokage-ci/session-ready
@@ -53,7 +55,11 @@ if command -v kokage-diagnostics >/dev/null; then
     kokage-diagnostics --seconds 1 --interval 1 --output /run/kokage-ci/hardware
 fi
 python3 /run/kokage-ci/app-timing.py
-pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+if command -v kokage-files >/dev/null; then
+    kokage-files --new-window "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+else
+    pcmanfm-qt "$HOME" >/run/kokage-ci/file-manager.log 2>&1 &
+fi
 
 if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
     touch /run/kokage-ci/essentials-available

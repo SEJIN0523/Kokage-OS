@@ -16,7 +16,7 @@ fi
 python3 - <<'PYCODE'
 from pathlib import Path
 import re
-for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop'):
+for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop', 'systemsettings.desktop'):
     path=Path('/usr/share/applications')/name
     if path.exists():
         text=re.sub(r'^NoDisplay=.*\n', '', path.read_text(), flags=re.M)
@@ -24,6 +24,14 @@ for name in ('pcmanfm-qt.desktop', 'lxqt-config.desktop'):
 PYCODE
 fc-cache -f
 test ! -e /usr/bin/light-locker
-test -s /etc/pam.d/i3lock
-ldd /usr/libexec/kokage/i3lock-color > /var/log/kokage-locker-libraries.log
-! grep -q 'not found' /var/log/kokage-locker-libraries.log
+if [ -f /usr/share/kokage/plasma-session ]; then
+    test -s /usr/lib/pam.d/kde
+    test -x /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet
+    # No second locker/event listener is shipped in the Plasma desktop.
+    rm -f /etc/xdg/autostart/kokage-lock.desktop /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
+    test ! -x /usr/libexec/kokage/i3lock-color
+else
+    test -s /etc/pam.d/i3lock
+    ldd /usr/libexec/kokage/i3lock-color > /var/log/kokage-locker-libraries.log
+    ! grep -q 'not found' /var/log/kokage-locker-libraries.log
+fi

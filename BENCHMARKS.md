@@ -131,3 +131,16 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 - Phase 5A: 토큰·풍류 추상 로고 후보·여러 색상 아이콘과 비교 시트. Phase 5B: 상단 상태 표시줄/하단 중앙 앱 패널, 기본 위젯·인증·실제 부팅 UI와 화면 검증.
 - 기능/디자인 상태를 분리하고 디자인 총괄 승인 전 PR #4 병합 및 Phase 6 진행 보류. 원본 기능 기준선 .ci/azure-functional-results.json, cold Light .ci/azure-cold-light.json 보존.
 - VM 화면은 실제 결과로만 제출한다. 미구현·미검증 항목은 별도 표기한다. 상주 서비스 추가 금지, 실기기 전력 최적화는 Alpha 이후 별도.
+
+## 2026-12-07 그래픽 기반 비교
+
+[47682408982](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47682408982), e6fb37c 기존 ISO 1회 설치 + 후보별 overlay/cold boot, 2vCPU/4GiB/BIOS/표준 VGA/1280×800/Dark1x. 동일 앱 준비 후 60초 대기와 3×10초 측정. 실제 렌더러는 모두 llvmpipe/Mesa 소프트웨어이며 물리 GPU 전력 결과가 아니다.
+
+| 구성 | RAM MiB | PSS MiB | CPU % | 추가 Installed-Size MiB | 추가 패키지 |
+|---|---:|---:|---:|---:|---:|
+| LXQt/Openbox |481.13|318.19|0.0834|3.23|4|
+| LXQt/Openbox/Picom |584.87|453.49|0.0667|73.88|33|
+| LXQt/KWin |608.79|495.11|0.1003|129.86|99|
+| 최소 Plasma/KWin |1074.94|998.43|0.0670|936.08|413|
+
+추가 비용에는 공통 측정 도구 mesa-utils가 포함된다. Plasma 실험 디스크에는 실행되지 않는 기존 LXQt 패키지가 남으므로 최종 단일 DE ISO 비용이 아니다. 후보의 기존 패키지 버전 변경은 0개다. CPU 차이는 짧은 idle 표본의 작은 수치이며 성능/에너지 우열을 뜻하지 않는다. 선택은 RAM만이 아닌 UI 일관성·실사용 기능·유지보수성을 함께 반영한다. 자세한 고정 수치는 .ci/desktop-comparison.json. 앱 창 생성 중앙값 QTerminal/PCManFM ms: 기존 90.98/89.93, Picom 232.01/155.13, LXQtKWin 162.55/140.15, Plasma 216.28/245.98. 컨텐츠 렌더 완료 시간이 아닌 첫 실행+2 warm의 EWMH 관리 창 생성 시간이다.

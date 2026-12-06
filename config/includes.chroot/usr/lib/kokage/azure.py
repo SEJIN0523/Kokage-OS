@@ -41,7 +41,10 @@ def ini(path, updates):
     atomic(path, stream.getvalue())
 
 
-def apply(variant, home, defaults=False, scale=None):
+def apply(variant, home, defaults=False, scale=None, backend=None):
+    if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
+        from azure_plasma import apply as apply_plasma
+        return apply_plasma(variant,home,defaults,scale,SHARE,ini,atomic)
     explicit_scale = scale is not None
     if scale is None:
         marker = home / '.config/kokage/azure.json'
@@ -191,7 +194,7 @@ def main():
         restore(home)
     else:
         apply(args.variant, home, args.install_defaults, args.scale)
-        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 LXQt 디스플레이 설정에서 조정하세요.')
+        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 디스플레이 설정에서 조정하세요.')
 
 
 if __name__ == '__main__':

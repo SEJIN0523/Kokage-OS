@@ -10,10 +10,12 @@ apt-get install --yes --no-install-recommends \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
     mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
 # Check explicit app names against the signed Debian index before live-build.
-while IFS= read -r package; do
-    case "$package" in ''|\#*) continue ;; esac
-    apt-cache show --no-all-versions "$package" >/dev/null
-done < config/package-lists/essentials.list.chroot
+for package_list in config/package-lists/*.list.chroot; do
+    while IFS= read -r package; do
+        case "$package" in ''|\#*) continue ;; esac
+        apt-cache show --no-all-versions "$package" >/dev/null
+    done < "$package_list"
+done
 dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
@@ -34,7 +36,7 @@ mkdir -p config/includes.chroot/usr/share/nm-tray
 /usr/lib/qt6/bin/lrelease translations/nm-tray_ko.ts -qm config/includes.chroot/usr/share/nm-tray/nm-tray_ko.qm
 bash scripts/build-control.sh native/kokage-control
 install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
-bash scripts/build-locker.sh
+if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
