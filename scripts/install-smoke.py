@@ -40,7 +40,7 @@ def wait_vm(command, log, errors, timeout, marker=None):
     return success, round(time.monotonic() - start, 1)
 
 
-def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None):
+def validate(iso, output, firmware, temporary, timeout, desktop=False, fixture=None, prepare_only=False):
     work = temporary / firmware
     work.mkdir()
     acceleration = "KVM" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "TCG"
@@ -97,6 +97,7 @@ d-i preseed/late_command string cp /cdrom/kokage-ci/installed-check /target/usr/
     if desktop:
         # Text installer supports English; test Korean in the installed desktop.
         late = ("in-target locale-gen ko_KR.UTF-8; in-target update-locale LANG=ko_KR.UTF-8; "
+                "if [ ! -r /target/usr/lib/kokage/installer_apt.py ]; then cp /cdrom/kokage-ci/sources.list /target/etc/apt/sources.list; fi; "
                 "mkdir -p /target/opt; cp -a /cdrom/kokage-ci /target/opt/kokage-ci; "
                 "cp /cdrom/kokage-ci/kokage-ci.service /target/etc/systemd/system/; "
                 "sed -i 's@ExecStart=.*@ExecStart=/bin/sh /opt/kokage-ci/setup-installed.sh@' /target/etc/systemd/system/kokage-ci.service; "
@@ -152,7 +153,8 @@ WantedBy=multi-user.target
              "-map", str(work / "installed-check.service"), "/kokage-ci/installed-check.service",
              "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
         if desktop:
-            remaster += ["-map", str(fixture), "/kokage-ci"]
+            remaster += ["-map", str(fixture), "/kokage-ci",
+                         "-map", str(work / "sources.list"), "/kokage-ci/sources.list"]
         run(remaster, stdout=log, stderr=subprocess.STDOUT)
     common = ["qemu-system-x86_64", "-accel", "kvm" if acceleration == "KVM" else "tcg,thread=multi", "-m", "2048",
               "-smp", "2", "-display", "none", "-monitor", "none", "-no-reboot",
@@ -171,6 +173,13 @@ WantedBy=multi-user.target
         install_log, output / f"install-qemu-{firmware}.log", timeout)
     booted = False
     boot_seconds = None
+    if installed and prepare_only:
+        # Installation evidence does not imply boot, desktop or authentication.
+        shutil.copyfile(disk, output / f'prepared-{firmware}.qcow2')
+        return {'firmware': firmware, 'installation': 'PASS', 'verification': 'NOT TESTED',
+                'installed_boot': 'NOT TESTED', 'graphical_login': 'NOT TESTED',
+                'lock_unlock': 'NOT TESTED', 'install_seconds': install_seconds,
+                'acceleration': acceleration, 'purpose': 'CI-only disposable backing disk'}
     if installed:
         if desktop:
             from vm_checks import desktop_boot
@@ -208,6 +217,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
     parser.add_argument("--desktop", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true", help="Retain CI disk; skip boot/auth")
     parser.add_argument("--fixture", type=pathlib.Path, default=pathlib.Path("artifacts/ci-bundle"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -216,10 +226,11 @@ def main():
     for firmware in modes:
         with tempfile.TemporaryDirectory(prefix="kokage-install-", dir=os.environ["RUNNER_TEMP"]) as temp:
             results.append(validate(args.iso.resolve(), args.output.resolve(), firmware,
-                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve()))
+                                    pathlib.Path(temp), args.timeout, args.desktop, args.fixture.resolve(), args.prepare_only))
         (args.output / "install-results.json").write_text(json.dumps(results, indent=2) + "\n")
         print(json.dumps(results[-1]), flush=True)
-    raise SystemExit(0 if all(item["verification"] == "PASS" for item in results) else 1)
+    criterion = 'installation' if args.prepare_only else 'verification'
+    raise SystemExit(0 if all(item[criterion] == "PASS" for item in results) else 1)
 
 
 if __name__ == "__main__":

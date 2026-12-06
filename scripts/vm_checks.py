@@ -109,12 +109,20 @@ class QMP:
         return False
 
     def close(self):
-        self.stream.close()
-        self.socket.close()
+        try:
+            self.stream.close()
+        except OSError:
+            # The guest may already have powered off. A buffered final write
+            # must not turn successful shutdown into a collector exception.
+            pass
+        finally:
+            self.socket.close()
 
 
 def evidence(log, marker):
-    match = re.search(marker + r" ([A-Za-z0-9+/=]+)", log)
+    # Serial files may be read while printf is still writing a long frame.
+    # Only a complete newline-terminated message is evidence.
+    match = re.search(re.escape(marker) + r" ([A-Za-z0-9+/=]+)\r?\n", log)
     if not match:
         raise RuntimeError(f"Missing guest evidence: {marker}")
     return base64.b64decode(match[1]).decode("utf-8")
@@ -231,9 +239,12 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
                                     if name not in seen and name!='finished':
                                         qmp.screenshot(output/f'function-{name}-{prefix}.png');seen.add(name)
-                                if 'KOKAGE_FUNCTION_RESULT ' in observed:
-                                    functional=json.loads(evidence(observed,'KOKAGE_FUNCTION_RESULT'))
-                                    passed=passed and functional['status']=='PASS'
+                                if re.search(r'KOKAGE_FUNCTION_RESULT [A-Za-z0-9+/=]+\r?\n', observed):
+                                    try:
+                                        functional=json.loads(evidence(observed,'KOKAGE_FUNCTION_RESULT'))
+                                    except (ValueError, RuntimeError) as error:
+                                        functional={'status':'FAIL','reason':f'invalid complete collector frame: {error}'}
+                                    passed=passed and functional.get('status')=='PASS'
                                     break
                                 time.sleep(.25)
                             else:

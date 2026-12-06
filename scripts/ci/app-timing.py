@@ -83,7 +83,8 @@ class Event(c.Union):
 results = {}
 try:
     commands=[('qterminal', ['qterminal']),('pcmanfm-qt', ['pcmanfm-qt', '--new-window', os.environ['HOME']])]
-    if Path('/usr/bin/kokage-control').exists():commands.append(('kokage-control',['kokage-control']))
+    control_only=len(sys.argv)==2 and sys.argv[1]=='--control-only'
+    if control_only:commands=[('kokage-control',['kokage-control'])]
     for app, command in commands:
         values = []
         for _ in range(3):
@@ -116,6 +117,6 @@ try:
                 raise RuntimeError(f'{app}: window did not close normally')
         results[app] = {'managed_window_ms': values, 'median_ms': statistics.median(values),
                         'scope': 'first observed + 2 warm launches; caches not dropped; not content-render time'}
-    Path('/run/kokage-ci/apps.json').write_text(json.dumps(results), encoding='utf-8')
+    Path('/run/kokage-ci/apps-control.json' if control_only else '/run/kokage-ci/apps.json').write_text(json.dumps(results), encoding='utf-8')
 finally:
     x.XCloseDisplay(display)

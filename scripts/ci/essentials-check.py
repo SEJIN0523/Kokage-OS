@@ -53,9 +53,9 @@ def key(value):
     time.sleep(.18)
 
 
-def paste(text):
+def paste(text, shortcut='ctrl+v'):
     subprocess.run([XCLIP, '-selection', 'clipboard', '-i'], input=str(text).encode(), env=ENV, timeout=3, check=True)
-    key('ctrl+v')
+    key(shortcut)
 
 
 def mapped(klass):
@@ -79,7 +79,7 @@ def scene(name):
         rows=[line.split() for line in process.stdout.splitlines()]
         RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
     except (OSError,ValueError,subprocess.SubprocessError):pass
-    (ROOT / 'functional-scene').write_text(name)
+    (ROOT / 'functional-scene').write_text(name.replace('_', '-'))
     time.sleep(2.5)  # Evidence time only; never part of a product startup path.
 
 
@@ -93,7 +93,7 @@ def navigate(path):
     key('ctrl+a')
     # Preserve file-copy MIME clipboard while editing the ASCII test path.
     assert str(path).isascii()
-    xdo('type','--clearmodifiers','--delay','1',str(path))
+    xdo('type','--clearmodifiers','--delay','25',str(path))
     key('Return')
     time.sleep(.6)
 
@@ -101,7 +101,7 @@ def navigate(path):
 def notes():
     path = BASE / '한글 문서.txt'
     path.write_text('Kokage 문서 저장 검증\n', encoding='utf-8')
-    window = start(['featherpad', str(path)], 'featherpad')
+    window = start(['featherpad', '--standalone', str(path)], 'featherpad')
     key('ctrl+End')
     paste('추가한 내용 · UTF-8\n')
     key('ctrl+s')
@@ -120,7 +120,7 @@ def notes():
     # Open a BOM-encoded document and verify content survives an actual save.
     utf16 = BASE / 'UTF16.txt'
     utf16.write_text('한국어 UTF16\n', encoding='utf-16')
-    start(['featherpad', str(utf16)], 'featherpad')
+    start(['featherpad', '--standalone', str(utf16)], 'featherpad')
     key('ctrl+End'); paste('encoding check');key('ctrl+s')
     wait(lambda: utf16.stat().st_size > 28)
     data = utf16.read_bytes()
@@ -259,8 +259,8 @@ def archives():
 def terminal():
     window=start(['qterminal'],'qterminal')
     first=BASE/'terminal-first';second=BASE/'terminal-tab'
-    paste("printf 'first' > "+str(first));key('Return');wait(first.exists)
-    key('ctrl+shift+t');paste("printf 'second' > "+str(second));key('Return');wait(second.exists)
+    paste("printf 'first' > "+str(first),'ctrl+shift+v');key('Return');wait(first.exists)
+    key('ctrl+shift+t');paste("printf 'second' > "+str(second),'ctrl+shift+v');key('Return');wait(second.exists)
     assert first.read_text()=='first' and second.read_text()=='second'
     scene('terminal-tabs');key('ctrl+shift+w');close()
     return {'command_execution_tabs':'PASS','font':'JetBrains Mono configured; screenshot for glyphs'}
@@ -289,8 +289,7 @@ def browser():
         scene('firefox-local-web')
         key('ctrl+l');paste(base+'/download');key('Return')
         candidates=[Path.home()/folder/'kokage-download.txt' for folder in ('Downloads','다운로드')]
-        wait(lambda:any(p.exists() for p in candidates),20)
-        assert next(p for p in candidates if p.exists()).read_bytes()==payload
+        wait(lambda:any(p.is_file() and p.read_bytes()==payload for p in candidates),20)
         key('ctrl+l');paste('https://www.debian.org/');key('Return');time.sleep(5);scene('firefox-https');close()
         return {'real_http_page':'PASS','download_bytes':'PASS','https':'OPENED; screenshot reviewed separately','hangul_input':'PASS: actual browser DOM composition observed by loopback test page'}
     finally:server.shutdown();server.server_close()
@@ -302,9 +301,11 @@ def calculator_capture():
     calculated=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
     assert calculated=='14', calculated
     scene('calculator-result');close()
-    start(['screengrab'],'screengrab');time.sleep(1)
+    window=start(['screengrab'],'screengrab')
+    # Initial capture hides/re-shows the main window: refocus its preview.
+    time.sleep(3);xdo('windowactivate','--sync',window)
     path=BASE/'user-screenshot.png'
-    key('ctrl+s');time.sleep(.5);key('ctrl+a');paste(str(path));key('Return')
+    key('ctrl+s');time.sleep(1);key('ctrl+a');paste(str(path));key('Return')
     wait(path.exists)
     assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     scene('capture-saved');close()
@@ -392,6 +393,9 @@ def software():
 
 
 def settings():
+    timed=run(['python3',str(ROOT/'app-timing.py'),'--control-only'])
+    assert timed.returncode==0
+    RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
     for page in ('system','storage','power','network','appearance','updates'):
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
         # UI must respond while data collection is a child process.
