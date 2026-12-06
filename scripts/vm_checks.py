@@ -120,7 +120,7 @@ def evidence(log, marker):
     return base64.b64decode(match[1]).decode("utf-8")
 
 
-def desktop_boot(common, work, output, firmware, mode, iso=None):
+def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1):
     prefix = f"{mode}-{firmware}"
     log = output / f"{prefix}.log"
     qmp_path = work / "qmp.sock"
@@ -128,7 +128,13 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     # regression use standard emulated VGA: the observed VirtIO surface stayed
     # inactive even after kernel resume and neutral keyboard wake events.
     virtual_gpu = 'std' if mode == 'installed' else 'virtio'
-    command = common + ["-vga", virtual_gpu, "-audiodev", "none,id=audio0",
+    graphics = ['-vga',virtual_gpu]
+    if mode=='installed' and display_scale==2:
+        # Standard VGA's default EDID omitted this mode. Advertise the actual
+        # test monitor before Xorg starts; never add this to the product image.
+        graphics+=['-global','VGA.xres=1920','-global','VGA.yres=1200',
+                   '-global','VGA.vgamem_mb=32']
+    command = common + graphics + ["-audiodev", "none,id=audio0",
                         "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
                         "-serial", f"file:{log}", "-qmp", f"unix:{qmp_path},server=on,wait=off"]
     command += ["-boot", "d", "-cdrom", str(iso)] if iso else ["-boot", "c"]
@@ -370,6 +376,10 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     result['shutdown']='PASS' if shutdown_passed else 'FAIL' if shutdown_passed is False else 'NOT TESTED'
     result['shutdown_request_to_exit_seconds']=shutdown_seconds
     result['diagnostic_only']='KOKAGE_SCENE_DEBUG' in text
+    frame=output/f'desktop-{prefix}.png'
+    if frame.exists():
+        from PIL import Image
+        with Image.open(frame) as observed:result['display_pixels']=list(observed.size)
     (output / f"result-{prefix}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return passed, result["elapsed_seconds"]

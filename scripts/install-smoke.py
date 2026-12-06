@@ -174,7 +174,10 @@ WantedBy=multi-user.target
     if installed:
         if desktop:
             from vm_checks import desktop_boot
-            booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed")
+            scale_file=fixture/'ui-scale'
+            scale=int(scale_file.read_text()) if scale_file.exists() else 1
+            assert scale in (1,2)
+            booted, boot_seconds = desktop_boot(common, work, output, firmware, "installed",display_scale=scale)
         else:
             boot_log = output / f"installed-boot-{firmware}.log"
             booted, boot_seconds = wait_vm(

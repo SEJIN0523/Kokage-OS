@@ -44,6 +44,9 @@ greeter=0
 input=0
 gtk=0
 for _attempt in $(seq 1 480); do
+    # A failed CI display-setup must report its error immediately, not spend
+    # eight minutes waiting for a greeter which cannot start.
+    if systemctl is-failed --quiet lightdm; then exit 1; fi
     if [ "$greeter" -eq 0 ] && pgrep -f '(^|/)lightdm-gtk-greeter($| )' >/dev/null; then
         echo KOKAGE_GREETER_READY > /dev/ttyS0; greeter=1
     fi

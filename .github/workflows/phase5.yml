@@ -137,9 +137,6 @@ jobs:
             theme: dark
             scale: 1
           - firmware: uefi
-            theme: dark
-            scale: 1
-          - firmware: uefi
             theme: light
             scale: 2
     steps:
