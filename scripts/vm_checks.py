@@ -94,6 +94,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
     boot_frames = set()
     lock_passed = None
     settings_passed = None
+    activation = 'literal-return'
     with (output / f"{prefix}-qemu.log").open("w") as errors:
         process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
         try:
@@ -142,6 +143,20 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)
                         settings_passed='KOKAGE_SETTINGS_READY' in log.read_text(errors='replace')
+                        if not settings_passed and 'KOKAGE_SCENE_DEBUG' in text:
+                            qmp.screenshot(output / f"runner-before-keypad-{prefix}.png")
+                            qmp.key('kp_enter')
+                            time.sleep(3)
+                            settings_passed='KOKAGE_SETTINGS_READY' in log.read_text(errors='replace')
+                            activation='keypad-enter-diagnostic'
+                            if not settings_passed:
+                                qmp.key('esc')
+                                qmp.launch('sh -c lxqt-config')
+                                deadline=time.monotonic()+10
+                                while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
+                                    time.sleep(.25)
+                                settings_passed='KOKAGE_SETTINGS_READY' in log.read_text(errors='replace')
+                                activation='shell-command-diagnostic'
                         qmp.screenshot(output / f"settings-{prefix}.png")
                         qmp.chord("alt", "f4")
                         time.sleep(.5)
@@ -206,6 +221,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
         if mode != "baseline":
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
+    result['runner_activation']=activation
+    result['diagnostic_only']='KOKAGE_SCENE_DEBUG' in text
     (output / f"result-{prefix}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return passed, result["elapsed_seconds"]

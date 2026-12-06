@@ -17,20 +17,21 @@ jobs:
       - run: bash scripts/check-source.sh
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-db06e9293a02a01f528dcc3ef734be1a71137b56
-          run-id: 47622281217
+          name: kokage-iso-37563fba715e272ee259d9c17381a45ab38071d6
+          run-id: 47624296776
           github-token: ${{ github.token }}
           path: artifacts
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-fixture-db06e9293a02a01f528dcc3ef734be1a71137b56
-          run-id: 47622281217
+          name: kokage-fixture-37563fba715e272ee259d9c17381a45ab38071d6
+          run-id: 47624296776
           github-token: ${{ github.token }}
           path: artifacts/ci-bundle
       - name: Diagnose literal command entry on the existing image
         run: |
-          echo 'e54e1555a907ac1392346b019d6e5523bea566413a477718168b2f89ec43f625  artifacts/kokage-amd64.iso' | sha256sum --check -
+          echo '973e4751e33b26a935c1523314802fdd211be4d8d0bb622278afb5b71733f071  artifacts/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          touch artifacts/ci-bundle/scene-debug
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
           bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware uefi --output "$(pwd)/artifacts/scene"

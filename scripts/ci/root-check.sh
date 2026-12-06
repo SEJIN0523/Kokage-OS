@@ -57,6 +57,10 @@ echo KOKAGE_NETWORK_AUDIO_PASS > /dev/ttyS0
 sleep 60
 sh "$dir/metrics.sh" "$$" "$user_name"
 if [ -f "$dir/design-review" ]; then echo KOKAGE_LOCK_COVERAGE > /dev/ttyS0; fi
+if [ -f "$dir/scene-debug" ]; then
+    python3 "$dir/scene-env.py" > /dev/ttyS0
+    echo KOKAGE_SCENE_DEBUG > /dev/ttyS0
+fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
 
 # Post-metrics scene checks are CI only and never gate product boot.
