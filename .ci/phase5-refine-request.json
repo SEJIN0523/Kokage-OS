@@ -1,7 +1,1 @@
-{
-  "revision": 6,
-  "base_run_id": 47626388451,
-  "base_commit": "5b088e7a64a30754ac814f696c51418b6ce489f1",
-  "base_sha256": "16ece25e628b5ee3a9133383e2fe8bd8e35c8fd3e8bf7efcba29f8d0607a37c2",
-  "reason": "Release native LXQt fixed-width clamp while keeping packages kernel initrd installer and verified static branding"
-}
+{"revision":7,"base_run_id":47627169220,"base_commit":"0c35051c1320c38280d44ecd3d2fde62cffd4856","base_sha256":"c5d11590444f921e9b533e24c850acc1043e36d1a2cb3a52dd598867978e46b0","reason":"Fix observed HiDPI popup clipping using actual dock geometry; reduce wallpaper bitmap to exact 1920x1200 VM target while retaining original vector; preserve packages kernel initrd installer"}

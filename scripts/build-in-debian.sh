@@ -13,7 +13,7 @@ dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
 for variant in light dark; do
-    rsvg-convert -w 2560 -h 1600 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
+    rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
 done
 # Compiler lives only in the outer builder, never the target rootfs.
 mkdir -p config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles

@@ -45,6 +45,28 @@ public:
             for (auto *button:w->findChildren<QToolButton *>())
                 if (button->text()==about || button->icon().name()=="lxqt-about") button->hide();
         }
+        if (w && w->objectName()=="TopLevelFancyMenu"
+            && (event->type()==QEvent::Show || event->type()==QEvent::Resize)
+            && !w->property("kokagePopupPending").toBool()) {
+            w->setProperty("kokagePopupPending",true);
+            QTimer::singleShot(0,w,[w]() {
+                w->setProperty("kokagePopupPending",false);
+                if (!w->isVisible() || !w->screen()) return;
+                // Upstream positions from sizeHint before stylesheet size/scale is final.
+                // Anchor the actual popup to the actual dock, in Qt logical coordinates.
+                QWidget *dock=nullptr;
+                for (auto *top:QApplication::topLevelWidgets())
+                    if (top->objectName()=="LXQtPanel panel2" && top->isVisible()) {dock=top;break;}
+                if (!dock) return;
+                const auto screen=w->screen()->availableGeometry().adjusted(12,12,-12,-12);
+                const auto anchor=dock->geometry();
+                const int left=qBound(screen.left(),anchor.center().x()-w->width()/2,
+                                      qMax(screen.left(),screen.right()-w->width()+1));
+                const int top=qBound(screen.top(),anchor.top()-w->height()-12,
+                                     qMax(screen.top(),screen.bottom()-w->height()+1));
+                if (w->pos()!=QPoint(left,top)) w->move(left,top);
+            });
+        }
         if (w && w->objectName()=="LXQtPanel panel2"
             && (event->type()==QEvent::LayoutRequest || event->type()==QEvent::Show || event->type()==QEvent::Resize)
             && !w->property("kokageLayoutPending").toBool()) {

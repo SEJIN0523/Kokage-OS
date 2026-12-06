@@ -6,7 +6,15 @@ base=${KOKAGE_BASE_COMMIT:?}
 [[ $base =~ ^[0-9a-f]{40}$ && ${KOKAGE_BASE_HASH:?} =~ ^[0-9a-f]{64}$ && ${KOKAGE_BASE_RUN:?} =~ ^[0-9]+$ ]]
 # This path reuses all packages, boot files and installer. Rebuild only native style/assets.
 git merge-base --is-ancestor "$base" HEAD
-git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0450-kokage-boot.hook.chroot scripts/build-in-debian.sh scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
+git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
+# Permit exactly the measured wallpaper raster-size refinement in the full recipe.
+# Every other builder change still requires a full build rather than silent reuse.
+python3 - <<'PY'
+import os, pathlib, subprocess
+before=subprocess.check_output(['git','show',os.environ['KOKAGE_BASE_COMMIT']+':scripts/build-in-debian.sh']).decode()
+after=pathlib.Path('scripts/build-in-debian.sh').read_text()
+assert after in (before,before.replace('rsvg-convert -w 2560 -h 1600','rsvg-convert -w 1920 -h 1200'))
+PY
 printf '%s  artifacts/base/kokage-amd64.iso\n' "$KOKAGE_BASE_HASH" | sha256sum --check -
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -62,7 +70,7 @@ else
     rm -rf -- "$sdk"
 fi
 for variant in light dark; do
-    rsvg-convert -w 2560 -h 1600 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"
+    rsvg-convert -w 1920 -h 1200 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"
 done
 chroot "$root" /bin/sh -s < config/hooks/live/0400-kokage-tools.hook.chroot
 python3 scripts/assert-clean-image.py "$root" > "$out/iso-safety.json"
