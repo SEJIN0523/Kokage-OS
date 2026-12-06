@@ -30,7 +30,12 @@
       "korean_input": "PASS",
       "network_audio": "PASS",
       "menu_capture": "captured, manual review required",
-      "authentication_suspend": "NOT TESTED in this comparison"
+      "authentication_suspend": "NOT TESTED in this comparison",
+      "guest_idle_events": {
+        "intr_per_second": 53.73,
+        "ctxt_per_second": 46.33,
+        "idle_exit_events_per_second": 51.4
+      }
     },
     "picom": {
       "collection_status": "PASS",
@@ -47,7 +52,12 @@
       "authentication_suspend": "NOT TESTED in this comparison",
       "compositor_query_exit_status": 0,
       "compositing_active": true,
-      "compositor_evidence": "running Picom process; KWin profiles use supportInformation"
+      "compositor_evidence": "running Picom process; KWin profiles use supportInformation",
+      "guest_idle_events": {
+        "intr_per_second": 55.77,
+        "ctxt_per_second": 49.97,
+        "idle_exit_events_per_second": 53.63
+      }
     },
     "kwin": {
       "collection_status": "PASS",
@@ -63,7 +73,12 @@
       "menu_capture": "captured, manual review required",
       "authentication_suspend": "NOT TESTED in this comparison",
       "compositor_query_exit_status": 0,
-      "compositing_active": true
+      "compositing_active": true,
+      "guest_idle_events": {
+        "intr_per_second": 171.73,
+        "ctxt_per_second": 210.43,
+        "idle_exit_events_per_second": 169.3
+      }
     },
     "plasma": {
       "collection_status": "PASS",
@@ -79,7 +94,12 @@
       "menu_capture": "NOT CAPTURED: Meta did not open launcher",
       "authentication_suspend": "NOT TESTED in this comparison",
       "compositor_query_exit_status": 0,
-      "compositing_active": true
+      "compositing_active": true,
+      "guest_idle_events": {
+        "intr_per_second": 210.4,
+        "ctxt_per_second": 251.76,
+        "idle_exit_events_per_second": 207.36
+      }
     }
   }
 }

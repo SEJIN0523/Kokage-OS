@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "build_run": 47690632788,
+  "source_commit": "6b20d05c9092c5314ce89cf81cb25a053ceda453",
+  "iso_bytes": 1968111616,
+  "iso_sha256": "d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e",
+  "packages": 1155,
+  "installed_size_gib": 3.345675468444824,
+  "rootfs_bytes": 3963258703,
+  "clean_image": "PASS",
+  "duplicate_desktop_locker_packages": [],
+  "system": "one minimal Plasma + KWin X11, LightDM, stock Debian KScreenLocker PAM",
+  "kernel": "6.12.118-1",
+  "functional_authentication": "NOT TESTED; BIOS run47692231933 running",
+  "hardware_energy_secureboot": "NOT TESTED",
+  "package_cost_note": "QtWebEngine pulled by plasma-nm for its native UI; no Chromium/Chrome browser or Electron. Existing firmware-netronome also present in olde6 baseline, not a Plasma regression. InstalledSize is dpkg metadata, not measured installed filesystem usage.",
+  "first_bios": {
+    "run": 47692231933,
+    "installation": "PASS",
+    "seconds": 228,
+    "desktop_korean_network_audio": "PASS",
+    "pam_package_integrity": "PASS",
+    "functional_authentication": "NOT TESTED: internal suite never launched and fuzzy runner opened Files instead of lock",
+    "ram_mib": 1125.1315104166667,
+    "pss_mib": 1044.5250651041667,
+    "root_used_bytes": 4035198976
+  }
+}

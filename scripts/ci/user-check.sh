@@ -64,3 +64,25 @@ fi
 if command -v featherpad >/dev/null && command -v qpdfview >/dev/null; then
     touch /run/kokage-ci/essentials-available
 fi
+if [ -f /usr/share/kokage/plasma-session ] && [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+    # Reuse this already authenticated user's real session environment. The
+    # internal CI suite is not a fuzzy app-search query. Wait until metrics and
+    # the host's disposable USB hotplug are complete before normal GUI input.
+    touch /run/kokage-ci/user-finished
+    for _attempt in $(seq 1 600); do
+        if [ -f /run/kokage-ci/metrics-finished ] && [ -e /dev/disk/by-label/KOKAGECI ]; then break; fi
+        sleep 1
+    done
+    test -e /dev/disk/by-label/KOKAGECI
+    sleep 1
+    env LD_LIBRARY_PATH=/opt/kokage-ci/tools /opt/kokage-ci/tools/xdotool key Escape
+    if ! timeout 240 python3 /run/kokage-ci/essentials-check.py > /run/kokage-ci/essentials.log 2>&1; then
+        printf 'Internal app workflow failed; independent authentication checks remain enabled\n' >> /run/kokage-ci/essentials.log
+    fi
+    for _attempt in $(seq 1 600); do
+        if [ -f /run/kokage-ci/arm-idle-requested ]; then
+            exec sh /run/kokage-ci/arm-idle.sh
+        fi
+        sleep 1
+    done
+fi

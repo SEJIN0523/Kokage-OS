@@ -53,11 +53,12 @@ class QMP:
     def launch(self, command, proof, scale=1, light=False):
         # Execute once through the stock runner. Guest process/window and PAM
         # evidence decides success; theme pixels never decide command readiness.
+        self.key("esc")
         self.chord("alt", "f2")
         time.sleep(.7)
         self.chord("ctrl", "a")
         self.type_text(command)
-        time.sleep(.6)
+        time.sleep(1.5)
         self.screenshot(proof)
         self.key("kp_enter")
         time.sleep(1)
@@ -195,7 +196,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
                         scene_light=input_data.get('window_color')=='#f3f7fc'
-                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text:
+                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text:
                             apps_ok=True
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
                                 command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
@@ -217,7 +218,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             subprocess.run(['mkfs.vfat','-n','KOKAGECI',str(usb)],check=True,stdout=subprocess.DEVNULL)
                             qmp.call('blockdev-add',{'driver':'raw','node-name':'kokage-usb','file':{'driver':'file','filename':str(usb)}})
                             qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
-                            qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
+                            if 'KOKAGE_PLASMA_SESSION' not in text:
+                                qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
                             seen=set();deadline=time.monotonic()+300
                             while time.monotonic()<deadline:
                                 observed=log.read_text(errors='replace')
@@ -259,7 +261,10 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         time.sleep(.5)
                         passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
-                            qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
+                            if 'KOKAGE_PLASMA_SESSION' in text:
+                                # Stock desktop shortcut, not an app-search result.
+                                qmp.chord('ctrl','alt','l')
+                            else:qmp.launch("kokage-lock",output/f'search-lock-{prefix}.png',scene_scale,scene_light)
                             deadline=time.monotonic()+20
                             while time.monotonic()<deadline and 'KOKAGE_LOCKED' not in log.read_text(errors='replace'):
                                 time.sleep(.5)
@@ -292,7 +297,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             if lock_passed:
                                 auto_passed=False
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
-                                qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
+                                if 'KOKAGE_PLASMA_SESSION' not in text:
+                                    qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
                                 while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
                                 if 'KOKAGE_AUTO_LOCKED' in log.read_text(errors='replace'):

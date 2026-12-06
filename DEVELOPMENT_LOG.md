@@ -176,3 +176,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 47690050380은 ISO 생성 전 사전 검사에서 FAIL: 새 전체 목록 검사에 비해 outer debootstrap 빌더는 main만 조회하여 첫 non-free-firmware 항목을 찾지 못했다. 공식 trixie/updates/security의 main+non-free-firmware로 빌더 색인을 맞추고 실패 패키지/목록을 명시한다. 서명 검증은 유지하고 제품 루트 빌드 전의 조기 실패로 기록한다.
 
 - 47690632788의 선택 Plasma 전체 빌드 PASS. ISO 1,968,111,616 bytes, SHA256 d2f56f9645a5bd709375fc4da20e1e32f0843c7010f941ae9dfccd775144f77e. CI 계정/설정 혼입 및 중복 DE/locker 검사 PASS. 빌드 성공을 인증/설치 PASS로 취급하지 않으며 동일 ISO의 첫 BIOS4GiB 설치·대표 앱·실제 PAM·자동 잠금·S3 검사를 별도 실행한다.
+
+- 47692231933: BIOS 설치228초, 디스크 부팅·실제 로그인·Pretendard/Fcitx 한국어·Qt/GTK·네트워크/오디오·Debian PAM 패키지 무결성 PASS. RAM1125.13MiB/PSS1044.53MiB, 디스크약3.76GiB. 후속 FAIL은 USB 삽입 팝업이 CI 명령 입력을 가로챈 것과 KRunner 검색 완료 전 이전 앱 결과를 실행한 경로로 확인했다. 기능 스위트는 실행되지 않았고 잠금도 실제 시작되지 않아 인증은 NOT TESTED다. 제품/PAM을 바꾸지 않고 기존 인증된 user-check 세션에서 내부 스위트를 실행하고 stock CtrlAltL로 수동 잠금을 요청한다. 암호 입력은 계속 실제 잠금 UI/QMP를 거친다. 새로운 진단 프레임워크나 설치 제한 확대는 없다.

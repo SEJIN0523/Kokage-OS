@@ -102,6 +102,7 @@ if [ -f "$dir/scene-debug" ]; then
 fi
 if [ -f "$dir/essentials-available" ]; then echo KOKAGE_ESSENTIALS_AVAILABLE > /dev/ttyS0; fi
 echo KOKAGE_DESKTOP_PASS > /dev/ttyS0
+touch "$dir/metrics-finished"
 
 # Post-metrics scene checks are CI only and never gate product boot.
 session=
@@ -185,6 +186,7 @@ for _attempt in $(seq 1 360); do
             fi
             if [ "$rejected" = true ] && ! locker_running; then
                 session_unlocked
+                if [ "$plasma" = true ]; then touch "$dir/arm-idle-requested"; fi
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
                 # The host now shortens the actual desktop idle policy in this VM.
                 for _auto in $(seq 1 40); do

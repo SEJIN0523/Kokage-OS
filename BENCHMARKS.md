@@ -144,3 +144,14 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 | 최소 Plasma/KWin |1074.94|998.43|0.0670|936.08|413|
 
 추가 비용에는 공통 측정 도구 mesa-utils가 포함된다. Plasma 실험 디스크에는 실행되지 않는 기존 LXQt 패키지가 남으므로 최종 단일 DE ISO 비용이 아니다. 후보의 기존 패키지 버전 변경은 0개다. CPU 차이는 짧은 idle 표본의 작은 수치이며 성능/에너지 우열을 뜻하지 않는다. 선택은 RAM만이 아닌 UI 일관성·실사용 기능·유지보수성을 함께 반영한다. 자세한 고정 수치는 .ci/desktop-comparison.json. 앱 창 생성 중앙값 QTerminal/PCManFM ms: 기존 90.98/89.93, Picom 232.01/155.13, LXQtKWin 162.55/140.15, Plasma 216.28/245.98. 컨텐츠 렌더 완료 시간이 아닌 첫 실행+2 warm의 EWMH 관리 창 생성 시간이다.
+
+같은 비교의 게스트 커널 trace 평균(3×10초):
+
+| 구성 | idle exit/s | IRQ/s | context switch/s |
+|---|---:|---:|---:|
+| baseline | 51.4 | 53.73 | 46.33 |
+| picom | 53.63 | 55.77 | 49.97 |
+| kwin | 169.3 | 171.73 | 210.43 |
+| plasma | 207.36 | 210.4 | 251.76 |
+
+모든 샘플의 trace overrun은 0이다. KWin의 게스트 이벤트 수 증가를 보존하며 낮은 평균 CPU 사용률을 전력 동등성으로 해석하지 않는다. 이는 가상 CPU의 idle exit이며 물리 CPU wakeup/Wh 측정이 아니다. Eco/Lite 화면 효과와 실제 에너지 영향은 구분해서 검증한다.

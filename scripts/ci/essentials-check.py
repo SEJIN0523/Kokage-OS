@@ -99,7 +99,7 @@ def close():
     time.sleep(.4)
     active=xdo('getactivewindow')
     title=xdo('getwindowname',active)
-    if 'QTerminal' in title and any(word in title.lower() for word in ('quit','종료')):
+    if 'QTerminal' in title and any(word in title.lower() for word in ('quit','exit','종료')):
         key('Return')
 
 
