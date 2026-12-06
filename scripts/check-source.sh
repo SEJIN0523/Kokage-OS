@@ -16,3 +16,8 @@ printf 'set default=0\n' > "$fixture/boot/grub/config.cfg"
 (cd "$fixture" && sh "$repo_root/config/hooks/live/0200-boot-timeout.hook.binary")
 grep -qx 'timeout 30' "$fixture/isolinux/isolinux.cfg"
 grep -qx 'set timeout=3' "$fixture/boot/grub/config.cfg"
+
+sh -n config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
+shellcheck config/includes.chroot/etc/X11/Xsession.d/55kokage-desktop-defaults
+python3 -m py_compile scripts/ci/*.py
+bash scripts/test-desktop-defaults.sh

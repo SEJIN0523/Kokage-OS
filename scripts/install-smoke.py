@@ -184,7 +184,8 @@ WantedBy=multi-user.target
             "installed_boot": "PASS" if booted else ("FAIL" if installed else "NOT TESTED"),
             "install_seconds": install_seconds, "boot_seconds": boot_seconds,
             "disk": "new disposable 12 GiB qcow2, no host disks", "acceleration": acceleration,
-            "interactive_login_network_hardware": "NOT TESTED"}
+            "graphical_login_network_audio": "PASS" if desktop and booted else "NOT TESTED",
+            "real_hardware": "NOT TESTED"}
 
 
 def main():

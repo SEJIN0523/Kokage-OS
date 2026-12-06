@@ -1,0 +1,443 @@
+{
+  "run": 47602702682,
+  "source_commit": "2539daf55f03d54a32faa5575fe8afa1c86edccc",
+  "baseline_tag": "phase2-baseline",
+  "iso_bytes": 1437204480,
+  "iso_sha256": "8bde91058377546c9f719ed8281865912c47aa7673529fc764021704406af4d7",
+  "package_count": 691,
+  "package_changes": {
+    "added": [],
+    "removed": [],
+    "versions_changed": {}
+  },
+  "iso_safety": "PASS",
+  "records": {
+    "phase2/installed/bios": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 430824,
+      "idle_pss_kib_mean": 352528.3333333333,
+      "cpu_percent_mean": 0.0,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 2530336768,
+      "graphical_login": "PASS",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": 15.01,
+      "session_ready_guest_seconds": 13.37,
+      "systemd_boot": "Startup finished in 1.732s (kernel) + 1.678s (userspace) = 3.410s \ngraphical.target reached after 1.676s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            75.81,
+            61.86,
+            62.06
+          ],
+          "median_ms": 62.06,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            78.75,
+            57.03,
+            52.85
+          ],
+          "median_ms": 57.03,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 33.39928835716109,
+      "guest_idle_exit_per_second_samples": [
+        36.09942118549069,
+        33.599175462794484,
+        30.4992684231981
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 34.76592622573353,
+      "context_switches_per_second_mean": 26.699428891101476,
+      "korean_input": "PASS"
+    },
+    "phase2/installed/uefi": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 421738.6666666667,
+      "idle_pss_kib_mean": 355740,
+      "cpu_percent_mean": 0.03333333333333333,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 2544594944,
+      "graphical_login": "PASS",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": 12.0,
+      "session_ready_guest_seconds": 14.17,
+      "systemd_boot": "Startup finished in 1.661s (kernel) + 1.608s (userspace) = 3.269s \ngraphical.target reached after 1.607s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            73.3,
+            57.64,
+            54.23
+          ],
+          "median_ms": 57.64,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            75.14,
+            56.18,
+            51.83
+          ],
+          "median_ms": 56.18,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 34.23262275828393,
+      "guest_idle_exit_per_second_samples": [
+        37.69915903354969,
+        33.599456945417195,
+        31.399252295884907
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 35.165936103470976,
+      "context_switches_per_second_mean": 26.599447588541928,
+      "korean_input": "PASS"
+    },
+    "phase2/live/bios": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 454481.3333333333,
+      "idle_pss_kib_mean": 361763,
+      "cpu_percent_mean": 0.050008337502084374,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 24596480,
+      "graphical_login": "NOT TESTED",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": null,
+      "session_ready_guest_seconds": 14.53,
+      "systemd_boot": "Startup finished in 3.010s (kernel) + 5.533s (userspace) = 8.544s \ngraphical.target reached after 5.529s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            158.55,
+            56.92,
+            53.81
+          ],
+          "median_ms": 56.92,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            385.67,
+            53.26,
+            54.42
+          ],
+          "median_ms": 54.42,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 32.53261985569588,
+      "guest_idle_exit_per_second_samples": [
+        33.29929170408583,
+        33.39924867388135,
+        30.899319189120448
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 33.332602325056904,
+      "context_switches_per_second_mean": 25.766101652183398,
+      "korean_input": "PASS"
+    },
+    "phase2/live/uefi": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 465124,
+      "idle_pss_kib_mean": 359309,
+      "cpu_percent_mean": 0.016666666666666666,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 24596480,
+      "graphical_login": "NOT TESTED",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": null,
+      "session_ready_guest_seconds": 13.99,
+      "systemd_boot": "Startup finished in 2.750s (kernel) + 5.262s (userspace) = 8.013s \ngraphical.target reached after 5.259s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            172.71,
+            55.95,
+            57.08
+          ],
+          "median_ms": 57.08,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            372.83,
+            48.54,
+            51.93
+          ],
+          "median_ms": 51.93,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 31.232779439369132,
+      "guest_idle_exit_per_second_samples": [
+        31.999434835581784,
+        32.09951353187243,
+        29.599389950653176
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 32.69941996705627,
+      "context_switches_per_second_mean": 24.866226311696803,
+      "korean_input": "PASS"
+    },
+    "phase3/installed/bios": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 423017.3333333333,
+      "idle_pss_kib_mean": 348389.6666666667,
+      "cpu_percent_mean": 0.016666666666666666,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 2530267136,
+      "graphical_login": "PASS",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": 14.01,
+      "session_ready_guest_seconds": 12.56,
+      "systemd_boot": "Startup finished in 1.658s (kernel) + 1.575s (userspace) = 3.233s \ngraphical.target reached after 1.573s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            73.12,
+            54.75,
+            55.85
+          ],
+          "median_ms": 55.85,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            77.31,
+            45.94,
+            52.89
+          ],
+          "median_ms": 52.89,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 32.999264504702495,
+      "guest_idle_exit_per_second_samples": [
+        35.599404375685495,
+        34.29920506790364,
+        29.099184070518355
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 33.99924303964602,
+      "context_switches_per_second_mean": 25.532766005979283,
+      "korean_input": "PASS"
+    },
+    "phase3/installed/uefi": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 426534.6666666667,
+      "idle_pss_kib_mean": 348371.3333333333,
+      "cpu_percent_mean": 0.05001667500416875,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 2544558080,
+      "graphical_login": "PASS",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": 12.01,
+      "session_ready_guest_seconds": 14.35,
+      "systemd_boot": "Startup finished in 1.624s (kernel) + 1.623s (userspace) = 3.247s \ngraphical.target reached after 1.623s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            73.4,
+            55.65,
+            57.53
+          ],
+          "median_ms": 57.53,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            77.26,
+            46.74,
+            53.87
+          ],
+          "median_ms": 53.87,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 34.43261780787222,
+      "guest_idle_exit_per_second_samples": [
+        40.099113488799034,
+        32.09938927059989,
+        31.099350664217734
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 35.56592760535644,
+      "context_switches_per_second_mean": 26.266120725017068,
+      "korean_input": "PASS"
+    },
+    "phase3/live/bios": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 457901.3333333333,
+      "idle_pss_kib_mean": 358239.6666666667,
+      "cpu_percent_mean": 0.03335000833750208,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 24592384,
+      "graphical_login": "NOT TESTED",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": null,
+      "session_ready_guest_seconds": 14.69,
+      "systemd_boot": "Startup finished in 2.964s (kernel) + 5.667s (userspace) = 8.632s \ngraphical.target reached after 5.664s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            169.1,
+            64.34,
+            64.23
+          ],
+          "median_ms": 64.34,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            363.11,
+            48.26,
+            52.6
+          ],
+          "median_ms": 52.6,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 30.866072614516295,
+      "guest_idle_exit_per_second_samples": [
+        30.899188791237073,
+        33.19959581484067,
+        28.499433237471138
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 32.23271230673806,
+      "context_switches_per_second_mean": 24.39952599921456,
+      "korean_input": "PASS"
+    },
+    "phase3/live/uefi": {
+      "status": "PASS",
+      "acceleration": "KVM",
+      "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+      "ram_used_kib_mean": 462293.3333333333,
+      "idle_pss_kib_mean": 357231.6666666667,
+      "cpu_percent_mean": 0.0,
+      "system_services": 14,
+      "user_services": 9,
+      "root_used_bytes": 24592384,
+      "graphical_login": "NOT TESTED",
+      "network_audio": "PASS",
+      "greeter_wall_seconds": null,
+      "session_ready_guest_seconds": 14.01,
+      "systemd_boot": "Startup finished in 2.710s (kernel) + 5.305s (userspace) = 8.016s \ngraphical.target reached after 5.303s in userspace.",
+      "apps": {
+        "qterminal": {
+          "managed_window_ms": [
+            166.29,
+            61.93,
+            55.98
+          ],
+          "median_ms": 61.93,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        },
+        "pcmanfm-qt": {
+          "managed_window_ms": [
+            382.69,
+            54.91,
+            52.57
+          ],
+          "median_ms": 54.91,
+          "scope": "first observed + 2 warm launches; caches not dropped; not content-render time"
+        }
+      },
+      "guest_idle_exit_per_second_mean": 30.565981119715985,
+      "guest_idle_exit_per_second_samples": [
+        33.3993219770642,
+        30.199316109307308,
+        28.099305272776455
+      ],
+      "trace_overrun": 0,
+      "interrupts_per_second_mean": 31.56595841598469,
+      "context_switches_per_second_mean": 23.63280393818848,
+      "korean_input": "PASS"
+    }
+  },
+  "comparisons": [
+    {
+      "mode": "installed",
+      "firmware": "bios",
+      "same_cpu_model": true,
+      "ram_delta_mib": -7.623697916666686,
+      "pss_delta_mib": -4.041666666666629,
+      "cpu_delta_percent": 0.016666666666666666
+    },
+    {
+      "mode": "installed",
+      "firmware": "uefi",
+      "same_cpu_model": true,
+      "ram_delta_mib": 4.68359375,
+      "pss_delta_mib": -7.195963541666686,
+      "cpu_delta_percent": 0.01668334167083542
+    },
+    {
+      "mode": "live",
+      "firmware": "bios",
+      "same_cpu_model": true,
+      "ram_delta_mib": 3.33984375,
+      "pss_delta_mib": -3.4407552083333144,
+      "cpu_delta_percent": -0.016658329164582292
+    },
+    {
+      "mode": "live",
+      "firmware": "uefi",
+      "same_cpu_model": true,
+      "ram_delta_mib": -2.7643229166666856,
+      "pss_delta_mib": -2.0286458333333144,
+      "cpu_delta_percent": -0.016666666666666666
+    }
+  ],
+  "scope": "Guest VM, 2 vCPU/2048 MiB; 1 boot/profile, 3x10s samples; paired same runner; not physical power or statistical performance proof",
+  "candidate_installation": [
+    {
+      "firmware": "bios",
+      "installation": "PASS",
+      "installed_boot": "PASS",
+      "install_seconds": 141.0,
+      "boot_seconds": 172.9,
+      "disk": "new disposable 12 GiB qcow2, no host disks",
+      "acceleration": "KVM",
+      "graphical_login_network_audio": "PASS",
+      "real_hardware": "NOT TESTED"
+    },
+    {
+      "firmware": "uefi",
+      "installation": "PASS",
+      "installed_boot": "PASS",
+      "install_seconds": 144.0,
+      "boot_seconds": 172.9,
+      "disk": "new disposable 12 GiB qcow2, no host disks",
+      "acceleration": "KVM",
+      "graphical_login_network_audio": "PASS",
+      "real_hardware": "NOT TESTED"
+    }
+  ]
+}

@@ -23,9 +23,9 @@ lb config noauto \
     --debian-installer-gui false \
     --memtest none \
     --checksums sha256 \
-    --iso-application "Kokage OS Phase 2" \
+    --iso-application "Kokage OS Phase 3" \
     --iso-publisher "Kokage OS project" \
-    --iso-volume "KOKAGE_PHASE2" \
+    --iso-volume "KOKAGE_PHASE3" \
     --image-name kokage \
     --mirror-bootstrap https://deb.debian.org/debian \
     --mirror-chroot https://deb.debian.org/debian \

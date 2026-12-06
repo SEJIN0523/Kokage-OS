@@ -20,3 +20,5 @@ Windows에 WSL2/Docker/VM 또는 유료 서비스를 추가하지 않았다.
 Phase 2 설치 회귀: 실행 47589563615의 BIOS/UEFI 시리얼에서 C/English만 제공하는 Select a language 입력 대기를 확인했다. CI의 ko_KR 설치 언어 강제가 원인이며 en_US로 복원한 뒤 한국어 OS 세션을 별도 검증한다. 네트워크/패키지 구성/디스크 용량 단계에 도달하기 전의 회귀다. 제한 시간 확대 및 패키지 제거는 수행하지 않는다.
 
 설치 언어 회귀 해결: PASS — [47600548071](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47600548071) BIOS/UEFI 설치 및 실제 그래픽 로그인/한국어 입력 성공. 일반 ISO는 변경하지 않았다. 별도 진단 패치 확대는 필요하지 않아 적용하지 않았다. 일부 PCManFM 보조 문자열 번역 누락은 남아 있으며 본 설치 회귀 수정에 패키지 변경을 섞지 않았다.
+
+Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47602702682). 배터리 없는 새 세션의 경고/첫 실행 알림과 빈 패널 영역 정리 확인. 기존 사용자 및 Battery/Lid 경로는 Linux fixture 회귀 검사 PASS, 실제 배터리/덮개 장치는 NOT TESTED. 이전 통합 결과 필드를 GUI/네트워크/오디오와 실기기 상태로 분리했다. CPU idle trace는 실제 수집됐으나 게스트 지표이며 하드웨어 전력·배터리 개선은 미검증이다. Secure Boot/실기기 Wi-Fi·오디오·절전 및 일부 PCManFM 보조 번역은 남아 있다.

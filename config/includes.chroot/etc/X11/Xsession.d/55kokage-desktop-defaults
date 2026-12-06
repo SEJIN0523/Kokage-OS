@@ -1,0 +1,16 @@
+#!/bin/sh
+# First-session defaults for batteryless desktops. Preserve existing preferences.
+# Battery/lid-equipped machines keep the upstream hardware detection path.
+kokage_power_config="${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/lxqt-powermanagement.conf"
+if [ ! -e "$kokage_power_config" ] && [ -d /sys/class/power_supply ]; then
+    kokage_mobile=false
+    for kokage_supply in /sys/class/power_supply/*/type; do
+        if [ -r "$kokage_supply" ] && grep -qx Battery "$kokage_supply"; then kokage_mobile=true; fi
+    done
+    if grep -qs 'Lid Switch' /proc/bus/input/devices; then kokage_mobile=true; fi
+    if [ "$kokage_mobile" = false ]; then
+        mkdir -p "$(dirname "$kokage_power_config")"
+        (umask 077; printf '[General]\nrunCheckLevel=1\nenableBatteryWatcher=false\nenableLidWatcher=false\nenableIdlenessWatcher=true\n' > "$kokage_power_config")
+    fi
+fi
+unset kokage_power_config kokage_mobile kokage_supply

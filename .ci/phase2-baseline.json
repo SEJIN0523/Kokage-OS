@@ -1,0 +1,15 @@
+{
+  "main": "8b4a9005d1dac5c9b0364d0cc44ae388f97095f5",
+  "iso_commit": "8d681b6fb6ec14551f7c7fb6d985ea7d6ba10716",
+  "build_run": 47587587735,
+  "validation_commit": "788bac8ae759fb1ed3ed0158aa25d936ac273af4",
+  "validation_run": 47600548071,
+  "iso_sha256": "be62f4bbf7b10ad346f3d7b812559840b54503bfc1d3242adb67c12848114dc2",
+  "iso_bytes": 1437204480,
+  "package_count": 691,
+  "installed_root_bytes": {
+    "bios": 2530271232,
+    "uefi": 2544619520
+  },
+  "scope": "Immutable Phase 2 recipe/hash/evidence; development ISO artifact expires after 1 day; VM measurements are not hardware power evidence"
+}
