@@ -2,6 +2,8 @@
 
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
+일반 새 설치의 업데이트 경로도 보완했다. Debian Installer의 기존 finish-install 단계에서 네트워크 binary 저장소가 없을 때만 공식 Deb822 Stable/updates/security 기본값을 제공한다. 기존 .list/.sources 사용자 미러는 바이트 그대로 유지하고 제거된 설치 미디어의 CD-ROM 항목은 주석으로 보존한다. 서명 keyring을 명시하고 계정·파티션·PAM·보안 우회·부팅 상주 서비스는 추가하지 않는다. Python 표준 RFC822 파서를 재사용하며 Python3는 이미 사용하던 제품 런타임을 명시적 의존성으로 고정한다. 임시 target에서 미디어 전용·사용자 미러·멀티라인 Deb822·disabled/source-only·반복 적용 검사 PASS. 실제 새 installer initrd는 다음 선택 구성 ISO에서 검증 전까지 IMPLEMENTED다.
+
 47680119796에서 원문 원인을 확보했다: 첫 준비가 16초에 종료됐고 APT가 CD-ROM 저장소만 참조해 Release 파일 오류가 났다. 그래픽 후보는 여전히 실행 전이다. 기존 CLI 설치 fixture는 공식 Debian3개 저장소 파일을 target에 복사하지만 desktop late_command에서 그 한 줄이 빠져 있었다. 이를 재사용하며 remaster의 마지막에 해당 파일을 확실히 매핑했다. 서명·유효기간 검증은 유지한다. e6 빌드 메타데이터의 Live sources에는 이미 HTTPS trixie/trixie-security/trixie-updates가 존재한다. 일반 대화형 설치의 최종 APT 상태를 이 CI 보정으로 인증하지는 않으며 최종 제품 검사에서 별도로 확인한다.
 
 47ff0f2는 EXIT 간접 호출의 ShellCheck 경고로 경량 단계에서 차단됐고 VM은 시작되지 않았다. 기존 trap 패턴에 맞춰 수정한 49ddd53 / Source 47679942132 PASS를 먼저 확인한 뒤 재사용 비교를 요청한다. 프로필 쓰기 도중 중단된 pending 상태를 덮어쓰지 않고 원래 설정으로 복구하는 추가 임시 폴더 검사도 PASS다.
