@@ -1,0 +1,116 @@
+name: Alpha evidence review
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/phase4a-azure-alpha]
+    paths:
+      - .github/workflows/alpha-evidence.yml
+      - scripts/azure-report.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: alpha-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  input:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_id: ${{ steps.pin.outputs.run_id }}
+      commit: ${{ steps.pin.outputs.commit }}
+      sha256: ${{ steps.pin.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate unchanged ISO and compiled probes
+        id: pin
+        run: |
+          bash scripts/check-source.sh
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          data = json.load(open('.ci/alpha-validation.json'))
+          assert isinstance(data['run_id'], int) and data['run_id'] > 0
+          assert re.fullmatch('[0-9a-f]{40}', data['commit'])
+          assert re.fullmatch('[0-9a-f]{64}', data['sha256'])
+          subprocess.run(['git', 'merge-base', '--is-ancestor', data['commit'], 'HEAD'], check=True)
+          subprocess.run(['git', 'diff', '--exit-code', data['commit'], 'HEAD', '--', 'auto', 'config', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              for key, value in data.items():
+                  print(f'{key}={value}', file=out)
+          PY
+  report:
+    needs: input
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-build-${{ needs.input.outputs.commit }}
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: azure-paired-*
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: azure-visual-*
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/visual
+      - run: |
+          python3 scripts/azure-report.py artifacts
+          cat artifacts/azure-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: alpha-evidence-report-${{ github.sha }}
+          path: artifacts/azure-report.*
+          retention-days: 3
+  cold-light:
+    needs: input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-iso-${{ needs.input.outputs.commit }}
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-fixture-${{ needs.input.outputs.commit }}
+          run-id: ${{ needs.input.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Prepare Light before initial user session
+        run: |
+          echo '${{ needs.input.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
+          echo light > artifacts/ci-bundle/ui-theme
+          echo 1 > artifacts/ci-bundle/ui-scale
+          touch artifacts/ci-bundle/cold-theme
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil
+      - name: Measure new Light session instead of hot switching
+        run: bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/cold"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: alpha-cold-light-${{ matrix.firmware }}-${{ github.sha }}
+          path: artifacts/cold
+          retention-days: 3

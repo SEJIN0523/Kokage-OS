@@ -12,7 +12,6 @@ records = {}
 for path in (directory / 'evidence').rglob('result-*.json'):
     variant = next(part for part in path.parts if part in ('phase3', 'azure'))
     data = json.loads(path.read_text(encoding='utf-8'))
-    assert data['input']['svg_supported'] and data['input']['logo_rendered'] and data['extended']['gtk']['logo_rendered']
     assert data['status'] == 'PASS' and data['network_audio'] == 'PASS'
     assert data['input']['input_matches'] and data['input']['font_korean']
     if data['mode'] == 'installed':

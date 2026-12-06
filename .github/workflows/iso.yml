@@ -55,13 +55,10 @@ jobs:
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
           sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
-      - name: Obtain Phase 3 package baseline
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: kokage-build-2539daf55f03d54a32faa5575fe8afa1c86edccc
-          run-id: 47602702682
-          github-token: ${{ github.token }}
-          path: artifacts/phase3-baseline
+      - name: Restore immutable Phase 3 package manifest
+        run: |
+          mkdir -p artifacts/phase3-baseline
+          cp .ci/phase3-packages.tsv artifacts/phase3-baseline/package-sizes.tsv
       - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

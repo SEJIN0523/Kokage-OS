@@ -6,7 +6,7 @@
 ```sh
 kokage-diagnostics
 kokage-diagnostics --output ./kokage-before
-kokage-diagnostics --seconds 60 --interval 5 --output ./kokage-idle
+kokage-diagnostics --seconds 60 --interval 60 --output ./kokage-discharge
 ```
 
 JSON/Markdown 보고서 파일은 0600으로 만들고 기존 파일 덮어쓰기를 거부한다. 보고서에는 기종·BIOS 버전과 허용된 sysfs 값만 넣는다.
@@ -41,3 +41,6 @@ VM에 배터리·AMD/Lenovo 인터페이스가 없으면 NOT_AVAILABLE이 정상
 기술 근거: [Linux 6.12 AMD pstate](https://www.kernel.org/doc/html/v6.12/admin-guide/pm/amd-pstate.html),
 [CPU Idle](https://www.kernel.org/doc/html/v6.12/admin-guide/pm/cpuidle.html),
 [power_supply ABI](https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-power).
+
+배터리 연료 게이지는 갱신 주기가 길 수 있으므로 방전 에너지 비교는 위처럼 충분히 긴 구간을 사용한다. 5초 기본 표본은 CPU/Idle 변화 관찰에 유용하지만 짧은 에너지 차이의 W를 정밀 전력계로 해석하지 않는다. 각 구간의 추정치와 원시 값을 보존하며 전체 실험의 합산 평균으로 자동 해석하지 않는다.
+진단 실행 중의 CPU/RAM에는 도구 자체 비용도 포함된다. 장시간 조건을 통제하고 같은 표본 간격을 유지한다.

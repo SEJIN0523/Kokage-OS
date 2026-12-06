@@ -20,5 +20,12 @@ cp "$bundle/kokage-ci.service" /etc/systemd/system/
 if [ "$(cat /run/kokage-ci/mode)" != baseline ]; then
     cp "$bundle/kokage-ci.desktop" /etc/xdg/autostart/
 fi
+if [ -f "$bundle/cold-theme" ]; then
+    variant=$(cat "$bundle/ui-theme")
+    scale=$(cat "$bundle/ui-scale")
+    case "$variant" in light|dark) ;; *) exit 1 ;; esac
+    case "$scale" in 1|2) ;; *) exit 1 ;; esac
+    runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale"
+fi
 systemctl daemon-reload
 systemctl enable --now --no-block kokage-ci.service
