@@ -39,6 +39,7 @@ jobs:
       commit: ${{ steps.identity.outputs.commit }}
       run_id: ${{ steps.identity.outputs.run_id }}
       sha256: ${{ steps.identity.outputs.sha256 }}
+      regression_matrix: ${{ steps.request.outputs.regression_matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -52,8 +53,13 @@ jobs:
           path=pathlib.Path('.ci/essentials-request.json')
           data=json.loads(path.read_text()) if path.exists() else {}
           assert data.get('scope','all') in ('all','visual','regression','installed','build')
+          firmware=data.get('firmware','both')
+          assert firmware in ('both','bios','uefi')
+          profiles=[{'firmware':'bios','theme':'dark','scale':1},{'firmware':'uefi','theme':'light','scale':2}]
+          profiles=[p for p in profiles if firmware=='both' or p['firmware']==firmware]
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               print('scope='+data.get('scope','all'),file=out)
+              print('regression_matrix='+json.dumps({'include':profiles}),file=out)
               for key in ('reuse_run_id','reuse_commit','reuse_sha256'):
                   value=str(data.get(key,''))
                   assert not value or re.fullmatch('[0-9]+' if key=='reuse_run_id' else '[0-9a-f]{40}' if key=='reuse_commit' else '[0-9a-f]{64}',value)
@@ -131,14 +137,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - firmware: bios
-            theme: dark
-            scale: 1
-          - firmware: uefi
-            theme: light
-            scale: 2
+      matrix: ${{ fromJSON(needs.build.outputs.regression_matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -181,7 +180,7 @@ jobs:
           assert len(files)==1, 'missing installed evidence'
           result=json.loads(files[0].read_text())
           assert result.get('functional',{}).get('status')=='PASS', 'representative user workflows did not pass'
-          required={'files','notes','photos','pdf','archives','terminal','browser','calculator_capture','control','media','usb_storage','software'}
+          required={'files','notes','photos','pdf','archives','terminal','browser','calculator_capture','control','media','usb_storage','software','profiles'}
           assert required<=result['functional']['checks'].keys(), 'required workflow was silently skipped'
           assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
           PY

@@ -8,6 +8,8 @@
 
 기존 ISO/폐기 가능한 디스크를 활용해 LXQt+Openbox+Picom, LXQt+KWin, 적절한 대안과 최소 Plasma의 대표 화면·비용을 비교한다. 모든 후보를 전체 ISO로 반복 빌드하지 않으며, 최종 배포 구성에 여러 DE를 중복 탑재하지 않는다. 선택 Azure 디자인과 Pretendard, Firefox ESR, Files/Control Center/Essentials 및 인증 보안을 유지한다.
 
+47682408982의 동일 조건 실측 후 다음 Preview의 단일 기반을 최소 Plasma+KWin X11로 선택했다. LightDM은 유지하고 잠금은 Debian 표준 KScreenLocker/PAM을 재사용한다. 기존 LXQt 성공 ISO와 source를 보존하며 이 선택에 인증/S3/최종 디자인 PASS를 전이하지 않는다. PCManFM-Qt 파일 엔진과 기존 앱, Azure 토큰·로고·Pretendard를 유지하고 네이티브 KDE 구성 요소로 패널·검색·효과·설정을 통합한다.
+
 System Profiles는 하나의 OS/DE에서 Balanced(기본 균형), Performance(반응/성능), Eco(에너지), Lite(효과/선택 배경 기능 최소화)를 전환하는 구조다. 시각 효과와 하드웨어 전력 정책을 논리적으로 구분한다. 기능 감지와 미지원 표시, 추천·선택적 전원 자동 전환, 사용자 수동 설정 우선·안전 복구를 설계하고 실기기 검증 전 공격적인 정책을 강제하지 않는다.
 
 이하 세부 계획의 상충하는 과거 제약은 이 최신 정책으로 대체한다. 기존 구현과 검증 이력은 삭제하지 않는다. 최종 검토 전 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.

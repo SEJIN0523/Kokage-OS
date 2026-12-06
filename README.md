@@ -105,7 +105,9 @@ PR5의 Light 참조를 바탕으로 두 획 로고·물결 배경·Pretendard·J
 공통 Qt/GTK 스타일을 통합한다. 기본 앱은 Debian의 FeatherPad, LXImage-Qt,
 qpdfview, LXQt Archiver, Firefox ESR을 재사용한다. 자체 제작 앱으로 표기하지 않는다.
 
-| 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
+다음 Plasma 통합 후보는 Debian `libkscreenlocker6`의 표준 KScreenLocker를 사용한다. LightDM은 최초 로그인에 유지하고 `/usr/lib/pam.d/kde` 및 공통 PAM 정책을 수정하지 않는다. 잠금·잘못된 암호·정상 인증·자동 잠금·절전 복귀는 새 구성에서 다시 검증한다. Azure 배경·Pretendard·사용자 로고를 표준 Breeze 화면에 적용하며 별도 인증 UI를 개발하지 않는다. 보안 수정은 Debian Stable/보안 저장소의 패키지 업데이트 경로를 따른다. 아래 i3lock-color/xss-lock 설명은 보존한 LXQt 성공 기준선에 해당하며 새 Plasma 이미지에는 중복 설치하지 않는다.
+
+| 이전 LXQt 잠금 후보 | 유지보수·비용 | 디자인과 선택 |
 |---|---|---|
 | Debian i3lock | Stable 패키지/보안 업데이트 경로, 가장 작은 구성 | 정적 배경·기본 인증 표시. 시계·날짜·글꼴 구성 제약. Debian PAM 정책 제공 및 시각 실행 파일 부재 시 단순 대체 |
 | 고정 i3lock-color | 별도 소스 빌드, upstream/Debian 보안 변경 직접 검토, 렌더링 의존성 추가 | Pretendard·한글 상태·시계·날짜·Light/Dark·DPI 대응. Preview 시각 계층으로 통합 |

@@ -141,7 +141,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
     boot_frames = set()
     lock_passed = None
     settings_passed = None
-    activation = 'keypad-enter-after-visible-selection'
+    activation = 'single-keypad-enter; guest managed-window evidence'
     shutdown_passed = None
     shutdown_seconds = None
     suspend_passed = None
@@ -235,7 +235,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             else:
                                 functional={'status':'FAIL','reason':'functional suite did not complete'}
                                 passed=False
-                        qmp.launch("kokage-control" if "KOKAGE_PLASMA_SESSION" in text else "lxqt-config",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
+                        qmp.launch("/bin/sh /run/kokage-ci/settings-scene.sh",output/f'search-settings-{prefix}.png',scene_scale,scene_light)
                         deadline=time.monotonic()+10
                         while time.monotonic()<deadline and 'KOKAGE_SETTINGS_READY' not in log.read_text(errors='replace'):
                             time.sleep(.25)

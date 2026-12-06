@@ -13,7 +13,10 @@ apt-get install --yes --no-install-recommends \
 for package_list in config/package-lists/*.list.chroot; do
     while IFS= read -r package; do
         case "$package" in ''|\#*) continue ;; esac
-        apt-cache show --no-all-versions "$package" >/dev/null
+        if ! apt-cache show --no-all-versions "$package" >/dev/null; then
+            printf 'Missing explicit package: %s (from %s)\n' "$package" "$package_list" >&2
+            exit 1
+        fi
     done < "$package_list"
 done
 dpkg-query -W > /out/builder-packages.tsv

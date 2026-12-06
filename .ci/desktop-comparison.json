@@ -29,7 +29,6 @@
       "user_services": 8,
       "korean_input": "PASS",
       "network_audio": "PASS",
-      "compositor": null,
       "menu_capture": "captured, manual review required",
       "authentication_suspend": "NOT TESTED in this comparison"
     },
@@ -44,9 +43,10 @@
       "user_services": 8,
       "korean_input": "PASS",
       "network_audio": "PASS",
-      "compositor": 0,
       "menu_capture": "NOT CAPTURED: Meta did not open launcher",
-      "authentication_suspend": "NOT TESTED in this comparison"
+      "authentication_suspend": "NOT TESTED in this comparison",
+      "compositor_query_exit_status": 0,
+      "compositing_active": false
     },
     "kwin": {
       "collection_status": "PASS",
@@ -59,9 +59,10 @@
       "user_services": 8,
       "korean_input": "PASS",
       "network_audio": "PASS",
-      "compositor": 0,
       "menu_capture": "captured, manual review required",
-      "authentication_suspend": "NOT TESTED in this comparison"
+      "authentication_suspend": "NOT TESTED in this comparison",
+      "compositor_query_exit_status": 0,
+      "compositing_active": true
     },
     "plasma": {
       "collection_status": "PASS",
@@ -74,9 +75,10 @@
       "user_services": 23,
       "korean_input": "PASS",
       "network_audio": "PASS",
-      "compositor": 0,
       "menu_capture": "NOT CAPTURED: Meta did not open launcher",
-      "authentication_suspend": "NOT TESTED in this comparison"
+      "authentication_suspend": "NOT TESTED in this comparison",
+      "compositor_query_exit_status": 0,
+      "compositing_active": true
     }
   }
 }
