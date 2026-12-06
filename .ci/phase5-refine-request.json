@@ -1,1 +1,7 @@
-{"revision":7,"base_run_id":47627169220,"base_commit":"0c35051c1320c38280d44ecd3d2fde62cffd4856","base_sha256":"c5d11590444f921e9b533e24c850acc1043e36d1a2cb3a52dd598867978e46b0","reason":"Fix observed HiDPI popup clipping using actual dock geometry; reduce wallpaper bitmap to exact 1920x1200 VM target while retaining original vector; preserve packages kernel initrd installer"}
+{
+  "revision": 8,
+  "base_run_id": 47649035033,
+  "base_commit": "55d80074da6008a81ec22f74bff91e1814473019",
+  "base_sha256": "965fdc047d9d5b8744661ab1994e90543782c02ae3f5b11922712dbb6219f4c7",
+  "reason": "Align real LightDM default with Pretendard; remove CI font override; retain installed packages kernel initrd and native binaries"
+}

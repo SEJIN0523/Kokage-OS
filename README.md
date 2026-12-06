@@ -61,7 +61,7 @@ Get-FileHash .\kokage-phase1-amd64.iso -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
-ISO 기본 부팅은 CLI Live 세션이다. 설치하려면 부트 메뉴의 **Start installer**에서
+현재 ISO 기본 부팅은 LXQt Live 데스크톱이다. 설치하려면 부트 메뉴의 **Start installer**에서
 Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상 디스크와 파티션을 설정한다.
 설치가 끝나면 ISO를 분리하고 설치한 디스크로 부팅한다. 과거 Phase 1 CLI ISO에는 데스크톱이 없으며 현재 Phase 2/3 ISO는 LXQt를 포함한다.
 현재 텍스트 설치기는 English를 선택하고 설치 후 한국어 세션을 설정한다. CI도 이 경로를 검증한다.
@@ -80,7 +80,8 @@ Debian 공식 텍스트 설치를 선택하고 언어, 키보드, 계정, 대상
 
 빌드 입력은 커밋, suite, 미러, 빌더/ISO 패키지 버전과 `SOURCE_DATE_EPOCH`로 추적한다.
 보안 업데이트가 반영되는 이동식 Debian 미러이므로 **비트 단위 동일 ISO는 보장하지 않는다**.
-공식 Debian 패키지만 사용하고 서명 검증을 끄지 않는다. Ubuntu의 오래된 키링 문제는
+기본 패키지는 공식 Debian 저장소를 사용하고 서명 검증을 끄지 않는다. 별도 잠금 소스와
+글꼴은 아래 Preview 구성의 고정 출처/라이선스를 따른다. Ubuntu의 오래된 키링 문제는
 공식 Debian 2025.1 키링 패키지의 고정 SHA-256 검증으로 처리한다.
 non-free-firmware에는 패키지별 재배포 조건이 있으며 이미지 안의
 `/usr/share/doc/*/copyright`와 아티팩트의 `copyright-index.txt`를 확인한다.

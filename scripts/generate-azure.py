@@ -176,7 +176,7 @@ write('usr/share/lightdm/lightdm-gtk-greeter.conf.d/50-kokage-azure.conf', '''[g
 background=/usr/share/backgrounds/kokage-azure/azure-dark.png
 theme-name=Kokage-Azure-Dark
 icon-theme-name=Kokage-Azure
-font-name=Noto Sans CJK KR 11
+font-name=Pretendard Variable 10.5
 default-user-image=/usr/share/kokage/azure/avatar-placeholder.svg
 position=50%,center 50%,center
 indicators=~session;~a11y;~spacer;~clock;~power
