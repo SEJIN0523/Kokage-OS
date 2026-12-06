@@ -201,3 +201,5 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 같은 원본 저널의 UPower 서비스 부재와 manifest 누락을 확인했다. 다양한 노트북의 Plasma/Solid 배터리 지원에 필요한 Debian stock upower를 명시하고 표준 D-Bus 질의를 검증한다. 자체 전력 데몬·강제 CPU 정책은 추가하지 않는다. 이 패키지 변경과 메뉴 기본값·파일 도크 매핑을 한 번의 필수 통합 빌드로 묶고 이미 PASS인 네 visual 쌍은 반복하지 않는다. BIOS/UEFI Live·설치·실제 PAM/자동 잠금/S3 및 앱 회귀를 새 이미지에서 검증한다.
 
 - System Profiles 명시적 복원은 적용 후의 다른 설정 앱 변경을 덮어쓰지 않도록 적용 완료 바이트 스냅샷과 현재 파일을 비교한다. 후속 변경/구버전 복원 지점은 거부하고 현재 설정·백업을 보존한다. 즉시 실패 롤백과 중단된 적용 복구는 유지한다. 후속 사용자 변경 보존·정확한 원상 복구·실패/중단 복구·미지원 거부의 로컬 fixture PASS. 이 보완은 230967a 이미지와 구분하며 다음 재사용 조립 배치에서 적용한다.
+
+- 47703326518의 230967a 통합 빌드 PASS. ISO1,979,711,488bytes, SHA256 bdb81b064c8bd5a06ef1fc86fa3a197fe4d64f47c8b491ef6b55b1cfd44bdfae,1161패키지. ae 대비 upower/libupower-glib3 두 패키지 488KiB Installed-Size 추가, 기존 버전 변경/제거0개. 일반 이미지 CI 혼입 방지 PASS. 뒤이어 작성한 85a2d64 복원 보호만 기존 패키지·커널·initrd·설치기·native ELF를 유지하는 재사용 조립으로 통합한다. 새 전체 패키지 빌드는 요청하지 않는다. BIOS/UEFI 실제 PAM/S3 결과는 진행 중이다.
