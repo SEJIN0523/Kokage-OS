@@ -30,6 +30,8 @@ trap fail EXIT
 if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     test "$(findmnt -n -o FSTYPE /)" = ext4
     echo KOKAGE_DISK_BOOT_PASS > /dev/ttyS0
+    test -z "$(dpkg --verify i3lock)"
+    echo KOKAGE_DEBIAN_PAM_PASS > /dev/ttyS0
 fi
 mode=$(cat "$dir/mode")
 if [ "$mode" = baseline ]; then

@@ -327,6 +327,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None):
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"
     result['disk_boot']='PASS' if 'KOKAGE_DISK_BOOT_PASS' in text else 'NOT TESTED'
+    result['debian_pam_policy']='PASS' if 'KOKAGE_DEBIAN_PAM_PASS' in text else 'NOT TESTED'
     result['wrong_password_rejection']='PASS' if 'KOKAGE_WRONG_PASSWORD_REJECTED' in text else 'NOT TESTED'
     result['automatic_lock']='PASS' if 'KOKAGE_AUTO_UNLOCKED' in text else 'NOT TESTED'
     result['suspend_resume_lock']='PASS' if suspend_passed else 'FAIL' if suspend_passed is False else 'NOT TESTED'
