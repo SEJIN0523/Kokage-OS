@@ -38,6 +38,10 @@ fcitx5-remote -s hangul
 fcitx5-remote -o
 touch /run/kokage-ci/input-armed
 wait "$probe_pid"
+# End the Hangul verification before entering literal Latin launch commands.
+fcitx5-remote -s keyboard-us
+fcitx5-remote -c
+fcitx5-remote > /run/kokage-ci/commands-ime-state
 /opt/kokage-ci/gtk-probe > /run/kokage-ci/gtk.log 2>&1
 if command -v kokage-diagnostics >/dev/null; then
     kokage-diagnostics --seconds 1 --interval 1 --output /run/kokage-ci/hardware

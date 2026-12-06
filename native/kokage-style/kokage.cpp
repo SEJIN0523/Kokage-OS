@@ -13,6 +13,11 @@
 #include <QPainterPath>
 #include <QRegion>
 #include <QToolButton>
+#include <QTimer>
+#include <QLayout>
+#include <QScreen>
+#include <QSettings>
+#include <QStandardPaths>
 
 class KokageStyle final : public QProxyStyle {
     int radius = 6;
@@ -35,6 +40,33 @@ public:
     }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if (w && w->objectName()=="TopLevelFancyMenu" && event->type()==QEvent::Show) {
+            const auto about=QCoreApplication::translate("LXQtFancyMenuWindow","About LXQt");
+            for (auto *button:w->findChildren<QToolButton *>())
+                if (button->text()==about || button->icon().name()=="lxqt-about") button->hide();
+        }
+        if (w && w->objectName()=="LXQtPanel panel2"
+            && (event->type()==QEvent::LayoutRequest || event->type()==QEvent::Show || event->type()==QEvent::Resize)
+            && !w->property("kokageLayoutPending").toBool()) {
+            w->setProperty("kokageLayoutPending",true);
+            QTimer::singleShot(0,w,[w]() {
+                w->setProperty("kokageLayoutPending",false);
+                QSettings settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)+"/lxqt/panel.conf",QSettings::IniFormat);
+                // Width=1 is the explicit Kokage content-fit mode. Manual widths remain native.
+                if (settings.value("panel2/width").toInt()==1 && w->layout() && w->screen()) {
+                    const auto screen=w->screen()->geometry();
+                    const int limit=qMax(1,screen.width()-24);
+                    const int desired=qMin(limit,qMax(224,w->layout()->minimumSize().width()));
+                    auto geometry=w->geometry();
+                    geometry.setWidth(desired);
+                    geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
+                    if (w->geometry()!=geometry) w->setGeometry(geometry);
+                }
+                QPainterPath path;
+                path.addRoundedRect(QRectF(w->rect()),12,12);
+                w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+            });
+        }
         if (w && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
             clipPanel(w);
         }
