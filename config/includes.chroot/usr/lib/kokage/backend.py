@@ -60,8 +60,9 @@ def main():
     from session_devices import audio, display, inputs
     from session_power import power
     from desktop_services import apps, network, bluetooth, updates
+    from session_taskbar import taskbar
     commands = dict(display=display, audio=audio, input=inputs, power=power, network=network,
-                    bluetooth=bluetooth, updates=updates)
+                    bluetooth=bluetooth, updates=updates, taskbar=taskbar)
     commands["default-apps"] = apps
     name, *args = sys.argv[1:]
     dry = "--dry-run" in args

@@ -201,9 +201,77 @@ def test_helper_jobs():
     print("PASS: update job: old versions kept, download before install, conffiles kept, rollback once, failure reported")
 
 
+PANEL = """[General]
+panels=panel1
+
+[panel1]
+plugins=fancymenu,quicklaunch,taskbar,statusnotifier,tray,volume,worldclock,showdesktop
+position=Bottom
+panelSize=48
+iconSize=28
+hidable=false
+
+[quicklaunch]
+type=quicklaunch
+apps\\1\\desktop=/usr/share/applications/kokage-files.desktop
+apps\\2\\desktop=/usr/share/applications/firefox-esr.desktop
+apps\\size=2
+
+[taskbar]
+type=taskbar
+buttonWidth=44
+"""
+
+
+def test_taskbar():
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        conf = tmp / "cfg/lxqt/panel.conf"
+        conf.parent.mkdir(parents=True)
+        conf.write_text(PANEL)
+        runtime = tmp / "run"
+        runtime.mkdir(mode=0o700)
+        env = dict(os.environ, XDG_CONFIG_HOME=str(tmp / "cfg"), XDG_RUNTIME_DIR=str(runtime), PATH="/usr/bin:/bin")
+        # The backend refuses to write as root; run as an unprivileged user when the test itself is root.
+        prefix = []
+        if os.geteuid() == 0:
+            prefix = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups"]
+            tmp.chmod(0o755)
+            for path in [tmp, *tmp.rglob("*")]:
+                os.chown(path, 65534, 65534)
+
+        def call(*args):
+            out = subprocess.run([*prefix, sys.executable, str(LIB / "backend.py"), "taskbar", *args], env=env,
+                                 capture_output=True, text=True, timeout=20)
+            return out.returncode, json.loads(out.stdout)
+        code, st = call("status")
+        check(code == 0 and st == {"position": "bottom", "size": "medium", "icon_size": 28, "spacing": "normal",
+                                   "autohide": False, "pinned": ["/usr/share/applications/kokage-files.desktop",
+                                                                  "/usr/share/applications/firefox-esr.desktop"]}, f"status {st}")
+        quick = PANEL[PANEL.index("[quicklaunch]"):PANEL.index("[taskbar]")]
+        for arg, key, value in (("size=large", "size", "large"), ("icon_size=32", "icon_size", 32),
+                                ("spacing=wide", "spacing", "wide"), ("autohide=true", "autohide", True),
+                                ("position=left", "position", "left")):
+            code, st = call("set", arg)
+            check(code == 0 and st[key] == value, f"set {arg}: {st}")
+        text = conf.read_text()
+        check("panelSize=56" in text and "iconSize=32" in text and "buttonWidth=52" in text and "hidable=true" in text
+              and "visible-margin=true" in text and "position=Left" in text, "keys written")
+        check(quick in text, "pinned apps untouched byte for byte")
+        check(st["restarted"] is False, "outside LXQt the file is saved without restarting anything")
+        before = conf.read_bytes()
+        for bad in ("size=huge", "icon_size=27", "position=middle", "pinned=x", "autohide=yes", "../x=1"):
+            code, st = call("set", bad)
+            check(code == 1 and st["code"] == "DENIED", f"refused {bad}")
+        code, st = call("set", "size=small", "--dry-run")
+        check(code == 0 and st["dry_run"] and conf.read_bytes() == before, "dry-run and refusals change nothing")
+    print("PASS: kokage-taskbar status, five settings, pinned apps preserved, invalid values refused, dry-run")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
     test_cli()
     test_policy()
     test_helper_jobs()
+    test_taskbar()

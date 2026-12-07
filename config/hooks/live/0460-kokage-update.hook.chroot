@@ -2,7 +2,7 @@
 # Kokage online update: Polkit-only root helper, daily user notification timer,
 # Debian's apt-daily.timer for list refresh. No resident service is added.
 set -eu
-chmod 0755 /usr/bin/kokage-update /usr/lib/kokage/update-helper
+chmod 0755 /usr/bin/kokage-update /usr/bin/kokage-taskbar /usr/lib/kokage/update-helper
 chmod 0644 /usr/lib/kokage/update_core.py /usr/lib/kokage/kokage_update.py \
     /usr/share/polkit-1/actions/org.kokage.update.policy
 test -x /usr/bin/pkexec
