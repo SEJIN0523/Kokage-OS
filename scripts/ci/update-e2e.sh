@@ -34,10 +34,10 @@ echo "PASS: signed repository, kokage-desktop $base installed"
 cp "$repo/apt/dists/stable/InRelease" /tmp/InRelease.good
 sed -i '0,/^Date: /s/^Date: .*/Date: Thu, 01 Jan 2099 00:00:00 UTC/' "$repo/apt/dists/stable/InRelease"
 ! cmp -s /tmp/InRelease.good "$repo/apt/dists/stable/InRelease"
-if apt-get update >/tmp/tamper.log 2>&1 && ! grep -q "BADSIG\|NO_PUBKEY\|is not signed\|invalid" /tmp/tamper.log; then
+if apt-get update >/tmp/tamper.log 2>&1 && ! grep -q "signature verification failed\|manipulated\|BADSIG\|is not signed" /tmp/tamper.log; then
     cat /tmp/tamper.log; echo "FAIL: tampered index accepted"; exit 1
 fi
-grep -m2 "BADSIG\|not signed\|invalid" /tmp/tamper.log || true
+grep -m1 "manipulated\|BADSIG\|not signed" /tmp/tamper.log || true
 cp /tmp/InRelease.good "$repo/apt/dists/stable/InRelease"
 echo "PASS: tampered repository index rejected"
 
