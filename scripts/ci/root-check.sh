@@ -61,6 +61,24 @@ if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     test -z "$(dpkg --verify "$pam_package")"
     echo KOKAGE_DEBIAN_PAM_PASS > /dev/ttyS0
 fi
+# v1 system pieces (feat/v1-system). Reported, never fatal: the established gates stay as they are.
+if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+    v1_fail=""
+    pkaction --action-id org.kokage.update.install >/dev/null 2>&1 || v1_fail="$v1_fail polkit-update"
+    pkaction --action-id org.kokage.battery >/dev/null 2>&1 || v1_fail="$v1_fail polkit-battery"
+    dpkg -s pkexec lxqt-policykit os-prober efibootmgr exfatprogs >/dev/null 2>&1 || v1_fail="$v1_fail packages"
+    [ "$(systemctl --global is-enabled kokage-update-notify.timer 2>/dev/null)" = enabled ] || v1_fail="$v1_fail notify-timer"
+    [ "$(systemctl is-enabled kokage-battery-restore.service 2>/dev/null)" = enabled ] || v1_fail="$v1_fail battery-restore"
+    systemctl is-enabled apt-daily.timer >/dev/null 2>&1 || v1_fail="$v1_fail apt-daily"
+    grep -q "BEGIN /etc/grub.d/35_kokage_other_efi" /boot/grub/grub.cfg 2>/dev/null || v1_fail="$v1_fail grub-other-efi"
+    grep -q "Kokage OS 1.0" /etc/kokage-release || v1_fail="$v1_fail release"
+    runuser -u tester -- kokage-update status > "$dir/v1-update.json" 2>/dev/null || v1_fail="$v1_fail update-status"
+    runuser -u tester -- kokage-battery status > "$dir/v1-battery.json" 2>/dev/null || v1_fail="$v1_fail battery-status"
+    grep -q "^1=Alt_R" /etc/skel/.config/fcitx5/config || v1_fail="$v1_fail fcitx-ralt"
+    printf 'KOKAGE_V1_UPDATE %s\n' "$(base64 -w0 "$dir/v1-update.json" 2>/dev/null)" > /dev/ttyS0
+    if [ -z "$v1_fail" ]; then echo KOKAGE_V1_SYSTEM_PASS > /dev/ttyS0
+    else printf 'KOKAGE_V1_SYSTEM_FAIL%s\n' "$v1_fail" > /dev/ttyS0; fi
+fi
 mode=$(cat "$dir/mode")
 if [ "$mode" = baseline ]; then
     sleep 60
