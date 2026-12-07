@@ -1,0 +1,107 @@
+/* Kokage Azure Light — lxqt-panel
+ * 원칙: 블러·그림자·반투명 없음. 1px 선과 명도 차이로만 구분한다.
+ * 기본 배치는 위쪽 34px 띠(panel.conf position=Top, panelSize=34). */
+
+LXQtPanel #BackgroundWidget {
+    background-color: #FBFCFE;
+    border: 0;
+    border-bottom: 1px solid #DCE5F1;
+}
+LXQtPanel[position="Bottom"] #BackgroundWidget {
+    border-bottom: 0;
+    border-top: 1px solid #DCE5F1;
+}
+
+LXQtPanel QToolButton,
+LXQtPanel QLabel {
+    color: #15171C;
+}
+LXQtPanel QToolButton {
+    border: 0;
+    border-radius: 7px;
+    padding: 2px 6px;
+    margin: 3px 1px;
+    background: transparent;
+}
+LXQtPanel QToolButton:hover {
+    background-color: #E4F3FD;
+}
+LXQtPanel QToolButton:pressed {
+    background-color: #E4F3FD;
+}
+
+/* 작업 표시줄: 지금 창은 2px 강조 밑줄, 나머지는 보조 글자색 */
+#TaskBar QToolButton {
+    color: #55637A;
+    padding: 0 10px;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+}
+#TaskBar QToolButton:hover {
+    color: #15171C;
+    background-color: #E4F3FD;
+    border-radius: 7px;
+}
+#TaskBar QToolButton:checked {
+    color: #15171C;
+    background: transparent;
+    border-bottom: 2px solid #5195E1;
+}
+#TaskBar QToolButton[urgent="true"] {
+    color: #15171C;
+    border-bottom: 2px solid #8A5A00;
+}
+
+#DesktopSwitch QToolButton:checked {
+    background-color: #E4F3FD;
+    color: #15171C;
+}
+
+#WorldClock QLabel, #WorldClockContent QLabel {
+    color: #15171C;
+    padding: 0 6px;
+}
+
+QToolTip {
+    background-color: #FFFFFF;
+    color: #15171C;
+    border: 1px solid #DCE5F1;
+    border-radius: 7px;
+    padding: 4px 8px;
+}
+
+QMenu {
+    background-color: #FFFFFF;
+    color: #15171C;
+    border: 1px solid #DCE5F1;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 6px 24px 6px 10px;
+    border-radius: 6px;
+}
+QMenu::item:selected {
+    background-color: #E4F3FD;
+    color: #15171C;
+}
+QMenu::item:disabled {
+    color: #8D9AB0;
+}
+QMenu::separator {
+    height: 1px;
+    background: #EDF2F8;
+    margin: 4px 8px;
+}
+
+QLineEdit {
+    background-color: #F4F8FD;
+    color: #15171C;
+    border: 1px solid #EDF2F8;
+    border-radius: 7px;
+    padding: 3px 8px;
+    selection-background-color: #2F6DB8;
+    selection-color: #FFFFFF;
+}
+QLineEdit:focus {
+    border: 1px solid #5195E1;
+}
