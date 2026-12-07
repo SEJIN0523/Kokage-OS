@@ -280,6 +280,13 @@ private:
     Button *button_;
 };
 
+// ---------------------------------------------------------------- dialogs
+enum class DialogKind { Confirm, Destructive, Error, Permission };
+// Modal question in the Kokage dialog layout (icon, title, body, right-aligned
+// actions). Destructive dialogs focus the cancel action. Returns true on accept.
+bool ask(QWidget *parent, DialogKind kind, const QString &title, const QString &body,
+         const QString &acceptLabel, const QString &cancelLabel = QStringLiteral("취소"));
+
 // ---------------------------------------------------------------- navigation
 class PageHeader : public QWidget {
 public:

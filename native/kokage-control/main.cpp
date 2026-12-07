@@ -307,7 +307,8 @@ class Control final : public QMainWindow {
     void volumeAction(const QJsonObject &v, bool remove) {
         const auto device = v["device"].toString();
         if (!QRegularExpression("^/dev/[A-Za-z0-9_./-]+$").match(device).hasMatch() || device.contains("..")) return;
-        if (remove && QMessageBox::question(this, "저장장치 안전 제거", "열린 파일을 저장하고 해당 장치의 프로그램을 닫으세요.\n" + device + "의 연결을 해제할까요?") != QMessageBox::Yes) return;
+        if (remove && !ask(this, DialogKind::Confirm, device + QStringLiteral("의 연결을 해제할까요?"),
+                           QStringLiteral("열린 파일을 저장하고 이 장치를 쓰는 프로그램을 닫으세요."), QStringLiteral("마운트 해제"))) return;
         showMessage(Tone::Accent, QStringLiteral("장치 작업 중…"), QStringLiteral("권한이 필요하면 시스템 인증 창에서 확인하세요."));
         asyncCommand("udisksctl", {remove ? "unmount" : "mount", "--block-device", device}, [=, this](bool ok, QString output) {
             if (ok) showMessage(Tone::Success, remove ? QStringLiteral("마운트 해제 완료") : QStringLiteral("마운트 완료"),
@@ -319,7 +320,8 @@ class Control final : public QMainWindow {
     void powerOff(const QJsonObject &v) {
         const auto device = v["device"].toString();
         if (v["system"].toBool() || !QRegularExpression("^/dev/[A-Za-z0-9_./-]+$").match(device).hasMatch() || device.contains("..")) return;
-        if (QMessageBox::question(this, "USB 장치 안전 제거", "파일을 저장하고 이 장치의 모든 볼륨을 먼저 마운트 해제하세요.\n" + device + "의 전원을 끌까요? 사용 중이면 작업이 거부됩니다.") != QMessageBox::Yes) return;
+        if (!ask(this, DialogKind::Destructive, device + QStringLiteral("의 전원을 끌까요?"),
+                 QStringLiteral("파일을 저장하고 이 장치의 모든 볼륨을 먼저 마운트 해제하세요. 사용 중이면 작업이 거부됩니다."), QStringLiteral("전원 끄기"))) return;
         asyncCommand("udisksctl", {"power-off", "--block-device", device}, [this](bool ok, QString output) {
             if (ok) showMessage(Tone::Success, QStringLiteral("안전 제거 완료"), QStringLiteral("장치를 분리할 수 있습니다."));
             else showMessage(Tone::Danger, QStringLiteral("안전 제거 실패"), output.left(500).trimmed());
@@ -830,7 +832,8 @@ class Control final : public QMainWindow {
         restoreRow->addStretch();
         page->content()->addLayout(restoreRow);
         connect(restoreProfile, &QPushButton::clicked, this, [this] {
-            if (QMessageBox::question(this, "설정 복원", "저장된 화면 효과와 선택 기능으로 돌아갑니다. 적용 후 다른 앱에서 바꾼 설정은 덮어쓰지 않습니다. 계속할까요?") != QMessageBox::Yes) return;
+            if (!ask(this, DialogKind::Confirm, QStringLiteral("변경 전 설정으로 돌아갈까요?"),
+                     QStringLiteral("저장된 화면 효과와 선택 기능으로 돌아갑니다. 적용 후 다른 앱에서 바꾼 설정은 덮어쓰지 않습니다."), QStringLiteral("복원"))) return;
             asyncCommand("kokage-profile", {"restore"}, [this](bool ok, QString output) {
                 const auto data = QJsonDocument::fromJson(output.toUtf8()).object();
                 if (ok) showMessage(Tone::Success, QStringLiteral("이전 설정으로 돌아갔습니다"), data["message"].toString());

@@ -1043,6 +1043,59 @@ void PermissionGate::paintEvent(QPaintEvent *) {
     paintIcon(painter, QStringLiteral("lock"), QRectF(14, (height() - 16) / 2.0, 16, 16), rgb(c.iconBase));
 }
 
+// ================================================================ dialogs
+namespace {
+class Dialog final : public QDialog {
+public:
+    Dialog(QWidget *parent, DialogKind kind) : QDialog(parent), kind_(kind) {}
+protected:
+    void paintEvent(QPaintEvent *) override {
+        QPainter painter(this);
+        const auto &c = colors(this);
+        painter.fillRect(rect(), rgb(c.surface));
+        const bool danger = kind_ == DialogKind::Destructive || kind_ == DialogKind::Error;
+        const QString name = kind_ == DialogKind::Confirm ? QStringLiteral("info") : kind_ == DialogKind::Destructive ? QStringLiteral("warning")
+                           : kind_ == DialogKind::Error ? QStringLiteral("error") : QStringLiteral("shield");
+        paintIcon(painter, name, QRectF(24, 24, 32, 32), rgb(danger ? c.danger : c.accent), 1.8);
+    }
+private:
+    DialogKind kind_;
+};
+}
+
+bool ask(QWidget *parent, DialogKind kind, const QString &title, const QString &body, const QString &acceptLabel, const QString &cancelLabel) {
+    Dialog dialog(parent, kind);
+    dialog.setWindowTitle(parent && parent->window() ? parent->window()->windowTitle() : title);
+    if (parent) dialog.setPalette(parent->palette());
+    auto *column = new QVBoxLayout(&dialog);
+    column->setContentsMargins(24, 24 + 32 + 12, 24, 24);
+    column->setSpacing(0);
+    auto *heading = text(title, Tokens::title);
+    auto *detail = note(body, Tokens::body);
+    detail->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    column->addWidget(heading);
+    column->addSpacing(8);
+    column->addWidget(detail);
+    column->addSpacing(24);
+    auto *row = new QHBoxLayout;
+    row->setSpacing(8);
+    row->addStretch();
+    auto *cancel = new Button(cancelLabel, Button::Variant::Secondary);
+    const bool destructive = kind == DialogKind::Destructive;
+    auto *accept = new Button(acceptLabel, destructive ? Button::Variant::Danger : Button::Variant::Primary);
+    row->addWidget(cancel);
+    row->addWidget(accept);
+    column->addLayout(row);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(accept, &QPushButton::clicked, &dialog, &QDialog::accept);
+    dialog.setAccessibleName(title);
+    dialog.setAccessibleDescription(body);
+    dialog.setFixedWidth(Tokens::dialogDefault);
+    (destructive ? cancel : accept)->setFocus();
+    (destructive ? cancel : accept)->setDefault(true);
+    return dialog.exec() == QDialog::Accepted;
+}
+
 // ================================================================ navigation
 
 PageHeader::PageHeader(const QString &title, const QString &subtitle, QWidget *parent) : QWidget(parent) {
