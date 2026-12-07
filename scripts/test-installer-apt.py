@@ -37,4 +37,16 @@ with tempfile.TemporaryDirectory() as folder:
             assert target.read_bytes()==defaults,name
             assert module.configure(root).startswith('PRESERVED'),name
             assert 'trixie-security' in target.read_text() and 'Signed-By:' in target.read_text()
-print('PASS: signed installer defaults; selected/multiline mirrors preserved; disabled and source-only entries handled; repeat safe')
+    # The Kokage component repository alone must not count as a Debian mirror.
+    root=Path(folder)/'kokage-repo-only'
+    for relative in ('etc/apt/sources.list.d','usr/share/kokage/defaults','usr/share/keyrings'):
+        (root/relative).mkdir(parents=True)
+    (root/'etc/kokage-release').write_text('Kokage OS');(root/'etc/debian_version').write_text('13.0')
+    (root/'usr/share/keyrings/debian-archive-keyring.gpg').write_text('fixture only')
+    (root/'usr/share/kokage/defaults/debian.sources').write_bytes(defaults)
+    (root/'etc/apt/sources.list').write_text('deb cdrom:[fixture]/ trixie main\n')
+    kokage=(repo/'config/kokage-apt/kokage.sources').read_bytes()
+    (root/'etc/apt/sources.list.d/kokage.sources').write_bytes(kokage)
+    assert module.configure(root).startswith('CONFIGURED'),'kokage repo must not block Debian defaults'
+    assert (root/'etc/apt/sources.list.d/kokage.sources').read_bytes()==kokage,'kokage repo kept'
+print('PASS: signed installer defaults; selected/multiline mirrors preserved; disabled and source-only entries handled; repeat safe; Kokage repo kept beside Debian defaults')

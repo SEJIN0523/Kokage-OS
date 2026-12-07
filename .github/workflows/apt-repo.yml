@@ -1,0 +1,123 @@
+name: Kokage APT repository
+# Manual only. Takes the kokage-desktop package from a finished ISO build, proves a real
+# version-to-version update in a Debian 13 container, then (action=publish) signs and
+# publishes it to the gh-pages branch that GitHub Pages serves.
+#   action=test        update test only (no secrets)
+#   action=export-key  print the PUBLIC key from the secret (to commit as kokage-archive-keyring.asc)
+#   action=publish     update test, then sign and publish
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: test | export-key | publish
+        default: test
+      build_run_id:
+        description: Run id of the ISO build that produced kokage-desktop (not needed for export-key)
+        default: ''
+      build_commit:
+        description: Source commit of that build (40 hex)
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kokage-apt-repo
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Validate inputs
+        env:
+          ACTION: ${{ inputs.action }}
+          RUN: ${{ inputs.build_run_id }}
+          COMMIT: ${{ inputs.build_commit }}
+        run: |
+          case "$ACTION" in test|publish) [[ "$RUN" =~ ^[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]] ;; export-key) ;; *) exit 1 ;; esac
+  export-key:
+    needs: check
+    if: inputs.action == 'export-key'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Print the public key (never the private key)
+        env:
+          KEY: ${{ secrets.KOKAGE_APT_PRIVATE_KEY }}
+        run: |
+          test -n "$KEY" || { echo "::error::GitHub Secret KOKAGE_APT_PRIVATE_KEY가 없습니다."; exit 1; }
+          export GNUPGHOME; GNUPGHOME=$(mktemp -d)
+          printf '%s\n' "$KEY" | gpg --batch --import 2>/dev/null
+          gpg --list-secret-keys --keyid-format long
+          echo "----- 아래 공개 키를 config/kokage-apt/kokage-archive-keyring.asc 로 저장 -----"
+          gpg --armor --export
+  update-test:
+    needs: check
+    if: inputs.action == 'test' || inputs.action == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-build-${{ inputs.build_commit }}
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: build
+      - name: Version-to-version update in a disposable Debian 13 container
+        run: |
+          mkdir -p debs
+          cp build/kokage-desktop_*_amd64.deb debs/
+          ls -l debs
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/debs:/in:ro" debian:trixie bash /src/scripts/ci/update-e2e.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kokage-desktop-${{ inputs.build_commit }}
+          path: debs/*.deb
+          retention-days: 7
+  publish:
+    needs: update-test
+    if: inputs.action == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: src
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-desktop-${{ inputs.build_commit }}
+          path: debs
+      - name: Sign and publish to gh-pages
+        env:
+          KEY: ${{ secrets.KOKAGE_APT_PRIVATE_KEY }}
+          KOKAGE_APT_PASSPHRASE: ${{ secrets.KOKAGE_APT_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          test -n "$KEY" || { echo "::error::GitHub Secret KOKAGE_APT_PRIVATE_KEY가 없습니다."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils >/dev/null
+          export GNUPGHOME; GNUPGHOME=$(mktemp -d)
+          printf '%s\n' "$KEY" | gpg --batch --import 2>/dev/null
+          KOKAGE_APT_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          export KOKAGE_APT_KEY
+          # The committed public key must match the signing key, or installed systems would reject the repository.
+          gpg --show-keys --with-colons src/config/kokage-apt/kokage-archive-keyring.asc | grep -q "^fpr:::::::::$KOKAGE_APT_KEY:" \
+            || { echo "::error::config/kokage-apt/kokage-archive-keyring.asc 가 서명 키와 다릅니다."; exit 1; }
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$url" gh-pages >/dev/null; then
+            git clone --quiet --depth 1 --branch gh-pages "$url" pages
+          else
+            git init --quiet -b gh-pages pages && git -C pages remote add origin "$url"
+          fi
+          bash src/scripts/apt-repo.sh pages debs/kokage-desktop_*_amd64.deb
+          cd pages
+          git add -A
+          git -c user.name="Kokage OS" -c user.email="noreply@users.noreply.github.com" commit --quiet -m "apt: publish $(ls ../debs | tr '\n' ' ')" || { echo "변경 없음"; exit 0; }
+          git push --quiet origin gh-pages
+          echo "게시 완료: https://sejin0523.github.io/Kokage-OS/apt"

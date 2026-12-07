@@ -1,0 +1,8 @@
+# Kokage OS 구성 요소 업데이트 (서명된 저장소, GitHub Pages).
+# Debian 저장소는 debian.sources가 따로 담당한다.
+Types: deb
+URIs: https://sejin0523.github.io/Kokage-OS/apt
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/kokage-archive-keyring.gpg

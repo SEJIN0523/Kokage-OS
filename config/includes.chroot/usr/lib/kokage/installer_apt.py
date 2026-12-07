@@ -24,7 +24,8 @@ def configure(root=Path('/')):
         return 'NOT APPLICABLE'
     folder=root/'etc/apt/sources.list.d'
     paths=[root/'etc/apt/sources.list',*folder.glob('*.list'),*folder.glob('*.sources')]
-    records={p:p.read_text(encoding='utf-8') for p in paths if p.is_file()}
+    # The Kokage component repository is not a Debian mirror; it must not stop the Debian defaults.
+    records={p:p.read_text(encoding='utf-8') for p in paths if p.is_file() and p.name!='kokage.sources'}
     for path,text in records.items():
         if path.suffix=='.sources':
             if any(binary_remote(fields) for _,fields in stanzas(text)):

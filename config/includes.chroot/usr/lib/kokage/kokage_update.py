@@ -45,16 +45,29 @@ def plan():
     return core.parse_simulation(out)
 
 
+PACKAGE = "kokage-desktop"
+
+
+def installed_version(fallback):
+    """The installed kokage-desktop version (the Kokage release), else release.json."""
+    code, out, _ = run(["dpkg-query", "-W", "-f=${Version}", PACKAGE], timeout=10)
+    return out.strip() if code == 0 and out.strip() else fallback
+
+
 def kokage_candidate(installed):
-    """Version of `kokage-release` offered by an enabled Kokage repository, if newer."""
-    code, out, _ = run(["apt-cache", "policy", "kokage-release"], timeout=15)
+    """Newer kokage-desktop offered by the signed Kokage repository: (version, change items) or (None, [])."""
+    code, out, _ = run(["apt-cache", "policy", PACKAGE], timeout=15)
     if code:
-        return None
+        return None, []
     cand = next((line.split(":", 1)[1].strip() for line in out.splitlines() if line.strip().startswith("Candidate:")), "")
     if not cand or cand == "(none)" or cand == installed:
-        return None
+        return None, []
     code, _, _ = run(["dpkg", "--compare-versions", cand, "gt", installed])
-    return cand if code == 0 else None
+    if code:
+        return None, []
+    code, out, _ = run(["apt-cache", "show", f"{PACKAGE}={cand}"], timeout=15)
+    items = [line[3:].strip() for line in out.splitlines() if line.startswith(" - ")] if code == 0 else []
+    return cand, items
 
 
 def lists_checked_at():
@@ -64,14 +77,16 @@ def lists_checked_at():
 
 def status():
     rel = core.release()
+    rel["version"] = installed_version(rel["version"])
     job = core.state()
     today = time.strftime("%Y-%m-%d")
     try:
         p = plan() if job["state"] not in core.BUSY else {"upgrades": [], "new": [], "removed": []}
     except (Failure, OSError, subprocess.TimeoutExpired):
         p = {"upgrades": [], "new": [], "removed": []}
-    candidate = kokage_candidate(rel["version"])
-    log = core.changes(p, today)
+    candidate, items = kokage_candidate(rel["version"])
+    log = [{"version": candidate, "date": "", "items": items}] if candidate else []
+    log += core.changes(p, today)
     for entry in core.read_json(core.CHANGELOG, []):
         if isinstance(entry, dict) and entry.get("version"):
             log.append({"version": str(entry["version"]), "date": str(entry.get("date", "")),

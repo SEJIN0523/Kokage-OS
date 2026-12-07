@@ -84,7 +84,7 @@ def test_cli():
         bin_dir = tmp / "bin"
         bin_dir.mkdir()
         (bin_dir / "apt-get").write_text("#!/bin/sh\ncat \"$FAKE_SIM\"\n")
-        (bin_dir / "apt-cache").write_text("#!/bin/sh\nprintf 'kokage-release:\\n  Installed: (none)\\n  Candidate: (none)\\n'\n")
+        (bin_dir / "apt-cache").write_text("#!/bin/sh\nprintf 'kokage-desktop:\\n  Installed: (none)\\n  Candidate: (none)\\n'\n")
         for f in bin_dir.iterdir():
             f.chmod(0o755)
         sim = tmp / "sim.txt"

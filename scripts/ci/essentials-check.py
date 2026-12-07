@@ -64,6 +64,19 @@ def key(value):
     time.sleep(.18)
 
 
+def active_window():
+    try:
+        return xdo('getactivewindow')
+    except RuntimeError:   # no active window at all
+        return ''
+
+
+def refocus(window):
+    if active_window()!=window:
+        xdo('windowactivate','--sync',window)
+        wait(lambda:active_window()==window)
+
+
 def paste(text, shortcut='ctrl+v'):
     subprocess.run([XCLIP, '-selection', 'clipboard', '-i'], input=str(text).encode(), env=ENV, timeout=3, check=True)
     key(shortcut)
@@ -219,8 +232,13 @@ def files():
     scene('files-conflict')
     key('Escape')
     assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
+    # UEFI 2x: after the modal conflict dialog closes, KWin occasionally leaves
+    # no window active (1 of 3 runs, 2026-12-08). Return focus explicitly so the
+    # next keystrokes reach the file manager instead of nowhere.
+    refocus(window)
     navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
     scene('files-overwrite-confirmation');key('Return')
+    refocus(window)
     wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
     assert renamed.exists()
     # A separate disposable single-file folder prevents selection ambiguity.

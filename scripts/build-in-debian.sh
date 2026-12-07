@@ -8,7 +8,7 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools sbsigntool file python3 librsvg2-bin libxcb1-dev g++ pkg-config qt6-base-dev qt6-l10n-tools
+    mtools dosfstools squashfs-tools sbsigntool file python3 librsvg2-bin libxcb1-dev g++ pkg-config qt6-base-dev qt6-l10n-tools gnupg
 # Check explicit app names against the signed Debian index before live-build.
 for package_list in config/package-lists/*.list.chroot; do
     while IFS= read -r package; do
@@ -61,6 +61,19 @@ install -m0755 native/kokage-tools/kokage-snap config/includes.chroot/usr/bin/ko
 if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
 bash scripts/build-power-package.sh
 chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,bluetooth,network,default-apps,updates}
+# Kokage's own files become kokage-desktop_<version>.deb so installed systems update through
+# the signed Kokage APT repository. The public key is committed; the private key never enters the build.
+if [ -f config/kokage-apt/kokage-archive-keyring.asc ]; then
+    mkdir -p config/includes.chroot/usr/share/keyrings config/includes.chroot/etc/apt/sources.list.d
+    gpg --batch --yes --dearmor -o config/includes.chroot/usr/share/keyrings/kokage-archive-keyring.gpg config/kokage-apt/kokage-archive-keyring.asc
+    install -m0644 config/kokage-apt/kokage.sources config/includes.chroot/etc/apt/sources.list.d/kokage.sources
+    echo enabled > /out/kokage-apt-source.txt
+else
+    echo 'disabled (no public key committed)' > /out/kokage-apt-source.txt
+fi
+mkdir -p config/packages.chroot
+bash scripts/build-kokage-package.sh config/includes.chroot config/packages.chroot
+cp config/packages.chroot/kokage-desktop_*.deb /out/
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
