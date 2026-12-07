@@ -1,0 +1,30 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Mon, 07 Dec 2026 22:44:16 +0000
+Description: Kokage OS components (Debian 13)
+Label: Kokage OS
+Origin: Kokage OS
+Suite: stable
+MD5Sum:
+ eb5745f12856eb346b1158573a545102              911 main/binary-amd64/Packages
+ fb2914dbb1fcd76ca715710c712835eb              684 main/binary-amd64/Packages.gz
+SHA1:
+ 3b153a82d7a745582dc13e0f894413984bf318e4              911 main/binary-amd64/Packages
+ b2458329128c6f7f6f53d24a70e43fd02496374e              684 main/binary-amd64/Packages.gz
+SHA256:
+ 8b193cf661d0b6ef20782b3a1e0179022da10d792a8766265e194b2bdb7258fc              911 main/binary-amd64/Packages
+ e99e3fbb0dbbf1b0eb11768d456e94eabce8248cb2d7e1b5f12fb22ed5d7a220              684 main/binary-amd64/Packages.gz
+SHA512:
+ 6ffe18c3f3f5ab82e4dd78fa674a232c4e1d85a551eed3aecb03d5531ce146f47c94e7f354b5434559d69b3218dd0a11bb27df0f39d7b1c993b1f6c0744b7442              911 main/binary-amd64/Packages
+ 8271750c5afbbed572b1d76e8b6d98151142b42001ab2ac54e5b6cccabab1c9bd8790ebe5cdab471faaeb859bff2b1a01018360d093f5e59c955c06b68269ec7              684 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQRR3bGGpMi4vWQPcMwdRrLi5+X9GwUCaxc2wAAKCRAdRrLi5+X9
+G5VWAP9hsTnLOwn+SefV3TXEH/79fFlyCWnIt03JUfkNX7YmCwEA1VB5/upkncR0
+8oxS8mNYDXIhFE9GKScIn6V6Plv9iA0=
+=dWEB
+-----END PGP SIGNATURE-----

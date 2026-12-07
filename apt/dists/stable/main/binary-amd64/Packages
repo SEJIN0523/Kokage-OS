@@ -1,0 +1,20 @@
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.0
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 42516
+Depends: python3, pkexec, lxqt-policykit, apt
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.0_amd64.deb
+Size: 9412148
+MD5sum: 5793f9f74acc52219302a7dd0f1b7f71
+SHA1: 8e37b752109dd78b157cd592a76d3a11d189a3ce
+SHA256: 67a9f11bfc59b34254f448e2fb5cf6695bd0b64746439215ab0a66c202df023f
+SHA512: 7a79675b4511f1fdc59ba81f2b7d92b4f820b56d0dc8c2762d896adc616d27a94fa10f5086d41539eef722e85bff6faa7cf90befb0819bbf681b7a3a0b7d1af6
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 개인 실사용 첫 버전 — Debian 13, LXQt + KWin
+ - 온라인 업데이트: 업데이트 확인 · 설치 · 마지막 업데이트 되돌리기
+ - 오른쪽 Alt 한/영 전환
+
