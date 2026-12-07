@@ -1,0 +1,30 @@
+#!/bin/sh
+# Live USB boot menu: Kokage names instead of Debian's generic labels and enough
+# time to pick "Install" on a laptop. GRUB/ISOLINUX fonts here are ASCII-only,
+# so labels stay English. Only exact upstream labels are replaced; anything
+# unexpected is left untouched (the menu still works with Debian's wording).
+# live-build runs binary hooks inside binary/.
+set -eu
+
+for file in boot/grub/grub.cfg boot/grub/install_start.cfg boot/grub/install.cfg \
+            isolinux/live.cfg isolinux/install.cfg isolinux/menu.cfg; do
+    [ -f "$file" ] || continue
+    sed -i \
+        -e 's/Live system (amd64 fail-safe mode)/Kokage OS - Try without installing (safe graphics)/' \
+        -e 's/Live system (amd64)/Kokage OS - Try without installing/' \
+        -e 's/"Start installer"/"Install Kokage OS"/' \
+        -e "s/'Start installer'/'Install Kokage OS'/" \
+        -e 's/\^Start installer$/^Install Kokage OS/' \
+        -e 's/^\(\s*menu label \)\^Install$/\1^Install Kokage OS/' \
+        -e 's/^\(\s*menu title \).*Boot menu.*$/\1Kokage OS/' \
+        "$file"
+done
+
+# 10 seconds on both firmware paths (ISOLINUX counts tenths of a second).
+if [ -f isolinux/isolinux.cfg ]; then
+    sed -i 's/^timeout .*/timeout 100/' isolinux/isolinux.cfg
+fi
+if [ -f boot/grub/config.cfg ]; then
+    sed -i '/^set timeout=/d' boot/grub/config.cfg
+    printf 'set timeout=10\n' >> boot/grub/config.cfg
+fi

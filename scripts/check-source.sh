@@ -58,5 +58,6 @@ python3 scripts/test-qmp-transport.py
 # v1 system pieces (feat/v1-system): Korean key, online update, taskbar, battery, network.
 python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' config/includes.chroot/usr/lib/kokage/update-helper
 sh -n config/includes.chroot/usr/bin/kokage-update
-shellcheck config/includes.chroot/usr/bin/kokage-update config/hooks/live/0460-kokage-update.hook.chroot
+sh -n config/includes.chroot/etc/grub.d/35_kokage_other_efi
+shellcheck config/includes.chroot/usr/bin/kokage-update config/includes.chroot/usr/bin/kokage-taskbar config/includes.chroot/etc/grub.d/35_kokage_other_efi
 python3 scripts/test-v1-system.py

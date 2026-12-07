@@ -2,3 +2,4 @@
 # Polkit command-line agent target and the desktop password prompt for kokage-update.
 pkexec
 lxqt-policykit
+os-prober

@@ -1,0 +1,48 @@
+#!/bin/sh
+# Kokage: boot entries for UEFI systems on other EFI system partitions that
+# os-prober does not list (Fedora-based Hiyori OS, other Linux with shim).
+# Windows is left to os-prober. Partitions are mounted read-only only for the
+# moment of the check, like os-prober does. Any failure only skips the entry.
+set -u
+[ -d /sys/firmware/efi ] || exit 0
+command -v lsblk >/dev/null 2>&1 || exit 0
+ESP_TYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+own=$(findmnt -n -o SOURCE /boot/efi 2>/dev/null || true)
+lsblk -rpn -o PATH,PARTTYPE 2>/dev/null | while read -r dev type; do
+    [ "$(printf '%s' "$type" | tr 'A-F' 'a-f')" = "$ESP_TYPE" ] || continue
+    [ "$dev" != "$own" ] || continue
+    uuid=$(blkid -s UUID -o value "$dev" 2>/dev/null) || continue
+    [ -n "$uuid" ] || continue
+    mnt=$(mktemp -d /tmp/kokage-esp.XXXXXX) || continue
+    if mount -o ro,nosuid,nodev,noexec "$dev" "$mnt" 2>/dev/null; then
+        for dir in "$mnt"/EFI/*; do
+            [ -d "$dir" ] || continue
+            name=$(basename "$dir")
+            case "$name" in *[!A-Za-z0-9._-]*) continue ;; esac
+            case "$(printf '%s' "$name" | tr 'A-Z' 'a-z')" in
+                boot|microsoft|debian|kokage) continue ;;
+            esac
+            loader=""
+            for candidate in shimx64.efi grubx64.efi; do
+                if [ -f "$dir/$candidate" ]; then loader="$candidate"; break; fi
+            done
+            [ -n "$loader" ] || continue
+            case "$(printf '%s' "$name" | tr 'A-Z' 'a-z')" in
+                fedora) title="Hiyori OS / Fedora" ;;
+                *) title="$name" ;;
+            esac
+            echo "Found other UEFI system: $title on $dev" >&2
+            cat <<ENTRY
+menuentry '$title (other disk)' --class os {
+	insmod part_gpt
+	insmod fat
+	search --no-floppy --fs-uuid --set=root $uuid
+	chainloader /EFI/$name/$loader
+}
+ENTRY
+        done
+        umount "$mnt" 2>/dev/null || true
+    fi
+    rmdir "$mnt" 2>/dev/null || true
+done
+exit 0

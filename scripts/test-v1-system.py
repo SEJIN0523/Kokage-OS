@@ -268,6 +268,58 @@ def test_taskbar():
     print("PASS: kokage-taskbar status, five settings, pinned apps preserved, invalid values refused, dry-run")
 
 
+def test_boot_menus():
+    hook = ROOT / "config/hooks/live/0210-kokage-boot-menu.hook.binary"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / "boot/grub").mkdir(parents=True)
+        (tmp / "isolinux").mkdir()
+        (tmp / "boot/grub/grub.cfg").write_text(
+            'menuentry "Live system (amd64)" --hotkey=l {\n}\nmenuentry "Live system (amd64 fail-safe mode)" {\n}\n'
+            'menuentry "Start installer" --hotkey=i {\n}\nmenuentry "Start installer with speech synthesis" {\n}\n')
+        (tmp / "boot/grub/config.cfg").write_text("set default=0\nset timeout=3\n")
+        (tmp / "isolinux/isolinux.cfg").write_text("timeout 30\n")
+        (tmp / "isolinux/live.cfg").write_text("label live-amd64\n\tmenu label ^Live system (amd64)\n")
+        subprocess.run(["sh", str(hook)], cwd=tmp, check=True)
+        grub = (tmp / "boot/grub/grub.cfg").read_text()
+        check('"Kokage OS - Try without installing"' in grub and "(safe graphics)" in grub, "live entries renamed")
+        check('"Install Kokage OS"' in grub and "Start installer with speech synthesis" in grub, "installer renamed, others kept")
+        check(grub.isascii(), "GRUB fonts are ASCII-only")
+        check((tmp / "boot/grub/config.cfg").read_text().count("set timeout=") == 1 and "set timeout=10" in
+              (tmp / "boot/grub/config.cfg").read_text(), "GRUB waits 10 s")
+        check("timeout 100" in (tmp / "isolinux/isolinux.cfg").read_text(), "ISOLINUX waits 10 s")
+        check("^Kokage OS - Try without installing" in (tmp / "isolinux/live.cfg").read_text(), "BIOS menu renamed")
+
+    script = ROOT / "config/includes.chroot/etc/grub.d/35_kokage_other_efi"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        esp = tmp / "esp-hiyori/EFI"
+        for d, f in (("fedora", "shimx64.efi"), ("BOOT", "BOOTX64.EFI"), ("Microsoft", "bootmgfw.efi"), ("bad name", "shimx64.efi")):
+            (esp / d).mkdir(parents=True)
+            (esp / d / f).write_text("x")
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        fakes = {
+            "lsblk": "printf '/dev/nvme0n1p1 C12A7328-F81F-11D2-BA4B-00A0C93EC93B\\n/dev/nvme1n1p1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b\\n/dev/nvme1n1p2 0fc63daf-8483-4772-8e79-3d69d8477de4\\n'",
+            "findmnt": "echo /dev/nvme0n1p1",
+            "blkid": "echo ABCD-1234",
+            "mount": f'cp -r {tmp}/esp-hiyori/EFI "${{@: -1}}/"',
+            "umount": "exit 0",
+        }
+        for name, body in fakes.items():
+            (bin_dir / name).write_text("#!/bin/bash\n" + body + "\n")
+            (bin_dir / name).chmod(0o755)
+        efi = Path("/sys/firmware/efi")
+        text = (script.read_text().replace("[ -d /sys/firmware/efi ] || exit 0", "")
+                if not efi.is_dir() else script.read_text())
+        out = subprocess.run(["sh", "-c", text], env=dict(os.environ, PATH=f"{bin_dir}:/usr/bin:/bin"),
+                             capture_output=True, text=True, timeout=20).stdout
+        check(out.count("menuentry") == 1, "one entry (own ESP, Windows, BOOT and unsafe names skipped): " + out)
+        check("menuentry 'Hiyori OS / Fedora (other disk)'" in out and "--fs-uuid --set=root ABCD-1234" in out
+              and "chainloader /EFI/fedora/shimx64.efi" in out, "Hiyori chainloads its own shim")
+    print("PASS: Live USB menu names and 10 s timeout; installed GRUB lists Hiyori from its own ESP")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -275,3 +327,4 @@ if __name__ == "__main__":
     test_policy()
     test_helper_jobs()
     test_taskbar()
+    test_boot_menus()
