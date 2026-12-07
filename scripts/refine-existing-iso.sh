@@ -85,6 +85,8 @@ else
     cp native/kokage-control/main.cpp "$sdk/tmp/kokage-control/"
     cp scripts/build-control.sh "$sdk/tmp/kokage-control/build.sh"
     chroot "$sdk" /bin/bash /tmp/kokage-control/build.sh /tmp/kokage-control
+    cp scripts/check-native-kit.sh "$sdk/tmp/kokage-control/"
+    chroot "$sdk" /bin/bash /tmp/kokage-control/check-native-kit.sh /tmp/kokage-control > "$out/qt-kit-check.log" 2>&1
     cp "$sdk/tmp/kokage-control/kokage-control" "$root/usr/bin/kokage-control"
     # Resolve against the deliverable's unchanged runtime, never the SDK.
     for binary in /usr/bin/kokage-control /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so; do
@@ -97,6 +99,17 @@ else
     rm -rf -- "$sdk"
 fi
 python3 scripts/stage-design.py "$root"
+{
+    chroot "$root" dpkg-query -W lxqt-session lxqt-panel kwin-x11 kwin-style-breeze lightdm-gtk-greeter xss-lock i3lock libqt6core6t64
+    for family in "Pretendard Variable" "JetBrains Mono"; do
+        chroot "$root" fc-match -f '%{family}: %{file}\n' "$family"
+    done
+    greeter=$(chroot "$root" dpkg-query -L lightdm-gtk-greeter | awk '/\/sbin\/lightdm-gtk-greeter$/{print; exit}')
+    test -n "$greeter"
+    for option in xft-dpi round-user-image '~layout'; do
+        if grep -aFq -- "$option" "$root/$greeter"; then printf '%s: present in greeter binary\n' "$option"; else printf '%s: unconfirmed\n' "$option"; fi
+    done
+} > "$out/debian-ui-runtime.txt"
 for variant in light dark; do
     rsvg-convert -w 1920 -h 1200 "$root/usr/share/kokage/azure/lock-$variant.svg" -o "$root/usr/share/kokage/azure/lock-$variant.png"
     rsvg-convert -w 3840 -h 2400 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"

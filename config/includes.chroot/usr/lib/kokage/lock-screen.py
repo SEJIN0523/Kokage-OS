@@ -34,19 +34,19 @@ def themed_arguments(share, variant):
     base=['--nofork','--color='+p['window'].lstrip('#'),'--image='+str(share/f'lock-{variant}.png')]
     rgba=lambda key:p[key].lstrip('#')+'ff'
     return ['/usr/libexec/kokage/i3lock-color',*base,'--fill','--clock','--force-clock',
-        '--refresh-rate=1','--time-str=%H:%M','--date-str=%m월 %d일 %A',
+        '--refresh-rate=1','--time-str=%H:%M','--date-str=%-m월 %-d일 %A',
         '--time-font='+font,'--date-font='+font,
         '--verif-font='+font,'--wrong-font='+font,
         '--greeter-font='+font,'--layout-font='+font,
-        '--time-size=44','--date-size=14','--verif-size=15','--wrong-size=14',
+        '--time-size='+str(tokens['type']['roles']['clock']['px']),'--date-size=14','--verif-size=15','--wrong-size=14',
         '--greeter-size=14','--keylayout=1','--radius=32','--ring-width=2',
-        '--ind-pos=x+w/2:y+h/2+60','--time-pos=x+w/2:y+h/2-100',
+        '--ind-pos=x+w/2:y+h/2+60','--time-pos=x+w/2:y+h/2-110',
         '--date-pos=x+w/2:y+h/2-70','--greeter-pos=x+w/2:y+h/2+125',
         '--greeter-text=암호를 입력하여 잠금 해제','--verif-text=인증 중',
         '--wrong-text=인증 실패','--noinput-text=암호 입력',
         '--time-color='+rgba('text'),'--date-color='+rgba('textSub'),
         '--greeter-color='+rgba('textSub'),'--layout-color='+rgba('textSub'),
-        '--verif-color='+rgba('text'),'--wrong-color='+rgba('text'),
+        '--modif-color='+rgba('warning'),'--verif-color='+rgba('text'),'--wrong-color='+rgba('text'),
         '--inside-color='+rgba('surface'),'--ring-color='+rgba('border'),
         '--insidever-color='+rgba('selection'),'--ringver-color='+rgba('accent'),
         '--insidewrong-color='+rgba('surface'),'--ringwrong-color='+rgba('danger'),
@@ -55,11 +55,6 @@ def themed_arguments(share, variant):
 
 if __name__=='__main__':
     args=arguments(color=Path('/usr/libexec/kokage/i3lock-color').is_file())
-    scale=preferences(Path.home()).get('scale')
-    if scale==2:
-        # Upstream uses Xft.dpi, not QT_SCALE_FACTOR. XENVIRONMENT overrides
-        # its X resource lookup for this exec only, without mutating xrdb.
-        os.environ['XENVIRONMENT']='/usr/share/kokage/azure/locker-2x.Xresources'
     # Python normally marks inherited fds non-inheritable; explicitly retain the
     # xss-lock readiness descriptor across our final exec, without reading it.
     if 'XSS_SLEEP_LOCK_FD' in os.environ:

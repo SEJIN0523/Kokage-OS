@@ -67,7 +67,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                                         'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json',
                                         'featherpad/fp.conf')]
     if explicit_scale:
-        files.append(config / 'lxqt/session.conf')
+        files.append(config / ('kokage/xft-dpi' if kwin else 'lxqt/session.conf'))
     if kwin:
         files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
     active_files=[path for index,path in enumerate(files) if not (kwin and index==2)]
@@ -180,10 +180,13 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
-        ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
+        if kwin:
+            atomic(files[8], f'{int(96 * scale)}\n')
+        else:
+            ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     if kwin:
         from azure_kwin import apply as apply_kwin
-        apply_kwin(config, variant, scale, defaults, SHARE, ini, ui_font, mono_font)
+        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:

@@ -149,7 +149,9 @@ with tempfile.TemporaryDirectory() as temporary:
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('light',home,scale=2,backend='kwin')
         assert not (home/'.config/plasma-workspace').exists()
-        assert 'Noto Sans CJK KR,22,' in (home/'.config/kdeglobals').read_text()
+        assert (home/'.config/kokage/xft-dpi').read_text().strip() == '192'
+        assert not (home/'.config/lxqt/session.conf').exists()
+        assert 'Pretendard Variable,10.5,' in (home/'.config/kdeglobals').read_text()
         assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
         # KWin legitimately updates its volatile GL probe during theme changes.
         kwin.write_bytes(kwin.read_bytes()+b'[Compositing]\nLastFailureTimestamp=1234\n')

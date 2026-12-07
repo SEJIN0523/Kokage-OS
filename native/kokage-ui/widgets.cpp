@@ -1,9 +1,14 @@
 #include "widgets.h"
 #include <QtWidgets>
-#include <QJsonDocument>
-#include <QJsonObject>
 
 namespace KokageUi {
+void setTextRole(QWidget &widget, Tokens::TextRole role) {
+    auto font = widget.font();
+    font.setPointSizeF(role.points);
+    font.setWeight(static_cast<QFont::Weight>(role.weight));
+    widget.setFont(font);
+}
+
 QLabel *label(const QString &text, QWidget *parent) {
     auto *result = new QLabel(text, parent);
     result->setTextFormat(Qt::PlainText);
@@ -12,10 +17,27 @@ QLabel *label(const QString &text, QWidget *parent) {
     return result;
 }
 
+namespace {
+class InfoCard final : public QFrame {
+    void paintEvent(QPaintEvent *) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(palette().mid(), Tokens::borderWidth));
+        painter.setBrush(palette().base());
+        const qreal inset = Tokens::borderWidth / 2.0;
+        painter.drawRoundedRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset),
+                                Tokens::cardRadius, Tokens::cardRadius);
+    }
+};
+}
+
 QFrame *card(const QString &title, const QString &value, const QString &icon) {
-    auto *frame = new QFrame;
-    frame->setProperty("role", "card");
+    auto *frame = new InfoCard;
+    frame->setAccessibleName(title);
     auto *layout = new QVBoxLayout(frame);
+    const int padding = Tokens::cardPadding;
+    layout->setContentsMargins(padding, padding, padding, padding);
+    layout->setSpacing(Tokens::labelGap);
     auto *row = new QHBoxLayout;
     if (!icon.isEmpty()) {
         auto *image = new QLabel;
@@ -24,43 +46,53 @@ QFrame *card(const QString &title, const QString &value, const QString &icon) {
         row->addWidget(image);
     }
     auto *caption = label(title);
-    caption->setProperty("role", "caption");
+    setTextRole(*caption, Tokens::subtitle);
     row->addWidget(caption, 1);
     layout->addLayout(row);
-    auto *body = label(value);
-    auto font = body->font();
-    font.setWeight(QFont::DemiBold);
-    body->setFont(font);
-    layout->addWidget(body);
+    layout->addWidget(label(value));
     return frame;
 }
 
+Sidebar::Sidebar(QWidget *parent) : QListWidget(parent) {
+    setObjectName("settingsNav");
+    setAccessibleName(tr("설정 페이지"));
+    setFrameShape(QFrame::NoFrame);
+    setIconSize(QSize(Tokens::sidebarIcon, Tokens::sidebarIcon));
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setTextElideMode(Qt::ElideRight);
+    setSelectionMode(QAbstractItemView::SingleSelection);
+    setTextRole(*this, Tokens::label);
+    setCompact(false);
+}
+
+void Sidebar::addPage(const QString &title, const QString &description, const QIcon &icon) {
+    auto *entry = new QListWidgetItem(icon, title, this);
+    entry->setData(Qt::UserRole, title);
+    entry->setData(Qt::AccessibleTextRole, description);
+    entry->setToolTip(description);
+    entry->setSizeHint(QSize(0, Tokens::rowHeight));
+}
+
+void Sidebar::setCompact(bool compact) {
+    setFixedWidth(compact ? Tokens::sidebarCollapsed : Tokens::sidebarWidth);
+    for (int row = 0; row < count(); ++row) {
+        auto *entry = item(row);
+        entry->setText(compact && !entry->icon().isNull() ? QString() : entry->data(Qt::UserRole).toString());
+    }
+}
+
 void applyAppearance(QWidget &root) {
-    // Desktop owns palette, icon theme and fonts. Respect a custom palette.
-    static const QJsonObject tokens = [] {
-        QFile file(QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                                          "kokage/design/kokage-tokens.json"));
-        if (!file.open(QIODevice::ReadOnly)) return QJsonObject{};
-        return QJsonDocument::fromJson(file.readAll()).object();
-    }();
-    const auto palette = QApplication::palette();
-    const auto window = palette.color(QPalette::Window);
-    const auto azure = tokens["themes"].toObject()["azure"].toObject();
-    const auto colors = azure[window.lightness() < 128 ? "dark" : "light"].toObject();
-    if (window != QColor(colors["window"].toString())) {
-        if (!root.styleSheet().isEmpty()) root.setStyleSheet(QString());
+    const auto desktop = QApplication::palette();
+    auto palette = desktop;
+    const auto window = desktop.color(QPalette::Window);
+    if (window == QColor(Tokens::lightWindow))
+        Tokens::lightPalette(palette);
+    else if (window == QColor(Tokens::darkWindow))
+        Tokens::darkPalette(palette);
+    else {
+        root.setPalette(QPalette());
         return;
     }
-    const auto radius = tokens["radius"].toObject()["card"].toInt();
-    const auto line = tokens["line"].toObject()["width"].toInt();
-    const auto style = QStringLiteral(
-        "QFrame[role=card], QPushButton[role=mode] { background:%1; border:%2px solid %3; border-radius:%4px; }"
-        "QPushButton[role=mode]:checked { background:%5; border-color:%6; }"
-        "QPushButton[role=mode]:focus { border-color:%7; }"
-        "QLabel[role=caption] { color:%8; } QLabel[role=modeBadge] { color:%6; font-weight:bold; }")
-        .arg(colors["surface"].toString()).arg(line).arg(colors["border"].toString()).arg(radius)
-        .arg(colors["selection"].toString(), colors["accent"].toString(), colors["focus"].toString(),
-             colors["textSub"].toString());
-    if (root.styleSheet() != style) root.setStyleSheet(style);
+    root.setPalette(palette);
 }
 }

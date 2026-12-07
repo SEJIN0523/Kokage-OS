@@ -25,17 +25,17 @@ jobs:
           sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev xvfb xauth xdotool
           bash scripts/build-native-style.sh native/kokage-style
           bash scripts/build-control.sh native/kokage-control
+          bash scripts/check-native-kit.sh native/kokage-control
           QT_QPA_PLATFORM=offscreen timeout 2 native/kokage-control/kokage-control --help
       - name: Compare Control Center before and after on one X11 display
         run: |
           baseline="$RUNNER_TEMP/control-before"
           mkdir -p "$baseline" "$RUNNER_TEMP/share/kokage/design"
           cp design/tokens/kokage-tokens.json "$RUNNER_TEMP/share/kokage/design/"
-          git show f707dc7fa1f1b2ae2d2b26c3ba327879715dd687:native/kokage-control/main.cpp > "$baseline/main.cpp"
-          git show f707dc7fa1f1b2ae2d2b26c3ba327879715dd687:scripts/build-control.sh > "$baseline/build.sh"
-          bash "$baseline/build.sh" "$baseline"
+          git archive 703b815d597234d9efdd2b421e0bf0388305ff81 native/kokage-ui native/kokage-control scripts/build-control.sh | tar -x -C "$baseline"
+          bash "$baseline/scripts/build-control.sh" "$baseline/native/kokage-control"
           export XDG_DATA_DIRS="$RUNNER_TEMP/share:/usr/local/share:/usr/share"
-          xvfb-run -a -s '-screen 0 1280x800x24' python3 - "$baseline/kokage-control" native/kokage-control/kokage-control <<'PY'
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 - "$baseline/native/kokage-control/kokage-control" native/kokage-control/kokage-control <<'PY'
           import pathlib, statistics, subprocess, sys, time
           samples={key:[] for key in ('before','after')}
           for order in (('before','after'),('after','before'),('before','after')):
@@ -44,7 +44,10 @@ jobs:
                   start=time.monotonic()
                   with subprocess.Popen([binary,'-style','Fusion','--page','apps']) as app:
                       try:
-                          subprocess.run(['xdotool','search','--sync','--onlyvisible','--pid',str(app.pid),'--name','Kokage'],timeout=10,check=True,stdout=subprocess.DEVNULL)
+                          while subprocess.run(['xdotool','search','--onlyvisible','--pid',str(app.pid),'--name','Kokage'],stdout=subprocess.DEVNULL).returncode:
+                              if app.poll() is not None or time.monotonic() - start > 10:
+                                  raise RuntimeError(f'{key} window failed to map')
+                              time.sleep(.01)
                           elapsed=(time.monotonic()-start)*1000
                           time.sleep(.5)
                           rows=pathlib.Path(f'/proc/{app.pid}/smaps_rollup').read_text().splitlines()

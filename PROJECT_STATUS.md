@@ -1,5 +1,9 @@
 # Project status
 
+## 디자인 시스템 v2 통합
+
+PR #10에서 디자인 원본 PR #11 `d103acbf7ec9e57ef62eebda72fe2c91d66bda59`와 PR #12 `f87fe4b12b52515a2b1817728ed296c37c46d947`를 사용한다. 앱용 토큰으로 Qt 팔레트와 공통 치수를 생성한다. Control Center가 정보 카드, 반응형 사이드바, 제목 체계 및 F6 영역 이동을 사용한다. Debian 패키지의 정적 Pretendard와 중복되지 않도록 기존 OFL Variable 원본을 유지한다. 비교 기준은 703b815 ISO다.
+
 ## 2026-12-07 · LXQt/KWin 및 디자인 v1 통합
 
 PR #11 d103acb의 원본 토큰과 SVG를 PR #10에 도입했다. 정적 Qt Widgets 라이브러리의 첫 소비자는 Control Center다. 세부 컴포넌트는 후속 디자인 명세와 실제 화면 검토를 거친다.

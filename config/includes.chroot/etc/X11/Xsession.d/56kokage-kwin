@@ -1,7 +1,24 @@
 #!/bin/sh
-# Keep LXQt's platform integration and Kokage's small Breeze proxy adapter.
+# Sourced by Debian Xsession before LXQt, KWin and user applications start.
 if [ -f /usr/share/kokage/kwin-session ]; then
     KOKAGE_STYLE_BASE=Breeze
     KOKAGE_LXQT_KWIN=1
     export KOKAGE_STYLE_BASE KOKAGE_LXQT_KWIN
+    kokage_dpi_file=${XDG_CONFIG_HOME:-$HOME/.config}/kokage/xft-dpi
+    # Existing environment and LXQt's saved Qt multiplier take precedence.
+    if [ -r "$kokage_dpi_file" ] && [ -z "${QT_SCALE_FACTOR:-}" ] &&
+       ! grep -Eq '^[[:space:]]*QT_(SCREEN_)?SCALE_FACTOR(S)?[[:space:]]*=' "${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/session.conf" 2>/dev/null; then
+        kokage_dpi=$(cat "$kokage_dpi_file")
+        case "$kokage_dpi" in
+            96|120|144|192)
+                printf 'Xft.dpi: %s\n' "$kokage_dpi" | xrdb -merge
+                if [ "$kokage_dpi" = 192 ]; then
+                    : "${GDK_SCALE:=2}" "${GDK_DPI_SCALE:=0.5}"
+                    export GDK_SCALE GDK_DPI_SCALE
+                fi
+                ;;
+        esac
+        unset kokage_dpi
+    fi
+    unset kokage_dpi_file
 fi

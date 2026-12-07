@@ -1,14 +1,14 @@
 # Kokage OS — Master Plan
 
-## 현재 적용 정책 · PR #10과 디자인 시스템 v1
+## 현재 적용 정책 · LXQt + KWin과 디자인 시스템 v2
 
 Debian 13 Stable, AMD/Intel x86-64, LXQt + KWin X11, Firefox ESR을 기준으로 개발한다. Files, Control Center, Essentials, System Profiles와 검증된 ISO를 보존한다. Plasma Workspace와 Openbox 전용 테마는 기본 세션에서 제외한다. Hiyori OS는 라이선스와 호환성을 확인한 읽기 전용 참고 자료다.
 
-Claude와 사용자가 디자인을 결정한다. Codex는 [PR #11](https://github.com/SEJIN0523/Kokage-OS/pull/11)의 `design/tokens/kokage-tokens.json`과 그로부터 생성된 SVG·테마를 연결하고 검증한다. 이전 Azure 시안·로고·폰트 규격은 비교 이력이다. 원본을 직접 편집하지 않는다. 구현 제약은 해당 구성 요소와 이유를 기록해 디자인 검토에 전달한다. 블러, 반투명, 그림자는 기본 효과에서 제외한다.
+Claude와 사용자가 디자인을 결정한다. PR #11의 원본 자산(d103acb)과 PR #12의 공통 디자인 시스템(f87fe4b)을 개발 브랜치에서 함께 사용한다. `design/tokens/kokage-tokens.json`에서 생성된 `kokage-ui-tokens.json`을 앱용 Qt 코드의 입력으로 사용한다. 컴포넌트와 화면 규격은 `design/UI_KIT.md`, `design/components/`, `design/screens/`, `design/system/`을 따른다. 디자인 담당의 생성물을 직접 수정하지 않는다. 현재 글꼴은 Pretendard Variable과 JetBrains Mono다. 이전 시안은 이력으로 보존한다. 블러, 투명 효과와 그림자는 끈다.
 
 Kokage UI Kit는 C++/Qt 6 Widgets 공통 라이브러리다. Control Center에서 쓰는 기능부터 분리하고, Qt 팔레트·스타일·레이아웃·아이콘 테마와 기본 접근성, 키보드 탐색, HiDPI, 다국어 기능을 활용한다. 하드웨어·저장장치·인증·전원 동작은 개별 앱과 기존 시스템이 담당한다. QML은 필요성이 확인된 화면에서만 사용한다. 신규 렌더러와 상주 서비스는 도입하지 않는다.
 
-Claude의 후속 규격에 따라 선택 컨트롤, 사이드바·탭, 카드·목록·표·트리, 진행률·그래프, 대화상자·알림, 로딩·빈 상태·미지원 상태를 실제 수요에 맞춰 확장한다. 이후 Files, System Monitor, Battery, Software Manager에서 순차 재사용한다. 앱 실행 시간과 PSS를 같은 조건에서 비교하고 사용자 설정 복원, 잠금·절전·PAM 회귀를 검증한다. 실기기 측정 전 배터리 절감 효과를 확정하지 않는다.
+PR #12의 컴포넌트 규격에 따라 선택 컨트롤, 사이드바·탭, 카드·목록·표·트리, 진행률·그래프, 대화상자·알림, 로딩·빈 상태·미지원 상태를 실제 수요에 맞춰 확장한다. 이후 Files, System Monitor, Battery, Software Manager에서 순차 재사용한다. 앱 실행 시간과 PSS를 같은 조건에서 비교하고 사용자 설정 복원, 잠금·절전·PAM 회귀를 검증한다. 실기기 측정 전 배터리 절감 효과를 확정하지 않는다.
 
 최종 디자인은 Claude와 사용자가 검토한다. 안정 main 병합과 공개 Release에는 별도 승인이 필요하다. 아래의 날짜별 과거 방침과 충돌하면 이 절이 우선한다.
 

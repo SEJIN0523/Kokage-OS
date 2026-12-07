@@ -18,7 +18,7 @@ LXQtPanel QLabel {
 }
 LXQtPanel QToolButton {
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 2px 6px;
     margin: 3px 1px;
     background: transparent;
@@ -40,7 +40,7 @@ LXQtPanel QToolButton:pressed {
 #TaskBar QToolButton:hover {
     color: #E8EEF8;
     background-color: #16203A;
-    border-radius: 7px;
+    border-radius: 8px;
 }
 #TaskBar QToolButton:checked {
     color: #E8EEF8;
@@ -63,17 +63,18 @@ LXQtPanel QToolButton:pressed {
 }
 
 QToolTip {
-    background-color: #131B2F;
+    background-color: #1F2A45;
     color: #E8EEF8;
-    border: 1px solid #263354;
+    border: 1px solid #33436A;
     border-radius: 7px;
     padding: 4px 8px;
 }
 
 QMenu {
-    background-color: #131B2F;
+    background-color: #18223A;
     color: #E8EEF8;
     border: 1px solid #263354;
+    border-radius: 8px;
     padding: 4px;
 }
 QMenu::item {
@@ -96,8 +97,8 @@ QMenu::separator {
 QLineEdit {
     background-color: #0B1224;
     color: #E8EEF8;
-    border: 1px solid #1A2440;
-    border-radius: 7px;
+    border: 1px solid #6B7DA0;
+    border-radius: 8px;
     padding: 3px 8px;
     selection-background-color: #5195E1;
     selection-color: #0C1222;

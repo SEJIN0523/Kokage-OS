@@ -20,6 +20,7 @@ def install(root):
 
     source = DESIGN / "tokens/kokage-tokens.json"
     copy(source, share / "kokage/design/kokage-tokens.json")
+    copy(DESIGN / "tokens/kokage-ui-tokens.json", share / "kokage/design/kokage-ui-tokens.json")
     tokens = json.loads(source.read_bytes())
     for variant in ("light", "dark"):
         name = "Kokage-Azure-" + variant.title()
@@ -59,11 +60,12 @@ def install(root):
                        encoding="utf-8")
     mark = DESIGN / "logo/kokage-mark-on-dark.svg"
     copy(mark, azure / "logo.svg")
-    copy(mark, azure / "avatar-placeholder.svg")
+    copy(DESIGN / "logo/kokage-app-tile-navy.svg", azure / "avatar-placeholder.svg")
     greeter = share / "lightdm/lightdm-gtk-greeter.conf.d/50-kokage-azure.conf"
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(greeter, encoding="utf-8")
-    cfg["greeter"]["font-name"] = tokens["type"]["ui"]["family"] + " 10"
+    cfg["greeter"]["font-name"] = tokens["type"]["ui"]["family"] + " " + str(tokens["type"]["roles"]["body"]["pt"])
+    cfg["greeter"]["indicators"] = "~session;~a11y;~layout;~spacer;~clock;~power"
     cfg["greeter"]["icon-theme-name"] = "Kokage-Azure-Dark"
     with greeter.open("w", encoding="utf-8") as stream:
         cfg.write(stream, space_around_delimiters=False)

@@ -1,5 +1,6 @@
 """Check the active design without writing into Claude's source tree."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,14 @@ with tempfile.TemporaryDirectory() as directory:
             if path.suffix == '.svg':
                 ET.parse(path)
     subprocess.run([sys.executable, str(staging / 'design/tools/build_assets.py'), '--check'], check=True)
+
+sys.path.insert(0, str(root / "design/tools"))
+from build_ui import flat_tokens
+assert json.loads(flat_tokens()) == json.loads((root / "design/tokens/kokage-ui-tokens.json").read_bytes())
+for folder in ("screens", "system", "components"):
+    for path in (root / "design" / folder).rglob("*.svg"):
+        ET.parse(path)
+subprocess.run([sys.executable, str(root / "scripts/generate-ui-header.py"), "--check"], check=True)
 
 boot = (root / 'config/includes.chroot/usr/share/plymouth/themes/kokage/kokage.script').read_text(encoding='utf-8')
 assert 'SetUpdateStatusFunction' in boot and 'SetBootProgressFunction' not in boot and 'SetRefreshFunction' not in boot

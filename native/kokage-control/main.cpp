@@ -15,7 +15,8 @@ static QString sizeText(double bytes) {
 }
 
 class Control final : public QMainWindow {
-    QListWidget *nav;
+    KokageUi::Sidebar *nav = nullptr;
+    QLabel *brand = nullptr;
     QStackedWidget *pages;
     QHash<QString,QVBoxLayout *> layouts;
     QHash<QString,QWidget *> dataAreas;
@@ -34,7 +35,7 @@ class Control final : public QMainWindow {
             QMessageBox::warning(this,"실행할 수 없습니다", "필요한 프로그램이 설치되지 않았거나 실행에 실패했습니다.\n"+program);
     }
     QPushButton *action(QVBoxLayout *layout, const QString &text, const QString &program, const QStringList &args={}) {
-        auto *b=new QPushButton(text); b->setMinimumHeight(34); b->setCursor(Qt::PointingHandCursor);
+        auto *b=new QPushButton(text); b->setMinimumHeight(KokageUi::Tokens::controlHeight); b->setCursor(Qt::PointingHandCursor);
         b->setEnabled(!QStandardPaths::findExecutable(program).isEmpty());
         if (!b->isEnabled()) b->setToolTip("이 기능을 제공하는 프로그램이 설치되지 않았습니다.");
         connect(b,&QPushButton::clicked,this,[=,this]{launch(program,args);}); layout->addWidget(b); return b;
@@ -113,7 +114,7 @@ class Control final : public QMainWindow {
             if(id=="power" && title!="배터리") continue;
             if(id=="hardware" && title=="배터리") continue;
             auto *group=new QWidget;auto *grid=new QGridLayout(group);grid->setContentsMargins(0,0,0,0);grid->setSpacing(12);
-            auto *heading=label(title);auto f=heading->font();f.setBold(true);heading->setFont(f);grid->addWidget(heading,0,0,1,2);
+            auto *heading=label(title);KokageUi::setTextRole(*heading, KokageUi::Tokens::title);grid->addWidget(heading,0,0,1,2);
             int index=0;
             for(const auto &rowValue:section["rows"].toArray()) {
                 const auto row=rowValue.toArray();if(row.size()!=2)continue;
@@ -180,6 +181,14 @@ class Control final : public QMainWindow {
         timer->start(12000);
     }
 protected:
+    void resizeEvent(QResizeEvent *event) override {
+        QMainWindow::resizeEvent(event);
+        if (nav) {
+            const bool compact = event->size().width() < 720;
+            nav->setCompact(compact);
+            brand->setVisible(!compact);
+        }
+    }
     void changeEvent(QEvent *event) override {
         QMainWindow::changeEvent(event);
         if(event->type()==QEvent::ApplicationPaletteChange && centralWidget())KokageUi::applyAppearance(*this);
@@ -197,19 +206,25 @@ public:
         setWindowTitle("Kokage 설정");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
         const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
         resize(qMax(640,qMin(1000,available.width())),qMax(440,qMin(710,available.height())));
-        auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(16);
-        auto *left=new QVBoxLayout;auto *brand=label("Kokage 설정");auto font=brand->font();font.setPointSizeF(15);font.setWeight(QFont::DemiBold);brand->setFont(font);left->addWidget(brand);left->addSpacing(16);
-        nav=new QListWidget;nav->setObjectName("settingsNav");nav->setFixedWidth(180);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(4);nav->setIconSize(QSize(20,20));
-        nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);nav->setTextElideMode(Qt::ElideRight);left->addWidget(nav,1);outer->addLayout(left);
+        auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);const int margin = KokageUi::Tokens::pageMargin;
+        outer->setContentsMargins(margin, margin, margin, margin);
+        outer->setSpacing(KokageUi::Tokens::sectionGap);
+        auto *left = new QVBoxLayout;
+        brand = label("Kokage 설정");
+        KokageUi::setTextRole(*brand, KokageUi::Tokens::pageTitle);
+        left->addWidget(brand);
+        nav = new KokageUi::Sidebar;
+        left->addWidget(nav, 1);
+        outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
         const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","시스템 모드","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
         const QStringList icons={"computer","network-wireless","video-display","audio-volume-high","preferences-desktop-theme","preferences-system-performance","utilities-system-monitor","battery","drive-harddisk","system-software-update","applications-other"};
         for(int i=0;i<ids.size();++i) {
             const auto navigationTitle=ids[i]=="network"?QStringLiteral("네트워크"):ids[i]=="display"?QStringLiteral("디스플레이"):titles[i];
-            auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),navigationTitle,nav);item->setToolTip(titles[i]);item->setSizeHint(QSize(170,38));
+            nav->addPage(navigationTitle, titles[i], QIcon::fromTheme(icons[i]));
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
-            auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(15);f.setWeight(QFont::DemiBold);heading->setFont(f);layout->addWidget(heading);
+            auto *heading=label(titles[i]);KokageUi::setTextRole(*heading, KokageUi::Tokens::pageTitle);layout->addWidget(heading);
             if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network" || ids[i]=="profiles") {
                 auto *refreshButton=new QPushButton("새로 고침 / 수집 취소");layout->addWidget(refreshButton);
                 connect(refreshButton,&QPushButton::clicked,this,[=,this]{refresh(ids[i]);});
@@ -228,7 +243,7 @@ public:
             action(layouts["display"],"화면 배치 · 해상도 · 배율","lxqt-config-monitor");
             action(layouts["display"],"밝기 조절","lxqt-config-brightness");
         }
-        layouts["display"]->addWidget(label("지원되는 밝기 장치만 조절할 수 있습니다. HiDPI 전체 적용에는 다시 로그인이 필요할 수 있습니다."));
+        layouts["display"]->addWidget(label("지원되는 밝기 장치만 조절할 수 있습니다. X11에서는 모든 모니터에 같은 배율을 사용합니다. 배율 변경은 다시 로그인하면 적용됩니다."));
         if(plasma) {
             action(layouts["audio"],"출력 · 입력 · 마이크","systemsettings",{"kcm_pulseaudio"});
             action(layouts["audio"],"키보드","systemsettings",{"kcm_keyboard"});
@@ -255,7 +270,7 @@ public:
             auto *button=new QPushButton;button->setProperty("role","mode");button->setProperty("mode",mode[0]);button->setCheckable(true);exclusive->addButton(button);
             button->setAccessibleName(mode[1]);button->setToolTip(mode[2]);button->setMinimumHeight(112);
             auto *content=new QVBoxLayout(button);content->setContentsMargins(16,12,16,12);content->setSpacing(6);
-            auto *name=label(mode[1]);auto font=name->font();font.setWeight(QFont::DemiBold);font.setPointSizeF(11.5);name->setFont(font);
+            auto *name=label(mode[1]);KokageUi::setTextRole(*name, KokageUi::Tokens::subtitle);
             auto *description=label(mode[2]);for(auto *text:{name,description})text->setAttribute(Qt::WA_TransparentForMouseEvents);
             content->addWidget(name);content->addWidget(description);content->addStretch();
             auto *states=new QWidget;states->setMinimumHeight(20);auto *stateRow=new QHBoxLayout(states);stateRow->setContentsMargins(0,0,0,0);stateRow->setSpacing(6);
@@ -300,6 +315,17 @@ public:
         for(auto *layout:layouts)layout->addStretch();
         message=new QLabel;message->setTextFormat(Qt::PlainText);message->setWordWrap(true);statusBar()->addWidget(message,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int row){if(row>=0){pages->setCurrentIndex(row);refresh(ids[row]);}});
+        auto *switchPane = new QShortcut(QKeySequence(Qt::Key_F6), this);
+        connect(switchPane, &QShortcut::activated, this, [this] {
+            if (!nav->hasFocus()) { nav->setFocus(Qt::ShortcutFocusReason); return; }
+            for (auto *widget : pages->currentWidget()->findChildren<QAbstractButton *>()) {
+                if (widget->isVisible() && widget->isEnabled() && (widget->focusPolicy() & Qt::TabFocus)) {
+                    widget->setFocus(Qt::ShortcutFocusReason);
+                    return;
+                }
+            }
+            pages->currentWidget()->setFocus(Qt::ShortcutFocusReason);
+        });
         nav->setCurrentRow(qMax(0,ids.indexOf(initial)));
         KokageUi::applyAppearance(*this);
     }

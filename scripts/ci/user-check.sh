@@ -24,13 +24,13 @@ fi
 if [ -f /run/kokage-ci/ui-scale ]; then
     scale=$(cat /run/kokage-ci/ui-scale)
     case "$scale" in 1|2) ;; *) exit 1 ;; esac
-    export QT_SCALE_FACTOR="$scale" GDK_SCALE="$scale"
+    if [ ! -f /usr/share/kokage/design/kokage-ui-tokens.json ]; then export QT_SCALE_FACTOR="$scale" GDK_SCALE="$scale"; fi
     if [ "$scale" = 2 ]; then
         output=$(/opt/kokage-ci/xrandr --query | awk '/ connected/{print $1;exit}')
         /opt/kokage-ci/xrandr --output "$output" --mode 1920x1200
     fi
 fi
-if [ -f /run/kokage-ci/ui-theme ] && [ ! -f /run/kokage-ci/cold-theme ]; then kokage-azure "$variant" --scale "${scale:-1}"; fi
+if [ -f /run/kokage-ci/ui-theme ] && [ ! -f /run/kokage-ci/cold-theme ] && [ ! -f /usr/share/kokage/design/kokage-ui-tokens.json ]; then kokage-azure "$variant" --scale "${scale:-1}"; fi
 sleep 3
 for _attempt in $(seq 1 90); do
     state=$(fcitx5-remote 2>/dev/null || true)
