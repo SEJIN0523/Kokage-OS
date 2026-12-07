@@ -41,7 +41,8 @@ gdbus call --session --dest org.freedesktop.Notifications --object-path /org/fre
     --method org.freedesktop.Notifications.Notify "화면 캡처" 0 "camera-photo" "캡처를 저장했습니다" \
     "사진/스크린샷-1.png" "[]" "{}" 8000 >/dev/null 2>&1 || true
 settle 2; mark notification
-kokage-notes & pid=$!
+: > "$review/ime.txt"
+kokage-notes "$review/ime.txt" & pid=$!
 settle 4
 fcitx5-remote -o 2>/dev/null; fcitx5-remote -s hangul 2>/dev/null
 tool type --delay 120 'gksrmf'; settle 1; mark ime-hangul 2
@@ -57,5 +58,6 @@ mark after-unlock 2
 # Greeter on its own VT; this session keeps running in the background.
 dm-tool switch-to-greeter 2>/dev/null && { settle 6; mark greeter 3; }
 printf 'KOKAGE_SCENE shutdown\n'
-sleep 1
+# The host sends an ACPI power button press; logind powers off (shutdown splash).
+sleep 30
 systemctl poweroff

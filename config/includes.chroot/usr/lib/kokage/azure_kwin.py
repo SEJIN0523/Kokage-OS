@@ -17,10 +17,18 @@ def apply(config, variant, defaults, share, ini, typography):
     title=f'{ui_font},{title_pt},-1,5,63,0,0,0,0,0'
     values.setdefault('WM', {}).update({'activeFont':title,'inactiveFont':title})
     ini(config/'kdeglobals',values)
-    ini(config/'kwinrc',{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze'}})
+    # Design titlebar: app menu icon left, title left-aligned, minimise /
+    # maximise / close right, small buttons (32 px bar at 1x). No pin button.
+    ini(config/'kwinrc',{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze',
+        'ButtonsOnLeft':'M','ButtonsOnRight':'IAX'}})
     if defaults:
         ini(config/'kwinrc',{'Plugins':{'blurEnabled':'false','contrastEnabled':'false','translucencyEnabled':'false','fadingpopupsEnabled':'false','slidingpopupsEnabled':'false'},
             'Desktops':{'Number':'4'},'Compositing':{'Enabled':'true'}})
-    if defaults or not (config/'breezerc').exists():
+    breeze=configparser.ConfigParser(interpolation=None);breeze.optionxform=str
+    breeze.read(config/'breezerc')
+    # Earlier Kokage defaults (very large buttons, centred title) migrate to
+    # the design values; any other user choice is preserved.
+    previous=dict(breeze['Windeco']) if breeze.has_section('Windeco') else {}
+    if defaults or not (config/'breezerc').exists() or (previous.get('ButtonSize')=='4' and previous.get('TitleAlignment')=='2'):
         ini(config/'breezerc',{'Common':{'ShadowSize':'0','ShadowStrength':'110','OutlineCloseButton':'false'},
-            'Windeco':{'ButtonSize':'4','TitleAlignment':'2'}})
+            'Windeco':{'ButtonSize':'1','TitleAlignment':'0','DrawTitleBarSeparator':'true'}})

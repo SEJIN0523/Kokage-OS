@@ -464,9 +464,11 @@ class Control final : public QMainWindow {
         auto *storageTile = new StatTile(QStringLiteral("저장 공간"));
         const QStorageInfo root = QStorageInfo::root();
         if (root.isValid() && root.bytesTotal() > 0) {
-            const double freeGb = root.bytesAvailable() / 1e9;
-            storageTile->setValue(QString::number(freeGb, 'f', 0), QStringLiteral("GB 남음"),
-                                  QStringLiteral("%1 중").arg(sizeText(root.bytesTotal())), freeGb < 5 ? Tone::Warning : Tone::Neutral);
+            // Same units for both numbers (the live overlay is smaller than 2 GB).
+            const QString free = sizeText(root.bytesAvailable());
+            const bool low = root.bytesAvailable() < root.bytesTotal() / 10;
+            storageTile->setValue(free.section(' ', 0, 0), free.section(' ', 1) + QStringLiteral(" 남음"),
+                                  QStringLiteral("%1 중").arg(sizeText(root.bytesTotal())), low ? Tone::Warning : Tone::Neutral);
         } else storageTile->setValue(QStringLiteral("—"), {}, QStringLiteral("정보 없음"));
         stats->addWidget(storageTile);
         auto *memoryTile = new StatTile(QStringLiteral("메모리"));

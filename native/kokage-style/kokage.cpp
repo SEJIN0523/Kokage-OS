@@ -139,8 +139,33 @@ public:
             window->resize(qMin(window->width(),room.width()),qMin(window->height(),qMax(240,room.height()-frame)));
         }
     }
+    // lxqt-leave: frameless dialog with an icon list. Give it the design's card
+    // (surface, 1px border, 12px corners) and 32px tiles. Behaviour is upstream.
+    void leaveDialog(QWidget *w) {
+        if(!w->property("kokageLeaveReady").toBool()) {
+            w->setProperty("kokageLeaveReady",true);
+            const auto &c=KokageUi::colorsFor(w->palette());
+            const auto hex=[](unsigned value){return QColor::fromRgba(value).name();};
+            w->setStyleSheet(QStringLiteral(
+                "#LeaveDialog{background-color:%1;border:1px solid %2;border-radius:12px;}"
+                "#LeaveDialog #label{color:%3;padding:8px 4px 0 4px;}"
+                "#LeaveDialog #listWidget{background:transparent;}"
+                "#LeaveDialog #listWidget::item{color:%3;border:1px solid %2;border-radius:12px;padding:10px 6px;margin:3px;}"
+                "#LeaveDialog #listWidget::item:hover{background-color:%4;border-color:%5;}"
+                "#LeaveDialog #listWidget::item:focus{border:2px solid %6;}"
+                "#LeaveDialog #listWidget::item:disabled{color:%7;}")
+                .arg(hex(c.surface),hex(c.border),hex(c.text),hex(c.rowHover),hex(c.strokeStrong),hex(c.focus),hex(c.disabled)));
+            for(auto *child:w->children())
+                if(auto *list=qobject_cast<QAbstractItemView *>(child)) list->setIconSize(QSize(32,32));
+        }
+        QPainterPath path;
+        path.addRoundedRect(QRectF(w->rect()),12,12);
+        w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if(w && w->objectName()=="LeaveDialog" && (event->type()==QEvent::Show || event->type()==QEvent::Resize))
+            leaveDialog(w);
         if(w && w->objectName()=="toolBar" && event->type()==QEvent::Show)
             QTimer::singleShot(0,w,[this,w]{filesToolbar(w);});
         if(w && (w->objectName()=="NotificationArea" || w->objectName()=="Notification")
@@ -237,7 +262,8 @@ public:
             clipPanel(w);
             if(w->objectName()=="LXQtPanel panel2")w->setAutoFillBackground(true);
         }
-        if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar")
+        if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar"
+           || w->objectName()=="LeaveDialog")
             w->installEventFilter(this);
         if(w->objectName()=="NotificationArea") {
             w->setBackgroundRole(QPalette::Window);w->setAutoFillBackground(true);

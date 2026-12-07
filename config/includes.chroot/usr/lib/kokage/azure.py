@@ -135,9 +135,13 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         general['single_click_activate'] = 'false'
         options['Screensaver'] = {'lock_command': '/usr/bin/kokage-lock'}
     ini(files[0], options)
+    notifications = config / 'lxqt/notifications.conf'
+    if kwin and (defaults or not notifications.exists()):
+        # Cards appear under the top bar on the right, as designed (not over the dock).
+        ini(notifications, {'General': {'placement': 'top-right', 'width': 360, 'spacing': 8}})
     if defaults or not files[1].exists() or not kwin:
         ini(files[1], {'General': {'panels': 'panel1,panel2'},
-            'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
+            'panel1': {'plugins':('brand,spacer,desktopswitch,statusnotifier,tray,volume,worldclock,showdesktop' if kwin else 'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop'),
                 'position':'Top','desktop':0,'panelSize':tokens['panel']['height'] if kwin else 32,'iconSize':tokens['panel']['trayIcon'] if kwin else 18,'width':100,'width-percent':'true','reserve-space':'true'},
             'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
                 'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
@@ -147,7 +151,14 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
             'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
             'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
             'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
-            'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
+            'volume':{'type':'volume','device':0},
+            # Top bar clock as designed: "12월 7일 (월) 오후 9:37" (Qt format, Korean locale).
+            'worldclock':{'type':'worldclock','alignment':'Right','useAdvancedManualFormat':'true' if kwin else 'false',
+                'customFormat':"M'월' d'일' (ddd) AP h:mm",'showTooltip':'true'},
+            # Brand chip on the left of the top bar; opens 시스템 정보. Static text, no polling.
+            'brand':{'type':'customcommand','alignment':'Left','command':'printf 코카게','runWithBash':'true','repeat':'false',
+                'icon':f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg','text':'%1','maxWidth':120,
+                'click':'kokage-control --page system'},
             'showdesktop':{'type':'showdesktop','alignment':'Right'}})
         # Include installed Essentials in the same existing panel/menu. No new app shell.
         browser=Path('/usr/share/applications/firefox-esr.desktop')
@@ -196,8 +207,10 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     if first_desktop:
         ini(files[3], {'Desktop': {'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
-        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
-                       'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+        # Files as designed: breadcrumb path bar, tab bar only with 2+ tabs, details view.
+        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','ShowTabClose':'true','PathBarButtons':'true','LastWindowWidth':960,'LastWindowHeight':600,'SplitterPos':200,
+                                  'SidePaneMode':'places'},
+                       'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
                        'System': {'SuCommand':''},
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},

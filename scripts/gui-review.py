@@ -101,6 +101,10 @@ def main():
                         seen.append(name)
                         if name == "shutdown":
                             shutdown_frames = 0
+                            try:
+                                qmp.call("system_powerdown")
+                            except (OSError, RuntimeError):
+                                pass
                             continue
                         time.sleep(0.6)
                         target = out / f"{args.tag}-{len(seen):02d}-{name}.png"

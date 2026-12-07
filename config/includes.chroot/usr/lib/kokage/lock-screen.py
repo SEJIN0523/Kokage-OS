@@ -39,7 +39,10 @@ def themed_arguments(share, variant):
         '--verif-font='+font,'--wrong-font='+font,
         '--greeter-font='+font,'--layout-font='+font,
         '--time-size='+str(tokens['type']['roles']['clock']['px']),'--date-size=14','--verif-size=15','--wrong-size=14',
-        '--greeter-size=14','--keylayout=1','--radius=32','--ring-width=2',
+        # Visual only: the ring stays visible like the design; the keyboard
+        # layout moves to the bottom edge. PAM and input handling are unchanged.
+        '--greeter-size=14','--keylayout=1','--layout-size=12','--layout-pos=x+w/2:y+h-36',
+        '--indicator','--radius=32','--ring-width=2',
         '--ind-pos=x+w/2:y+h/2+60','--time-pos=x+w/2:y+h/2-110',
         '--date-pos=x+w/2:y+h/2-70','--greeter-pos=x+w/2:y+h/2+125',
         '--greeter-text=암호를 입력하여 잠금 해제','--verif-text=인증 중',
