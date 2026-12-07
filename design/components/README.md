@@ -41,10 +41,10 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 - **내비게이션**: [사이드바](#sidebar), [탭](#tabs), [메뉴](#menu), [도구 모음](#toolbar)
 - **그릇 · 정보**: [카드](#card), [정보 표시 영역](#infoarea), [태그](#tag)
 - **데이터**: [표](#table), [리스트](#list), [트리](#tree), [그래프](#chart)
-- **피드백**: [진행률](#progress), [스크롤바](#scrollbar), [툴팁](#tooltip)
+- **피드백**: [진행률](#progress), [스크롤바](#scrollbar), [툴팁](#tooltip), [알림](#notification)
 - **대화상자**: [확인창](#confirmdialog), [오류창](#errordialog), [권한 요청창](#permissiondialog)
 - **상태 화면**: [상태 화면](#stateview)
-- **창 · 셸**: [창 틀 (KWin)](#windowframe), [앱 셸](#appshell)
+- **창 · 셸**: [창 틀 (KWin)](#windowframe), [앱 셸](#appshell), [앱 런처](#launcher), [입력기 후보 창](#candidatewindow)
 
 ## 동작
 
@@ -658,6 +658,40 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 
 - 하지 않을 것: 툴팁 안 링크
 
+<a id="notification"></a>
+### 알림 · `notification`
+
+- **Qt**: `lxqt-notificationd 팝업 (QSS) — 자체 앱은 org.freedesktop.Notifications로만 보냄` — 구현: config · 위젯 `themes/lxqt/*/lxqt-notificationd.qss`
+- **구성**: 틀(surfaceRaised, 1px border, 반경 12, 그림자 없음) / 머리: 앱 아이콘 16 + 앱 이름 · 시각(caption) + 닫기 / 제목 bodyStrong / 본문 small textSub 최대 3줄 / 선택: 진행 막대(hint value), 동작 단추 sm 최대 2개
+- **치수**: width 360 · padding 14 16 · gap 8 · position 오른쪽 위, 위쪽 띠 아래 8px, 쌓을 때 간격 8 · maxVisible 3
+
+| 변형 | 설명 |
+|---|---|
+| `normal` | 기본 — 5초 뒤 닫힘 (설정값 따름) |
+| `low` | 조용히 — 팝업 없이 미확인 목록에만 |
+| `critical` | 닫을 때까지 유지, 왼쪽 3px danger 막대 + 아이콘 danger |
+| `progress` | 같은 알림을 replaces_id로 갱신, 진행 막대 |
+| `actions` | 동작 단추 최대 2개, 기본 동작은 알림 클릭 |
+
+| 상태 | 값 |
+|---|---|
+| `default` | bg: surfaceRaised, border: border |
+| `hover` | border: strokeStrong, timer: 정지 |
+| `dnd` | 방해 금지: critical만 팝업, 나머지는 미확인 목록 + 트레이 notifications-disabled |
+
+동작
+- Desktop Notifications 규격 1.2. urgency=critical은 방해 금지에서도 표시
+- 같은 앱 알림 3개 넘으면 '외 n개'로 묶음(미확인 목록)
+- 알림 본문에 링크 · 마크업 최소화
+
+접근성
+- QAccessible::Alert (critical)
+- 색만으로 긴급도 표시하지 않음 — 막대 + 아이콘 + 제목
+
+- 할 것: 무엇이 일어났고 무엇을 할 수 있는지
+- 하지 않을 것: 광고성 알림
+- 하지 않을 것: 같은 내용 반복
+
 ## 대화상자
 
 <a id="confirmdialog"></a>
@@ -793,3 +827,40 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 
 접근성
 - F6로 사이드바 ↔ 본문 이동
+
+<a id="launcher"></a>
+### 앱 런처 · `launcher`
+
+- **Qt**: `lxqt-panel fancymenu 플러그인 (QSS + 설정)` — 구현: config · 위젯 `lxqt-panel.qss #FancyMenu 계열 선택자 (Codex 확인)`
+- **구성**: 팝업(surfaceRaised, 1px border, 반경 12) / 위: 검색창 / 왼쪽: 앱 목록(타일 28 + 이름 + 설명) / 오른쪽: 범주(즐겨찾기 · 모든 앱 · 범주들) / 아래: 사용자 · 잠금 · 로그아웃 · 절전 · 전원
+- **치수**: width 640 · height 520 · appRow 44 · categoryRow 36 · anchor 위쪽 띠 '코카게' 칩 아래 4px
+
+| 상태 | 값 |
+|---|---|
+| `default` | category: 즐겨찾기 |
+| `searching` | list: 검색 결과 — 앱 + 설정 페이지 |
+| `noResult` | view: stateView.empty compact |
+
+동작
+- Super 키로 열기, 바로 검색 입력
+- ↑↓ 앱, ←→ 범주, Enter 실행, Esc 닫기
+
+- 하지 않을 것: 웹 검색 · 광고 · 상시 인덱싱
+
+<a id="candidatewindow"></a>
+### 입력기 후보 창 · `candidateWindow`
+
+- **Qt**: `Fcitx5 classicui 테마` — 구현: config · 위젯 `themes/fcitx5/Kokage-Azure-*/theme.conf + SVG`
+- **구성**: 틀(surfaceRaised, 1px border, 반경 8) / 입력 중 글자(preedit) — 앱 안 밑줄 표시가 기본 / 후보: 번호(caption textSub) + 글자(14) / 선택 후보: accent 바탕 + onAccent 글자 / 쪽 넘김 ‹ ›
+- **치수**: candidateGap 12 · padding 6 10 · font Pretendard Variable 11pt (한자는 Noto Sans CJK KR 폴백)
+
+| 상태 | 값 |
+|---|---|
+| `default` | 기본 |
+| `selected` | bg: accent, fg: onAccent |
+| `imSwitch` | 입력기 바꿀 때 커서 옆에 '한국어 · 한글' 1초 표시 |
+
+동작
+- 한글 입력은 앱 안에서 조합(밑줄), 후보 창은 한자 변환 등 후보가 있을 때만
+
+- 하지 않을 것: 반투명 · 블러

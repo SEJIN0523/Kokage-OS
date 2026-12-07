@@ -1,0 +1,67 @@
+# Kokage — GRUB 2 테마 (설치된 시스템 · ISO의 EFI 메뉴)
+# 원본: design/tools/build_shell.py. src/*.svg 를 빌드 때 같은 이름의 PNG로 변환해 이 폴더에 둔다.
+#   for f in src/*.svg; do rsvg-convert "$f" -o "$(basename "${f%.svg}").png"; done
+# 글꼴(.pf2)도 빌드 때 grub-mkfont로 만든다 — design/system/README.md 'GRUB' 절의 라이선스 주의 참고.
+title-text: ""
+desktop-color: "#0A1020"
+terminal-font: "JetBrains Mono Regular 16"
+terminal-box: "terminal_box_*.png"
+message-font: "JetBrains Mono Regular 14"
+message-color: "#9FB0CC"
+
++ image {
+  left = 50%-48
+  top = 18%
+  file = "logo.png"
+}
+
++ boot_menu {
+  left = 50%-300
+  top = 18%+128
+  width = 600
+  height = 40%
+  item_font = "JetBrains Mono Regular 16"
+  selected_item_font = "JetBrains Mono Bold 16"
+  item_color = "#9FB0CC"
+  selected_item_color = "#E8EEF8"
+  item_height = 40
+  item_padding = 16
+  item_spacing = 6
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 0
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 50%-300
+  top = 18%+128+40%+16
+  width = 600
+  height = 4
+  show_text = false
+  bar_style = "progress_bar_*.png"
+  highlight_style = "progress_highlight_*.png"
+}
+
++ label {
+  id = "__timeout__"
+  left = 50%-300
+  top = 18%+128+40%+32
+  width = 600
+  align = "center"
+  color = "#9FB0CC"
+  font = "JetBrains Mono Regular 14"
+  text = "Booting in %d s"
+}
+
++ label {
+  left = 0
+  top = 100%-56
+  width = 100%
+  align = "center"
+  color = "#9FB0CC"
+  font = "JetBrains Mono Regular 14"
+  text = "Up/Down select · Enter boot · e edit · c command line"
+}

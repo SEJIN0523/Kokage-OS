@@ -1601,6 +1601,146 @@
    ],
    "do": [],
    "dont": []
+  },
+  {
+   "id": "notification",
+   "ko": "알림",
+   "group": "feedback",
+   "qt": {
+    "class": "lxqt-notificationd 팝업 (QSS) — 자체 앱은 org.freedesktop.Notifications로만 보냄",
+    "impl": "config",
+    "widget": "themes/lxqt/*/lxqt-notificationd.qss"
+   },
+   "anatomy": [
+    "틀(surfaceRaised, 1px border, 반경 12, 그림자 없음)",
+    "머리: 앱 아이콘 16 + 앱 이름 · 시각(caption) + 닫기",
+    "제목 bodyStrong",
+    "본문 small textSub 최대 3줄",
+    "선택: 진행 막대(hint value), 동작 단추 sm 최대 2개"
+   ],
+   "metrics": {
+    "width": 360,
+    "padding": "14 16",
+    "gap": 8,
+    "position": "오른쪽 위, 위쪽 띠 아래 8px, 쌓을 때 간격 8",
+    "maxVisible": 3
+   },
+   "variants": {
+    "normal": "기본 — 5초 뒤 닫힘 (설정값 따름)",
+    "low": "조용히 — 팝업 없이 미확인 목록에만",
+    "critical": "닫을 때까지 유지, 왼쪽 3px danger 막대 + 아이콘 danger",
+    "progress": "같은 알림을 replaces_id로 갱신, 진행 막대",
+    "actions": "동작 단추 최대 2개, 기본 동작은 알림 클릭"
+   },
+   "states": {
+    "default": {
+     "bg": "surfaceRaised",
+     "border": "border"
+    },
+    "hover": {
+     "border": "strokeStrong",
+     "timer": "정지"
+    },
+    "dnd": "방해 금지: critical만 팝업, 나머지는 미확인 목록 + 트레이 notifications-disabled"
+   },
+   "behavior": [
+    "Desktop Notifications 규격 1.2. urgency=critical은 방해 금지에서도 표시",
+    "같은 앱 알림 3개 넘으면 '외 n개'로 묶음(미확인 목록)",
+    "알림 본문에 링크 · 마크업 최소화"
+   ],
+   "a11y": [
+    "QAccessible::Alert (critical)",
+    "색만으로 긴급도 표시하지 않음 — 막대 + 아이콘 + 제목"
+   ],
+   "do": [
+    "무엇이 일어났고 무엇을 할 수 있는지"
+   ],
+   "dont": [
+    "광고성 알림",
+    "같은 내용 반복"
+   ]
+  },
+  {
+   "id": "launcher",
+   "ko": "앱 런처",
+   "group": "shell",
+   "qt": {
+    "class": "lxqt-panel fancymenu 플러그인 (QSS + 설정)",
+    "impl": "config",
+    "widget": "lxqt-panel.qss #FancyMenu 계열 선택자 (Codex 확인)"
+   },
+   "anatomy": [
+    "팝업(surfaceRaised, 1px border, 반경 12)",
+    "위: 검색창",
+    "왼쪽: 앱 목록(타일 28 + 이름 + 설명)",
+    "오른쪽: 범주(즐겨찾기 · 모든 앱 · 범주들)",
+    "아래: 사용자 · 잠금 · 로그아웃 · 절전 · 전원"
+   ],
+   "metrics": {
+    "width": 640,
+    "height": 520,
+    "appRow": 44,
+    "categoryRow": 36,
+    "anchor": "위쪽 띠 '코카게' 칩 아래 4px"
+   },
+   "states": {
+    "default": {
+     "category": "즐겨찾기"
+    },
+    "searching": {
+     "list": "검색 결과 — 앱 + 설정 페이지"
+    },
+    "noResult": {
+     "view": "stateView.empty compact"
+    }
+   },
+   "behavior": [
+    "Super 키로 열기, 바로 검색 입력",
+    "↑↓ 앱, ←→ 범주, Enter 실행, Esc 닫기"
+   ],
+   "a11y": [],
+   "do": [],
+   "dont": [
+    "웹 검색 · 광고 · 상시 인덱싱"
+   ]
+  },
+  {
+   "id": "candidateWindow",
+   "ko": "입력기 후보 창",
+   "group": "shell",
+   "qt": {
+    "class": "Fcitx5 classicui 테마",
+    "impl": "config",
+    "widget": "themes/fcitx5/Kokage-Azure-*/theme.conf + SVG"
+   },
+   "anatomy": [
+    "틀(surfaceRaised, 1px border, 반경 8)",
+    "입력 중 글자(preedit) — 앱 안 밑줄 표시가 기본",
+    "후보: 번호(caption textSub) + 글자(14)",
+    "선택 후보: accent 바탕 + onAccent 글자",
+    "쪽 넘김 ‹ ›"
+   ],
+   "metrics": {
+    "candidateGap": 12,
+    "padding": "6 10",
+    "font": "Pretendard Variable 11pt (한자는 Noto Sans CJK KR 폴백)"
+   },
+   "states": {
+    "default": {},
+    "selected": {
+     "bg": "accent",
+     "fg": "onAccent"
+    },
+    "imSwitch": "입력기 바꿀 때 커서 옆에 '한국어 · 한글' 1초 표시"
+   },
+   "behavior": [
+    "한글 입력은 앱 안에서 조합(밑줄), 후보 창은 한자 변환 등 후보가 있을 때만"
+   ],
+   "a11y": [],
+   "do": [],
+   "dont": [
+    "반투명 · 블러"
+   ]
   }
  ]
 }
