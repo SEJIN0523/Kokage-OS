@@ -348,9 +348,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
-                               # No thick accent frame around a single terminal.
-                               'HighlightCurrentTerminal': 'false'}})
+    ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 11,
+                               # No accent frame around a single terminal (QTerminal's key is camelCase).
+                               'highlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
