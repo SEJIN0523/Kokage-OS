@@ -210,3 +210,23 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 - 47707076761/기존 b435 ISO: UEFI 실제 오인증/정상 인증·자동 잠금/해제·실제 kernel S3/화면 복귀/복귀 후 인증·종료 PASS. 두 환경의 실제 kwriteconfig6 후속 수정에 대한 복원 거부/설정 보존·정상 복원 PASS. 전체는 FAIL: X_QueryTree 창 소멸 경합으로 브라우저 수집 실패, BIOS 정상 인증 입력 미완료. X11 불완전 search는 결과를 버리고 기존 bounded app-ready 루프에서 재조회하며 기타 오류는 유지한다. 고정4초 대신 CI 세션에서만 upstream kscreenlocker_greet의 암호 값을 출력하지 않는 상태 로그를 활성화해 PAM 실패 완료 후 다음 프롬프트 준비를 기다린다. 실제 오류 화면/인증 결과 프레임과 기존 실패 저널을 보존한다. 제품/PAM/3초 재입력 차단은 변경하지 않고 같은 ISO의 BIOS만 확인한다.
 
 - 최종47709135924 BIOS 전체 PASS: b435 기존 ISO로 실제 디스크 설치·로그인·13개 일상 기능·서명 APT·stock PAM 오인증/정상 인증·자동 잠금·실제 kernel S3/화면 복귀/재인증 및 KConfig 후속 사용자 변경 보호를 확인했다. KOKAGE_PASSWORD_RETRY_READY 뒤 정상 암호를 실제 키로 입력해 통과했으며 PAM 우회·가짜 진행·제품 지연 추가는 없다. 동일 ISO의 UEFI47707076761 실제 인증·자동·S3·화면·재인증·종료 PASS도 보존한다. 이 UEFI 잡 전체 FAIL(브라우저 X11 수집 경합)은 덮어쓰지 않는다. 이미 성공한 UEFI/네 visual/전체 패키지 빌드는 반복하지 않았다. 소스·ISO SHA·원본 결과 해시·측정은 .ci/plasma-preview-validation.json에 고정하고 로컬 원본/갤러리를 보존했다. 최종 디자인·실기기·main 병합·공개 Release 승인은 별도다.
+
+## Plasma 제품 마감 — 기준선 채택 이후
+
+Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으로 한다. ARM·독립 벤치마크 프로그램은 제외한다. PR7 및 b435/LXQt 성공 ISO를 보존한 별도 브랜치에서 카드형 설정·네 모드 UI, native pcmanfm desktop ID 기반 도크 그룹화, 파일 도구 모음/여백, CPU/GPU/RAM/배터리/가속 감지와 추천을 구현한다. Lite는 미사용 GTK 전역 메뉴 중계기만 사용자 범위에서 중지/복원하며 기존 전역 메뉴와 사용자 서비스 재정의를 존중한다. 필수 인증·입력기·전원·포털 서비스와 하드웨어 정책은 유지한다. 로컬 후속 설정 보존·롤백·Lite 전환/복귀·전역 메뉴 보존 fixture PASS. 실제 UI/자원 효과는 아직 NOT TESTED다. 먼저 native 컴파일을 확인한 후 기존 ISO/동일 패키지 런타임에 ABI 검사를 거친 ELF만 재사용 조립한다.
+
+- Native47718348767 PASS. 새 Control Center는 카드형 하드웨어/배터리/저장장치·아이콘 사이드바·2×2 모드 카드와 축약 상태를 제공한다. 파일 런처는 upstream desktop ID를 유지하고 안전 wrapper로 실행하며 기존 도크 ID만 백업 후 이전한다. Lite의 실제 자원 효과는 기존 CI 기능 루프에서 같은 세션의 Balanced/Lite를 각각 안정화10초+5표본으로 비교한다. 별도 벤치마크 앱은 만들지 않는다. 재사용 조립은 원본 패키지 manifest 동일성을 강제하고 새 두 native ELF만 격리 SDK에서 컴파일한 뒤 실제 배포 root의 ldd -r ABI 검사를 통과해야 한다. 이미지의 인증·커널·설치기는 유지한다.
+
+## 2026-12-07 PR8 제품 마감 재사용 조립
+
+57cb160 카드형 설정/Files identity/Lite 선택 서비스 변경과 4b06eff 재사용 SDK 빌드를 보존했다. Native 47718348767 및 refine47718743818 PASS. SDK에서만 개발 의존성을 설치했고 결과 root의 패키지 manifest는 b435와 byte-identical이며 native ldd -r도 PASS. 제품 1,977,810,944bytes. 전체 ISO 재빌드 없이 동일 이미지를 BIOS/UEFI 설치·실제 PAM·절전·앱과 Dark1x/Light2x의 기존 Plasma 대비 비교에 사용한다. 디자인 및 자원 효과는 실제 결과 전까지 NOT TESTED.
+
+- 47719520739 Dark1x/Light2x 기존/후보 Live 비교 두 잡 PASS. 실제 Files 창 실행 중 도크 파일 아이콘 하나임을 확인했다. 실제 Light2x Control에서 투명 사이드바 스크롤 영역의 검은 배경/가로 스크롤, 일반 카드의 과한 파란 테두리를 발견해 수정한다. 중립 Azure 테두리, 명시적 사이드바 세로 트랙과 가로 스크롤 제거/짧은 탐색 이름, 배터리 페이지의 CPU/GPU 진단 분리, 사용자 화면의 ARM 개발 보류 문구 제거만 적용한다. 인증·프로필 백엔드·파일 작업 로직과 패키지는 변경하지 않는다. 설치/인증/프로필 효과는 현재 실행 완료 후 원본 그대로 기록한다.
+
+- 47719520739 원본 보존: 두 설치·디스크 부팅·실제 로그인·PAM 오인증/정상 인증·자동 잠금·실제 S3/화면/재인증 PASS, UEFI 종료 PASS. BIOS는 다른12개 기능/서명 APT PASS이나 Lite 순환 복원 보호가 파일 변경을 감지해 FAIL. UEFI는 브라우저 기존 수집 경합 없이 control-updates까지 도달했지만 새 모드 비용 측정30초를 기존 앱240초 예산에 넣어 worker가 종료되어 전체 결과 누락 FAIL. 설치 예산은 유지하고 Plasma 수집기의 추가 측정30초만 guest270/host330에 명시적으로 반영한다. UI 조립47721230703은 base_run_id 문자열 형식 오류로 시작 전 FAIL; 숫자로 수정한47721531036 진행 중. BIOS 동일ISO의 실제 기대/관측 파일 차이를 기존 worker에 저장하는 최소 재현47721741403으로 복원 거부 원인을 확인한다. 보호/인증을 우회하지 않는다.
+
+- 47721741403 기존4b ISO BIOS에서 복원 거부 재현: later-user-edit cleanup의 kwinrc 차이는 `[Compositing]/LastFailureTimestamp` 및 빈 그룹의 삭제뿐이며 kdeglobals 차이는 없다. KDE 공식 v6.3.6 compositor_x11.cpp의 PreInit 기록/PostInit 삭제와 일치한다(https://github.com/KDE/kwin/blob/v6.3.6/src/compositor_x11.cpp#L614). 전체 파일 보호가 런타임 기록을 사용자 선호로 오인한 제품 결함이다. 이 키만 비교에서 분리하고 복원/롤백 시 KWin 현재 값 또는 삭제 상태를 보존하여 오래된 crash guard를 되살리지 않는다. 모든 다른 바이트 변경 및 사용자 서비스 변경의 복원 거부는 유지한다. 실제 실패 파일 대입·timestamp 삭제/갱신·타 사용자 키 보호 fixture PASS. 네이티브 표시 이름과 배터리 안내 문구도 한 배치에 마감하고2b 이미지의 패키지/커널/설치기를 재사용한다. 수정 VM 검증은 아직 NOT TESTED.
+
+- UI 수정 재사용 조립47721531036 및 실제 Dark1x/Light2x 비교47722726088 전체 PASS. 큰 검은 사이드바 스크롤 배경/가로 스크롤 해소와 중립 카드 테두리를 실제 원본으로 확인했다. 같은 잡의 기본 PSS 차이 Dark+0.27MiB/Light2x+11.21MiB, 서비스15/28 동일. KWin 런타임 기록 복원 수정/표시 문구를 포함한3abaece 재사용 조립47724018200 PASS. 다음은 그 정확한 ISO로 BIOS/UEFI 설치만 검사해 모드 복원·동일 세션 Lite 비용과 기존 인증·절전·앱을 확인한다. 이미 통과한 Live/시각 비교·전체 패키지 빌드는 반복하지 않는다.
+
+- 최종47725023673 BIOS/UEFI 두 잡 모두 PASS. KWin 런타임 기록 오인 수정 후 네 모드/정확한 사용자 선호 복원·후속 사용자 변경 거부와 실제 선택 서비스 중지/복귀, 기존13개 기능/서명 APT 및 PAM·자동 잠금·실제 S3/화면/재인증 통과. 실제 Light/Dark 카드·스토리지·배터리 페이지와 단일 Files 도크, 로그인/잠금/부팅 원본을 검토·보존했다. Lite 사용자 PSS 순차이 -7.51MiB(BIOS)/-12.20MiB(UEFI), 사용자 서비스28→27. 전체 RAM 차이는 +0.22/-1.50MiB라 큰 RAM/전력 개선을 주장하지 않는다. 패키지·커널·설치기 유지, 최종 ISO 로컬SHA 일치. 실제 부팅 프레임에서 일부 내부 서비스명은 남아 있으므로 브랜드 마감 전체를 완료로 승인하지 않는다. main/Release/실기기 변경 없음.

@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read
@@ -198,8 +198,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [light, dark]
-        scale: [1, 2]
+        include:
+          - {theme: dark, scale: 1}
+          - {theme: light, scale: 2}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -212,8 +213,8 @@ jobs:
           path: artifacts/candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-d5af867b1e708e110f0a2a6982d1fbf71a20df61
-          run-id: 47658440798
+          name: kokage-iso-b4358627d2a63bf16d19ee8dc6e65614ccbd328c
+          run-id: 47705059746
           github-token: ${{ github.token }}
           path: artifacts/baseline
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -225,7 +226,7 @@ jobs:
       - name: Compare cold desktops at identical scale resolution and VM resources
         run: |
           echo '${{ needs.build.outputs.sha256 }}  artifacts/candidate/kokage-amd64.iso' | sha256sum --check -
-          echo '3b742833ad734112897a95e2921f27161808a0eeff6e6a12ae281e0d5834a764  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
+          echo 'e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
           echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale

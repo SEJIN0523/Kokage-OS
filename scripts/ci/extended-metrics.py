@@ -1,6 +1,7 @@
 """CI diagnostics after idle samples; no persistent service or OS tuning."""
 import configparser
 import json
+import pwd
 from pathlib import Path
 import subprocess
 import sys
@@ -75,6 +76,7 @@ for folder in (Path('/etc/xdg/autostart'), home / '.config/autostart'):
         section = parser['Desktop Entry'] if parser.has_section('Desktop Entry') else {}
         autostart[path.name] = {key: section.get(key, '') for key in ('Exec', 'Hidden', 'OnlyShowIn', 'NotShowIn', 'X-LXQt-Module')}
 record = {'wakeups': wakeups,
+          'user_units':command(['runuser','-u',user,'--','env','XDG_RUNTIME_DIR=/run/user/'+str(pwd.getpwnam(user).pw_uid),'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/'+str(pwd.getpwnam(user).pw_uid)+'/bus','systemctl','--user','list-units','--type=service','--state=running','--no-legend','--no-pager']),
           'system_services': command(['systemctl', 'list-units', '--type=service', '--state=running', '--no-legend', '--no-pager']),
           'enabled_units': command(['systemctl', 'list-unit-files', '--state=enabled', '--no-legend', '--no-pager']),
           'timers': command(['systemctl', 'list-timers', '--all', '--no-pager']),
@@ -93,7 +95,6 @@ if (directory / 'hardware.json').exists():
 if (home / '.config/kokage/azure.json').exists():
     record['azure'] = json.loads((home / '.config/kokage/azure.json').read_text())
 # Run only after idle/trace samples, so this observer cannot inflate the RAM budget.
-import pwd
 try:
     uid=pwd.getpwnam(user).pw_uid
     session_environment={}

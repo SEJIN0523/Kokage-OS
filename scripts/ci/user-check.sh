@@ -76,7 +76,9 @@ if [ -f /usr/share/kokage/plasma-session ] && [ "$(cat /run/kokage-ci/mode)" = i
     test -e /dev/disk/by-label/KOKAGECI
     sleep 1
     env LD_LIBRARY_PATH=/opt/kokage-ci/tools /opt/kokage-ci/tools/xdotool key Escape
-    if ! timeout 240 python3 /run/kokage-ci/essentials-check.py > /run/kokage-ci/essentials.log 2>&1; then
+    # Existing 240s app budget plus exactly 2*(10s settle + five 1s samples)
+    # for the new same-session profile measurement. Installer budget is unchanged.
+    if ! timeout 270 python3 /run/kokage-ci/essentials-check.py > /run/kokage-ci/essentials.log 2>&1; then
         printf 'Internal app workflow failed; independent authentication checks remain enabled\n' >> /run/kokage-ci/essentials.log
     fi
     for _attempt in $(seq 1 600); do

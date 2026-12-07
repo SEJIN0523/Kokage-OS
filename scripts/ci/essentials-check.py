@@ -4,6 +4,7 @@ Uses existing apps, X11 keyboard events, GIO and upstream archive frontends.
 No authentication hooks, persistent services or product test modes.
 """
 import base64
+import configparser
 import hashlib
 import http.server
 import io
@@ -457,6 +458,31 @@ def profiles():
     assert status['capabilities']['effects']=='kwin'
     configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals','kscreenlockerrc')]
     original={p:p.read_bytes() if p.exists() else None for p in configs}
+    def unchanged(path,data):
+        actual=path.read_bytes() if path.exists() else None
+        if path.name!='kwinrc':return actual==data
+        # Independent semantic check: only the compositor's volatile GL probe
+        # timestamp may differ; every user preference must return to its value.
+        def values(raw):
+            parser=configparser.ConfigParser(interpolation=None);parser.optionxform=str
+            parser.read_string((raw or b'').decode())
+            if parser.has_section('Compositing'):
+                parser.remove_option('Compositing','LastFailureTimestamp')
+                if not parser['Compositing']:parser.remove_section('Compositing')
+            return {section:dict(parser[section]) for section in parser.sections()}
+        return values(actual)==values(data)
+    def restore(phase):
+        restored=run(['kokage-profile','restore'],text=True)
+        if restored.returncode:
+            # Existing temporary CI profile files only; keep the actual changed
+            # bytes with this failure rather than weakening the product guard.
+            checkpoint=Path.home()/'.local/state/kokage/profiles/restore.json'
+            saved=json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
+            RESULT['profile_restore_failure']={'phase':phase,'files':{
+                path.name:{'expected':base64.b64decode(saved.get('applied_files',{}).get(path.name) or '').decode('utf-8',errors='replace'),
+                           'actual':path.read_text() if path.exists() else None}
+                for path in configs[:2]}}
+        assert restored.returncode==0,phase+': '+restored.stdout+restored.stderr
     tested=[]
     for mode in ('balanced','performance','eco','lite'):
         changed=run(['kokage-profile','set',mode],text=True)
@@ -468,10 +494,9 @@ def profiles():
             scene('profile-'+mode)
             tested.append(mode)
         finally:
-            restored=run(['kokage-profile','restore'],text=True)
-            assert restored.returncode==0,restored.stdout+restored.stderr
+            restore('four-mode '+mode)
         for path,data in original.items():
-            assert (path.read_bytes() if path.exists() else None)==data,'profile restore changed original settings'
+            assert unchanged(path,data),'profile restore changed original settings'
     # Exercise a real KConfig write by a second settings tool after apply.
     # Restore must refuse to erase this later preference; then undo only our
     # disposable edit and use the normal profile restore to clean up.
@@ -485,11 +510,32 @@ def profiles():
         assert refused.returncode!=0 and configs[1].read_bytes()==later,'restore erased a later user edit'
     finally:
         configs[1].write_bytes(applied)
-        assert run(['kokage-profile','restore']).returncode==0
+        restore('later-user-edit cleanup')
     for path,data in original.items():
-        assert (path.read_bytes() if path.exists() else None)==data
-    return {'real_kwin_manual_modes':tested,'exact_restore':'PASS','lock_policy_unchanged':'PASS',
+        assert unchanged(path,data)
+    # Reuse this CI worker for a short same-session comparison, not a new
+    # benchmark application. No other app is launched between the two modes.
+    costs={}
+    for mode in ('balanced','lite'):
+        assert run(['kokage-profile','set',mode]).returncode==0
+        try:
+            time.sleep(10)
+            samples=[]
+            for _ in range(5):
+                rows=run(['ps','-u',str(os.getuid()),'-o','pid=,comm=,pss='],text=True).stdout.splitlines()
+                parsed=[r.split() for r in rows]
+                total=sum(int(r[2]) for r in parsed if len(r)==3 and r[0]!=str(os.getpid()) and r[1]!='ps' and r[2].isdigit())
+                bridge=sum(int(r[2]) for r in parsed if len(r)==3 and r[1].startswith('gmenudbusmenu') and r[2].isdigit())
+                memory={r.split(':',1)[0]:int(r.split()[1]) for r in Path('/proc/meminfo').read_text().splitlines() if r.startswith(('MemTotal:','MemAvailable:'))}
+                services=run(['systemctl','--user','list-units','--type=service','--state=running','--no-legend','--no-pager'],text=True).stdout.splitlines()
+                samples.append({'user_pss_kib':total,'bridge_pss_kib':bridge,'ram_used_kib':memory['MemTotal']-memory['MemAvailable'],'user_services':len(services)})
+                time.sleep(1)
+            costs[mode]={'samples':samples,'bridge':json.loads(run(['kokage-profile','status'],text=True).stdout).get('optional_menu_bridge',{})}
+        finally:restore('cost '+mode)
+    for path,data in original.items():assert unchanged(path,data)
+    return {'real_kwin_manual_modes':tested,'exact_restore':'PASS: user preferences; current KWin runtime GL probe timestamp preserved','lock_policy_unchanged':'PASS',
             'later_user_preference_preserved':'PASS: real kwriteconfig6 edit; restore refused, then normal cleanup',
+            'same_warm_session_cost':costs,'cost_scope':'same resolution/scale/2vCPU/4GiB and preceding apps; five 1s samples after 10s settling, worker excluded from user PSS; not cold idle or physical energy',
             'hardware_power':'read-only; physical energy NOT TESTED','automatic_switching':'NOT ENABLED'}
 
 

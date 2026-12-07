@@ -24,6 +24,7 @@ def hardware():
     snap = report['snapshot']
     memory = snap['memory']
     rows = [('운영체제', 'Kokage OS · Debian 13 Stable'), ('커널', report['kernel']),
+            ('지원 아키텍처', 'AMD / Intel x86-64'),
             ('제조사 / 모델', text(report['dmi']['sys_vendor']) + ' / ' + text(report['dmi']['product_name'])),
             ('CPU', report['cpu_identity'].get('model name', '정보 없음')),
             ('메모리', f"{memory['MemTotal_kib']/1024/1024:.2f} GiB" if 'MemTotal_kib' in memory else '정보 없음'),
@@ -66,8 +67,8 @@ def hardware():
         if number(attrs.get('charge_full', {})) is not None:
             rows.append(('전하량', text(attrs['charge_full']) + ' µAh / 설계 ' + text(attrs['charge_full_design']) + ' µAh'))
         batteries.append({'title': '배터리', 'rows': rows})
-    sections += batteries or [{'title': '배터리', 'rows': [('지원 상태', '시스템 배터리가 감지되지 않았습니다. 미지원 값을 0으로 표시하지 않습니다.')]}]
-    return {'sections': sections, 'note': '지원 정보는 실기기 검증 결과가 아닙니다. 새로 고침할 때만 읽으며 전원 정책·충전 제한은 변경하지 않습니다.'}
+    sections += batteries or [{'title': '배터리', 'rows': [('지원 상태', '배터리가 감지되지 않았습니다. 데스크톱 PC이거나 기기에서 배터리 정보를 제공하지 않을 수 있습니다.')]}]
+    return {'sections': sections, 'note': '시스템이 제공하는 정보를 표시합니다. 새로 고침 시 업데이트되며, 이 화면에서 전원 정책이나 충전 제한을 변경하지 않습니다.'}
 
 
 def storage():

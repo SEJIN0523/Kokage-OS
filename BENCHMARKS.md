@@ -174,3 +174,32 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 230967a/47703326518: stock UPower 추가는2패키지(upower321KiB/libupower-glib3 167KiB), 기존 패키지 버전 변경0개다. 실제 idle upowerd PSS BIOS2303KiB/UEFI2317KiB, 시스템 서비스15(기존14)/사용자27. 이 프로세스 비용과 실기기 에너지 효과는 구분한다. 같은 러너2vCPU/4GiB/stdVGA 설치에서 BIOS Dark1x RAM1116.80/PSS1056.15MiB/CPU0.1339%, UEFI Light2x1187.89/1122.15MiB/0.1171%. 설치 사용량4,074,897,408/4,089,159,680bytes. systemd kernel+userspace4.939/5.595초는 로그인·그리터 진입 시간과 별개다. QTerminal/PCManFM EWMH 창 생성 중앙값 BIOS201.79/221.80ms, UEFI236.45/263.34ms(first+2warm; 내용 렌더 완료 아님). 호스트 CPU는 AMD EPYC9V74이며 앞선 다른 호스트 실행과 작은 차이를 순수 UPower 인과 효과로 비교하지 않는다.
 
 최종 b435 ISO BIOS47709135924(2vCPU/4GiB/표준VGA/Dark1x/KVM/INTEL(R) XEON(R) PLATINUM 8573C): idle RAM1122.67MiB/PSS1043.16MiB/CPU0.0837%, 서비스15/27, 설치 사용량4,074,864,640bytes. systemd kernel+userspace4.649초, 실제 그리터 관찰17.33초는 서로 다른 지표다. UEFI47707076761 Light2x는 RAM1212.73/PSS1139.19MiB/CPU0.1004%, 서비스15/27, 설치4,089,143,296bytes. 서로 다른 호스트·배율의 수치를 직접적인 최적화 전후 비교로 사용하지 않는다. 같은 조건 paired 비교는 위47698073169 표를 따른다.
+
+## PR8 47719520739 — 동일 Plasma 기준선 대비
+
+같은 Ubuntu KVM 잡에서 b435 기준선과4b06eff 후보를 순차 cold Live 부팅했다. 2vCPU/4GiB/UEFI/VirtIO/llvmpipe, 1x1280×800·2x1920×1200, 동일 앱 준비/idle 절차. 두 visual 잡 PASS이며 실제 도크 중복 해소를 확인했다.
+
+| 화면 | RAM MiB 이전→후 | PSS MiB 이전→후 | CPU % 이전→후 | 서비스 sys/user |
+|---|---:|---:|---:|---|
+| Dark1x |1195.19→1181.33|1049.07→1046.18|0.0501→0.0501|15/28→15/28|
+| Light2x |1300.22→1287.67|1164.33→1159.31|0.0335→0.1005|15/28→15/28|
+
+이는 기본 Balanced 화면의 비용으로 Lite 효과가 아니다. 짧은 CPU 표본 차이나 작은 RAM/PSS 차이를 에너지·성능 개선으로 단정하지 않는다. 1161패키지 manifest 바이트 동일, ISO는1,977,745,408→1,977,810,944bytes(+64KiB). Lite 순환 중 복원 보호 거부(BIOS), 추가 측정30초의 예산 누락으로 전체 결과 미완료(UEFI)는 FAIL로 보존한다. 순 Lite 절감량은 아직 NOT TESTED다. 기존 b435 BIOS 설치 PSS 상위는 plasmashell255.19MiB, KWin149.33, kded59.12, Xorg51.57, portal50.18, globalaccel49.58이며 gmenu29.60MiB를 종료 순절감량으로 계산하지 않는다. 필수 인증/입력/전원/포털 구성 요소는 유지한다. 원본 결과 해시 및 수치는 .ci/plasma-polish-validation.json.
+
+## PR8 최종3abaece — 47725023673 설치 PASS
+
+표준VGA/KVM/2vCPU/4GiB. 두 잡의 호스트/배율이 달라 서로의 성능 우열을 뜻하지 않는다. 이전 기본 UI 비용 비교는47722726088의 같은 잡 b435→2b 결과: PSS Dark+0.27MiB/Light2x+11.21MiB, 서비스15/28 동일. 최종 후보의 설치 측정과 같은 세션 모드 비교는 별도다.
+
+| 조건 | RAM MiB | 전체 PSS MiB | CPU % | 설치 GiB | sys/user 서비스 | greeter wall초 / systemd초 | QTerminal/Files 창 ms |
+|---|---:|---:|---:|---:|---|---|---|
+|bios Dark1x|1130.56|1052.16|0.1340|3.795|15/27|18.43 / 5.412|224.86/244.4|
+|uefi Light2x|1212.11|1136.12|0.1171|3.809|15/27|14.71 / 5.543|232.92/261.13|
+
+부팅 wall에는 펌웨어/GRUB/화면 감지가 포함되며 systemd와 다른 지표다. 앱 시간은 첫 관리 창 관측+2 warm 실행 중앙값으로 내용 렌더 완료 시간이 아니다.
+
+| 같은 warm 세션 | Balanced 사용자 PSS MiB | Lite 사용자 PSS MiB | 순차이 MiB | RAM 사용량 차이 MiB | 사용자 서비스 |
+|---|---:|---:|---:|---:|---|
+|bios|1036.37|1028.86|-7.51|+0.22|28→27|
+|uefi|1105.30|1093.10|-12.20|-1.50|28→27|
+
+같은 선행 앱/해상도/배율/자원에서10초 안정화+5×1초 표본, worker/ps 자체 제외. gmenu PSS약30MiB를 순절감량으로 계산하지 않았다. 실제 미사용 중계기1개 종료/복귀와 사용자 PSS 감소는 관측했지만 총 RAM 변화는 작고 실기기 에너지 효과는 NOT TESTED다. 현재 기본 메모리 비용의 큰 부분은 Plasma Shell/KWin/공통 Qt 세션 기능이다. 강제 삭제하지 않았다. 패키지 분석에서 Qt WebEngine core181.8MiB 및 data/bin은 plasma-nm의 필수 의존성이므로 네트워크 UI 유지를 위해 보존했다. Baloo/PackageKit은 필수 라이브러리/QML이며 별도 인덱서/패키지 관리 데몬은 없다. 폭넓은 펌웨어를 크기만으로 제거하지 않았다.

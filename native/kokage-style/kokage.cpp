@@ -73,6 +73,14 @@ public:
         computer->setObjectName("kokageStorageOverview");
         connect(computer,&QAction::triggered,bar,[]{QProcess::startDetached("kokage-control",{"--page","storage"});});
         bar->insertAction(go,computer);bar->setIconSize(QSize(20,20));
+        bar->setContentsMargins(6,6,6,6);
+        for(auto *a:bar->actions()) {
+            if(a->objectName()=="actionGo")bar->removeAction(a);
+        }
+        // Scoped spacing only. All file views, shortcuts and I/O stay native.
+        window->setStyleSheet(window->styleSheet()+QStringLiteral(
+            "QToolBar { spacing:4px; padding:4px; } QToolBar QToolButton { padding:5px; }"
+            "QTabBar::tab { padding:7px 12px; } QTreeView { padding:4px; }"));
         if(!window->isMaximized() && !window->isFullScreen() && window->screen()) {
             const auto room=window->screen()->availableGeometry().adjusted(12,12,-12,-12);
             const int frame=qMax(36,window->frameGeometry().height()-window->height());

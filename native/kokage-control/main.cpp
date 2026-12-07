@@ -21,6 +21,39 @@ class Control final : public QMainWindow {
     QStringList ids={"system","network","display","audio","appearance","profiles","hardware","power","storage","updates","apps"};
     QLabel *message;
     int changing=0;
+    QString currentProfile;
+    void appearance() {
+        const auto p=qApp->palette();
+        const auto bg=p.color(QPalette::Window).name(),surface=p.color(QPalette::Base).name();
+        // Breeze's Mid role can be accent blue. Cards use Azure neutral edges;
+        // reserve the accent for the selected mode, focus and progress.
+        const auto edge=p.color(QPalette::Window).lightness()<128?QStringLiteral("#2B3B54"):QStringLiteral("#D7E3F0");
+        const auto accent=p.color(QPalette::Highlight).name();
+        setStyleSheet(QStringLiteral(
+            "QWidget#settingsRoot { background:%1; }"
+            "QFrame[role=card], QPushButton[role=mode] { background:%2; border:1px solid %3; border-radius:10px; }"
+            "QPushButton[role=mode]:hover { border-color:%4; }"
+            "QPushButton[role=mode]:checked { border:2px solid %4; }"
+            "QListWidget#settingsNav { background:transparent; border:0; }"
+            "QListWidget#settingsNav::item { padding:7px; border-radius:7px; }"
+            "QListWidget#settingsNav::item:selected { background:%4; color:%5; }"
+            "QListWidget#settingsNav QScrollBar:vertical { background:%1; width:8px; margin:2px 0; }"
+            "QListWidget#settingsNav QScrollBar::handle:vertical { background:%3; min-height:24px; border-radius:4px; }"
+            "QListWidget#settingsNav QScrollBar::add-line:vertical, QListWidget#settingsNav QScrollBar::sub-line:vertical { height:0; }"
+            "QListWidget#settingsNav QScrollBar::add-page:vertical, QListWidget#settingsNav QScrollBar::sub-page:vertical { background:transparent; }"
+            "QLabel[role=muted] { color:%3; } QProgressBar { max-height:7px; border:0; border-radius:3px; }"
+            "QProgressBar::chunk { background:%4; border-radius:3px; }")
+            .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name()));
+    }
+    QFrame *card(const QString &title,const QString &value,const QString &icon=QString()) {
+        auto *frame=new QFrame;frame->setProperty("role","card");
+        auto *box=new QVBoxLayout(frame);box->setContentsMargins(14,12,14,12);box->setSpacing(7);
+        auto *row=new QHBoxLayout;
+        if(!icon.isEmpty()) {auto *image=new QLabel;image->setPixmap(QIcon::fromTheme(icon).pixmap(22,22));row->addWidget(image);}
+        auto *caption=label(title);row->addWidget(caption,1);box->addLayout(row);
+        auto *body=label(value);auto f=body->font();f.setPointSizeF(11);f.setBold(true);body->setFont(f);box->addWidget(body);
+        return frame;
+    }
     QLabel *label(const QString &text, QWidget *parent=nullptr) {
         auto *l=new QLabel(text,parent); l->setTextFormat(Qt::PlainText);
         l->setWordWrap(true); l->setTextInteractionFlags(Qt::TextSelectableByMouse); return l;
@@ -75,23 +108,52 @@ class Control final : public QMainWindow {
     }
     void render(const QString &id,const QJsonObject &data) {
         if(id=="profiles") {
+            currentProfile=data["mode"].toString();
             const bool supported=!data["capabilities"].toObject()["effects"].isNull() && !data.contains("error");
-            for(auto *button:profileButtons)button->setEnabled(supported && !data["pending_recovery"].toBool());
+            for(auto *button:profileButtons) {
+                button->setEnabled(supported && !data["pending_recovery"].toBool());
+                button->setChecked(button->property("mode").toString()==data["mode"].toString());
+            }
             if(restoreProfile)restoreProfile->setEnabled(supported && (data["can_restore"].toBool() || data["pending_recovery"].toBool()));
         }
         auto *area=dataAreas[id]; auto *old=area->layout();
         if(old){while(auto *item=old->takeAt(0)){delete item->widget();delete item;}delete old;}
         auto *box=new QVBoxLayout(area);box->setContentsMargins(0,0,0,0);box->setSpacing(14);
         if(data.contains("error")) box->addWidget(label(data["error"].toString()));
+        if(id=="profiles") {
+            const auto mode=data["mode"].toString();
+            const auto definitions=data["modes"].toObject();
+            const auto selectedLabel=definitions[mode].toObject()["label"].toString(mode);
+            const auto recommended=data["recommendation"].toString();
+            const auto recommendedLabel=definitions[recommended].toObject()["label"].toString(recommended);
+            auto *summary=card("현재 선택 · "+selectedLabel,"권장: "+recommendedLabel,"preferences-system-performance");
+            auto *l=qobject_cast<QVBoxLayout *>(summary->layout());
+            l->addWidget(label(data["recommendation_reason"].toString("자동 적용하지 않습니다. 사용자의 선택을 유지합니다.")));
+            if(data["pending_recovery"].toBool())l->addWidget(label("이전 적용이 중단됐습니다. 저장된 설정을 먼저 복원하세요."));
+            box->addWidget(summary);
+            auto *details=new QToolButton;details->setText("감지된 하드웨어와 지원 범위");details->setCheckable(true);details->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);details->setArrowType(Qt::RightArrow);box->addWidget(details);
+            auto *extra=label(data["hardware_summary"].toString()+"\n하드웨어 전원 정책은 유지합니다. 자동 모드 전환은 꺼져 있습니다.");extra->hide();box->addWidget(extra);
+            connect(details,&QToolButton::toggled,extra,[=](bool open){extra->setVisible(open);details->setArrowType(open?Qt::DownArrow:Qt::RightArrow);});
+            return;
+        }
         for(const auto &sectionValue:data["sections"].toArray()) {
             const auto section=sectionValue.toObject(); auto title=section["title"].toString();
             if(id=="system" && title!="시스템") continue;
-            if(id=="power" && title=="시스템") continue;
-            auto *group=new QGroupBox(title);auto *form=new QFormLayout(group);form->setVerticalSpacing(12);
-            form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-            form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+            if(id=="power" && title!="배터리") continue;
+            if(id=="hardware" && title=="배터리") continue;
+            auto *group=new QWidget;auto *grid=new QGridLayout(group);grid->setContentsMargins(0,0,0,0);grid->setSpacing(12);
+            auto *heading=label(title);auto f=heading->font();f.setBold(true);heading->setFont(f);grid->addWidget(heading,0,0,1,2);
+            int index=0;
             for(const auto &rowValue:section["rows"].toArray()) {
-                const auto row=rowValue.toArray(); if(row.size()==2)form->addRow(label(row[0].toString()),label(row[1].toString()));
+                const auto row=rowValue.toArray();if(row.size()!=2)continue;
+                const auto key=row[0].toString();
+                const auto icon=title=="배터리"?"battery":key.contains("CPU")?"cpu":key.contains("GPU")?"video-display":key.contains("메모리")?"media-flash":"computer";
+                auto *tile=card(key,row[1].toString(),icon);
+                if(row[0].toString()=="충전량" || row[0].toString()=="건강도") {
+                    bool ok=false;auto value=row[1].toString();value.remove('%');const double percent=value.toDouble(&ok);
+                    if(ok){auto *bar=new QProgressBar;bar->setRange(0,100);bar->setValue(qBound(0,int(percent),100));bar->setTextVisible(false);tile->layout()->addWidget(bar);}
+                }
+                grid->addWidget(tile,1+index/2,index%2);++index;
             }
             box->addWidget(group);
         }
@@ -101,7 +163,7 @@ class Control final : public QMainWindow {
             const auto v=value.toObject();const auto mounts=v["mounts"].toArray();
             const bool isUsb=v["removable"].toBool() || v["transport"].toString()=="usb";
             auto title=(isUsb ? QStringLiteral("외장 / USB · ") : QStringLiteral("내부 저장장치 · "))+v["device"].toString();
-            auto *card=new QGroupBox(title);auto *l=new QVBoxLayout(card);
+            auto *card=this->card(title,sizeText(v["size"].toDouble(-1)),isUsb?"drive-removable-media-usb":"drive-harddisk");auto *l=qobject_cast<QVBoxLayout *>(card->layout());
             l->addWidget(label(v["model"].toString()+"  "+sizeText(v["size"].toDouble(-1))+" · "+v["filesystem"].toString()+(v["readonly"].toBool()?" · 읽기 전용":"")));
             if(v["available"].isDouble()) {
                 l->addWidget(label("남은 용량 "+sizeText(v["available"].toDouble())+" / "+sizeText(v["total"].toDouble())));
@@ -113,7 +175,7 @@ class Control final : public QMainWindow {
                 const auto path=pathValue.toString();
                 l->addWidget(label(path));
                 if(path=="/" || path=="/home" || path.startsWith("/boot") || path.startsWith("/usr") || path.startsWith("/var") || path=="/run" || path.startsWith("/run/live") || path==QDir::homePath() || QDir::homePath().startsWith(path+"/")) protectedVolume=true;
-                action(l,"폴더 열기","pcmanfm-qt",{path});
+                action(l,"폴더 열기","kokage-files",{path});
             }
             if(v["filesystem"].toString()!="파일시스템 없음" && v["filesystem"].toString()!="swap" && !protectedVolume) {
                 auto *b=new QPushButton(mounts.isEmpty()?"마운트":"안전 제거 준비 · 마운트 해제");l->addWidget(b);
@@ -147,6 +209,10 @@ class Control final : public QMainWindow {
         timer->start(12000);
     }
 protected:
+    void changeEvent(QEvent *event) override {
+        QMainWindow::changeEvent(event);
+        if(event->type()==QEvent::ApplicationPaletteChange && centralWidget())appearance();
+    }
     void closeEvent(QCloseEvent *event) override {
         if(changing>0) {
             message->setText("설정 또는 장치 작업을 마무리하는 중입니다. 인증 창에서 취소하거나 완료 후 닫아주세요.");
@@ -157,16 +223,19 @@ protected:
 public:
     explicit Control(const QString &initial) {
         const bool plasma=QFileInfo::exists("/usr/share/kokage/plasma-session");
-        setWindowTitle("Kokage Control Center");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
+        setWindowTitle("Kokage 설정");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
         const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
-        resize(qMax(640,qMin(880,available.width())),qMax(440,qMin(620,available.height())));
-        auto *central=new QWidget;setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(20);
-        auto *left=new QVBoxLayout;auto *brand=label("Kokage\n설정");auto font=brand->font();font.setPointSizeF(18);font.setBold(true);brand->setFont(font);left->addWidget(brand);
-        nav=new QListWidget;nav->setFixedWidth(170);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(3);left->addWidget(nav,1);outer->addLayout(left);
+        resize(qMax(640,qMin(1000,available.width())),qMax(440,qMin(710,available.height())));
+        auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(20);
+        auto *left=new QVBoxLayout;auto *brand=label("Kokage 설정");auto font=brand->font();font.setPointSizeF(16);font.setBold(true);brand->setFont(font);left->addWidget(brand);left->addSpacing(16);
+        nav=new QListWidget;nav->setObjectName("settingsNav");nav->setFixedWidth(180);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(4);nav->setIconSize(QSize(20,20));
+        nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);nav->setTextElideMode(Qt::ElideRight);left->addWidget(nav,1);outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
         const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","시스템 모드","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
+        const QStringList icons={"computer","network-wireless","video-display","audio-volume-high","preferences-desktop-theme","preferences-system-performance","kokage-diagnostics","battery","drive-harddisk","system-software-update","applications-other"};
         for(int i=0;i<ids.size();++i) {
-            auto *item=new QListWidgetItem(titles[i],nav);item->setSizeHint(QSize(155,36));
+            const auto navigationTitle=ids[i]=="network"?QStringLiteral("네트워크"):ids[i]=="display"?QStringLiteral("디스플레이"):titles[i];
+            auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),navigationTitle,nav);item->setToolTip(titles[i]);item->setSizeHint(QSize(170,38));
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
             auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(17);f.setBold(true);heading->setFont(f);layout->addWidget(heading);
@@ -207,12 +276,21 @@ public:
         const QList<QStringList> modes={
             {"balanced","Balanced · 균형","기본 모드 · 자연스러운 효과와 반응속도"},
             {"performance","Performance · 빠른 반응","짧은 애니메이션 · 하드웨어 성능 정책은 별도"},
-            {"eco","Eco · 효율","움직임 효과 절제 · 실기기 소비전력은 별도 측정"},
-            {"lite","Lite · 간결","선택적 시각 효과 최소화 · 동일 데스크톱 유지"}};
+            {"eco","Eco · 에너지 효율","움직임과 효과를 절제합니다. 실제 소비전력은 기기별 측정이 필요합니다."},
+            {"lite","Lite · 자원 절약","선택적 메뉴 연동과 화면 효과를 줄여 메모리를 확보합니다. 필수 기능은 유지합니다."}};
+        auto *modeGrid=new QWidget;auto *grid=new QGridLayout(modeGrid);grid->setContentsMargins(0,0,0,0);grid->setSpacing(12);auto *exclusive=new QButtonGroup(this);exclusive->setExclusive(true);
+        int modeIndex=0;
         for(const auto &mode:modes) {
-            auto *button=new QPushButton(mode[1]+"\n"+mode[2]);button->setMinimumHeight(54);
-            button->setEnabled(false);profileButtons.append(button);layouts["profiles"]->addWidget(button);
+            auto *button=new QPushButton;button->setProperty("role","mode");button->setProperty("mode",mode[0]);button->setCheckable(true);exclusive->addButton(button);
+            button->setAccessibleName(mode[1]);button->setToolTip(mode[2]);button->setMinimumHeight(104);
+            auto *content=new QVBoxLayout(button);content->setContentsMargins(14,12,14,12);
+            auto *name=label(mode[1]);auto font=name->font();font.setBold(true);font.setPointSizeF(12);name->setFont(font);
+            auto *description=label(mode[2]);for(auto *text:{name,description})text->setAttribute(Qt::WA_TransparentForMouseEvents);
+            content->addWidget(name);content->addWidget(description);content->addStretch();
+            button->setEnabled(false);profileButtons.append(button);grid->addWidget(button,modeIndex/2,modeIndex%2);++modeIndex;
             connect(button,&QPushButton::clicked,this,[this,mode]{
+                if(currentProfile==mode[0])return;
+                for(auto *button:profileButtons)button->setEnabled(false);
                 asyncCommand("kokage-profile",{"set",mode[0]},[this](bool ok,QString output){
                     const auto data=QJsonDocument::fromJson(output.toUtf8()).object();
                     message->setText(ok?data["message"].toString():data["error"].toString("모드를 적용할 수 없습니다."));
@@ -220,10 +298,12 @@ public:
                 });
             });
         }
+        // Selection cards precede the compact hardware summary, at every scale.
+        layouts["profiles"]->insertWidget(1,modeGrid);
         restoreProfile=new QPushButton("변경 전 화면 효과 설정 복원");restoreProfile->setEnabled(false);
         layouts["profiles"]->addWidget(restoreProfile);
         connect(restoreProfile,&QPushButton::clicked,this,[this]{
-            if(QMessageBox::question(this,"화면 효과 복원","저장된 복원 지점의 화면 설정으로 돌아갑니다. 이후 수동으로 바꾼 관련 설정도 복원될 수 있습니다. 계속할까요?")!=QMessageBox::Yes)return;
+            if(QMessageBox::question(this,"설정 복원","저장된 화면 효과와 선택 기능으로 돌아갑니다. 적용 후 다른 앱에서 바꾼 설정은 덮어쓰지 않습니다. 계속할까요?")!=QMessageBox::Yes)return;
             asyncCommand("kokage-profile",{"restore"},[this](bool ok,QString output){
                 const auto data=QJsonDocument::fromJson(output.toUtf8()).object();
                 message->setText(ok?data["message"].toString():data["error"].toString("복원할 수 없습니다."));refresh("profiles");
@@ -235,7 +315,7 @@ public:
             action(layouts["power"],"자동 잠금 · 암호 설정","systemsettings",{"kcm_screenlocker"});
             action(layouts["power"],"절전 · 하드웨어 전원 정책","systemsettings",{"kcm_powerdevilprofilesconfig"});
         } else action(layouts["power"],"자동 잠금 · 절전 설정","lxqt-config-powermanagement");
-        action(layouts["storage"],"PCManFM-Qt에서 장치 관리","pcmanfm-qt",{"computer:///"});
+        action(layouts["storage"],"파일 탐색기에서 장치 관리","kokage-files",{"computer:///"});
         action(layouts["updates"],"소프트웨어 설치 · 보안 업데이트","synaptic-pkexec");
         layouts["updates"]->addWidget(label("공식 Debian Stable / 보안 저장소를 사용합니다. 패키지 목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치·제거 중에는 전원을 끄지 마세요.\n\n복구: 부팅 메뉴의 고급 옵션에서 이전 커널이나 복구 모드를 선택할 수 있습니다. 중요한 파일을 먼저 백업하고, 복구·재설치 전 대상 디스크를 확인하세요. 이 Preview의 Secure Boot 및 기기별 호환성은 별도 확인이 필요합니다."));
         const QList<QStringList> apps={{"파일","kokage-files"},{"문서 · KWrite","kokage-notes"},{"사진 · LXImage-Qt","lximage-qt"},{"PDF · qpdfview","qpdfview"},{"압축 · LXQt Archiver","lxqt-archiver"},{"터미널 · QTerminal","qterminal"},{"웹 · Firefox ESR","firefox-esr"},{"계산기 · Qalculate!","qalculate-qt"},{"화면 캡처 · ScreenGrab","screengrab"}};
@@ -245,6 +325,7 @@ public:
         message=new QLabel;message->setTextFormat(Qt::PlainText);message->setWordWrap(true);statusBar()->addWidget(message,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int row){if(row>=0){pages->setCurrentIndex(row);refresh(ids[row]);}});
         nav->setCurrentRow(qMax(0,ids.indexOf(initial)));
+        appearance();
     }
     ~Control() override {for(auto *p:findChildren<QProcess *>()){p->blockSignals(true);p->kill();p->waitForFinished(1000);}}
 };

@@ -24,7 +24,7 @@ menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "/usr/share/kokage/azure/logo.svg");
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["applications:kokage-files.desktop","applications:firefox-esr.desktop","applications:qterminal.desktop","applications:kokage-control.desktop"]);
+tasks.writeConfig("launchers", ["applications:pcmanfm-qt.desktop","applications:firefox-esr.desktop","applications:qterminal.desktop","applications:kokage-control.desktop"]);
 var palette = new ConfigFile("kdeglobals", "General");
 var variant = palette.readEntry("ColorScheme") === "KokageAzureLight" ? "light" : "dark";
 desktopsForActivity(currentActivity()).forEach(function(d) {

@@ -18,6 +18,12 @@ with tempfile.TemporaryDirectory() as folder:
     (supply/'BAT0/status').write_text('Full')
     (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
     assert module.power_source(supply)['source']=='ac'
+    traits={'supported_architecture':True,'memory_kib':8*1024*1024,'logical_cpus':8}
+    assert module.recommend(traits,{'source':'ac'},'hardware-reported')[0]=='balanced'
+    assert module.recommend(traits,{'source':'battery'},'hardware-reported')[0]=='eco'
+    assert module.recommend(traits,{'source':'ac'},'software')[0]=='lite'
+    assert module.recommend(dict(traits,memory_kib=2*1024*1024),{'source':'ac'},'unknown')[0]=='lite'
+    assert module.recommend(dict(traits,supported_architecture=False),{'source':'battery'},'hardware-reported')[0]=='balanced'
     config=Path(folder)/'config';config.mkdir()
     original='[KDE]\nSingleClick=false\n[Other]\nKeep=사용자 설정\n'
     (config/'kdeglobals').write_text(original,encoding='utf-8')
@@ -80,3 +86,52 @@ with tempfile.TemporaryDirectory() as folder:
     else:raise AssertionError('unsupported backend accepted')
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
 print('PASS: mode changes preserve unrelated preferences, rollback exact bytes, unsupported effects refused, hardware/auth untouched')
+
+with tempfile.TemporaryDirectory() as folder:
+    config=Path(folder)/'config';config.mkdir()
+    unit={'LoadState':'loaded','ActiveState':'active','UnitFileState':'static'}
+    def runner(args):
+        if args[:3]==['systemctl','--user','show']:return '\n'.join(k+'='+v for k,v in unit.items())
+        if args[:3]==['systemctl','--user','mask']:unit.update(LoadState='masked',UnitFileState='masked')
+        if args[:3]==['systemctl','--user','unmask']:unit.update(LoadState='loaded',UnitFileState='static')
+        if args[:3]==['systemctl','--user','stop']:unit['ActiveState']='inactive'
+        if args[:3]==['systemctl','--user','start']:unit['ActiveState']='active'
+        if args[0]=='kwriteconfig6':Path(args[args.index('--file')+1]).write_text('[test]\nvalue=profile\n')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',runner);p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite');assert unit['UnitFileState']=='masked' and unit['ActiveState']=='inactive'
+    p.apply('balanced');assert unit['UnitFileState']=='static' and unit['ActiveState']=='active'
+    p.restore();assert unit['UnitFileState']=='masked' and unit['ActiveState']=='inactive'
+    p.apply('balanced')
+    (config/'plasma-org.kde.plasma.desktop-appletsrc').write_text('plugin=org.kde.plasma.appmenu\n')
+    p.apply('lite');assert unit['ActiveState']=='active' and unit['UnitFileState']=='static'
+print('PASS: Lite optional bridge stop/restore, leaving Lite, rollback to Lite, and existing global-menu preservation')
+
+with tempfile.TemporaryDirectory() as folder:
+    config=Path(folder)/'config';config.mkdir()
+    saved=b'[Compositing]\nLastFailureTimestamp=17\n\n[Windows]\nKeep=original\n'
+    (config/'kwinrc').write_bytes(saved)
+    def runner(args):
+        if args[0]=='kwriteconfig6':
+            path=Path(args[args.index('--file')+1])
+            path.write_bytes((path.read_bytes() if path.exists() else b'[KDE]\n')+b'# profile update\n')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',runner);p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite')
+    path=config/'kwinrc'
+    # Actual observed KWin PostInit behavior: remove the now-successful probe.
+    path.write_bytes(path.read_bytes().replace(b'[Compositing]\nLastFailureTimestamp=17\n\n',b''))
+    p.restore()
+    assert path.read_bytes()==b'[Windows]\nKeep=original\n','stale failure timestamp resurrected'
+    path.write_bytes(saved);p.apply('eco')
+    path.write_bytes(path.read_bytes().replace(b'LastFailureTimestamp=17',b'LastFailureTimestamp=91'))
+    p.restore()
+    assert path.read_bytes()==saved.replace(b'LastFailureTimestamp=17',b'LastFailureTimestamp=91'),'current crash guard lost'
+    p.apply('balanced')
+    path.write_bytes(path.read_bytes().replace(b'Keep=original',b'Keep=later-user-edit'))
+    before=path.read_bytes()
+    try:p.restore()
+    except RuntimeError:pass
+    else:raise AssertionError('unrelated user change ignored with runtime timestamp')
+    assert path.read_bytes()==before
+print('PASS: KWin probe deletion/update preserved, stale crash guard never restored, unrelated edits still refused')
