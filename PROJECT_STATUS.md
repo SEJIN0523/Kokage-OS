@@ -1,5 +1,13 @@
 # Project status
 
+## 개인 실사용 v1.0 RC · 6c2d9b5
+
+Claude GUI v1을 보존한 전체 빌드에서 BIOS 및 UEFI Live, 디스크 설치·부팅, 실제 로그인, 수동·자동 잠금, 암호 거부와 인증, 절전 복귀, 13개 실사용 기능 및 서명된 APT 설치·제거가 두 환경 모두 통과했다. Control Center의 네 백엔드, 기본 앱 변경 및 복원, 해상도 15초 자동 복원과 150% 창 배치도 통과했다.
+
+- ISO 1,771,438,080바이트. SHA-256 `31267dea7f98f78b4c775acf4a492b58c0008e8ad8dc72446b124ddc0818587d`. Windows에서 받은 파일과 빌드값이 일치한다. [개인용 빌드 및 설치 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47837845814) · [설정 및 성능 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47840554688)
+- 실기기 단계는 Lenovo의 Live USB 확인부터 시작한다. OLED 밝기, 무선 연결, 마이크, 덮개, 충전 한계, 실제 전력, Secure Boot는 현장에서 확인한다. 디스크 변경은 별도 승인이 필요하다. [설치 및 측정 절차](docs/PERSONAL_RC_INSTALL_KO.md) · [성능 비교](BENCHMARKS.md)
+
+
 ## GUI v1 마감 — 개인 실사용 후보 (2026-12-07)
 
 GUI 기능 확장을 동결했다. 인계 문서: `docs/HANDOFF_GUI_V1.md`. KWrite 라이트/다크 연동, 1920×1200 4개 배율 검증(겹침 없음), Control Center 백엔드 슬롯(가짜 컨트롤 없음), 기본 앱 시각 결함, Plymouth 메시지 보존, 기본 ISO 대비 비용 비교를 마쳤다. 다음: Codex 백엔드 4종 · 실기기 검증. main 병합 · 공개 Release 보류.
