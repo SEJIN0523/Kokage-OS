@@ -46,9 +46,8 @@ for variant in light dark; do
 done
 # Compiler lives only in the outer builder, never the target rootfs.
 mkdir -p config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles
-/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
-read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets xcb)"
-g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"
+bash scripts/build-native-style.sh native/kokage-style
+install -m0644 native/kokage-style/libkokage.so config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
 rsvg-convert design/preview/overview.svg -o /out/design-reference.png

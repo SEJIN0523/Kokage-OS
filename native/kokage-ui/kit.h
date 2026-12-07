@@ -31,7 +31,13 @@ namespace KokageUi {
 // ---------------------------------------------------------------- foundations
 using Colors = Tokens::Colors;
 bool isDark(const QWidget *widget);
+bool isDark(const QPalette &palette);
+// Azure Light/Dark palettes map to the exact design tokens. Any other palette
+// (a user's own LXQt color scheme, high contrast) is mapped onto the same
+// semantic roles from its QPalette, so the kit follows custom themes.
+const Colors &colorsFor(const QPalette &palette);
 const Colors &colors(const QWidget *widget);
+bool isAzure(const QPalette &palette);
 inline QColor rgb(unsigned value) { return QColor::fromRgba(value); }
 QFont roleFont(const QFont &base, Tokens::TextRole role, double pointSize = 0);
 void setRole(QWidget *widget, Tokens::TextRole role);
@@ -51,6 +57,26 @@ void paintFocusRing(QPainter &painter, const QRectF &rect, double radius, const 
 enum class Tone { Neutral, Accent, Success, Warning, Danger };
 QColor toneForeground(const QWidget *widget, Tone tone);
 QColor toneBackground(const QWidget *widget, Tone tone);
+
+// ---------------------------------------------------------------- shared painters
+// Used by the kit widgets and by the Kokage Qt style plugin, so stock Qt
+// controls in every app look like the kit. Rect is the control's full rect.
+namespace Paint {
+enum State : unsigned { Normal = 0, Hover = 1, Pressed = 2, Disabled = 4, Focus = 8, Checked = 16, Error = 32, ReadOnly = 64 };
+enum class Fill { Primary, Secondary, Subtle, Danger };
+void control(QPainter &p, const QRectF &r, Fill fill, unsigned state, const Colors &c, double radius = Tokens::radiusControl);
+void field(QPainter &p, const QRectF &r, unsigned state, const Colors &c, double radius = Tokens::radiusControl);
+void checkBox(QPainter &p, const QRectF &box, Qt::CheckState check, unsigned state, const Colors &c);
+void radio(QPainter &p, const QRectF &box, bool on, unsigned state, const Colors &c);
+void switchTrack(QPainter &p, const QRectF &track, bool on, unsigned state, const Colors &c);
+void scrollBar(QPainter &p, const QRectF &groove, const QRectF &slider, Qt::Orientation orientation, unsigned state, const Colors &c);
+void slider(QPainter &p, const QRectF &groove, double ratio, Qt::Orientation orientation, unsigned state, const Colors &c);
+void progress(QPainter &p, const QRectF &groove, double ratio, double phase, Qt::Orientation orientation, const Colors &c, unsigned fill);
+void row(QPainter &p, const QRectF &r, bool selected, bool hover, bool activeWindow, const Colors &c, double radius = Tokens::radiusMenuItem);
+void surface(QPainter &p, const QRectF &r, const Colors &c, double radius = Tokens::radiusCard, bool raised = false);
+void tooltip(QPainter &p, const QRectF &r, const Colors &c);
+void focusRing(QPainter &p, const QRectF &r, double radius, const Colors &c);
+}
 
 // ---------------------------------------------------------------- buttons
 class Button : public QPushButton {

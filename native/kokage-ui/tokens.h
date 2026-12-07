@@ -38,6 +38,9 @@ inline constexpr int iconEmpty = 48;
 inline constexpr int sidebarMin = 180;
 inline constexpr int contentMaxWidth = 880;
 inline constexpr int dialogDefault = 440;
+inline constexpr int scrollbarIdle = 6;
+inline constexpr int scrollbarHover = 10;
+inline constexpr int scrollbarGutter = 12;
 inline constexpr int motionMs = 120;
 // Semantic colors per mode, as 0xAARRGGBB. Same names as kokage-ui-tokens.json.
 struct Colors { unsigned wall; unsigned window; unsigned surface; unsigned field; unsigned bar; unsigned chip; unsigned border; unsigned line; unsigned text; unsigned textSub; unsigned disabled; unsigned selection; unsigned accent; unsigned accentDeco; unsigned onAccent; unsigned link; unsigned linkVisited; unsigned focus; unsigned track; unsigned knob; unsigned success; unsigned warning; unsigned danger; unsigned iconBase; unsigned iconAccent; unsigned tile; unsigned tileBorder; unsigned note; unsigned noteBorder; unsigned noteText; unsigned logoSmall; unsigned surfaceRaised; unsigned surfaceSunken; unsigned controlBg; unsigned controlHover; unsigned controlPressed; unsigned strokeStrong; unsigned rowHover; unsigned accentHover; unsigned accentPressed; unsigned dangerFill; unsigned dangerHover; unsigned onDanger; unsigned tooltipBg; unsigned tooltipText; unsigned tooltipBorder; unsigned infoBg; unsigned successBg; unsigned warningBg; unsigned dangerBg; unsigned chartGrid; };

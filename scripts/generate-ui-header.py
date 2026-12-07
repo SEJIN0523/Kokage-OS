@@ -33,7 +33,8 @@ def generate(tokens):
                        "iconInline": ("icon", "inline"), "iconToolbar": ("icon", "toolbar"),
                        "iconLarge": ("icon", "listLarge"), "iconEmpty": ("icon", "emptyState"),
                        "sidebarMin": ("sidebar", "min"), "contentMaxWidth": ("contentMaxWidth",),
-                       "dialogDefault": ("dialog", "default")}.items():
+                       "dialogDefault": ("dialog", "default"), "scrollbarIdle": ("scrollbar", "idle"),
+                       "scrollbarHover": ("scrollbar", "hover"), "scrollbarGutter": ("scrollbar", "gutter")}.items():
         value = tokens["size"]
         for key in path:
             value = value[key]

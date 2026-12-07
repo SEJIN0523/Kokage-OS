@@ -7,14 +7,67 @@ namespace KokageUi {
 
 // ================================================================ foundations
 
-bool isDark(const QWidget *widget) {
-    const auto window = (widget ? widget->palette() : QApplication::palette()).color(QPalette::Window);
-    return window.lightness() < 128;
+bool isDark(const QPalette &palette) { return palette.color(QPalette::Window).lightness() < 128; }
+
+bool isDark(const QWidget *widget) { return isDark(widget ? widget->palette() : QApplication::palette()); }
+
+bool isAzure(const QPalette &palette) {
+    const QRgb window = palette.color(QPalette::Window).rgba();
+    return window == QRgb(Tokens::lightColors.window) || window == QRgb(Tokens::darkColors.window);
 }
 
-const Colors &colors(const QWidget *widget) {
-    return isDark(widget) ? Tokens::darkColors : Tokens::lightColors;
+namespace {
+unsigned mix(const QColor &a, const QColor &b, double t) {
+    return qRgba(qRound(a.red() * (1 - t) + b.red() * t), qRound(a.green() * (1 - t) + b.green() * t),
+                 qRound(a.blue() * (1 - t) + b.blue() * t), 255);
 }
+
+Colors derive(const QPalette &p) {
+    // Start from the matching Azure mode so status hues keep their contrast,
+    // then take every neutral and the accent from the user's palette.
+    Colors c = isDark(p) ? Tokens::darkColors : Tokens::lightColors;
+    const QColor window = p.color(QPalette::Window), base = p.color(QPalette::Base), text = p.color(QPalette::WindowText);
+    const QColor button = p.color(QPalette::Button), highlight = p.color(QPalette::Highlight), mid = p.color(QPalette::Mid);
+    c.wall = c.window = c.surfaceSunken = c.field = window.rgba();
+    c.surface = c.surfaceRaised = c.tile = c.knob = base.rgba();
+    c.bar = mix(window, base, 0.5);
+    c.text = text.rgba();
+    c.textSub = mix(text, window, 0.35);
+    const QColor disabled = p.color(QPalette::Disabled, QPalette::WindowText);
+    c.disabled = disabled == text ? mix(text, window, 0.6) : disabled.rgba();
+    c.border = c.tileBorder = c.track = mix(mid, window, 0.25);
+    c.line = mix(mid, window, 0.6);
+    c.strokeStrong = mix(text, window, 0.55);
+    c.accent = c.accentDeco = c.focus = c.iconAccent = c.link = highlight.rgba();
+    c.onAccent = p.color(QPalette::HighlightedText).rgba();
+    c.accentHover = mix(highlight, text, 0.12);
+    c.accentPressed = mix(highlight, text, 0.24);
+    c.selection = c.chip = c.infoBg = mix(highlight, base, 0.82);
+    c.controlBg = button.rgba();
+    c.controlHover = c.rowHover = mix(button, text, 0.05);
+    c.controlPressed = mix(button, text, 0.10);
+    c.iconBase = text.rgba();
+    c.tooltipBg = c.tooltipBorder = p.color(QPalette::ToolTipBase).rgba();
+    c.tooltipText = p.color(QPalette::ToolTipText).rgba();
+    return c;
+}
+}
+
+const Colors &colorsFor(const QPalette &palette) {
+    const QRgb window = palette.color(QPalette::Window).rgba();
+    if (window == QRgb(Tokens::lightColors.window)) return Tokens::lightColors;
+    if (window == QRgb(Tokens::darkColors.window)) return Tokens::darkColors;
+    static thread_local QHash<qint64, Colors> cache;
+    const qint64 key = palette.cacheKey();
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+        if (cache.size() > 32) cache.clear();
+        it = cache.insert(key, derive(palette));
+    }
+    return *it;
+}
+
+const Colors &colors(const QWidget *widget) { return colorsFor(widget ? widget->palette() : QApplication::palette()); }
 
 QFont roleFont(const QFont &base, Tokens::TextRole role, double pointSize) {
     QFont font = base;
@@ -88,8 +141,8 @@ QLabel *note(const QString &value, Tokens::TextRole role, QWidget *parent) {
 }
 
 bool reduceMotion() {
-    static const bool reduce = qEnvironmentVariableIsSet("KOKAGE_REDUCE_MOTION")
-        || QApplication::style()->styleHint(QStyle::SH_Widget_Animation_Duration) == 0;
+    // Environment only: the Kokage style itself asks this from styleHint().
+    static const bool reduce = qEnvironmentVariableIsSet("KOKAGE_REDUCE_MOTION");
     return reduce;
 }
 
@@ -239,6 +292,168 @@ void paintSpinner(QPainter &painter, const QRectF &box, const QColor &color) {
 int textWidth(const QFont &font, const QString &value) { return QFontMetrics(font).horizontalAdvance(value); }
 
 bool hovered(const QWidget *widget) { return widget->isEnabled() && widget->underMouse(); }
+}
+
+// ================================================================ shared painters
+namespace Paint {
+void focusRing(QPainter &p, const QRectF &r, double radius, const Colors &c) { paintFocusRing(p, r, radius, rgb(c.focus)); }
+
+void control(QPainter &p, const QRectF &r, Fill fill, unsigned state, const Colors &c, double radius) {
+    const bool disabled = state & Disabled, down = state & (Pressed | Checked), hover = state & Hover;
+    QColor bg, border;
+    switch (fill) {
+    case Fill::Primary: bg = rgb(disabled ? c.border : down ? c.accentPressed : hover ? c.accentHover : c.accent); break;
+    case Fill::Danger: bg = rgb(disabled ? c.border : (down || hover) ? c.dangerHover : c.dangerFill); break;
+    case Fill::Secondary:
+        bg = rgb(down ? c.controlPressed : hover ? c.controlHover : c.controlBg);
+        border = rgb(disabled ? c.line : c.border);
+        break;
+    case Fill::Subtle:
+        if (down) bg = rgb(c.controlPressed);
+        else if (hover) bg = rgb(c.controlHover);
+        break;
+    }
+    fillRounded(p, r, radius, bg, border);
+    if (state & Focus) paintFocusRing(p, r, radius, rgb(c.focus));
+}
+
+void field(QPainter &p, const QRectF &r, unsigned state, const Colors &c, double radius) {
+    const bool flat = state & (Disabled | ReadOnly);
+    QColor border = rgb(flat ? c.line : (state & Error) ? c.danger : (state & Focus) ? c.focus : (state & Hover) ? c.textSub : c.strokeStrong);
+    fillRounded(p, r, radius, rgb(flat ? c.surfaceSunken : c.surface), border);
+    if ((state & Focus) && !flat) paintFocusRing(p, r, radius, rgb((state & Error) ? c.danger : c.focus));
+}
+
+void checkBox(QPainter &p, const QRectF &box, Qt::CheckState check, unsigned state, const Colors &c) {
+    const bool disabled = state & Disabled, on = check != Qt::Unchecked;
+    QColor bg = rgb(disabled ? c.surfaceSunken : on ? c.accent : (state & Hover) ? c.controlHover : c.surface);
+    QColor border = rgb(disabled ? c.border : on ? c.accent : (state & Hover) ? c.textSub : c.strokeStrong);
+    if (on && !disabled) fillRounded(p, box, Tokens::radiusCheckbox, bg);
+    else fillRounded(p, box, Tokens::radiusCheckbox, bg, border, 1.5);
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(rgb(disabled ? c.disabled : c.onAccent), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const double s = box.width() / 18.0;
+    p.translate(box.topLeft());
+    p.scale(s, s);
+    if (check == Qt::PartiallyChecked) p.drawLine(QPointF(5, 9), QPointF(13, 9));
+    else if (on) {
+        const QPointF tick[3] = {{4.5, 9.2}, {7.7, 12.4}, {13.7, 6.0}};
+        p.drawPolyline(tick, 3);
+    }
+    p.restore();
+    if (state & Focus) paintFocusRing(p, box.adjusted(-3, -3, 3, 3), Tokens::radiusCheckbox + 3, rgb(c.focus));
+}
+
+void radio(QPainter &p, const QRectF &box, bool on, unsigned state, const Colors &c) {
+    const bool disabled = state & Disabled;
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(rgb(disabled ? c.border : on ? c.accent : (state & Hover) ? c.textSub : c.strokeStrong), 1.5));
+    p.setBrush(rgb(disabled ? c.surfaceSunken : c.surface));
+    const double r = box.width() / 2;
+    p.drawEllipse(box.center(), r - 0.75, r - 0.75);
+    if (on) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(rgb(disabled ? c.disabled : c.accent));
+        p.drawEllipse(box.center(), r * 0.45, r * 0.45);
+    }
+    if (state & Focus) {
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(rgb(c.focus), 2));
+        p.drawEllipse(box.center(), r + 3, r + 3);
+    }
+    p.restore();
+}
+
+void switchTrack(QPainter &p, const QRectF &track, bool on, unsigned state, const Colors &c) {
+    const bool hover = state & Hover;
+    QColor color = rgb(on ? (hover ? c.accentHover : c.accent) : (hover ? c.textSub : c.strokeStrong));
+    QColor knob = rgb(c.knob);
+    if (state & Disabled) {
+        if (on) { color.setAlphaF(0.45); knob.setAlphaF(0.8); }
+        else { color = rgb(c.border); knob = rgb(c.surfaceSunken); }
+    }
+    fillRounded(p, track, track.height() / 2, color);
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(knob);
+    const double r = track.height() / 2 - 2;
+    p.drawEllipse(QPointF(on ? track.right() - r - 2 : track.left() + r + 2, track.center().y()), r, r);
+    p.restore();
+    if (state & Focus) paintFocusRing(p, track.adjusted(-2, -2, 2, 2), track.height() / 2 + 2, rgb(c.focus));
+}
+
+void scrollBar(QPainter &p, const QRectF &groove, const QRectF &slider, Qt::Orientation orientation, unsigned state, const Colors &c) {
+    const bool active = state & (Hover | Pressed);
+    if (active) fillRounded(p, groove, qMin(groove.width(), groove.height()) / 2, rgb(c.surfaceSunken));
+    const double thickness = active ? Tokens::scrollbarHover : Tokens::scrollbarIdle;
+    QRectF thumb = slider;
+    if (orientation == Qt::Vertical) thumb = QRectF(groove.center().x() - thickness / 2, slider.top() + 2, thickness, slider.height() - 4);
+    else thumb = QRectF(slider.left() + 2, groove.center().y() - thickness / 2, slider.width() - 4, thickness);
+    fillRounded(p, thumb, thickness / 2, rgb((state & Pressed) ? c.textSub : active ? c.strokeStrong : c.border));
+}
+
+void slider(QPainter &p, const QRectF &groove, double ratio, Qt::Orientation orientation, unsigned state, const Colors &c) {
+    const bool vertical = orientation == Qt::Vertical;
+    const double length = vertical ? groove.height() - 18 : groove.width() - 18;
+    const QPointF start = vertical ? QPointF(groove.center().x(), groove.bottom() - 9) : QPointF(groove.left() + 9, groove.center().y());
+    const QRectF track = vertical ? QRectF(start.x() - 2, groove.top() + 9, 4, length) : QRectF(start.x(), start.y() - 2, length, 4);
+    fillRounded(p, track, 2, rgb(c.track));
+    const QRectF filled = vertical ? QRectF(track.left(), start.y() - length * ratio, 4, length * ratio) : QRectF(track.left(), track.top(), length * ratio, 4);
+    fillRounded(p, filled, 2, rgb((state & Disabled) ? c.border : c.accent));
+    const QPointF handle = vertical ? QPointF(start.x(), start.y() - length * ratio) : QPointF(start.x() + length * ratio, start.y());
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(rgb(c.surface));
+    p.setPen(QPen(rgb((state & Disabled) ? c.line : (state & (Hover | Pressed)) ? c.accent : c.strokeStrong), (state & Pressed) ? 2 : 1.5));
+    p.drawEllipse(handle, 8, 8);
+    if (state & Focus) {
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(rgb(c.focus), 2));
+        p.drawEllipse(handle, 12, 12);
+    }
+    p.restore();
+}
+
+void progress(QPainter &p, const QRectF &groove, double ratio, double phase, Qt::Orientation orientation, const Colors &c, unsigned fill) {
+    const bool vertical = orientation == Qt::Vertical;
+    const double thickness = qMin<double>(6, vertical ? groove.width() : groove.height());
+    const QRectF track = vertical ? QRectF(groove.center().x() - thickness / 2, groove.top(), thickness, groove.height())
+                                  : QRectF(groove.left(), groove.center().y() - thickness / 2, groove.width(), thickness);
+    fillRounded(p, track, thickness / 2, rgb(c.track));
+    const QColor color = rgb(fill ? fill : c.accentDeco);
+    if (ratio < 0) {
+        p.save();
+        p.setClipRect(track);
+        const double len = (vertical ? track.height() : track.width()) * 0.3;
+        const double at = (vertical ? track.height() : track.width()) * phase;
+        fillRounded(p, vertical ? QRectF(track.left(), track.bottom() - at - len, thickness, len) : QRectF(track.left() + at, track.top(), len, thickness),
+                    thickness / 2, color);
+        p.restore();
+        return;
+    }
+    if (ratio <= 0) return;
+    const double len = qMax(thickness, (vertical ? track.height() : track.width()) * qMin(1.0, ratio));
+    fillRounded(p, vertical ? QRectF(track.left(), track.bottom() - len, thickness, len) : QRectF(track.left(), track.top(), len, thickness), thickness / 2, color);
+}
+
+void row(QPainter &p, const QRectF &r, bool selected, bool hover, bool activeWindow, const Colors &c, double radius) {
+    if (selected) {
+        QColor color = rgb(c.selection);
+        if (!activeWindow) color = rgb(c.rowHover);
+        fillRounded(p, r, radius, color);
+    } else if (hover) fillRounded(p, r, radius, rgb(c.rowHover));
+}
+
+void surface(QPainter &p, const QRectF &r, const Colors &c, double radius, bool raised) {
+    fillRounded(p, r, radius, rgb(raised ? c.surfaceRaised : c.surface), rgb(c.border));
+}
+
+void tooltip(QPainter &p, const QRectF &r, const Colors &c) {
+    fillRounded(p, r, Tokens::radiusTooltip, rgb(c.tooltipBg), rgb(c.tooltipBorder));
+}
 }
 
 // ================================================================ buttons
@@ -668,7 +883,7 @@ QSize ProgressBar::minimumSizeHint() const { return {32, thickness_}; }
 
 void ProgressBar::showEvent(QShowEvent *event) {
     QProgressBar::showEvent(event);
-    if (maximum() == minimum() && !reduceMotion()) {
+    if (maximum() == minimum() && !reduceMotion() && style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, this) != 0) {
         if (!timer_) {
             timer_ = new QTimer(this);
             connect(timer_, &QTimer::timeout, this, [this] { phase_ += 0.02; if (phase_ > 1) phase_ = -0.3; update(); });

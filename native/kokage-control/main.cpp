@@ -252,6 +252,10 @@ class Control final : public QMainWindow {
     QString currentProfile;
     QHash<int, Tabs *> pageTabs;
     QString fixtures;
+    // Sample-data and capture runs are read-only previews: every command that
+    // could change the system (or launch a tool) is refused before it starts.
+    bool sandbox = false;
+    int refused = 0;
     int changing = 0;
 
     // ------------------------------------------------------------ actions
@@ -260,7 +264,14 @@ class Control final : public QMainWindow {
         messageHost->show();
     }
     bool available(const QString &program) const { return !findExecutable(program).isEmpty(); }
+    bool guard(const QString &what) {
+        if (!sandbox) return true;
+        ++refused;
+        showMessage(Tone::Warning, QStringLiteral("예시 데이터 모드 — 실행하지 않았습니다"), what);
+        return false;
+    }
     void launch(const QString &program, const QStringList &args = {}) {
+        if (!guard(program)) return;
         // Re-evaluate the stock hardware condition after an adapter hotplug.
         if (program == "blueman-manager") QProcess::startDetached("systemctl", {"--user", "start", "mpris-proxy.service"});
         if (!available(program) || !QProcess::startDetached(program, args))
@@ -281,6 +292,10 @@ class Control final : public QMainWindow {
         return row;
     }
     void asyncCommand(const QString &program, const QStringList &args, std::function<void(bool, QString)> done) {
+        if (!guard(program + QLatin1Char(' ') + args.join(QLatin1Char(' ')))) {
+            QTimer::singleShot(0, this, [done] { done(false, QStringLiteral("예시 데이터 모드에서는 시스템을 바꾸지 않습니다.")); });
+            return;
+        }
         ++changing;
         auto *process = new QProcess(this);
         auto *timer = new QTimer(process);
@@ -307,6 +322,7 @@ class Control final : public QMainWindow {
     void volumeAction(const QJsonObject &v, bool remove) {
         const auto device = v["device"].toString();
         if (!QRegularExpression("^/dev/[A-Za-z0-9_./-]+$").match(device).hasMatch() || device.contains("..")) return;
+        if (!guard(QStringLiteral("udisksctl ") + device)) return;
         if (remove && !ask(this, DialogKind::Confirm, device + QStringLiteral("의 연결을 해제할까요?"),
                            QStringLiteral("열린 파일을 저장하고 이 장치를 쓰는 프로그램을 닫으세요."), QStringLiteral("마운트 해제"))) return;
         showMessage(Tone::Accent, QStringLiteral("장치 작업 중…"), QStringLiteral("권한이 필요하면 시스템 인증 창에서 확인하세요."));
@@ -320,6 +336,7 @@ class Control final : public QMainWindow {
     void powerOff(const QJsonObject &v) {
         const auto device = v["device"].toString();
         if (v["system"].toBool() || !QRegularExpression("^/dev/[A-Za-z0-9_./-]+$").match(device).hasMatch() || device.contains("..")) return;
+        if (!guard(QStringLiteral("udisksctl power-off ") + device)) return;
         if (!ask(this, DialogKind::Destructive, device + QStringLiteral("의 전원을 끌까요?"),
                  QStringLiteral("파일을 저장하고 이 장치의 모든 볼륨을 먼저 마운트 해제하세요. 사용 중이면 작업이 거부됩니다."), QStringLiteral("전원 끄기"))) return;
         asyncCommand("udisksctl", {"power-off", "--block-device", device}, [this](bool ok, QString output) {
@@ -832,6 +849,7 @@ class Control final : public QMainWindow {
         restoreRow->addStretch();
         page->content()->addLayout(restoreRow);
         connect(restoreProfile, &QPushButton::clicked, this, [this] {
+            if (!guard(QStringLiteral("kokage-profile restore"))) return;
             if (!ask(this, DialogKind::Confirm, QStringLiteral("변경 전 설정으로 돌아갈까요?"),
                      QStringLiteral("저장된 화면 효과와 선택 기능으로 돌아갑니다. 적용 후 다른 앱에서 바꾼 설정은 덮어쓰지 않습니다."), QStringLiteral("복원"))) return;
             asyncCommand("kokage-profile", {"restore"}, [this](bool ok, QString output) {
@@ -1145,7 +1163,7 @@ protected:
     }
 
 public:
-    explicit Control(const QString &initial, const QString &fixtureDir) : fixtures(fixtureDir) {
+    explicit Control(const QString &initial, const QString &fixtureDir, bool preview) : fixtures(fixtureDir), sandbox(preview || !fixtureDir.isEmpty()) {
         setWindowTitle(QStringLiteral("설정"));
         setWindowIcon(QIcon::fromTheme(QStringLiteral("preferences-system")));
         setMinimumSize(360, 300);
@@ -1230,6 +1248,26 @@ public:
         refresh(id);
     }
     QStringList pageIds() const { return ids; }
+    // Presses every enabled button on every page; in sandbox mode none may run.
+    static void collectButtons(QObject *root, QList<QAbstractButton *> &out) {
+        for (auto *child : root->children()) {
+            if (auto *button = dynamic_cast<QAbstractButton *>(child)) out.append(button);
+            collectButtons(child, out);
+        }
+    }
+    int pressEverything() {
+        for (int i = 0; i < pages->count(); ++i) {
+            pages->setCurrentIndex(i);
+            QList<QAbstractButton *> buttons;
+            collectButtons(pages->widget(i), buttons);
+            int pressed = 0;
+            for (auto *button : std::as_const(buttons))
+                if (button->isEnabled()) { button->click(); ++pressed; }
+            qInfo("page %s: %d buttons pressed", qPrintable(ids.value(i)), pressed);
+        }
+        return refused;
+    }
+    bool sandboxed() const { return sandbox; }
     bool hasTabs() const { return pageTabs.contains(pages->currentIndex()); }
     void selectTab(int index) {
         if (auto *tabs = pageTabs.value(pages->currentIndex())) {
@@ -1259,6 +1297,7 @@ int main(int argc, char **argv) {
     parser.addOption({"capture", "모든 페이지를 PNG로 저장하고 끝냄 (디자인 검토용)", "dir"});
     parser.addOption({"size", "창 크기 WxH (캡처용)", "size"});
     parser.addOption({"theme", "Azure light/dark 팔레트로 실행 (캡처용)", "variant"});
+    parser.addOption({"sandbox-check", "예시 모드에서 모든 단추를 눌러 시스템 명령이 막히는지 확인"});
     parser.process(app);
     if (parser.isSet("theme")) {
         QApplication::setStyle(QStringLiteral("Fusion"));
@@ -1270,7 +1309,17 @@ int main(int argc, char **argv) {
         font.setPointSizeF(Tokens::body.points);
         QApplication::setFont(font);
     }
-    Control window(parser.value("page"), parser.value("sample-data"));
+    Control window(parser.value("page"), parser.value("sample-data"), parser.isSet("capture"));
+    if (parser.isSet("sandbox-check")) {
+        if (!window.sandboxed()) { qCritical("sandbox-check requires --sample-data or --capture"); return 2; }
+        window.show();
+        for (const auto &id : window.pageIds()) window.showPage(id);  // fill every collector area first
+        QTimer::singleShot(800, &app, [&window] {
+            const int refused = window.pressEverything();
+            QTimer::singleShot(1500, [refused] { qInfo("sandbox: %d system actions refused", refused); QApplication::exit(refused > 0 ? 0 : 3); });
+        });
+        return app.exec();
+    }
     if (parser.isSet("size")) {
         const auto parts = parser.value("size").split('x');
         if (parts.size() == 2) window.resize(parts[0].toInt(), parts[1].toInt());

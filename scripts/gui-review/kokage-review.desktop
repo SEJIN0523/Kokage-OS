@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=CI-only GUI review scenes
+Exec=/bin/sh /run/kokage-review/scenes.sh
+OnlyShowIn=LXQt;
