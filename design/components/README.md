@@ -24,7 +24,7 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 | 화면 | 쓰인 컴포넌트 |
 |---|---|
 | control-center | appShell, card, dropdown, infoArea, searchField, settingRow(패턴), sidebar, slider, switch, tag, windowFrame |
-| battery | appShell, button, card, chart, infoArea, progress, segmented, settingRow(패턴), sidebar, stateView, switch, tag, windowFrame |
+| battery | appShell, card, chart, infoArea, progress, segmented, settingRow(패턴), sidebar, switch, tabs, tag, windowFrame |
 | files | appShell, iconButton, menu, scrollbar, searchField, sidebar, table, toolbar, windowFrame |
 | system-monitor | appShell, button, card, chart, infoArea, searchField, segmented, table, tabs, tag, tooltip, windowFrame |
 | software | appShell, button, card, checkbox, infoArea, list, permissionDialog, progress, searchField, tabs, tag, textField, windowFrame |
@@ -43,7 +43,7 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 - **데이터**: [표](#table), [리스트](#list), [트리](#tree), [그래프](#chart)
 - **피드백**: [진행률](#progress), [스크롤바](#scrollbar), [툴팁](#tooltip), [알림](#notification)
 - **대화상자**: [확인창](#confirmdialog), [오류창](#errordialog), [권한 요청창](#permissiondialog)
-- **상태 화면**: [상태 화면](#stateview)
+- **상태 화면**: [상태 화면](#stateview), [권한 잠금 영역](#permissiongate)
 - **창 · 셸**: [창 틀 (KWin)](#windowframe), [앱 셸](#appshell), [앱 런처](#launcher), [입력기 후보 창](#candidatewindow)
 
 ## 동작
@@ -678,6 +678,7 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 | `default` | bg: surfaceRaised, border: border |
 | `hover` | border: strokeStrong, timer: 정지 |
 | `dnd` | 방해 금지: critical만 팝업, 나머지는 미확인 목록 + 트레이 notifications-disabled |
+| `noCompositor` | 컴포지터가 꺼진 경우(시스템 모드 Lite 등) 둥근 모서리 바깥이 검게 보인다 → 반경 0 QSS로 바꿔 적용(테마 전환 도구가 합성 상태에 따라 선택) |
 
 동작
 - Desktop Notifications 규격 1.2. urgency=critical은 방해 금지에서도 표시
@@ -791,6 +792,31 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 
 - 하지 않을 것: 귀여운 그림·이모지
 
+<a id="permissiongate"></a>
+### 권한 잠금 영역 · `permissionGate`
+
+- **Qt**: `QFrame` — 구현: 공통 위젯 · 위젯 `Kk::PermissionGate(text, actionId) — polkit 인증 성공 시 unlocked 신호`
+- **구성**: surfaceSunken 바탕 44 높이, 반경 8 / 자물쇠 아이콘 16 + 설명 body / 오른쪽 [잠금 해제] 단추 sm (자물쇠 아이콘)
+- **치수**: height 44 · padding 0 10 0 14 · gapBelow 8
+
+| 상태 | 값 |
+|---|---|
+| `locked` | controls: 아래 컨트롤 disabled — 켜진 값은 흐린 강조색으로 상태 유지 |
+| `unlocking` | button: busy |
+| `unlocked` | gate: 사라짐(또는 '잠금' 단추로 바뀜), controls: 활성 |
+| `denied` | view: infoArea danger '권한이 거부되어 바꾸지 않았습니다' + [다시 요청] |
+
+동작
+- 시스템 전체에 영향 주는 설정 묶음 위에 한 번만
+- 인증은 polkit 에이전트 창으로만 — 앱 안 암호 입력 금지
+- 잠금 해제는 창을 닫거나 5분 지나면 다시 잠김
+
+접근성
+- 잠긴 컨트롤의 accessibleDescription에 '관리자 권한 필요'
+
+- 할 것: 무엇을 바꾸려면 권한이 필요한지 적기
+- 하지 않을 것: 권한이 없다고 페이지 전체를 숨기기
+
 ## 창 · 셸
 
 <a id="windowframe"></a>
@@ -798,7 +824,7 @@ Qt 6 Widgets 기반 공통 UI Kit(Codex 구현)의 시각 · 동작 규격이다
 
 - **Qt**: `KWin Breeze 장식 + KokageAzure*.colors` — 구현: config · 위젯 `kdeglobals [WM] 색, breezerc`
 - **구성**: 제목줄 32 (surface), 제목 subtitle 14/600 가운데 아님 — 왼쪽 정렬 / 오른쪽 단추: 최소화·최대화·닫기 (hit 28) / 1px border 창 테두리, 그림자 없음 (ShadowSize=0) / 비활성: 제목줄 window, 글자 textSub
-- **치수**: titlebar 32 · buttonHit 28 · radius 12 (KWin Breeze 'CornerRadius' — 버전 지원 확인) · border 1
+- **치수**: titlebar 32 · buttonHit 28 · radius Breeze 장식 기본값 — KWin 6.3.6 · Breeze 6.3.5에 반경 설정 키 없음(PR #10 KNOWN_ISSUES). 시안의 12는 참고값 · border 1 · titleFont KWin은 QFontDatabase::TitleFont를 요청 — kdeglobals 값만으로 실측 확정 불가, 실제 캡처로 확인 · shadow Breeze 작은 그림자(ShadowSize) 허용 여부는 Codex 결정 — 디자인 기준은 그림자 없이도 1px 테두리로 구분되는 것
 
 | 상태 | 값 |
 |---|---|

@@ -14,6 +14,13 @@ python3 - <<'PY'
 import os, pathlib, subprocess
 before=subprocess.check_output(['git','show',os.environ['KOKAGE_BASE_COMMIT']+':scripts/build-in-debian.sh']).decode()
 after=pathlib.Path('scripts/build-in-debian.sh').read_text()
+# The style plugin build moved into build-native-style.sh (it now links the UI
+# Kit). Same compiler and SDK packages; refine rebuilds native code itself.
+after=after.replace('''bash scripts/build-native-style.sh native/kokage-style
+install -m0644 native/kokage-style/libkokage.so config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so''',
+'''/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
+read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets xcb)"
+g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"''')
 assert after in (before,before.replace('rsvg-convert -w 2560 -h 1600','rsvg-convert -w 1920 -h 1200'),
                 before.replace('rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds',
                                'rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds'))
@@ -85,6 +92,8 @@ else
     chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" install --yes --no-install-recommends g++ pkg-config qt6-base-dev
     mkdir -p "$sdk/tmp/kokage-style"
     cp native/kokage-style/* "$sdk/tmp/kokage-style/"
+    # The style links the UI Kit painters (../kokage-ui relative to the style).
+    cp -a native/kokage-ui "$sdk/tmp/"
     cp scripts/build-native-style.sh "$sdk/tmp/kokage-style/build.sh"
     chroot "$sdk" /bin/bash /tmp/kokage-style/build.sh /tmp/kokage-style
     chroot "$sdk" dpkg-query -W > "$out/style-builder-packages.tsv"

@@ -1,0 +1,27 @@
+{
+ "outputs": [
+  {
+   "id": 48,
+   "name": "내장 스피커",
+   "volume": 55,
+   "muted": false,
+   "default": true
+  },
+  {
+   "id": 52,
+   "name": "HDMI 출력",
+   "volume": 100,
+   "muted": true,
+   "default": false
+  }
+ ],
+ "inputs": [
+  {
+   "id": 61,
+   "name": "내장 마이크",
+   "volume": 40,
+   "muted": false,
+   "default": true
+  }
+ ]
+}

@@ -370,9 +370,12 @@ def app_shell(k, title, app_icon, sidebar=None, selected=None, header=None, cont
     return "".join(out)
 
 
-SETTINGS_NAV = [("시스템", [("info", "이 컴퓨터"), ("display", "디스플레이"), ("battery", "전원 · 배터리"), ("wifi", "네트워크"), ("sound", "소리")]),
-                ("개인 설정", [("palette", "모양"), ("keyboard", "입력 · 언어"), ("person", "계정")]),
-                ("관리", [("refresh", "업데이트", ("badge", "3")), ("shield", "개인정보 · 보안")])]
+# Control Center 정보 구조 v4 — 페이지 12개 (PR #10의 id 11개 기준: system+hardware를 '시스템 정보'의 탭으로 합치고,
+# audio에서 '입력 장치'(input)를 분리, '계정'(accounts)을 새로 둔다. 대응표는 design/screens/control-center/README.md)
+SETTINGS_NAV = [("시스템", [("info", "시스템 정보"), ("gauge", "시스템 모드"), ("battery", "배터리 · 전원")]),
+                ("연결 · 장치", [("wifi", "네트워크"), ("display", "디스플레이"), ("sound", "소리"), ("keyboard", "입력 장치"), ("drive", "내 컴퓨터")]),
+                ("개인 설정", [("palette", "개인화"), ("grid", "기본 앱"), ("person", "계정")]),
+                ("관리", [("refresh", "업데이트", ("badge", "3"))])]
 
 
 def screen_control(k):
@@ -410,8 +413,8 @@ def screen_control(k):
                                lambda rx, cy: k.switch(rx - 36, cy - 10, False), divider=False)[0])
         o.append(k.message(x0, y2 + 284, cw, "info", "다크 테마의 절전 효과는 화면 내용과 기기에 따라 다릅니다", "배터리 화면의 측정값으로 확인하세요")[0])
         return "".join(o)
-    hdr = ("모양", "테마 · 글꼴 · 배율 · 움직임", lambda rx, ty: k.search(rx - 220, ty, 220, placeholder="설정 검색")[0])
-    return desktop(k, app_shell(k, "설정", "gear", SETTINGS_NAV, "모양", hdr, content), "설정")
+    hdr = ("개인화", "테마 · 글꼴 · 배율 · 움직임", lambda rx, ty: k.search(rx - 220, ty, 220, placeholder="설정 검색")[0])
+    return desktop(k, app_shell(k, "설정", "gear", SETTINGS_NAV, "개인화", hdr, content), "설정")
 
 
 def screen_battery(k):
@@ -439,23 +442,20 @@ def screen_battery(k):
         o.append(k.card(gx, y, gw, 244, "배터리 잔량", "충전 구간은 100%에 머무름", action=seg, body=g)[0])
         # 전원 모드
         y2 = y + 260
-        o.append(k.card(x0, y2, lw, 196, "전원 모드")[0])
-        o.append(k.segmented(x0 + 16, y2 + 48, ["절전", "균형", "성능"], 1, w_item=(lw - 36) / 3)[0])
-        o.append(text(x0 + 16, y2 + 94, "균형: 일반 작업에 맞춘 기본값.", "body", c["text"]))
-        o.append(text(x0 + 16, y2 + 114, "지원되는 경우 platform_profile과 EPP를 함께 바꿉니다.", "small", c["textSub"]))
-        o.append(k.setting_row(x0 + 16, y2 + 136, lw - 32, "배터리 20% 이하에서 절전", None,
+        o.append(k.card(x0, y2, lw, 214, "전원 프로필", "화면 효과 · 서비스 절약은 '시스템 모드'에서")[0])
+        o.append(k.segmented(x0 + 16, y2 + 60, ["절전", "균형", "성능"], 1, w_item=(lw - 36) / 3)[0])
+        o.append(text(x0 + 16, y2 + 102, "균형: 일반 작업에 맞춘 기본값.", "body", c["text"]))
+        o.append(text(x0 + 16, y2 + 122, "지원되는 경우 platform_profile과 EPP를 함께 바꿉니다.", "small", c["textSub"]))
+        o.append(k.setting_row(x0 + 16, y2 + 148, lw - 32, "배터리 20% 이하에서 절전", None,
                                lambda rx, cy: k.switch(rx - 36, cy - 10, True), divider=False)[0])
         # 배터리 보호 + 상태
-        o.append(k.card(gx, y2, gw, 196, "배터리 상태", "upower 보고값 · 펌웨어가 제공하는 항목만")[0])
-        o.append(k.properties(gx + 16, y2 + 56, gw - 32, [("설계 용량", "57.0 Wh"), ("현재 최대 용량", ("51.9 Wh", "측정", "accent")),
-                                                          ("건강도", "91%"), ("충방전 횟수", ("제공 안 됨", "지원 안 됨", "neutral"))], key_w=140)[0])
-        y3 = y2 + 212
-        o.append(k.card(x0, y3, cw, 120, "충전 한도")[0])
-        o.append(k.state_inline(x0 + 16, y3 + 40, cw - 32, 70, "unsupported", "이 기기에서 충전 한도를 바꿀 수 없습니다",
-                                "ideapad_laptop의 conservation mode가 보이지 않습니다. 꺼진 스위치 대신 이유를 보여 줍니다.", "진단 열기")[0])
+        o.append(k.card(gx, y2, gw, 214, "배터리 상태", "upower 보고값 · 펌웨어가 제공하는 항목만")[0])
+        o.append(k.properties(gx + 16, y2 + 52, gw - 32, [("설계 용량", "57.0 Wh"), ("현재 최대 용량", ("51.9 Wh", "측정", "accent")),
+                                                          ("건강도", "91%"), ("충방전 횟수", ("제공 안 됨", "지원 안 됨", "neutral")),
+                                                          ("충전 한도", ("바꿀 수 없음", "지원 안 됨", "neutral"))], key_w=140)[0])
         return "".join(o)
-    hdr = ("전원 · 배터리", "Lenovo IdeaPad Slim 3 · 내장 배터리 1개", None)
-    return desktop(k, app_shell(k, "설정", "gear", SETTINGS_NAV, "전원 · 배터리", hdr, content), "설정")
+    hdr = ("배터리 · 전원", "Lenovo IdeaPad Slim 3 · 내장 배터리 1개", None)
+    return desktop(k, app_shell(k, "설정", "gear", SETTINGS_NAV, "배터리 · 전원", hdr, content, tabs=(["배터리", "절전 · 잠금"], 0)), "설정")
 
 
 def screen_files(k):

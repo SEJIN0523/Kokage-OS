@@ -1,0 +1,171 @@
+name: GUI review in a real LXQt + KWin session
+# Refines an existing verified ISO with the current GUI sources (packages,
+# kernel and installer are reused unchanged), boots it in QEMU and screenshots
+# each Kokage surface. CI-only; the product image is not published.
+on:
+  push:
+    branches: [feat/claude-gui]
+    paths: [.ci/gui-review-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gui-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  refine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      base_run_id: ${{ steps.base.outputs.base_run_id }}
+      base_commit: ${{ steps.base.outputs.base_commit }}
+      iso_run_id: ${{ steps.base.outputs.iso_run_id }}
+      iso_commit: ${{ steps.base.outputs.iso_commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/check-source.sh
+      - id: base
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          data=json.load(open('.ci/gui-review-request.json'))
+          assert isinstance(data['base_run_id'],int) and data['base_run_id']>0
+          assert re.fullmatch('[0-9a-f]{40}',data['base_commit'])
+          # Optional: reuse an ISO this workflow already refined (scene-only changes).
+          reuse=data.get('reuse_run_id')
+          if reuse:
+              assert isinstance(reuse,int) and re.fullmatch('[0-9a-f]{40}',data['reuse_commit'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key in ('base_run_id','base_commit'):print(f'{key}={data[key]}',file=out)
+              print(f"iso_run_id={reuse or os.environ['GITHUB_RUN_ID']}",file=out)
+              print(f"iso_commit={data['reuse_commit'] if reuse else os.environ['GITHUB_SHA']}",file=out)
+              print(f"refine={'false' if reuse else 'true'}",file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-iso-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/base
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-build-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/base-build
+      - name: Reuse verified packages, kernel, initrd and installer
+        if: steps.base.outputs.refine == 'true'
+        run: |
+          # The base run recorded its own ISO digest; refine re-checks it.
+          hash=$(awk '/kokage-amd64.iso/{print $1}' artifacts/base/SHA256SUMS)
+          [[ $hash =~ ^[0-9a-f]{64}$ ]]
+          export KOKAGE_BASE_COMMIT='${{ steps.base.outputs.base_commit }}'
+          export KOKAGE_BASE_HASH="$hash"
+          export KOKAGE_BASE_RUN='${{ steps.base.outputs.base_run_id }}'
+          export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_BASE_COMMIT,KOKAGE_BASE_HASH,KOKAGE_BASE_RUN bash scripts/refine-existing-iso.sh
+      - id: result
+        if: steps.base.outputs.refine == 'true'
+        run: |
+          cat artifacts/result/native-sha256.txt 2>/dev/null || true
+          cat artifacts/result/qt-kit-check.log 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-build-${{ github.sha }}
+          path: |
+            artifacts/result/*
+            !artifacts/result/*.iso
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-iso-${{ github.sha }}
+          path: |
+            artifacts/result/*.iso
+            artifacts/result/SHA256SUMS
+          retention-days: 2
+          compression-level: 0
+  review:
+    needs: refine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The target laptop is 1920x1200: every scale the scale picker offers,
+        # plus the unmodified base image for the before/after cost comparison.
+        include:
+          - {theme: light, scale: 1, image: refined}
+          - {theme: light, scale: 1.25, image: refined}
+          - {theme: light, scale: 1.5, image: refined}
+          - {theme: dark, scale: 1.5, image: refined}
+          - {theme: light, scale: 2, image: refined}
+          - {theme: light, scale: 1, image: base}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ matrix.image == 'base' && needs.refine.outputs.base_commit || needs.refine.outputs.iso_commit }}
+          run-id: ${{ matrix.image == 'base' && needs.refine.outputs.base_run_id || needs.refine.outputs.iso_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-fixture-${{ needs.refine.outputs.base_commit }}
+          run-id: ${{ needs.refine.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/fixture
+      - name: Prepare CI-only review bundle
+        run: |
+          (cd artifacts && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check -)
+          echo "ISO SHA256SUMS:"; cat artifacts/SHA256SUMS; ls -l artifacts/kokage-amd64.iso
+          bundle=artifacts/bundle
+          mkdir -p "$bundle"
+          cp scripts/gui-review/* scripts/ci/panel-geometry.py "$bundle/"
+          cp -a artifacts/fixture/tools artifacts/fixture/xrandr "$bundle/"
+          echo '${{ matrix.theme }}' > "$bundle/ui-theme"
+          echo '${{ matrix.scale }}' > "$bundle/ui-scale"
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils xorriso python3-pil
+      - name: Screenshot every surface in the real session
+        run: |
+          cd scripts
+          if [[ -c /dev/kvm ]]; then sudo chmod 0666 /dev/kvm; fi
+          python3 gui-review.py ../artifacts/kokage-amd64.iso --bundle ../artifacts/bundle \
+            --output "$RUNNER_TEMP/review" --tag '${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gui-review-${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x
+          path: ${{ runner.temp }}/review
+          retention-days: 3
+  candidate:
+    # Keeps the reviewed GUI v1 candidate ISO for the Codex hand-off (7 days).
+    needs: [refine, review]
+    if: needs.refine.outputs.iso_run_id != github.run_id
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ needs.refine.outputs.iso_commit }}
+          run-id: ${{ needs.refine.outputs.iso_run_id }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - run: |
+          cd candidate && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check - && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kokage-gui-v1-candidate-${{ needs.refine.outputs.iso_commit }}
+          path: candidate
+          retention-days: 7
+          compression-level: 0

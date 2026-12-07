@@ -7,9 +7,11 @@ LXQtPanel #BackgroundWidget {
     border: 0;
     border-bottom: 1px solid #263354;
 }
+/* 아래 도크: 둥근 섬 — 표면색 + 1px 테두리 (모양은 Kokage 스타일의 12px 마스크) */
 LXQtPanel[position="Bottom"] #BackgroundWidget {
-    border-bottom: 0;
-    border-top: 1px solid #263354;
+    background-color: #131B2F;
+    border: 1px solid #263354;
+    border-radius: 12px;
 }
 
 LXQtPanel QToolButton,
@@ -60,6 +62,49 @@ LXQtPanel QToolButton:pressed {
 #WorldClock QLabel, #WorldClockContent QLabel {
     color: #E8EEF8;
     padding: 0 6px;
+}
+
+/* 앱 런처 (fancymenu) — 검색 알약, 목록 행 32px, 선택은 selection 색 */
+#TopLevelFancyMenu {
+    background-color: #131B2F;
+    border: 1px solid #263354;
+    border-radius: 12px;
+}
+#TopLevelFancyMenu QLineEdit {
+    background-color: #0B1224;
+    border: 1px solid #1A2440;
+    border-radius: 17px;
+    padding: 6px 14px;
+    min-height: 20px;
+}
+#TopLevelFancyMenu QLineEdit:focus {
+    background-color: #131B2F;
+    border: 2px solid #82B9F4;
+}
+#TopLevelFancyMenu #AppView, #TopLevelFancyMenu #CategoryView {
+    background: transparent;
+    border: 0;
+}
+#TopLevelFancyMenu #CategoryView {
+    border-left: 1px solid #1A2440;
+}
+#TopLevelFancyMenu #AppView::item, #TopLevelFancyMenu #CategoryView::item {
+    color: #E8EEF8;
+    padding: 4px 8px;
+    min-height: 26px;
+    border-radius: 6px;
+}
+#TopLevelFancyMenu #AppView::item:hover, #TopLevelFancyMenu #CategoryView::item:hover {
+    background-color: #18233D;
+}
+#TopLevelFancyMenu #AppView::item:selected, #TopLevelFancyMenu #CategoryView::item:selected {
+    background-color: #1A2A4D;
+    color: #E8EEF8;
+}
+#TopLevelFancyMenu QToolButton {
+    border-radius: 8px;
+    padding: 6px;
+    margin: 0;
 }
 
 QToolTip {

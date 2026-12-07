@@ -22,12 +22,30 @@
 #include <QMenu>
 #include <QProcess>
 #include <QAction>
+#include <QAbstractSpinBox>
+#include <QComboBox>
+#include <QDateTime>
+#include <QListView>
+#include <QTreeView>
+#include <QTabBar>
+#include <QSlider>
+#include <QScrollBar>
+#include <QCheckBox>
+#include <QRadioButton>
+#include <QLineEdit>
+#include <QHeaderView>
+#include "kit.h"
+#if QT_CONFIG(xcb)
 #include <xcb/xcb.h>
+#endif
 #include <cstdlib>
 #include <cstring>
 
 // EWMH struts use physical root-window pixels. Qt geometry uses logical units.
 static void reserveDock(QWidget *dock) {
+#if !QT_CONFIG(xcb)
+    Q_UNUSED(dock);
+#else
     auto *native = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
     if (!native || QGuiApplication::screens().size() != 1) return;
     auto *connection = native->connection();
@@ -57,33 +75,30 @@ static void reserveDock(QWidget *dock) {
     }
     std::free(position);
     std::free(desktop);
+#endif
 }
 
 
+
+// Plasma (legacy) used upstream Breeze for every control. The LXQt + KWin
+// session draws all controls with the Kokage painters over Fusion.
+static bool legacyNative() {
+    return qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze" && qEnvironmentVariable("KOKAGE_LXQT_KWIN")!="1";
+}
 static QStyle *kokageBaseStyle() {
-    QStyle *style=QStyleFactory::create(qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze"?"Breeze":"Fusion");
+    QStyle *style=QStyleFactory::create(legacyNative()?"Breeze":"Fusion");
     return style?style:QStyleFactory::create("Fusion");
 }
 class KokageStyle final : public QProxyStyle {
-    int radius = 6;
-    int controlHeight = 30;
-    QJsonObject palettes;
-    bool nativeWidgets=qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze";
+    bool nativeWidgets=legacyNative();
 public:
     KokageStyle() : QProxyStyle(kokageBaseStyle()) {
         setObjectName("Kokage");
-        QFile file("/usr/share/kokage/azure/design-tokens.json");
-        if (file.open(QIODevice::ReadOnly)) {
-            const auto root = QJsonDocument::fromJson(file.readAll()).object();
-            palettes = root.value("palettes").toObject();
-            radius = qBound(0, root.value("radius").toObject().value("control").toInt(6), 12);
-            controlHeight = qBound(24, root.value("control").toObject().value("min_height").toInt(30), 40);
-        }
     }
-    // X Shape clipping avoids black ARGB corners without a compositor.
     void clipPanel(QWidget *w) {
         QPainterPath path;
-        path.addRoundedRect(QRectF(w->rect()),12,12);
+        const qreal radius=qobject_cast<QMenu *>(w)?KokageUi::Tokens::radiusControl:12;
+        path.addRoundedRect(QRectF(w->rect()),radius,radius);
         w->setMask(QRegion(path.toFillPolygon().toPolygon()));
     }
     void notificationShape(QWidget *area) {
@@ -124,8 +139,37 @@ public:
             window->resize(qMin(window->width(),room.width()),qMin(window->height(),qMax(240,room.height()-frame)));
         }
     }
+    // lxqt-leave: frameless dialog with an icon list. Give it the design's card
+    // (surface, 1px border, 12px corners) and 32px tiles. Behaviour is upstream.
+    void leaveDialog(QWidget *w) {
+        if(!w->property("kokageLeaveReady").toBool()) {
+            w->setProperty("kokageLeaveReady",true);
+            const auto &c=KokageUi::colorsFor(w->palette());
+            const auto hex=[](unsigned value){return QColor::fromRgba(value).name();};
+            w->setStyleSheet(QStringLiteral(
+                "#LeaveDialog{background-color:%1;border:1px solid %2;border-radius:12px;}"
+                "#LeaveDialog #label{color:%3;padding:8px 4px 0 4px;}"
+                "#LeaveDialog #listWidget{background:transparent;}"
+                "#LeaveDialog #listWidget::item{color:%3;border:1px solid %2;border-radius:12px;padding:10px 6px;margin:3px;}"
+                "#LeaveDialog #listWidget::item:hover{background-color:%4;border-color:%5;}"
+                "#LeaveDialog #listWidget::item:focus{border:2px solid %6;}"
+                "#LeaveDialog #listWidget::item:disabled{color:%7;}")
+                .arg(hex(c.surface),hex(c.border),hex(c.text),hex(c.rowHover),hex(c.strokeStrong),hex(c.focus),hex(c.disabled)));
+            for(auto *child:w->children())
+                if(auto *list=qobject_cast<QAbstractItemView *>(child)) {
+                    list->setIconSize(QSize(32,32));
+                    // Upstream paints the list with palette(window); keep the card surface.
+                    list->setStyleSheet(QStringLiteral("#listWidget{background:transparent;} QAbstractItemView{activate-on-singleclick:1;}"));
+                }
+        }
+        QPainterPath path;
+        path.addRoundedRect(QRectF(w->rect()),12,12);
+        w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if(w && w->objectName()=="LeaveDialog" && (event->type()==QEvent::Show || event->type()==QEvent::Resize))
+            leaveDialog(w);
         if(w && w->objectName()=="toolBar" && event->type()==QEvent::Show)
             QTimer::singleShot(0,w,[this,w]{filesToolbar(w);});
         if(w && (w->objectName()=="NotificationArea" || w->objectName()=="Notification")
@@ -205,6 +249,14 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
+        if(!nativeWidgets) {
+            // Hover feedback for every control the Kokage painters shade.
+            if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w)
+                || qobject_cast<QScrollBar *>(w) || qobject_cast<QSlider *>(w) || qobject_cast<QTabBar *>(w)
+                || qobject_cast<QLineEdit *>(w) || qobject_cast<QHeaderView *>(w))
+                w->setAttribute(Qt::WA_Hover);
+            if (auto *view = qobject_cast<QAbstractItemView *>(w)) view->viewport()->setAttribute(Qt::WA_Hover);
+        }
         if(nativeWidgets && qEnvironmentVariable("KOKAGE_LXQT_KWIN")!="1") {
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
@@ -214,7 +266,8 @@ public:
             clipPanel(w);
             if(w->objectName()=="LXQtPanel panel2")w->setAutoFillBackground(true);
         }
-        if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar")
+        if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar"
+           || w->objectName()=="LeaveDialog")
             w->installEventFilter(this);
         if(w->objectName()=="NotificationArea") {
             w->setBackgroundRole(QPalette::Window);w->setAutoFillBackground(true);
@@ -232,20 +285,52 @@ public:
         if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") w->clearMask();
         QProxyStyle::unpolish(w);
     }
+
     QIcon standardIcon(StandardPixmap icon,const QStyleOption *option=nullptr,const QWidget *widget=nullptr) const override {
         if(icon==SP_TitleBarCloseButton || icon==SP_DialogCloseButton) {
             const auto close=QIcon::fromTheme("window-close");if(!close.isNull())return close;
+        }
+        if(!nativeWidgets) {
+            const auto &c=KokageUi::colorsFor(option?option->palette:(widget?widget->palette():QApplication::palette()));
+            switch(icon) {
+            case SP_MessageBoxInformation: return KokageUi::icon("info",rgb(c.accent));
+            case SP_MessageBoxQuestion: return KokageUi::icon("info",rgb(c.accent));
+            case SP_MessageBoxWarning: return KokageUi::icon("warning",rgb(c.warning));
+            case SP_MessageBoxCritical: return KokageUi::icon("error",rgb(c.danger));
+            default: break;
+            }
         }
         return QProxyStyle::standardIcon(icon,option,widget);
     }
     int pixelMetric(PixelMetric metric, const QStyleOption *opt=nullptr, const QWidget *widget=nullptr) const override {
         if(nativeWidgets)return QProxyStyle::pixelMetric(metric,opt,widget);
         switch (metric) {
-        case PM_ButtonMargin: return 12;
-        case PM_ScrollBarExtent: return 12;
+        case PM_ButtonMargin: return 14;
+        case PM_ButtonDefaultIndicator: case PM_ButtonShiftHorizontal: case PM_ButtonShiftVertical: return 0;
+        case PM_DefaultFrameWidth: return 1;
+        case PM_ComboBoxFrameWidth: case PM_SpinBoxFrameWidth: return 2;
+        case PM_ScrollBarExtent: return KokageUi::Tokens::scrollbarGutter;
+        case PM_ScrollBarSliderMin: return 32;
+        case PM_SliderThickness: return 28;
+        case PM_SliderLength: case PM_SliderControlThickness: return 18;
+        case PM_IndicatorWidth: case PM_IndicatorHeight: case PM_ExclusiveIndicatorWidth: case PM_ExclusiveIndicatorHeight: return 18;
+        case PM_CheckBoxLabelSpacing: case PM_RadioButtonLabelSpacing: return 8;
+        case PM_MenuHMargin: case PM_MenuVMargin: return 4;
+        case PM_MenuPanelWidth: return 1;
+        case PM_SmallIconSize: case PM_ButtonIconSize: return KokageUi::Tokens::iconInline;
+        case PM_ToolBarIconSize: return KokageUi::Tokens::iconToolbar;
         case PM_ToolBarItemSpacing: return 4;
-        case PM_ToolBarIconSize: return 20;
-        case PM_MenuHMargin: case PM_MenuVMargin: return 6;
+        case PM_ToolBarFrameWidth: return 0;
+        case PM_TabBarTabHSpace: return 24;
+        case PM_TabBarTabVSpace: return 14;
+        case PM_TabBarBaseOverlap: return 0;
+        case PM_TabCloseIndicatorWidth: case PM_TabCloseIndicatorHeight: return 20;
+        case PM_HeaderMargin: return 8;
+        case PM_SplitterWidth: return 6;
+        case PM_ToolTipLabelFrameWidth: return 6;
+        case PM_MenuBarItemSpacing: return 4;
+        case PM_MenuBarHMargin: case PM_MenuBarVMargin: return 2;
+        case PM_TextCursorWidth: return 1;
         default: return QProxyStyle::pixelMetric(metric,opt,widget);
         }
     }
@@ -253,30 +338,527 @@ public:
                            const QWidget *widget=nullptr) const override {
         QSize size=QProxyStyle::sizeFromContents(type,opt,content,widget);
         if(nativeWidgets)return size;
-        if (type==CT_PushButton || type==CT_LineEdit || type==CT_ComboBox)
-            size.setHeight(qMax(size.height(),controlHeight));
+        const int control=KokageUi::Tokens::controlHeight;
+        switch(type) {
+        case CT_PushButton:
+            size.setHeight(qMax(size.height(),control));
+            if(const auto *button=qstyleoption_cast<const QStyleOptionButton *>(opt); button && !button->text.isEmpty()) size.setWidth(qMax(size.width(),72));
+            break;
+        case CT_LineEdit: case CT_ComboBox: case CT_SpinBox:
+            size.setHeight(qMax(size.height(),control));
+            if(type!=CT_LineEdit)size.setWidth(size.width()+20);
+            break;
+        case CT_MenuItem:
+            if(const auto *item=qstyleoption_cast<const QStyleOptionMenuItem *>(opt)) {
+                if(item->menuItemType==QStyleOptionMenuItem::Separator)size.setHeight(item->text.isEmpty()?9:28);
+                else {size.setHeight(qMax(size.height(),32));size.setWidth(size.width()+16);}
+            }
+            break;
+        case CT_TabBarTab: size.setHeight(qMax(size.height(),36)); break;
+        case CT_CheckBox: case CT_RadioButton: size.setHeight(qMax(size.height(),24)); break;
+        case CT_ItemViewItem: size.setHeight(qMax(size.height(),24)); break;
+        case CT_HeaderSection: size.setHeight(qMax(size.height(),32)); break;
+        default: break;
+        }
         return size;
     }
     void drawPrimitive(PrimitiveElement pe,const QStyleOption *opt,QPainter *p,const QWidget *widget=nullptr) const override {
         if(nativeWidgets) {QProxyStyle::drawPrimitive(pe,opt,p,widget);return;}
-        if (pe!=PE_PanelButtonCommand && pe!=PE_PanelLineEdit) {
-            QProxyStyle::drawPrimitive(pe,opt,p,widget); return;
+        drawKokagePrimitive(pe,opt,p,widget);
+    }
+    // ------------------------------------------------------------ Kokage drawing
+    // Every stock Qt control is drawn with the same painters as the Kokage UI Kit,
+    // so LXQt tools, PCManFM-Qt and Kokage apps share one look. Colors come from
+    // the widget palette: Azure maps to the exact tokens, custom palettes are
+    // mapped onto the same roles (KokageUi::colorsFor).
+    static unsigned stateOf(const QStyleOption *opt) {
+        unsigned state = KokageUi::Paint::Normal;
+        const bool enabled = opt->state & State_Enabled;
+        if (!enabled) state |= KokageUi::Paint::Disabled;
+        if (enabled && (opt->state & State_MouseOver)) state |= KokageUi::Paint::Hover;
+        if (opt->state & State_Sunken) state |= KokageUi::Paint::Pressed;
+        if (opt->state & State_On) state |= KokageUi::Paint::Checked;
+        if ((opt->state & State_HasFocus) && (opt->state & State_KeyboardFocusChange)) state |= KokageUi::Paint::Focus;
+        if (opt->state & State_ReadOnly) state |= KokageUi::Paint::ReadOnly;
+        return state;
+    }
+    static const KokageUi::Colors &tone(const QStyleOption *opt) { return KokageUi::colorsFor(opt->palette); }
+    static QColor rgb(unsigned value) { return KokageUi::rgb(value); }
+    static bool insideEditor(const QWidget *widget) {
+        return widget && widget->parentWidget() && (qobject_cast<const QAbstractSpinBox *>(widget->parentWidget())
+            || qobject_cast<const QComboBox *>(widget->parentWidget()));
+    }
+    // Light selections need dark text; the palette's HighlightedText is white.
+    static void readableSelection(QStyleOption &opt) {
+        const auto &c = tone(&opt);
+        opt.palette.setColor(QPalette::Highlight, rgb(c.selection));
+        opt.palette.setColor(QPalette::HighlightedText, rgb(c.text));
+    }
+    QRect scrollSlider(const QStyleOptionSlider *bar) const {
+        const bool vertical = bar->orientation == Qt::Vertical;
+        const int length = vertical ? bar->rect.height() : bar->rect.width();
+        const int range = bar->maximum - bar->minimum;
+        int slider = range > 0 ? qMax(32, int(qint64(length) * bar->pageStep / (range + bar->pageStep))) : length;
+        slider = qMin(slider, length);
+        const int position = QStyle::sliderPositionFromValue(bar->minimum, bar->maximum, bar->sliderPosition, length - slider, bar->upsideDown);
+        return vertical ? QRect(bar->rect.x(), bar->rect.y() + position, bar->rect.width(), slider)
+                        : QRect(bar->rect.x() + position, bar->rect.y(), slider, bar->rect.height());
+    }
+
+    QRect subControlRect(ComplexControl control, const QStyleOptionComplex *opt, SubControl sub, const QWidget *widget = nullptr) const override {
+        if (nativeWidgets) return QProxyStyle::subControlRect(control, opt, sub, widget);
+        if (control == CC_ScrollBar) {
+            if (const auto *bar = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
+                const QRect slider = scrollSlider(bar);
+                const bool vertical = bar->orientation == Qt::Vertical;
+                switch (sub) {
+                case SC_ScrollBarGroove: return bar->rect;
+                case SC_ScrollBarSlider: return slider;
+                case SC_ScrollBarAddLine: case SC_ScrollBarSubLine: return {};
+                case SC_ScrollBarSubPage:
+                    return vertical ? QRect(bar->rect.left(), bar->rect.top(), bar->rect.width(), slider.top() - bar->rect.top())
+                                    : QRect(bar->rect.left(), bar->rect.top(), slider.left() - bar->rect.left(), bar->rect.height());
+                case SC_ScrollBarAddPage:
+                    return vertical ? QRect(bar->rect.left(), slider.bottom() + 1, bar->rect.width(), bar->rect.bottom() - slider.bottom())
+                                    : QRect(slider.right() + 1, bar->rect.top(), bar->rect.right() - slider.right(), bar->rect.height());
+                default: break;
+                }
+            }
         }
-        const bool dark=opt->palette.color(QPalette::Window).lightness()<128;
-        const bool focus=opt->state.testFlag(State_HasFocus);
-        const bool hover=opt->state.testFlag(State_MouseOver);
-        const bool active=opt->state.testFlag(State_Sunken)||opt->state.testFlag(State_On);
-        const bool enabled=opt->state.testFlag(State_Enabled);
-        QColor fill=pe==PE_PanelLineEdit ? opt->palette.color(QPalette::Base) : opt->palette.color(QPalette::Window);
-        if (pe==PE_PanelButtonCommand && (hover||active) && enabled) fill=opt->palette.color(QPalette::Highlight);
-        const auto theme=palettes.value(dark?"dark":"light").toObject();
-        QColor border(theme.value(focus?"focus":"border").toString());
-        if (!border.isValid()) border=opt->palette.color(QPalette::Mid);
-        p->save();p->setRenderHint(QPainter::Antialiasing);
-        if (!enabled) p->setOpacity(.55);
-        p->setPen(QPen(border,focus?2:1));p->setBrush(fill);
-        p->drawRoundedRect(QRectF(opt->rect).adjusted(1,1,-1,-1),radius,radius);
-        p->restore();
+        if (control == CC_ComboBox) {
+            const QRect r = opt->rect;
+            switch (sub) {
+            case SC_ComboBoxFrame: return r;
+            case SC_ComboBoxArrow: return QRect(r.right() - 29, r.top(), 30, r.height());
+            case SC_ComboBoxEditField: return r.adjusted(10, 2, -32, -2);
+            case SC_ComboBoxListBoxPopup: return r;
+            default: break;
+            }
+        }
+        if (control == CC_SpinBox) {
+            const QRect r = opt->rect;
+            const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(opt);
+            const bool buttons = !spin || spin->buttonSymbols != QAbstractSpinBox::NoButtons;
+            switch (sub) {
+            case SC_SpinBoxFrame: return r;
+            case SC_SpinBoxEditField: return r.adjusted(8, 2, buttons ? -26 : -8, -2);
+            case SC_SpinBoxUp: return buttons ? QRect(r.right() - 23, r.top() + 2, 22, r.height() / 2 - 2) : QRect();
+            case SC_SpinBoxDown: return buttons ? QRect(r.right() - 23, r.top() + r.height() / 2, 22, r.height() / 2 - 2) : QRect();
+            default: break;
+            }
+        }
+        return QProxyStyle::subControlRect(control, opt, sub, widget);
+    }
+
+    QRect subElementRect(SubElement element, const QStyleOption *opt, const QWidget *widget = nullptr) const override {
+        if (!nativeWidgets && element == SE_LineEditContents && !insideEditor(widget)) {
+            const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(opt);
+            if (!frame || frame->lineWidth > 0) return opt->rect.adjusted(9, 1, -9, -1);
+        }
+        return QProxyStyle::subElementRect(element, opt, widget);
+    }
+
+    int styleHint(StyleHint hint, const QStyleOption *opt = nullptr, const QWidget *widget = nullptr, QStyleHintReturn *ret = nullptr) const override {
+        if (!nativeWidgets) {
+            switch (hint) {
+            case SH_DialogButtonBox_ButtonsHaveIcons: return 0;
+            case SH_ComboBox_Popup: return 1;
+            case SH_Menu_SubMenuPopupDelay: return 150;
+            case SH_ScrollBar_LeftClickAbsolutePosition: return 1;
+            case SH_ItemView_ShowDecorationSelected: return 1;
+            case SH_Slider_AbsoluteSetButtons: return Qt::LeftButton;
+            case SH_Slider_PageSetButtons: return Qt::MiddleButton;
+            case SH_FocusFrame_AboveWidget: return 0;
+            case SH_TabBar_Alignment: return Qt::AlignLeft;
+            case SH_Widget_Animation_Duration: return KokageUi::reduceMotion() ? 0 : KokageUi::Tokens::motionMs;
+            default: break;
+            }
+        }
+        return QProxyStyle::styleHint(hint, opt, widget, ret);
+    }
+
+    void drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt, QPainter *p, const QWidget *widget = nullptr) const override {
+        if (nativeWidgets) return QProxyStyle::drawComplexControl(control, opt, p, widget);
+        const auto &c = tone(opt);
+        switch (control) {
+        case CC_ScrollBar:
+            if (const auto *bar = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
+                unsigned state = stateOf(opt) & ~KokageUi::Paint::Pressed;
+                if ((bar->activeSubControls & SC_ScrollBarSlider) && (bar->state & State_Sunken)) state |= KokageUi::Paint::Pressed;
+                if (bar->maximum == bar->minimum) return;
+                KokageUi::Paint::scrollBar(*p, bar->rect, scrollSlider(bar), bar->orientation, state, c);
+            }
+            return;
+        case CC_Slider:
+            if (const auto *slider = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
+                const double span = slider->maximum - slider->minimum;
+                double ratio = span > 0 ? (slider->sliderPosition - slider->minimum) / span : 0;
+                if (slider->upsideDown) ratio = 1 - ratio;
+                unsigned state = stateOf(opt);
+                if (!(slider->activeSubControls & SC_SliderHandle)) state &= ~KokageUi::Paint::Pressed;
+                KokageUi::Paint::slider(*p, slider->rect, ratio, slider->orientation, state, c);
+            }
+            return;
+        case CC_ComboBox:
+            if (const auto *combo = qstyleoption_cast<const QStyleOptionComboBox *>(opt)) {
+                unsigned state = stateOf(opt);
+                if (combo->editable) KokageUi::Paint::field(*p, combo->rect, state, c);
+                else {
+                    const bool open = combo->state & State_On;
+                    QColor fill = rgb((state & KokageUi::Paint::Disabled) ? c.surfaceSunken : (state & KokageUi::Paint::Hover) ? c.controlHover : c.controlBg);
+                    QColor border = rgb((state & KokageUi::Paint::Disabled) ? c.line : open ? c.focus : c.strokeStrong);
+                    p->save();
+                    p->setRenderHint(QPainter::Antialiasing);
+                    p->setPen(QPen(border, 1));
+                    p->setBrush(fill);
+                    p->drawRoundedRect(QRectF(combo->rect).adjusted(.5, .5, -.5, -.5), 7.5, 7.5);
+                    p->restore();
+                    if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, combo->rect, KokageUi::Tokens::radiusControl, c);
+                }
+                const QRect arrow = subControlRect(CC_ComboBox, opt, SC_ComboBoxArrow, widget);
+                KokageUi::paintIcon(*p, combo->state & State_On ? QStringLiteral("chevron-up") : QStringLiteral("chevron-down"),
+                                    QRectF(arrow.center().x() - 8 + 1, arrow.center().y() - 8 + 1, 16, 16),
+                                    rgb((combo->state & State_Enabled) ? c.textSub : c.disabled));
+            }
+            return;
+        case CC_SpinBox:
+            if (const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(opt)) {
+                if (spin->frame) KokageUi::Paint::field(*p, spin->rect, stateOf(opt) & ~KokageUi::Paint::Pressed, c);
+                for (const auto &part : {std::pair{SC_SpinBoxUp, QStringLiteral("chevron-up")}, std::pair{SC_SpinBoxDown, QStringLiteral("chevron-down")}}) {
+                    const QRect box = subControlRect(CC_SpinBox, opt, part.first, widget);
+                    if (box.isEmpty()) continue;
+                    const bool enabled = (spin->state & State_Enabled) && (spin->stepEnabled & (part.first == SC_SpinBoxUp ? QAbstractSpinBox::StepUpEnabled : QAbstractSpinBox::StepDownEnabled));
+                    if (enabled && (spin->activeSubControls & part.first) && (spin->state & (State_MouseOver | State_Sunken))) {
+                        p->save();
+                        p->setRenderHint(QPainter::Antialiasing);
+                        p->setPen(Qt::NoPen);
+                        p->setBrush(rgb((spin->state & State_Sunken) ? c.controlPressed : c.controlHover));
+                        p->drawRoundedRect(QRectF(box).adjusted(1, 1, -1, -1), 4, 4);
+                        p->restore();
+                    }
+                    KokageUi::paintIcon(*p, part.second, QRectF(box.center().x() - 6 + 1, box.center().y() - 6 + 1, 12, 12), rgb(enabled ? c.textSub : c.disabled), 2.2);
+                }
+            }
+            return;
+        default:
+            break;
+        }
+        QProxyStyle::drawComplexControl(control, opt, p, widget);
+    }
+
+    void drawControl(ControlElement element, const QStyleOption *opt, QPainter *p, const QWidget *widget = nullptr) const override {
+        if (nativeWidgets) return QProxyStyle::drawControl(element, opt, p, widget);
+        const auto &c = tone(opt);
+        switch (element) {
+        case CE_PushButtonLabel:
+            if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
+                QStyleOptionButton copy = *button;
+                const bool primary = (button->features & QStyleOptionButton::DefaultButton) && !(button->features & QStyleOptionButton::Flat);
+                const bool enabled = button->state & State_Enabled;
+                copy.palette.setColor(QPalette::ButtonText, rgb(!enabled ? c.disabled : primary ? c.onAccent : c.text));
+                copy.state &= ~(State_Sunken | State_On);
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_ProgressBarGroove:
+            return;
+        case CE_ProgressBarContents:
+            if (const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt)) {
+                QRectF groove = bar->rect;
+                if (bar->textVisible && !bar->text.isEmpty()) groove.setRight(groove.right() - bar->fontMetrics.horizontalAdvance(QStringLiteral("100%")) - 10);
+                const qint64 span = qint64(bar->maximum) - bar->minimum;
+                double ratio = span > 0 ? double(bar->progress - bar->minimum) / span : -1;
+                double phase = 0.35;
+                if (ratio < 0 && widget) phase = ((QDateTime::currentMSecsSinceEpoch() / 40) % 65) / 50.0 - 0.3;
+                if (bar->invertedAppearance && ratio >= 0) ratio = 1 - ratio;
+                KokageUi::Paint::progress(*p, groove, ratio, phase, bar->state & State_Horizontal ? Qt::Horizontal : Qt::Vertical, c, 0);
+                if (ratio < 0 && widget && !KokageUi::reduceMotion())
+                    QTimer::singleShot(40, const_cast<QWidget *>(widget), qOverload<>(&QWidget::update));
+            }
+            return;
+        case CE_ProgressBarLabel:
+            if (const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt)) {
+                if (!bar->textVisible || bar->text.isEmpty()) return;
+                p->setPen(rgb(c.textSub));
+                p->drawText(bar->rect, Qt::AlignVCenter | Qt::AlignRight, bar->text);
+            }
+            return;
+        case CE_TabBarTabShape:
+            if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(opt)) {
+                const bool selected = tab->state & State_Selected;
+                const bool hover = (tab->state & State_MouseOver) && (tab->state & State_Enabled);
+                const QRectF r = tab->rect;
+                p->save();
+                p->setRenderHint(QPainter::Antialiasing);
+                if (hover && !selected) {
+                    p->setPen(Qt::NoPen);
+                    p->setBrush(rgb(c.rowHover));
+                    p->drawRoundedRect(r.adjusted(2, 3, -2, -2), 6, 6);
+                }
+                if (selected) {
+                    p->setPen(Qt::NoPen);
+                    p->setBrush(rgb(c.accentDeco));
+                    switch (tab->shape) {
+                    case QTabBar::RoundedSouth: case QTabBar::TriangularSouth: p->drawRoundedRect(QRectF(r.left() + 8, r.top(), r.width() - 16, 2), 1, 1); break;
+                    case QTabBar::RoundedWest: case QTabBar::TriangularWest: p->drawRoundedRect(QRectF(r.right() - 1, r.top() + 8, 2, r.height() - 16), 1, 1); break;
+                    case QTabBar::RoundedEast: case QTabBar::TriangularEast: p->drawRoundedRect(QRectF(r.left(), r.top() + 8, 2, r.height() - 16), 1, 1); break;
+                    default: p->drawRoundedRect(QRectF(r.left() + 8, r.bottom() - 1, r.width() - 16, 2), 1, 1);
+                    }
+                }
+                p->restore();
+                if ((tab->state & State_HasFocus) && (tab->state & State_KeyboardFocusChange))
+                    KokageUi::Paint::focusRing(*p, r.adjusted(2, 3, -2, -3), 6, c);
+            }
+            return;
+        case CE_TabBarTabLabel:
+            if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(opt)) {
+                QStyleOptionTab copy = *tab;
+                const bool active = tab->state & (State_Selected | State_MouseOver);
+                copy.palette.setColor(QPalette::WindowText, rgb(!(tab->state & State_Enabled) ? c.disabled : active ? c.text : c.textSub));
+                copy.palette.setColor(QPalette::ButtonText, copy.palette.color(QPalette::WindowText));
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_MenuItem:
+            if (const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(opt)) {
+                if (item->menuItemType == QStyleOptionMenuItem::Separator) {
+                    const int y = item->rect.center().y();
+                    p->fillRect(QRect(item->rect.left() + 10, y, item->rect.width() - 20, 1), rgb(c.line));
+                    if (!item->text.isEmpty()) {
+                        p->setPen(rgb(c.textSub));
+                        p->drawText(item->rect.adjusted(12, 0, -12, 0), Qt::AlignVCenter | Qt::AlignLeft, item->text);
+                    }
+                    return;
+                }
+                QStyleOptionMenuItem copy = *item;
+                const bool selected = (item->state & State_Selected) && (item->state & State_Enabled);
+                if (selected) KokageUi::Paint::row(*p, QRectF(item->rect).adjusted(4, 0, -4, 0), true, false, true, c);
+                copy.state &= ~State_Selected;
+                const QColor ink = rgb((item->state & State_Enabled) ? c.text : c.disabled);
+                for (auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText}) copy.palette.setColor(role, ink);
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_MenuBarItem:
+            if (const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(opt)) {
+                QStyleOptionMenuItem copy = *item;
+                if ((item->state & (State_Selected | State_Sunken)) && (item->state & State_Enabled))
+                    KokageUi::Paint::row(*p, QRectF(item->rect).adjusted(2, 3, -2, -3), false, true, true, c);
+                copy.state &= ~(State_Selected | State_Sunken);
+                copy.palette.setColor(QPalette::ButtonText, rgb(c.text));
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_MenuBarEmptyArea:
+            p->fillRect(opt->rect, opt->palette.window());
+            return;
+        case CE_ToolBar:
+            p->fillRect(opt->rect, opt->palette.window());
+            return;
+        case CE_HeaderSection: {
+            const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
+            p->fillRect(opt->rect, hover ? rgb(c.rowHover) : opt->palette.base().color());
+            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
+            p->fillRect(QRect(opt->rect.right(), opt->rect.top() + 6, 1, opt->rect.height() - 12), rgb(c.line));
+            return;
+        }
+        case CE_HeaderEmptyArea:
+            p->fillRect(opt->rect, opt->palette.base());
+            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
+            return;
+        case CE_HeaderLabel:
+            if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt)) {
+                QStyleOptionHeader copy = *header;
+                copy.palette.setColor(QPalette::ButtonText, rgb(c.textSub));
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_ItemViewItem:
+            if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(opt)) {
+                QStyleOptionViewItem copy = *item;
+                readableSelection(copy);
+                return QProxyStyle::drawControl(element, &copy, p, widget);
+            }
+            break;
+        case CE_Splitter:
+            if (opt->state & State_MouseOver) p->fillRect(opt->rect, rgb(c.line));
+            return;
+        case CE_ShapedFrame:
+            if (const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(opt)) {
+                if (frame->frameShape == QFrame::HLine || frame->frameShape == QFrame::VLine) {
+                    const QRect r = frame->rect;
+                    p->fillRect(frame->frameShape == QFrame::HLine ? QRect(r.left(), r.center().y(), r.width(), 1) : QRect(r.center().x(), r.top(), 1, r.height()), rgb(c.line));
+                    return;
+                }
+            }
+            break;
+        case CE_FocusFrame:
+            return;
+        default:
+            break;
+        }
+        QProxyStyle::drawControl(element, opt, p, widget);
+    }
+
+    void drawKokagePrimitive(PrimitiveElement pe, const QStyleOption *opt, QPainter *p, const QWidget *widget) const {
+        const auto &c = tone(opt);
+        const unsigned state = stateOf(opt);
+        switch (pe) {
+        case PE_PanelButtonCommand:
+        case PE_PanelButtonBevel: {
+            using KokageUi::Paint::Fill;
+            Fill fill = Fill::Secondary;
+            if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
+                if (button->features & QStyleOptionButton::Flat) fill = Fill::Subtle;
+                else if (button->features & QStyleOptionButton::DefaultButton) fill = Fill::Primary;
+            }
+            KokageUi::Paint::control(*p, opt->rect, fill, state, c);
+            return;
+        }
+        case PE_FrameDefaultButton:
+        case PE_FrameButtonTool:
+        case PE_FrameFocusRect:
+        case PE_FrameLineEdit:
+        case PE_FrameStatusBarItem:
+        case PE_FrameMenu:
+            return;
+        case PE_PanelButtonTool: {
+            if ((opt->state & State_AutoRaise) && !(state & (KokageUi::Paint::Hover | KokageUi::Paint::Pressed | KokageUi::Paint::Checked))) {
+                if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, opt->rect, KokageUi::Tokens::radiusControl, c);
+                return;
+            }
+            if (state & KokageUi::Paint::Checked && !(state & KokageUi::Paint::Pressed)) {
+                p->save();
+                p->setRenderHint(QPainter::Antialiasing);
+                p->setPen(Qt::NoPen);
+                p->setBrush(rgb(c.selection));
+                p->drawRoundedRect(QRectF(opt->rect), KokageUi::Tokens::radiusControl, KokageUi::Tokens::radiusControl);
+                p->restore();
+                if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, opt->rect, KokageUi::Tokens::radiusControl, c);
+                return;
+            }
+            KokageUi::Paint::control(*p, opt->rect, (opt->state & State_AutoRaise) ? KokageUi::Paint::Fill::Subtle : KokageUi::Paint::Fill::Secondary,
+                                     state & ~KokageUi::Paint::Checked, c);
+            return;
+        }
+        case PE_PanelLineEdit:
+            if (insideEditor(widget)) return;
+            if (const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(opt); frame && frame->lineWidth <= 0) {
+                p->fillRect(opt->rect, opt->palette.base());
+                return;
+            }
+            KokageUi::Paint::field(*p, opt->rect, state & ~KokageUi::Paint::Pressed, c);
+            return;
+        case PE_IndicatorCheckBox:
+        case PE_IndicatorItemViewItemCheck: {
+            const int side = qMin(18, qMin(opt->rect.width(), opt->rect.height()));
+            const QRectF box(opt->rect.x() + (opt->rect.width() - side) / 2.0, opt->rect.y() + (opt->rect.height() - side) / 2.0, side, side);
+            const Qt::CheckState check = (opt->state & State_NoChange) ? Qt::PartiallyChecked : (opt->state & State_On) ? Qt::Checked : Qt::Unchecked;
+            KokageUi::Paint::checkBox(*p, box, check, state & ~(KokageUi::Paint::Pressed | KokageUi::Paint::Checked), c);
+            return;
+        }
+        case PE_IndicatorRadioButton: {
+            const int side = qMin(18, qMin(opt->rect.width(), opt->rect.height()));
+            const QRectF box(opt->rect.x() + (opt->rect.width() - side) / 2.0, opt->rect.y() + (opt->rect.height() - side) / 2.0, side, side);
+            KokageUi::Paint::radio(*p, box, opt->state & State_On, state & ~KokageUi::Paint::Pressed, c);
+            return;
+        }
+        case PE_PanelMenu:
+        case PE_FrameWindow:
+            if (pe == PE_PanelMenu || qobject_cast<const QMenu *>(widget)) {
+                KokageUi::Paint::surface(*p, QRectF(opt->rect), c, KokageUi::Tokens::radiusControl, true);
+                return;
+            }
+            break;
+        case PE_PanelTipLabel:
+            KokageUi::Paint::tooltip(*p, opt->rect, c);
+            return;
+        case PE_FrameGroupBox:
+            KokageUi::Paint::surface(*p, QRectF(opt->rect), c, KokageUi::Tokens::radiusCard);
+            return;
+        case PE_FrameTabWidget:
+            KokageUi::Paint::surface(*p, QRectF(opt->rect), c, KokageUi::Tokens::radiusControl);
+            return;
+        case PE_FrameTabBarBase:
+            if (const auto *base = qstyleoption_cast<const QStyleOptionTabBarBase *>(opt))
+                p->fillRect(QRect(base->rect.left(), base->rect.bottom(), base->rect.width(), 1), rgb(c.line));
+            return;
+        case PE_Frame:
+            p->save();
+            p->setRenderHint(QPainter::Antialiasing);
+            p->setPen(QPen(rgb(c.border), 1));
+            p->setBrush(Qt::NoBrush);
+            p->drawRoundedRect(QRectF(opt->rect).adjusted(.5, .5, -.5, -.5), 6, 6);
+            p->restore();
+            return;
+        case PE_PanelItemViewItem:
+        case PE_PanelItemViewRow: {
+            const bool selected = opt->state & State_Selected;
+            const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
+            if (pe == PE_PanelItemViewRow) {
+                if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(opt); item && (item->features & QStyleOptionViewItem::Alternate) && !selected)
+                    p->fillRect(opt->rect, rgb(c.surfaceSunken));
+            }
+            if (!selected && !hover) return;
+            const bool list = qobject_cast<const QListView *>(widget) && !qobject_cast<const QTreeView *>(widget);
+            const bool active = opt->state & State_Active;
+            if (list) KokageUi::Paint::row(*p, QRectF(opt->rect).adjusted(2, 1, -2, -1), selected, hover, active, c);
+            else p->fillRect(opt->rect, rgb(selected ? (active ? c.selection : c.rowHover) : c.rowHover));
+            return;
+        }
+        case PE_IndicatorArrowDown:
+        case PE_IndicatorArrowUp:
+        case PE_IndicatorArrowLeft:
+        case PE_IndicatorArrowRight: {
+            const QString name = pe == PE_IndicatorArrowDown ? QStringLiteral("chevron-down") : pe == PE_IndicatorArrowUp ? QStringLiteral("chevron-up")
+                               : pe == PE_IndicatorArrowLeft ? QStringLiteral("chevron-left") : QStringLiteral("chevron-right");
+            const double side = qMin<double>(16, qMin(opt->rect.width(), opt->rect.height()));
+            KokageUi::paintIcon(*p, name, QRectF(opt->rect.center().x() - side / 2 + .5, opt->rect.center().y() - side / 2 + .5, side, side),
+                                rgb((opt->state & State_Enabled) ? c.textSub : c.disabled), 2.2);
+            return;
+        }
+        case PE_IndicatorBranch:
+            if (opt->state & State_Children) {
+                const double side = 14;
+                KokageUi::paintIcon(*p, (opt->state & State_Open) ? QStringLiteral("chevron-down") : QStringLiteral("chevron-right"),
+                                    QRectF(opt->rect.center().x() - side / 2 + .5, opt->rect.center().y() - side / 2 + .5, side, side), rgb(c.textSub), 2.2);
+            }
+            return;
+        case PE_IndicatorHeaderArrow:
+            if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt)) {
+                const QString name = header->sortIndicator == QStyleOptionHeader::SortUp ? QStringLiteral("chevron-up") : QStringLiteral("chevron-down");
+                KokageUi::paintIcon(*p, name, QRectF(opt->rect.center().x() - 6, opt->rect.center().y() - 6, 12, 12), rgb(c.textSub), 2.2);
+            }
+            return;
+        case PE_IndicatorToolBarSeparator: {
+            const QRect r = opt->rect;
+            if (opt->state & State_Horizontal) p->fillRect(QRect(r.center().x(), r.top() + 6, 1, r.height() - 12), rgb(c.line));
+            else p->fillRect(QRect(r.left() + 6, r.center().y(), r.width() - 12, 1), rgb(c.line));
+            return;
+        }
+        case PE_IndicatorToolBarHandle:
+            return;
+        case PE_PanelScrollAreaCorner:
+            p->fillRect(opt->rect, opt->palette.window());
+            return;
+        case PE_IndicatorTabClose: {
+            const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
+            if (hover) {
+                p->save();
+                p->setRenderHint(QPainter::Antialiasing);
+                p->setPen(Qt::NoPen);
+                p->setBrush(rgb(c.controlHover));
+                p->drawRoundedRect(QRectF(opt->rect), 4, 4);
+                p->restore();
+            }
+            KokageUi::paintIcon(*p, QStringLiteral("close"), QRectF(opt->rect.center().x() - 6 + .5, opt->rect.center().y() - 6 + .5, 12, 12),
+                                rgb(hover ? c.text : c.textSub), 2.2);
+            return;
+        }
+        default:
+            break;
+        }
+        QProxyStyle::drawPrimitive(pe, opt, p, widget);
     }
 };
 class KokagePlugin final : public QStylePlugin {

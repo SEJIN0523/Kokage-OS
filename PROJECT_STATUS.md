@@ -1,5 +1,26 @@
 # Project status
 
+## GUI v1 마감 — 개인 실사용 후보 (2026-12-07)
+
+GUI 기능 확장을 동결했다. 인계 문서: `docs/HANDOFF_GUI_V1.md`. KWrite 라이트/다크 연동, 1920×1200 4개 배율 검증(겹침 없음), Control Center 백엔드 슬롯(가짜 컨트롤 없음), 기본 앱 시각 결함, Plymouth 메시지 보존, 기본 ISO 대비 비용 비교를 마쳤다. 다음: Codex 백엔드 4종 · 실기기 검증. main 병합 · 공개 Release 보류.
+
+## GUI 구현 2단계 — 스타일 통일과 실제 세션 확인 (2026-12-07, `feat/claude-gui`)
+
+- **Kokage Qt 스타일 = UI Kit 그리기 — IMPLEMENTED**: LXQt + KWin 세션의 모든 Qt 앱(PCManFM-Qt, LXQt 도구, KWrite, QTerminal 등) 표준 컨트롤을 UI Kit 그리기 함수로 그린다. 사용자 정의 팔레트도 같은 역할로 옮긴다.
+- **실제 세션 검증 — PASS(시각 검토)**: `gui-review.yml`이 검증된 `7cfab2b` ISO를 현재 소스로 다듬어(패키지 · 커널 · 설치기 재사용) QEMU에서 런처 · Control Center 6쪽 · 키보드 포커스 · 파일 · 알림 · 한글 입력/후보 · 앱 · 세션 끝내기 · 잠금(틀린 암호 · 해제) · 로그인 · 부팅/종료 화면을 라이트 1× · 다크 2×로 캡처했다. 잠금 해제와 화면 전환이 모두 끝까지 진행됐다.
+- **세션 마감 — IMPLEMENTED**: KWin 제목줄(작은 단추 · 왼쪽 제목 · 핀 없음), 위쪽 띠(코카게 칩 · 날짜 시계), 도크 섬(다크 대비), 런처 QSS, 알림 위치, 파일 기본값(경로 단추 · 자세히 보기 · 열), 세션 끝내기 카드, 로그인 카드 CSS, 잠금 표시기, Plymouth 상태 문구(부팅 "시스템을 준비하는 중" · 종료 "안전하게 종료하는 중", 실제 VM 확인 47807971834).
+- **예시 데이터 · 캡처 격리 — PASS**: 모든 시스템 명령을 실행 전에 막고 `--sandbox-check`로 CI에서 확인.
+- 백엔드 연결 규격: `native/kokage-control/BACKENDS.md` (Codex).
+- 실기기 · 설치 회귀 · 전력은 NOT TESTED(이번 범위 밖). VM 화면은 실기기 결과가 아니다.
+
+## GUI 구현 — Claude Code 전담 (2026-12-07, `feat/claude-gui`)
+
+역할 변경: 실제 GUI 구현과 시각 품질은 Claude Code가 맡는다. PR #10 `7cfab2b`에서 분기한 독립 브랜치이며 PR #10과 검증된 ISO는 건드리지 않는다. PR #14(v4) 디자인을 함께 반영했다.
+
+- **Kokage UI Kit 확장 — IMPLEMENTED**: 토큰에서 의미 색 · 반경 · 크기를 생성(`generate-ui-header.py`), 시안의 선 아이콘 60종을 경로 데이터로 생성(`generate-ui-icons.py`). `kit.h`에 단추 · 스위치 · 분할 단추 · 드롭다운 · 슬라이더 · 탭 · 진행 · 태그 · 알림 · 카드 · 설정 줄 · 통계 · 속성 목록 · 상태 화면 · 권한 · 사이드바 · 페이지 머리 · 페이지를 추가했다. moc · QtSvg · 상주 서비스 없음.
+- **Control Center 재구성 — IMPLEMENTED**: v4 정보 구조 12페이지(시스템 정보·진단 탭, 시스템 모드, 배터리·전원, 네트워크·Bluetooth, 디스플레이·배율, 소리, 입력 장치, 내 컴퓨터, 개인화, 기본 앱, 계정, 업데이트). 기존 수집기 · `kokage-profile` · `kokage-azure` · UDisks2 동작과 안전 검사를 그대로 사용한다. 새 동작: 배율 선택이 기존 `kokage-azure --scale`을 호출, 업데이트 수를 `apt list --upgradable`(읽기 전용)로 표시, 계정 페이지의 암호 변경은 QTerminal의 `passwd`(PAM)를 연다. 창은 작업 영역(스트럿 제외) 안에 맞춰 연다. 폭 760 미만이면 사이드바가 아이콘만 남는다.
+- **검증**: 로컬 Qt 6.8.2(offscreen) 빌드 · 키트 검사 PASS, 예시 데이터로 라이트/다크 × 1230×694 · 912×530 · 700×520 전 페이지 캡처를 시안과 비교했다. **실제 LXQt/KWin 세션 · VM · 실기기 실행은 NOT TESTED** — Codex 통합 검증 대상.
+
 ## 디자인 v2 Preview 검증 결과
 
 `3582e99` ISO(1,946,484,736 bytes) SHA-256 `60084d576f1c262c3e162c9df81488aaa425c34f80d37f803a080b4308473397`. v1의 설치기·커널·패키지를 재사용하고 Live initrd의 글꼴 설정을 갱신했다. BIOS Dark 1×, UEFI Light 2× 설치와 그래픽 로그인, 오답 거부·정상 인증, 유휴 잠금·절전 왕복, 양쪽 13개 앱 기능, 서명된 APT 갱신·설치·실행·제거 검사를 통과했다. 실제 QMP 화면과 CPU·메모리 원본은 [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)에 있다. Light 2×에서는 도크가 설정 창 아래쪽과 일부 겹쳐 시각 검토 대상으로 남아 있다. 실기기·최종 디자인 승인 대기.

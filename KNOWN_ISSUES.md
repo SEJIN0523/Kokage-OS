@@ -1,4 +1,22 @@
 # Known issues
+
+## GUI 구현 2단계에서 남긴 제약
+
+- 런처(fancymenu)는 LXQt 구조(검색 · 왼쪽 앱 · 오른쪽 범주 · 아래 단추)를 그대로 쓴다. 시안의 두 줄 항목(이름 + 설명)과 아래 사용자 줄은 fancymenu가 지원하지 않아 QSS로 색 · 간격만 맞췄다.
+- lxqt-leave의 타일 테두리는 목록 위젯 자체 스타일시트 때문에 일부만 적용된다. 카드 모양 · 아이콘 크기는 적용된다.
+- 잠금 화면 자물쇠 아이콘 · 배터리 표시는 i3lock-color로 그릴 수 없어 빠진다(시안 참고 요소).
+- 로그인 화면은 LightDM GTK greeter 배치(사용자 → 암호 → 단추)를 바꿀 수 없다. 라이브 세션은 사용자 목록이 숨겨져 이름 입력란이 보인다.
+- KWrite(Kokage 노트)는 자체 편집기 색 구성을 써서 다크 세션에서도 편집 영역이 밝게 보일 수 있다(실제 세션 캡처에서 확인). KTextEditor 색 구성 연결이 후속 과제다.
+- Plymouth: 상태 줄(systemd unit 이름)은 모드 문구(준비 · 종료)로만 보인다 — Debian Plymouth 스크립트의 문자열 함수로 unit 이름을 가려낼 수 없음을 실제 VM에서 확인했다. 사람에게 보내는 메시지(`display-message`, fsck · 복구 안내)는 아래 별도 줄에 그대로 남고, 암호 · 질문 프롬프트도 그대로다. 원문 로그는 Esc 상세 화면.
+- `gui-review`의 VM은 QEMU virtio GPU다. 색 · 배치 검토용이며 실기기 · 성능 결과가 아니다.
+
+## GUI 구현 1단계에서 확인한 제약
+
+- 캡처는 offscreen 플랫폼 + Fusion 기반이다. 실제 세션의 Kokage 스타일(Breeze 기반) 스크롤바 · 드롭다운 목록 · 대화상자, KWin 제목줄, 스트럿을 반영한 창 크기는 아직 실행 확인 전이다(NOT TESTED).
+- 디스플레이: 해상도 · 새로 고침 빈도는 읽기 전용(QScreen)이며 변경은 `lxqt-config-monitor`에 맡긴다. 175% 배율은 `kokage-azure`가 지원하지 않아 선택지에서 뺐다. 배율은 다시 로그인해야 적용된다.
+- 소리 · 입력 장치 · 밝기 · 절전 값은 아직 Kokage 화면에서 직접 바꾸지 못하고 각 LXQt/PipeWire 도구를 연다(시안의 슬라이더 · 스위치는 백엔드 연결 후).
+- 계정 페이지의 사용자 추가 · 자동 로그인은 보안 검토 전이라 '지원하지 않음' 상태로 표시한다.
+- `apt list --upgradable`은 마지막으로 받은 목록 기준이다(목록 새로 고침은 하지 않는다).
 ## 디자인 v2 구현 시 확인한 제약
 
 - Debian의 `fonts-pretendard` 파일 목록은 정적 OTF 9종이다. 현재 ISO는 OFL 고지와 해시를 보존한 Pretendard Variable 및 JetBrains Mono 원본을 사용한다. [Debian 패키지 파일](https://packages.debian.org/trixie/all/fonts-pretendard/filelist)

@@ -1,5 +1,30 @@
 # Benchmarks
 
+## GUI v1 후보 대 기본 ISO — 실제 LXQt + KWin 세션 유휴 비용 (2026-12-07)
+
+[Actions 47818057691](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47818057691), QEMU · 1920×1200 · 100% · 같은 장면. 기본 = `7cfab2b` ISO, 후보 = `edf1044`로 다듬은 ISO. 로그인 후 20초 뒤 30초 측정, 세션 사용자 프로세스 기준.
+
+| 측정 | 기본 | 후보 |
+|---|---|---|
+| CPU 사용 (30초) | 0‰ | 0‰ |
+| 사용 메모리 | 661.7 MiB | 640.8 MiB |
+| 세션 PSS 합 | 349.5 MiB | 334.6 MiB |
+| 세션 프로세스 수 | 22 | 22 |
+| Control Center 표시 / PSS | 516 ms / 22.8 MiB | 530 ms / 17.7 MiB |
+
+앞선 실행(47814643865)도 같은 경향이었다(세션 PSS 361.8 → 334.1 MiB). 새 상주 프로세스 없음. VM 값이며 실기기 · 전력 결과가 아니다. 배율별 창 · 도크 위치는 `docs/HANDOFF_GUI_V1.md` 3절.
+
+## Control Center GUI 재구성 — 같은 러너 짝 비교 (2026-12-07)
+
+[Actions 47777915238](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47777915238), Ubuntu 24.04 표준 러너, Qt 6.4.2, Xvfb 1280×800, `--page apps`, `-style Fusion`, before = `703b815` 기준 바이너리, after = `76ad795`. 실행 순서를 바꿔 3회씩.
+
+| | 창 표시까지 (중앙값) | PSS (중앙값) |
+|---|---|---|
+| before | 94.89 ms | 35,693 KiB |
+| after | 73.03 ms | 36,061 KiB (+368 KiB) |
+
+before 첫 회(230 ms)는 콜드 캐시 영향이 크고 창 관측 간격이 약 10 ms라 속도 개선으로 해석하지 않는다. PSS는 약 1% 늘었다. VM · 실기기 수치가 아니다.
+
 ## 2026-12-07 · Qt UI Kit v2 실행 비용
 
 동일한 Ubuntu 24.04 Xvfb·Fusion·기본 앱 페이지를 두 빌드에서 각각 3회 열었다. 703b815 → 3582e99의 창 표시 중앙값은 72.08 → 71.54 ms, 표시 0.5초 뒤 PSS 중앙값은 27,215 → 27,183 KiB였다. 창 관측 간격은 약 10 ms로, 이번 차이로 실행 속도 개선을 판단하기 어렵다. 정적 라이브러리의 독립 사용 예에서도 Light/Dark, 비활성 색, 사용자 팔레트 복원, 축소 사이드바와 카드 접근성을 확인했다. [원시 실행 로그](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47740822040)

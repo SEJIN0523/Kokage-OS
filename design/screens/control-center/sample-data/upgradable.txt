@@ -1,0 +1,4 @@
+Listing...
+firefox-esr/stable-security 128.14.0esr-1~deb13u1 amd64 [upgradable from: 128.13.0esr-1~deb13u1]
+libc6/stable 2.41-12 amd64 [upgradable from: 2.41-11]
+tzdata/stable 2025b-4+deb13u1 all [upgradable from: 2025b-4]

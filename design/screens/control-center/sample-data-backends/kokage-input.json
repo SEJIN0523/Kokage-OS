@@ -1,0 +1,15 @@
+{
+ "keyboard": {
+  "delay": 400,
+  "rate": 30
+ },
+ "pointer": {
+  "speed": 0.0,
+  "left_handed": false
+ },
+ "touchpad": {
+  "present": true,
+  "tap": true,
+  "natural_scroll": false
+ }
+}

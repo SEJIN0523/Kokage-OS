@@ -1,0 +1,18 @@
+{
+ "sections": [
+  {
+   "title": "네트워크 장치",
+   "rows": [
+    [
+     "연결 상태",
+     "wlp1s0:Wi-Fi:연결됨\nenp2s0:유선:연결 안 됨\nlo:loopback:연결됨 (externally)"
+    ],
+    [
+     "Bluetooth",
+     "어댑터 감지됨"
+    ]
+   ]
+  }
+ ],
+ "note": "Wi-Fi 연결은 상단 네트워크 아이콘 또는 연결 설정에서 관리합니다. MAC·IP 주소는 이 요약에서 수집하지 않습니다."
+}

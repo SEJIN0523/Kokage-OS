@@ -93,7 +93,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     if explicit_scale:
         files.append(config / ('kokage/xft-dpi' if kwin else 'lxqt/session.conf'))
     if kwin:
-        files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
+        files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc', 'kwriterc'))
     if kwin:
         classicui = config / "fcitx5/conf/classicui.conf"
         theme_settings = fcitx_theme(classicui, name)
@@ -135,9 +135,13 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         general['single_click_activate'] = 'false'
         options['Screensaver'] = {'lock_command': '/usr/bin/kokage-lock'}
     ini(files[0], options)
+    notifications = config / 'lxqt/notifications.conf'
+    if kwin and (defaults or not notifications.exists()):
+        # Cards appear under the top bar on the right, as designed (not over the dock).
+        ini(notifications, {'General': {'placement': 'top-right', 'width': 360, 'spacing': 8}})
     if defaults or not files[1].exists() or not kwin:
         ini(files[1], {'General': {'panels': 'panel1,panel2'},
-            'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
+            'panel1': {'plugins':('brand,spacer,desktopswitch,statusnotifier,tray,volume,worldclock,showdesktop' if kwin else 'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop'),
                 'position':'Top','desktop':0,'panelSize':tokens['panel']['height'] if kwin else 32,'iconSize':tokens['panel']['trayIcon'] if kwin else 18,'width':100,'width-percent':'true','reserve-space':'true'},
             'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
                 'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
@@ -147,7 +151,14 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
             'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
             'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
             'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
-            'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
+            'volume':{'type':'volume','device':0},
+            # Top bar clock as designed: "12월 7일 (월) 오후 9:37" (Qt format, Korean locale).
+            'worldclock':{'type':'worldclock','alignment':'Right','useAdvancedManualFormat':'true' if kwin else 'false',
+                'customFormat':"M'월' d'일' (ddd) AP h:mm",'showTooltip':'true'},
+            # Brand chip on the left of the top bar; opens 시스템 정보. Static text, no polling.
+            'brand':{'type':'customcommand','alignment':'Left','command':'printf 코카게','runWithBash':'true','repeat':'false',
+                'icon':f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg','text':'%1','maxWidth':120,
+                'click':'kokage-control --page system'},
             'showdesktop':{'type':'showdesktop','alignment':'Right'}})
         # Include installed Essentials in the same existing panel/menu. No new app shell.
         browser=Path('/usr/share/applications/firefox-esr.desktop')
@@ -196,8 +207,11 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     if first_desktop:
         ini(files[3], {'Desktop': {'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
-        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
-                       'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+        # Files as designed: breadcrumb path bar, tab bar only with 2+ tabs, details view.
+        ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','ShowTabClose':'true','PathBarButtons':'true','LastWindowWidth':960,'LastWindowHeight':600,'SplitterPos':200,
+                                  'SidePaneMode':'places'},
+                       # Columns as designed: name, type, size, modified (hide created/deleted/owner/group).
+                       'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20,'HiddenColumns':'4, 5, 6, 7'},
                        'System': {'SuCommand':''},
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},
@@ -205,7 +219,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10}})
+    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
+                               # No thick accent frame around a single terminal.
+                               'HighlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
@@ -218,6 +234,12 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         if theme_settings is not None:
             atomic(classicui, theme_settings)
         apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
+        # Kokage 노트(KWrite) editor colours follow the Azure variant.
+        ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
+                                                           'Color Theme': 'Kokage Azure ' + variant.title()},
+                                  'General': {'Show welcome view for new window': 'false'},
+                                  # KColorSchemeManager in KWrite otherwise keeps its own light chrome.
+                                  'UiSettings': {'ColorScheme': 'KokageAzure' + variant.title()}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
