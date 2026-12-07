@@ -20,6 +20,9 @@
 | `kwin/KokageAzure*.colors` | `usr/share/color-schemes/` | KWin으로 바꿀 때 창 장식 색 |
 | `wallpapers/kokage-dapple-*.svg` | `usr/share/backgrounds/kokage/` | SVG 원본(2880×1800). PNG가 필요하면 빌드 단계에서 `build_assets.py --png` 또는 `rsvg-convert -w 1920`으로 만든다. 저장소에는 PNG를 커밋하지 않는다 |
 | `../design/logo/kokage-mark*.svg` | 필요할 때 `usr/share/pixmaps/` | 설치 프로그램 · 정보 화면 |
+| `icons/*/16x16/status/` 외 places · mimetypes · devices | 같은 아이콘 테마 안 | v3: 트레이 상태 120여 개 이름, 폴더 · 파일 형식 · 장치 (`design/shell/README.md`) |
+| `fcitx5/Kokage-Azure-*/` | `usr/share/fcitx5/themes/` | `classicui.conf` `Theme=`. SVG는 librsvg pixbuf 로더 필요 |
+| `grub/kokage/` | `boot/grub/themes/kokage/` (설치 시) · ISO EFI | `src/*.svg` → PNG, `.pf2`는 빌드 때 생성 (`design/system/README.md` 5절) |
 
 새 패키지는 필요 없다(Noto Sans CJK, Breeze 아이콘, Openbox는 이미 포함). 상시 프로세스도 추가하지 않는다.
 

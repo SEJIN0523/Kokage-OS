@@ -201,19 +201,8 @@ def build_icons():
         theme = f"Kokage-Azure-{mode.title()}"
         c = AZ[mode]
         base = f"themes/icons/{theme}"
-        write(f"{base}/index.theme", "\n".join([
-            "[Icon Theme]",
-            f"Name={theme}",
-            f"Comment=Kokage Azure {mode.title()} application icons (24px grid, 1.8 stroke)",
-            f"Inherits={inherit},hicolor",
-            "Directories=24x24/apps,scalable/apps",
-            "",
-            "[24x24/apps]",
-            "Size=24", "MinSize=16", "MaxSize=31", "Context=Applications", "Type=Scalable",
-            "",
-            "[scalable/apps]",
-            "Size=96", "MinSize=32", "MaxSize=512", "Context=Applications", "Type=Scalable",
-        ]))
+        _ = inherit
+        # index.theme는 build_icons.py가 모든 디렉터리(apps · status · places · mimetypes · devices)를 포함해 쓴다.
         for key, names in ICON_NAMES.items():
             for n in names:
                 write(f"{base}/24x24/apps/{n}.svg", icon_small(key, c))

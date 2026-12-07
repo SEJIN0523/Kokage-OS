@@ -102,6 +102,7 @@ ICONS = {
     "terminal": "M4 5h16v14H4zM8 10l3 2-3 2M13 15h3", "sort-up": "M8 14l4-4 4 4", "sort-down": "M8 10l4 4 4-4",
     "sidebar": "M4 5h16v14H4zM9 5v14", "copy": "M8 8h11v11H8zM5 16V5h11",
     "external": "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+    "logout": "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10",
 }
 
 
@@ -1027,6 +1028,53 @@ class Kit:
             out.append(icon(ic, rx - 16, y + 9, 16, c["textSub"], 2))
             rx -= 28
         return "".join(out), w, 34
+
+    # -------------------------------------------------------------- 알림 · 앱 타일
+    def app_tile(self, x, y, size, ic, accent_path=None):
+        """앱 아이콘 타일(아이콘 테마 scalable/apps 축소형): tile 바탕 + tileBorder + 글리프."""
+        c = self.c
+        r = size * 0.27
+        g = size * 0.56
+        out = [rect(x, y, size, size, c["tile"], c["tileBorder"], r)]
+        out.append(icon(ic, x + (size - g) / 2, y + (size - g) / 2, g, c["iconBase"], 1.8 if g >= 18 else 2,
+                        c["iconAccent"], [accent_path] if accent_path else None))
+        return "".join(out), size, size
+
+    def notification(self, x, y, app, app_icon, title, body=None, time="지금", actions=(), progress=None,
+                     kind="normal", w=360, hover=False, count=None):
+        """lxqt-notificationd 팝업 규격. kind: normal|critical|low."""
+        c = self.c
+        lines = body.split("\n") if body else []
+        h = 14 + 18 + 8 + 20 + len(lines) * 18 + (14 + 6 if progress is not None else 0) + (12 + 28 if actions else 0) + 14
+        bd = c["strokeStrong"] if hover else c["border"]
+        out = [rect(x, y, w, h, c["surfaceRaised"], bd, self.R["card"])]
+        if kind == "critical":
+            out.append(f'<path d="M{x + 1.5} {y + 12}v{h - 24}" stroke="{c["danger"]}" stroke-width="3" stroke-linecap="round"/>')
+        cy = y + 14
+        col = c["danger"] if kind == "critical" else c["iconBase"]
+        out.append(icon(app_icon, x + 16, cy + 1, 16, col, 2))
+        meta = f"{app} · {time}" + (f" · {count}개" if count else "")
+        out.append(text(x + 40, cy, meta, "caption", c["textSub"], size=11, weight=500))
+        out.append(icon("close", x + w - 28, cy + 3, 12, c["textSub"], 2.2))
+        cy += 26
+        out.append(text(x + 16, cy, title, "bodyStrong", c["text"]))
+        cy += 22
+        for ln in lines:
+            out.append(text(x + 16, cy, ln, "small", c["textSub"]))
+            cy += 18
+        if progress is not None:
+            cy += 8
+            out.append(self.progress(x + 16, cy, w - 32, progress, thin=True)[0])
+            cy += 12
+        if actions:
+            cy += 10
+            rx = x + w - 16
+            for lab, var in reversed(actions):
+                _, bw, _ = self.button(0, 0, lab, var, size="sm")
+                rx -= bw
+                out.append(self.button(rx, cy, lab, var, size="sm")[0])
+                rx -= 8
+        return "".join(out), w, h
 
     def _spinner(self, x, y, s, color):
         r = s / 2 - 1.5

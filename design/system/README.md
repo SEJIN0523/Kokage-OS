@@ -67,6 +67,46 @@ i3lock-color 인수로 그대로 옮길 수 있는 값이다(현재 `lock-screen
 단계 사이드바는 `Kk::Sidebar`의 단계 변형(번호 원 22, 완료 시 accent 채움 + ✓)이다.
 실기기 파티션 변경은 사용자 승인 사항이므로, 설치 프로그램 구현과 실기기 시험은 Codex의 승인 경계를 따른다.
 
-## 5. 검수 (NOT TESTED)
+## 5. GRUB 부팅 메뉴 — `grub-menu.svg`, `grub-advanced.svg`, `themes/grub/kokage/`
+
+설치된 시스템과 ISO의 UEFI 메뉴에 같은 테마를 쓴다. Plymouth · LightDM과 같은 바탕색(`wall` 다크 #0A1020)이라 부팅 전체가 한 화면처럼 이어진다.
+
+| 요소 | 규격 | theme.txt |
+|---|---|---|
+| 바탕 | 단색 #0A1020 (그림 없음 — 해상도마다 늘어나지 않음) | `desktop-color` |
+| 로고 | 다크 그라데이션 96px, 위 18% | `+ image` (`logo.png`) |
+| 메뉴 | 600 폭 가운데, 항목 40 · 간격 6 · 안쪽 16. 선택 = selection 바탕 + 1px accentDeco 테두리, 반경 8 | `boot_menu`, `selected_item_pixmap_style = "select_*.png"` (9조각) |
+| 글자 | 항목 16px, 선택 Bold, 기본 textSub · 선택 text | `item_font`, `selected_item_font` |
+| 시간 제한 | 4px 막대(track/accentDeco) + "Booting in N s" | `progress_bar`/`label` `id = "__timeout__"` — GRUB이 실제 남은 시간으로 채움 |
+| 도움말 | 아래 56px "Up/Down select · Enter boot · e edit · c command line" | `+ label` |
+| 고급 메뉴 | 커널별 일반 · **recovery mode** 항목 — 복구 진입 경로 | grub-mkconfig 기본 생성 그대로 (`GRUB_DISTRIBUTOR="Kokage OS"`) |
+
+글꼴 — **GRUB 화면은 영어만** 쓴다. 이유: GRUB은 `.pf2` 비트맵 글꼴만 읽고, Pretendard를 `.pf2`로 바꾸는 것은 OFL의 "형식 변경 = 수정본"에 해당해
+Reserved Font Name 때문에 이름을 바꿔야 하며 한글 전체를 넣으면 크기도 커진다. JetBrains Mono는 RFN이 없어 `grub-mkfont`로 그대로 변환 가능 →
+`JetBrains Mono Regular 14/16`, `Bold 16` 세 개 `.pf2`(라틴만). 한글이 꼭 필요해지면 이름을 바꾼 Pretendard 서브셋(`TYPOGRAPHY.md` 3절 C안)으로.
+
+빌드: `src/*.svg` → 같은 이름 PNG(`rsvg-convert`), `grub-mkfont -s 16 -o jetbrainsmono-16.pf2 JetBrainsMono-Regular.ttf` 등.
+`/boot/grub/themes/kokage/`에 두고 `GRUB_THEME=/boot/grub/themes/kokage/theme.txt`, `GRUB_GFXMODE=auto`. 저장소에는 SVG · theme.txt만 넣는다.
+
+ISO BIOS 메뉴(isolinux/syslinux): 테마 기능이 약하므로 바탕 #0A1020, 선택 막대 selection, 글자 #E8EEF8 / #9FB0CC 색만 맞춘다(`vesamenu` `menu color`). 로고 그림은 넣지 않는다.
+
+## 6. 시스템 오류 · 복구 — `recovery-dark.svg`
+
+새 컴포넌트 없이 대화상자 · 상태 화면 · 알림 · 인라인 알림만 조합한다. 문구는 **무슨 일 → 지금 할 수 있는 일 → 자세히** 순서.
+
+| 상황 | 화면 | 구현 위치 |
+|---|---|---|
+| 앱 응답 없음 | 위험 확인창 "KWrite가 응답하지 않습니다" [기다리기(기본)] [강제로 끝내기] | KWin 응답 없음 대화상자 — 문구는 KWin 번역, 모양은 Kokage 스타일 · 색 구성 |
+| 업데이트 중단 | 소프트웨어 앱 첫 화면의 오류 상태 + 속성 목록 + [지금 복구](권한 요청) | Kokage Software — `dpkg --configure -a` 상당 작업은 polkit 경유 |
+| 배터리 위험 | 위험 확인창 + 실제 남은 초 진행 막대, [AC 연결함] [지금 최대 절전] | 전원 정책(lxqt-powermanagement 또는 Kokage Power) |
+| 저장 공간 부족 | 긴급 알림 + [정리하기] | 알림 · 파일 앱 경고 배너 |
+| 기본 그래픽 모드 | 일반 알림 + [진단 열기] | 세션 시작 시 진단 결과 |
+| 서비스 시작 실패 | 일반 알림 + [자세히] | systemd 실패 유닛 확인(진단) |
+| 세션 시작 실패 | LightDM infobar "세션을 시작하지 못했습니다" | greeter |
+| 부팅 실패 | Plymouth "시작 실패" + GRUB 고급 메뉴의 recovery mode | 3 · 5절 |
+
+emergency/rescue 셸, fsck 수동 복구 같은 콘솔 단계는 영어 원문을 그대로 둔다(디자인 대상 아님).
+
+## 7. 검수 (NOT TESTED)
 
 VM 캡처로 greeter · 잠금(각 상태) · Plymouth(부팅 · 종료 · 암호) · d-i 배너를 찍어 이 시안과 나란히 비교. 1x/2x, 1280×800/1920×1200.
