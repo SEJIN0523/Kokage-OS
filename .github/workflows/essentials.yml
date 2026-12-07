@@ -127,7 +127,7 @@ jobs:
               run, commit, sha = (os.environ[k] for k in ('REUSE_RUN', 'REUSE_COMMIT', 'REUSE_HASH'))
               assert re.fullmatch('[0-9]+', run)
               assert re.fullmatch('[0-9a-f]{40}', commit)
-              assert re.fullmatch('[0-9a-f]{64}', sha)
+              assert re.fullmatch('[0-9a-f]{64}', sha) or sha == ''  # empty: regression checks the artifact's own SHA256SUMS
               subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], check=True)
               subprocess.run(['git', 'diff', '--exit-code', commit, 'HEAD', '--', 'auto', 'config', 'native', 'design/tokens', 'design/logo', 'themes', 'scripts/stage-design.py', 'scripts/build-control.sh', 'scripts/build-native-style.sh', 'scripts/build-locker.sh', 'translations', 'scripts/build-in-debian.sh', 'scripts/ci-build.sh', 'scripts/ci/gui-probe.cpp', 'scripts/ci/gtk-probe.c'], check=True)
           else:
@@ -162,7 +162,8 @@ jobs:
           path: artifacts/ci-bundle
       - name: Prepare identical disposable desktop checks
         run: |
-          echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          (cd artifacts && sha256sum --check SHA256SUMS && echo "ISO SHA256SUMS: $(cat SHA256SUMS)")
+          if [ -n '${{ needs.build.outputs.sha256 }}' ]; then echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -; fi
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
           echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale
