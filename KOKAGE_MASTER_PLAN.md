@@ -134,3 +134,9 @@ Phase 5A 검토 팔레트의 OLED Dark 표면은 #11192A, 배경은 #070C16까�
 
 
 2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.
+
+## 최초 실사용 Preview 마감 — 최신 사용자 지시
+
+PR8/3abaece 및47725023673 BIOS/UEFI 성공을 새 기능 기준선으로 채택했다. 대규모 구조/추가 기능/전력 정책/추가 경량화를 멈추고 기존 Debian13 Plasma/KWin·Pretendard·Firefox ESR·13개 기능·인증·잠금·S3·APT를 보존하면서 디자인과 설치 준비를 마감한다. Light/Dark 1x/2x 실제 화면으로 확인한다. main 병합/공개 Release/실기기 파티션 변경은 별도 승인 전 보류다.
+
+현재 로고/둥근 사각형 검은 선 아이콘은 시각 검토 불합격이며 reference SVG는 설명용 도식이다. design/reference/reference-light.jpg 사용자 선택 원본을 최우선으로, reference-dark.jpg는 대응 모드로 사용한다. 새 고품질 SVG는 확대 비교 시트를 실제 적용 전에 제출한다. 향후 총괄의 최종 SVG는 원본 바이트/형상/비율을 그대로 적용한다. 이미지 안의 서체/브라우저 예시보다 Pretendard/Firefox ESR 확정 정책이 우선한다.
