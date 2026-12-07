@@ -1,5 +1,9 @@
 # Project status
 
+## v1.0 시스템 · 통합 (2026-12-08, `feat/v1-system`, Claude)
+
+GUI v1 final(e95dde2) 위에 오른쪽 Alt 한/영, APT 기반 온라인 업데이트(`kokage-update`: 확인 · 설치 · 되돌리기 · 알림), 작업 표시줄 설정 백엔드, Live USB 부팅 메뉴 · 설치 후 GRUB의 Windows/Hiyori 항목, 충전 보호(`kokage-battery`), Wi-Fi 목록 · 암호 연결을 더했다. 후보 ISO e7c9450 SHA-256 `2cc811e898ea028fb0b60a3ee929f1b63280b399ee177eb5c00fc27d2094d083` — BIOS 1×와 UEFI 2× 설치 회귀 PASS, 실제 설치본에서 v1 시스템 점검 PASS. 실기기 NOT TESTED. 상세 · 다음 작업: `docs/V1_SYSTEM_PROGRESS.md`, 설치: `docs/INSTALL_TRIPLE_BOOT_KO.md`.
+
 ## 개인 실사용 v1.0 RC · 6c2d9b5
 
 Claude GUI v1을 보존한 전체 빌드에서 BIOS 및 UEFI Live, 디스크 설치·부팅, 실제 로그인, 수동·자동 잠금, 암호 거부와 인증, 절전 복귀, 13개 실사용 기능 및 서명된 APT 설치·제거가 두 환경 모두 통과했다. Control Center의 네 백엔드, 기본 앱 변경 및 복원, 해상도 15초 자동 복원과 150% 창 배치도 통과했다.

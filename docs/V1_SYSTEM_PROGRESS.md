@@ -74,11 +74,16 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 | [native 47878902663](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878902663) | e7c9450 | Control Center 빌드 · 예시 모드 격리(새 슬롯 포함, 실행 0건) | PASS (첫 시도는 Ubuntu 미러 내려받기 멈춤으로 취소 → 재실행) |
 | [essentials 47878907557](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878907557) | e7c9450 | 전체 빌드 + 설치 회귀 | 빌드 PASS(13분). BIOS 다크 1× **전체 PASS**. UEFI 라이트 2×: 설치 · 부팅 · 로그인 · 잠금 · 네트워크 · 소리 PASS, 설정 장면 · 기능 묶음 FAIL |
 | [essentials 47885358056](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47885358056) | 같은 ISO 재사용 | UEFI만 다시 | 설정 장면 PASS(앞의 실패는 재현 안 됨). **v1 시스템 점검 `KOKAGE_V1_SYSTEM_PASS`**(실제 설치본: Polkit 3종 · 패키지 · 알림 타이머 · 배터리 재적용 · apt-daily · GRUB 35 항목 · 이름 · `kokage-update`/`kokage-battery` 상태 · 한/영). 기능 묶음 중 파일 작업 FAIL(충돌 대화상자를 Esc로 닫은 뒤 활성 창 없음 → 다음 키 입력이 갈 곳 없음). 나머지 기능 · 서명 APT PASS |
-| essentials 47917359035 | 같은 ISO | UEFI 파일 장면 사진 확인 | 진행 중 |
+| [essentials 47917359035](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47917359035) | 같은 ISO | UEFI 다시 | **전체 PASS**(설치 · 부팅 · 로그인 · 잠금 · 기능 묶음 · 서명 APT · v1 시스템 점검). 앞의 파일 작업 실패는 재현 안 됨 — 창 포커스 경합으로 기록 |
+
+후보 ISO(e7c9450, GUI v1 final e95dde2 + v1 시스템): SHA-256 `2cc811e898ea028fb0b60a3ee929f1b63280b399ee177eb5c00fc27d2094d083`. 같은 ISO로 BIOS 다크 1×(47878907557)와 UEFI 라이트 2×(47917359035) 설치 회귀 PASS. 아티팩트 보존 1일 — 실기기용으로 쓰려면 다시 빌드한다.
+실제 설치본 화면에서 배터리 보호 카드(VM은 "지원 안 함"), Wi-Fi 카드, Kokage 업데이트 페이지(1.0.0 · 변경 내역)가 그려짐을 확인했다.
+
+알려진 흔들림: UEFI 2× 기능 묶음이 3번 중 2번 실패(설정 장면 1번, 파일 충돌 대화상자 뒤 포커스 1번), 같은 ISO로 다시 돌리면 PASS. 원인 조사는 남은 일.
 
 ## 다음 작업
 
-1. 빌드 · 회귀 결과 확인, 실패 원인 수정
+1. UEFI 2× 포커스 흔들림 원인 조사(충돌 대화상자 닫은 뒤 활성 창 없음)
 2. `feat/gui-v1-final`에 새 커밋이 생기면 이 브랜치로 합침(GUI 세션 작업 보존)
 3. 최종 후보: 전체 빌드 + BIOS/UEFI 설치 회귀 + 실제 세션 화면(gui-review) → SHA-256 · 문서
 4. 사용자 승인 대기: Kokage 자체 APT 저장소(공개 호스팅 · 서명 키), main 병합, 실기기 설치
