@@ -292,7 +292,7 @@ LXQtPanel QLabel {{
 }}
 LXQtPanel QToolButton {{
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 2px 6px;
     margin: 3px 1px;
     background: transparent;
@@ -314,7 +314,7 @@ LXQtPanel QToolButton:pressed {{
 #TaskBar QToolButton:hover {{
     color: {c['text']};
     background-color: {c['chip']};
-    border-radius: 7px;
+    border-radius: 8px;
 }}
 #TaskBar QToolButton:checked {{
     color: {c['text']};
@@ -337,17 +337,18 @@ LXQtPanel QToolButton:pressed {{
 }}
 
 QToolTip {{
-    background-color: {c['surface']};
-    color: {c['text']};
-    border: 1px solid {c['border']};
+    background-color: {c['tooltipBg']};
+    color: {c['tooltipText']};
+    border: 1px solid {c['tooltipBorder']};
     border-radius: 7px;
     padding: 4px 8px;
 }}
 
 QMenu {{
-    background-color: {c['surface']};
+    background-color: {c['surfaceRaised']};
     color: {c['text']};
     border: 1px solid {c['border']};
+    border-radius: 8px;
     padding: 4px;
 }}
 QMenu::item {{
@@ -370,8 +371,8 @@ QMenu::separator {{
 QLineEdit {{
     background-color: {c['field']};
     color: {c['text']};
-    border: 1px solid {c['line']};
-    border-radius: 7px;
+    border: 1px solid {c['strokeStrong']};
+    border-radius: 8px;
     padding: 3px 8px;
     selection-background-color: {c['accent']};
     selection-color: {c['onAccent']};
@@ -630,7 +631,25 @@ def contrast_rows():
             ("경고 / 표면", c["warning"], c["surface"], 4.5),
             ("위험 / 표면", c["danger"], c["surface"], 4.5),
             ("메모 글자 / 메모 바탕", c["noteText"], c["note"], 4.5),
-        ]
+            ("입력 경계 strokeStrong / 표면", c["strokeStrong"], c["surface"], 3.0),
+            ("입력 경계 strokeStrong / 창 바탕", c["strokeStrong"], c["window"], 3.0),
+            ("포커스 링 / 창 바탕", c["focus"], c["window"], 3.0),
+            ("채움 단추 글자 / 강조 hover", c["onAccent"], c["accentHover"], 4.5),
+            ("채움 단추 글자 / 강조 pressed", c["onAccent"], c["accentPressed"], 4.5),
+            ("위험 단추 글자 / 위험 채움", c["onDanger"], c["dangerFill"], 4.5),
+            ("위험 단추 글자 / 위험 hover", c["onDanger"], c["dangerHover"], 4.5),
+            ("툴팁 글자 / 툴팁", c["tooltipText"], c["tooltipBg"], 4.5),
+            ("보조 글자 / 행 hover", c["textSub"], c["rowHover"], 4.5),
+            ("보조 글자 / 메뉴 · 팝업", c["textSub"], c["surfaceRaised"], 4.5),
+            ("보조 글자 / 선택 줄", c["textSub"], c["selection"], 4.5),
+            ("보조 글자 / 태그(neutral)", c["textSub"], c["track"], 4.5),
+            ("본문 / 정보 바탕", c["text"], c["infoBg"], 4.5),
+            ("성공 글자 / 성공 바탕", c["success"], c["successBg"], 4.5),
+            ("경고 글자 / 경고 바탕", c["warning"], c["warningBg"], 4.5),
+            ("위험 글자 / 위험 바탕", c["danger"], c["dangerBg"], 4.5),
+            ("스위치 끔 트랙 / 표면", c["strokeStrong"], c["surface"], 3.0),
+            ("스위치 손잡이 / 켬 트랙", c["knob"], c["accent"], 3.0),
+        ] + [(f"차트 계열 {i + 1} / 표면", col, c["surface"], 3.0) for i, col in enumerate(c["chart"])]
         rows += [("Kokage Azure", mode, *x) for x in checks]
     for key, t in TOKENS["themes"].items():
         if key == "azure":

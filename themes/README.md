@@ -1,5 +1,8 @@
 # Kokage OS 테마 — 적용 안내 (Codex용)
 
+> v2 기준 환경은 **LXQt + KWin X11**(PR #10). 창 장식은 `kwin/KokageAzure*.colors`가 기본이고, `openbox/`는 main 브랜치용으로만 남긴다.
+> 글꼴은 Pretendard Variable(`design/TYPOGRAPHY.md`) — 아래 v1 예시의 글꼴 줄은 그 문서를 따른다.
+
 이 폴더는 디자인 산출물만 담는다. **ISO 레시피(`config/`)에는 아직 연결하지 않았다.**
 마스터 플랜 5.1에 따라 LXQt 기준선 검증 이후, 적용 전후 자원 비교와 함께 Codex가 연결한다.
 모든 파일은 `design/tools/build_assets.py`가 `design/tokens/kokage-tokens.json`으로 만든 생성물이다. 직접 고치지 말고 토큰 · 스크립트를 고친 뒤 다시 생성한다.
@@ -43,7 +46,7 @@ window_color=#0C1222
 window_text_color=#E8EEF8
 
 [Qt]
-font="Noto Sans CJK KR,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+; QFont::toString() 결과를 넣는다 — Pretendard Variable 9.75pt 400 (design/TYPOGRAPHY.md)
 ```
 
 `lxqt/panel.conf` — 위쪽 얇은 띠. 기존 플러그인 구성은 유지하고 배치만 바꾼다.
@@ -67,7 +70,7 @@ customFormat="M'월' d'일' (ddd) AP h:mm"
 formatType=custom
 ```
 
-`openbox/lxqt-rc.xml` — `<theme><name>Kokage-Azure-Dark</name>`, 창 제목 글꼴 Noto Sans CJK KR 10 Bold.
+`kdeglobals` — `KokageAzureDark.colors` 내용 + `[WM] activeFont`(Pretendard Variable 10.5pt 600). Openbox를 쓰는 main 브랜치에서만 `openbox/lxqt-rc.xml`의 `<theme><name>Kokage-Azure-Dark</name>`.
 
 `pcmanfm-qt/lxqt/settings.conf`
 

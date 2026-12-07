@@ -1,7 +1,29 @@
-# Kokage OS 디자인 시스템 v1 — Kokage Azure
+# Kokage OS 디자인 시스템 — Kokage Azure
 
-디자인 담당: Claude · 개발 담당: Codex. 원본 시안은 Claude 디자인 캔버스 "코카게 OS 디자인 시안"이며,
-이 폴더는 그 확정 결과를 저장소에 옮긴 것이다.
+디자인 담당: Claude · 개발 담당: Codex. 기준 환경은 **LXQt + KWin (X11)**, Qt 6 Widgets.
+원본 시안은 Claude 디자인 캔버스 "코카게 OS 디자인 시안"이며, 이 폴더는 확정 결과와 구현 규격이다.
+
+| 문서 | 내용 |
+|---|---|
+| 이 문서 | 원칙, 로고, 색, 아이콘 |
+| [`components/README.md`](components/README.md) | **공통 컴포넌트 30종 규격**과 상태별 예시, 화면별 재사용 표 |
+| [`screens/`](screens/) | 대표 화면 5종 (Control Center, 파일, 시스템 모니터, 배터리, 소프트웨어) × 라이트/다크 |
+| [`system/README.md`](system/README.md) | 로그인 · 잠금 · Plymouth 부팅/종료 · 설치 화면 |
+| [`UI_KIT.md`](UI_KIT.md) | Qt 6 Widgets 공통 UI Kit 구현 안내 (Codex) |
+| [`TYPOGRAPHY.md`](TYPOGRAPHY.md) | 글꼴 런타임 적용 · 라이선스 |
+| [`I18N_HIDPI.md`](I18N_HIDPI.md) | 다국어 · HiDPI |
+| [`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md) | Codex 확인 사항 · 기술 제약 |
+| [`contrast-report.md`](contrast-report.md) | 명도 대비 검사 (자동 생성) |
+
+| 대표 화면 | 라이트 | 다크 |
+|---|---|---|
+| Control Center (모양) | [보기](screens/control-center-light.svg) | [보기](screens/control-center-dark.svg) |
+| 배터리 관리 | [보기](screens/battery-light.svg) | [보기](screens/battery-dark.svg) |
+| 파일 탐색기 | [보기](screens/files-light.svg) | [보기](screens/files-dark.svg) |
+| 시스템 모니터 | [보기](screens/system-monitor-light.svg) | [보기](screens/system-monitor-dark.svg) |
+| 소프트웨어 관리 | [보기](screens/software-light.svg) | [보기](screens/software-dark.svg) |
+
+![Control Center](screens/control-center-dark.svg)
 
 ![overview](preview/overview.svg)
 
@@ -75,23 +97,20 @@
 선택 테마는 마스터 플랜에 따라 Azure 적용과 자원 측정 이후, 부담이 작을 때만 산출물을 만든다
 (`build_assets.py`에 테마 키만 넘기도록 확장하면 된다).
 
-대비 검사 결과: [`contrast-report.md`](contrast-report.md) — 의도된 금지 사례 외 전부 PASS.
+v2에서 상태색(hover · pressed · 위험 · 툴팁 · 알림 바탕), 입력 경계 `strokeStrong`, 차트 4색을 추가했고, 라이트 포커스 색을 #2F6DB8로 바꿨다(#5195E1은 창 바탕 대비 2.92:1).
+대비 검사 결과: [`contrast-report.md`](contrast-report.md) — 의도된 금지 사례 외 전부 PASS. 차트 색은 색각 이상 구분(인접 쌍 ΔE ≥ 8)까지 검증.
 
 ## 글꼴
 
-| 용도 | 글꼴 | 비고 |
-|---|---|---|
-| UI 본문 | Noto Sans CJK KR | `fonts-noto-cjk` 이미 포함. 추가 패키지 없음 |
-| 고정폭 | Noto Sans Mono CJK KR | 같은 패키지 |
-| 로고 글자 · 큰 제목 | M PLUS Rounded 1c 700/800 | OS에 탑재하지 않고 윤곽선으로만 사용 (OFL) |
-
-크기: 캡션 11 · 작은 글 12 · 본문 13 · 큰 본문 14 · 제목 20 · 디스플레이 34 · 시계 48.
+UI는 **Pretendard Variable**, 고정폭은 **JetBrains Mono**, 한자 · 가나 폴백은 **Noto Sans CJK**. 로고 글자만 M PLUS Rounded 1c(윤곽선, OS에 설치 안 함).
+본문 13px = 9.75pt. 역할별 크기와 런타임 적용 · 라이선스는 [`TYPOGRAPHY.md`](TYPOGRAPHY.md).
 
 ## 모양 · 간격
 
-- 간격 4px 단위. 반경: 컨트롤 7 · 단추 8 · 창 12 · 카드 16 · 아이콘 타일 24.
-- 선 1px, 선택 줄 왼쪽 강조 3px, 작업 표시줄 현재 창 밑줄 2px.
-- 패널: 위쪽, 높이 34, 칩 26, 트레이 아이콘 16.
+- 간격 4px 단위(2 · 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48), 페이지 여백 24, 카드 안쪽 16.
+- 반경: 체크박스 5 · 메뉴 항목 6 · 툴팁 7 · 컨트롤 8 · 카드/창/대화상자 12 · 아이콘 타일 24.
+- 컨트롤 높이 28 / 32 / 40, 행 36 (빽빽 28, 두 줄 52), 제목줄 32, 패널 34, 사이드바 224.
+- 선 1px, 포커스 링 2px(간격 2), 선택 막대 3px, 탭 · 작업 표시줄 밑줄 2px.
 
 ## 아이콘
 
@@ -107,7 +126,8 @@
 ## 재생성
 
 ```sh
-python3 design/tools/build_assets.py          # 전부 다시 만들기
+python3 design/tools/build_ui.py              # 컴포넌트 시트 · 대표 화면 · 시스템 화면 · 규격 문서
+python3 design/tools/build_assets.py          # 로고 · 테마 파일 · 대비 보고서
 python3 design/tools/build_assets.py --png    # + build/design/에 PNG (rsvg-convert 필요, 커밋 안 함)
 python3 design/tools/build_assets.py --check  # 대비 기준만 검사
 ```
@@ -116,8 +136,4 @@ python3 design/tools/build_assets.py --check  # 대비 기준만 검사
 
 ## 남은 일
 
-- 글자 로고(`kokage`, `코카게 OS`) 윤곽선 SVG — M PLUS Rounded 1c 원본 글꼴 파일 필요.
-- 트레이 상태 아이콘 전체 세트, 폴더 · 파일 형식 아이콘.
-- LightDM 로그인, Plymouth 부팅, 설치 화면 디자인.
-- 위쪽 띠의 배터리 % · W · 남은 시간 표시는 LXQt 기본 플러그인에 없다 — Kokage Power/Battery 작업과 함께 설계.
-- VM 스크린샷 · 실기기 OLED에서 대비 · 가독성 확인 (현재 NOT TESTED).
+[`IMPLEMENTATION_NOTES.md`](IMPLEMENTATION_NOTES.md)의 "이번에 하지 않은 것" 참조.

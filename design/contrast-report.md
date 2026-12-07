@@ -15,7 +15,7 @@
 | Kokage Azure | light | 링크 / 표면 | `#2F6DB8` | `#FFFFFF` | 5.25 | 4.5 | PASS |
 | Kokage Azure | light | 채움 단추 글자 / 강조 | `#FFFFFF` | `#2F6DB8` | 5.25 | 4.5 | PASS |
 | Kokage Azure | light | 강조(UI 요소) / 표면 | `#2F6DB8` | `#FFFFFF` | 5.25 | 3.0 | PASS |
-| Kokage Azure | light | 포커스 링 / 표면 | `#5195E1` | `#FFFFFF` | 3.12 | 3.0 | PASS |
+| Kokage Azure | light | 포커스 링 / 표면 | `#2F6DB8` | `#FFFFFF` | 5.25 | 3.0 | PASS |
 | Kokage Azure | light | 작업 표시줄 밑줄 / 위쪽 띠 | `#5195E1` | `#FBFCFE` | 3.04 | 3.0 | PASS |
 | Kokage Azure | light | 테두리 / 표면 (장식, 기준 없음) | `#DCE5F1` | `#FFFFFF` | 1.27 | - | 참고 |
 | Kokage Azure | light | 아이콘 기본 선 / 타일 | `#1C2747` | `#FFFFFF` | 14.68 | 3.0 | PASS |
@@ -24,6 +24,28 @@
 | Kokage Azure | light | 경고 / 표면 | `#8A5A00` | `#FFFFFF` | 5.93 | 4.5 | PASS |
 | Kokage Azure | light | 위험 / 표면 | `#B3261E` | `#FFFFFF` | 6.54 | 4.5 | PASS |
 | Kokage Azure | light | 메모 글자 / 메모 바탕 | `#0F2230` | `#DDF0FC` | 13.89 | 4.5 | PASS |
+| Kokage Azure | light | 입력 경계 strokeStrong / 표면 | `#768AA6` | `#FFFFFF` | 3.53 | 3.0 | PASS |
+| Kokage Azure | light | 입력 경계 strokeStrong / 창 바탕 | `#768AA6` | `#F4F8FD` | 3.31 | 3.0 | PASS |
+| Kokage Azure | light | 포커스 링 / 창 바탕 | `#2F6DB8` | `#F4F8FD` | 4.92 | 3.0 | PASS |
+| Kokage Azure | light | 채움 단추 글자 / 강조 hover | `#FFFFFF` | `#2A62A6` | 6.18 | 4.5 | PASS |
+| Kokage Azure | light | 채움 단추 글자 / 강조 pressed | `#FFFFFF` | `#245693` | 7.43 | 4.5 | PASS |
+| Kokage Azure | light | 위험 단추 글자 / 위험 채움 | `#FFFFFF` | `#B3261E` | 6.54 | 4.5 | PASS |
+| Kokage Azure | light | 위험 단추 글자 / 위험 hover | `#FFFFFF` | `#9C211A` | 7.94 | 4.5 | PASS |
+| Kokage Azure | light | 툴팁 글자 / 툴팁 | `#FFFFFF` | `#1C2747` | 14.68 | 4.5 | PASS |
+| Kokage Azure | light | 보조 글자 / 행 hover | `#55637A` | `#F0F5FB` | 5.55 | 4.5 | PASS |
+| Kokage Azure | light | 보조 글자 / 메뉴 · 팝업 | `#55637A` | `#FFFFFF` | 6.08 | 4.5 | PASS |
+| Kokage Azure | light | 보조 글자 / 선택 줄 | `#55637A` | `#E4F3FD` | 5.37 | 4.5 | PASS |
+| Kokage Azure | light | 보조 글자 / 태그(neutral) | `#55637A` | `#DCE5F1` | 4.79 | 4.5 | PASS |
+| Kokage Azure | light | 본문 / 정보 바탕 | `#15171C` | `#E4F3FD` | 15.83 | 4.5 | PASS |
+| Kokage Azure | light | 성공 글자 / 성공 바탕 | `#1E7A4C` | `#E3F4EA` | 4.66 | 4.5 | PASS |
+| Kokage Azure | light | 경고 글자 / 경고 바탕 | `#8A5A00` | `#FBF0D9` | 5.24 | 4.5 | PASS |
+| Kokage Azure | light | 위험 글자 / 위험 바탕 | `#B3261E` | `#FBE4E2` | 5.38 | 4.5 | PASS |
+| Kokage Azure | light | 스위치 끔 트랙 / 표면 | `#768AA6` | `#FFFFFF` | 3.53 | 3.0 | PASS |
+| Kokage Azure | light | 스위치 손잡이 / 켬 트랙 | `#FFFFFF` | `#2F6DB8` | 5.25 | 3.0 | PASS |
+| Kokage Azure | light | 차트 계열 1 / 표면 | `#2F7AD3` | `#FFFFFF` | 4.33 | 3.0 | PASS |
+| Kokage Azure | light | 차트 계열 2 / 표면 | `#E2762C` | `#FFFFFF` | 3.06 | 3.0 | PASS |
+| Kokage Azure | light | 차트 계열 3 / 표면 | `#11A386` | `#FFFFFF` | 3.18 | 3.0 | PASS |
+| Kokage Azure | light | 차트 계열 4 / 표면 | `#7B5FD9` | `#FFFFFF` | 4.69 | 3.0 | PASS |
 | Kokage Azure | dark | 본문 / 창 바탕 | `#E8EEF8` | `#0C1222` | 16.01 | 4.5 | PASS |
 | Kokage Azure | dark | 본문 / 표면 | `#E8EEF8` | `#131B2F` | 14.70 | 4.5 | PASS |
 | Kokage Azure | dark | 보조 글자 / 창 바탕 | `#9FB0CC` | `#0C1222` | 8.49 | 4.5 | PASS |
@@ -42,6 +64,28 @@
 | Kokage Azure | dark | 경고 / 표면 | `#F2C14E` | `#131B2F` | 10.21 | 4.5 | PASS |
 | Kokage Azure | dark | 위험 / 표면 | `#FF8A80` | `#131B2F` | 7.51 | 4.5 | PASS |
 | Kokage Azure | dark | 메모 글자 / 메모 바탕 | `#DCE8F8` | `#14274A` | 11.94 | 4.5 | PASS |
+| Kokage Azure | dark | 입력 경계 strokeStrong / 표면 | `#6B7DA0` | `#131B2F` | 4.13 | 3.0 | PASS |
+| Kokage Azure | dark | 입력 경계 strokeStrong / 창 바탕 | `#6B7DA0` | `#0C1222` | 4.50 | 3.0 | PASS |
+| Kokage Azure | dark | 포커스 링 / 창 바탕 | `#82B9F4` | `#0C1222` | 9.06 | 3.0 | PASS |
+| Kokage Azure | dark | 채움 단추 글자 / 강조 hover | `#0C1222` | `#6AA6EA` | 7.34 | 4.5 | PASS |
+| Kokage Azure | dark | 채움 단추 글자 / 강조 pressed | `#0C1222` | `#4589D8` | 5.17 | 4.5 | PASS |
+| Kokage Azure | dark | 위험 단추 글자 / 위험 채움 | `#0C1222` | `#F47A70` | 6.99 | 4.5 | PASS |
+| Kokage Azure | dark | 위험 단추 글자 / 위험 hover | `#0C1222` | `#FF8A80` | 8.18 | 4.5 | PASS |
+| Kokage Azure | dark | 툴팁 글자 / 툴팁 | `#E8EEF8` | `#1F2A45` | 12.21 | 4.5 | PASS |
+| Kokage Azure | dark | 보조 글자 / 행 hover | `#9FB0CC` | `#18233D` | 7.10 | 4.5 | PASS |
+| Kokage Azure | dark | 보조 글자 / 메뉴 · 팝업 | `#9FB0CC` | `#18223A` | 7.19 | 4.5 | PASS |
+| Kokage Azure | dark | 보조 글자 / 선택 줄 | `#9FB0CC` | `#1A2A4D` | 6.45 | 4.5 | PASS |
+| Kokage Azure | dark | 보조 글자 / 태그(neutral) | `#9FB0CC` | `#263354` | 5.67 | 4.5 | PASS |
+| Kokage Azure | dark | 본문 / 정보 바탕 | `#E8EEF8` | `#14274A` | 12.70 | 4.5 | PASS |
+| Kokage Azure | dark | 성공 글자 / 성공 바탕 | `#6FD39B` | `#10302A` | 7.76 | 4.5 | PASS |
+| Kokage Azure | dark | 경고 글자 / 경고 바탕 | `#F2C14E` | `#33290F` | 8.54 | 4.5 | PASS |
+| Kokage Azure | dark | 위험 글자 / 위험 바탕 | `#FF8A80` | `#3A1A1E` | 6.83 | 4.5 | PASS |
+| Kokage Azure | dark | 스위치 끔 트랙 / 표면 | `#6B7DA0` | `#131B2F` | 4.13 | 3.0 | PASS |
+| Kokage Azure | dark | 스위치 손잡이 / 켬 트랙 | `#FFFFFF` | `#5195E1` | 3.12 | 3.0 | PASS |
+| Kokage Azure | dark | 차트 계열 1 / 표면 | `#5195E1` | `#131B2F` | 5.50 | 3.0 | PASS |
+| Kokage Azure | dark | 차트 계열 2 / 표면 | `#E0803F` | `#131B2F` | 5.98 | 3.0 | PASS |
+| Kokage Azure | dark | 차트 계열 3 / 표면 | `#2FB597` | `#131B2F` | 6.67 | 3.0 | PASS |
+| Kokage Azure | dark | 차트 계열 4 / 표면 | `#9A86EE` | `#131B2F` | 5.73 | 3.0 | PASS |
 | Kokage Droplet | light | 본문 / 표면 | `#0F2230` | `#FFFFFF` | 16.26 | 4.5 | PASS |
 | Kokage Droplet | light | 보조 글자 / 창 바탕 | `#4E6B7E` | `#EEF8FE` | 5.23 | 4.5 | PASS |
 | Kokage Droplet | light | 채움 단추 글자 / 강조 | `#FFFFFF` | `#1A72A8` | 5.23 | 4.5 | PASS |
