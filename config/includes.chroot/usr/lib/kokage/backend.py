@@ -45,6 +45,17 @@ def atomic(path, value):
     finally:
         temp.unlink(missing_ok=True)
 
+def commit(path, before, after):
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as stream:
+        temp = Path(stream.name)
+        stream.write(after)
+    try:
+        require((path.read_bytes() if path.exists() else None)==before,"다른 프로그램이 설정을 바꿨습니다.","BUSY")
+        os.replace(temp,path)
+    finally: temp.unlink(missing_ok=True)
+
+
 def main():
     from session_devices import audio, display, inputs
     from session_power import power

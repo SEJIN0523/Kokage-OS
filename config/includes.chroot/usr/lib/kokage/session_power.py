@@ -1,10 +1,10 @@
 """Edit only user-selected power-manager keys. Keep lock deadlines and PAM intact."""
 import os
+import subprocess
 from pathlib import Path
 import re
-import tempfile
 
-from backend import Failure, require, run
+from backend import Failure, commit, require, run
 
 LID = {"suspend":4, "lock":-2, "nothing":-1}
 BUTTON = {"ask":6, "suspend":4, "poweroff":3}
@@ -59,17 +59,6 @@ def update(original, keys):
     return "".join(lines[:start+1]+[f"{k}={v}\n" for k,v in keys.items()]+keep+lines[end:])
 
 
-def commit(path, before, after):
-    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as stream:
-        temp = Path(stream.name)
-        stream.write(after)
-    try:
-        require((path.read_bytes() if path.exists() else None)==before,"다른 프로그램이 설정을 바꿨습니다.","BUSY")
-        os.replace(temp,path)
-    finally: temp.unlink(missing_ok=True)
-
-
 def power(args, dry):
     if args==["status"]: return status()
     require(len(args)==2 and args[0]=="set" and "=" in args[1])
@@ -102,7 +91,7 @@ def power(args, dry):
     try:
         observed = status()
         require(observed[key]==expected,"변경된 전원 설정을 확인하지 못했습니다.","FAILED")
-    except (Failure,OSError,ValueError):
+    except (Failure,OSError,ValueError,subprocess.TimeoutExpired):
         if before is not None: commit(path,after,before)
         elif path.read_bytes()==after: path.unlink()
         raise

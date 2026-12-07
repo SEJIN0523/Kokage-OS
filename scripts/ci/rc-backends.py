@@ -119,6 +119,10 @@ def check_desktop_services():
     assert call("network","status")["wired"]
     wifi=call("network","status")["wifi"]
     assert isinstance(wifi["enabled"],bool) and isinstance(wifi["networks"],list)
+    bluetooth = call("bluetooth","status")
+    if not bluetooth["present"]:
+        assert not bluetooth["powered"] and not bluetooth["devices"]
+        call("bluetooth","power","on",fail={"UNSUPPORTED"})
     apps=call("default-apps","status")
     assert apps["web"]=="firefox-esr.desktop",apps["web"]
     call("default-apps","set","text","nonexistent-kokage-ci.desktop",fail={"UNSUPPORTED"})

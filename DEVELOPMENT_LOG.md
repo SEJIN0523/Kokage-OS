@@ -282,3 +282,5 @@ Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. �
 ## 개인용 v1.0 RC 인수
 
 PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc를 분기했다. GUI ISO SHA-256 702257a40530a77a39bb7701282bff234920b76b58d25cfdf04936c6c9516e86을 로컬에서 확인하고 원본 ISO와 6개 VM 자료 묶음을 보존했다. PR #16의 752a021은 패키지부터 다시 빌드한다. Control Center는 기존 GUI 슬롯으로 세션 사용자 권한의 명령을 호출한다. 기존 유휴 잠금은 유지하고 Debian lxqt-powermanagement에 명시적으로 선택한 화면 끄기·절전용 KIdleTime 이벤트만 추가했다. 소스 패치는 scripts/packaging/independent-idle.patch이며 Debian 업데이트가 나오면 해당 버전에 재적용·검증한다. 실기기 조작 전 단계다.
+
+- RC `d3f403a` 전체 빌드에서 실제 파일시스템과 BIOS/UEFI 부팅 항목을 확인했다. VM에서 오디오 GUI 조작, 입력·전원 설정 왕복, 15초 화면 모드 복원, 캡처 모드 차단 및 150% 창 배치가 통과했다. 기본 앱 조회 실패를 패키지 명세에서 추적했다. Debian의 xdg-utils 및 libqtxdg 소스를 확인한 뒤 기존 설치된 qtxdg-mat로 조회하고 LXQt의 사용자별 MIME 설정을 한 번에 저장하도록 수정했다. 다음 후보에서 실제 기본 앱 쓰기·복원을 포함해 다시 확인한다.

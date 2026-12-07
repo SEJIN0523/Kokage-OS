@@ -1,6 +1,7 @@
 """Session-owned PipeWire, logind backlight, XRandR and libinput adapters."""
 import json
 import os
+import subprocess
 from pathlib import Path
 import re
 import secrets
@@ -158,7 +159,7 @@ def display(args, dry):
         run(["systemd-run","--user","--collect","--on-active=15s","--timer-property=AccuracySec=100ms",
              *env,"/usr/bin/kokage-display","revert",token])
         set_mode(name,target)
-    except (Failure,OSError):
+    except (Failure,OSError,subprocess.TimeoutExpired):
         try: set_mode(name,screen["current"])
         finally: pending.unlink(missing_ok=True)
         raise
@@ -234,7 +235,7 @@ def inputs(args, dry):
             require(all(abs(checked.get(dev,{}).get(PROPERTIES[key],9)-wanted)<.0001 for dev,_ in applicable),
                     "입력 장치에서 설정을 확인하지 못했습니다.","FAILED")
         if saved.get(key)!=value: atomic(config,dict(saved,**{key:value}))
-    except (Failure,OSError):
+    except (Failure,OSError,subprocess.TimeoutExpired):
         for undo in reversed(changed): run(undo)
         raise
     return {"setting":key,"value":wanted}

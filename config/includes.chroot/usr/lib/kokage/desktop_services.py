@@ -2,11 +2,12 @@
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 import re
 import time
 
-from backend import Failure, require, run
+from backend import Failure, commit, require, run
 
 
 def nm(*args):
@@ -39,6 +40,9 @@ def network(args,dry):
 
 
 def bluetooth(args,dry):
+    if not any(Path("/sys/class/bluetooth").glob("hci[0-9]*")):
+        require(args == ["status"], "Bluetooth 어댑터가 없습니다.", "UNSUPPORTED")
+        return {"present": False, "powered": False, "devices": []}
     data = json.loads(run(["busctl","--system","--json=short","call","org.bluez","/",
                           "org.freedesktop.DBus.ObjectManager","GetManagedObjects"]))["data"][0]
     adapters = []
@@ -76,31 +80,50 @@ ROLES = {"web":("x-scheme-handler/http","x-scheme-handler/https"),"mail":("x-sch
 
 
 def apps(args,dry):
-    def read(mime): return run(["xdg-mime","query","default",mime])
-    if args==["status"]: return {role:read(types[0]) for role,types in ROLES.items()}
-    require(len(args)==3 and args[0]=="set" and args[1] in ROLES)
+    # LXQt supplies qtxdg-mat even on the minimal image.
+    def read(mime):
+        return run(["qtxdg-mat", "defapp", mime])
+
+    if args == ["status"]:
+        return {role: read(types[0]) for role, types in ROLES.items()}
+    require(len(args) == 3 and args[0] == "set" and args[1] in ROLES)
     role, ident = args[1:]
-    require(re.fullmatch(r"[A-Za-z0-9_][\w.+-]*\.desktop",ident))
-    from gi.repository import Gio
+    require(re.fullmatch(r"[A-Za-z0-9_][\w.+-]*\.desktop", ident))
+    from gi.repository import Gio, GLib
     try:
         app = Gio.DesktopAppInfo.new(ident)
     except TypeError:
-        # PyGObject raises when the native constructor returns NULL.
         app = None
-    require(app is not None,"설치된 앱을 선택하세요.","UNSUPPORTED")
-    mimes = ROLES[role]
-    old = {mime:read(mime) for mime in mimes}
-    if dry:return {"dry_run":True,"role":role,"desktop_id":ident}
-    changed = []
+    require(app is not None, "설치된 앱을 선택하세요.", "UNSUPPORTED")
+    if dry:
+        return {"dry_run": True, "role": role, "desktop_id": ident}
+
+    # libqtxdg uses the desktop-specific XDG defaults. Write all MIME types
+    # for this role in one transaction, preserving unrelated keys and comments.
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "LXQt").split(":")[0].lower()
+    require(re.fullmatch(r"[a-z0-9_-]+", desktop))
+    directory = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    path = (directory / (desktop + "-mimeapps.list")).resolve()
+    before = path.read_bytes() if path.exists() else None
+    prefs = GLib.KeyFile.new()
+    if before:
+        try:
+            prefs.load_from_data(before.decode(), len(before),
+                                 GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+        except GLib.Error as error:
+            raise Failure("기존 기본 앱 설정 파일을 읽을 수 없습니다.") from error
+    for mime in ROLES[role]:
+        prefs.set_string("Default Applications", mime, ident)
+    after = prefs.to_data()[0].encode()
+    commit(path, before, after)
     try:
-        for mime in mimes:
-            run(["xdg-mime","default",ident,mime])
-            changed.append(mime)
-            require(read(mime)==ident,"기본 앱 변경을 확인하지 못했습니다.","FAILED")
-    except (Failure,OSError):
-        for mime in changed:
-            if old[mime]: run(["xdg-mime","default",old[mime],mime])
-            else: app.remove_supports_type(mime)
+        for mime in ROLES[role]:
+            require(read(mime) == ident, "기본 앱 변경을 확인하지 못했습니다.", "FAILED")
+    except (Failure, OSError, subprocess.TimeoutExpired):
+        if before is not None:
+            commit(path, after, before)
+        elif path.read_bytes() == after:
+            path.unlink()
         raise
     return {role:ident}
 
