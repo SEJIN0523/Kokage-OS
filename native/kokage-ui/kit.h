@@ -37,7 +37,9 @@ bool isDark(const QPalette &palette);
 // semantic roles from its QPalette, so the kit follows custom themes.
 const Colors &colorsFor(const QPalette &palette);
 const Colors &colors(const QWidget *widget);
+// True for any Kokage theme family palette (Azure, Sakura, … in either mode).
 bool isAzure(const QPalette &palette);
+const Tokens::Theme *themeFor(const QPalette &palette);
 inline QColor rgb(unsigned value) { return QColor::fromRgba(value); }
 QFont roleFont(const QFont &base, Tokens::TextRole role, double pointSize = 0);
 void setRole(QWidget *widget, Tokens::TextRole role);

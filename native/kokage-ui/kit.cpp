@@ -11,10 +11,15 @@ bool isDark(const QPalette &palette) { return palette.color(QPalette::Window).li
 
 bool isDark(const QWidget *widget) { return isDark(widget ? widget->palette() : QApplication::palette()); }
 
-bool isAzure(const QPalette &palette) {
+// A Kokage theme family palette (any family, either mode), or nullptr.
+const Tokens::Theme *themeFor(const QPalette &palette) {
     const QRgb window = palette.color(QPalette::Window).rgba();
-    return window == QRgb(Tokens::lightColors.window) || window == QRgb(Tokens::darkColors.window);
+    for (const auto &theme : Tokens::themes)
+        if (window == QRgb(theme.colors->window)) return &theme;
+    return nullptr;
 }
+
+bool isAzure(const QPalette &palette) { return themeFor(palette) != nullptr; }
 
 namespace {
 unsigned mix(const QColor &a, const QColor &b, double t) {
@@ -57,6 +62,7 @@ const Colors &colorsFor(const QPalette &palette) {
     const QRgb window = palette.color(QPalette::Window).rgba();
     if (window == QRgb(Tokens::lightColors.window)) return Tokens::lightColors;
     if (window == QRgb(Tokens::darkColors.window)) return Tokens::darkColors;
+    if (const auto *theme = themeFor(palette)) return *theme->colors;
     static thread_local QHash<qint64, Colors> cache;
     const qint64 key = palette.cacheKey();
     auto it = cache.find(key);

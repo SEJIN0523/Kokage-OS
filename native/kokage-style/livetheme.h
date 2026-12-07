@@ -25,30 +25,50 @@ inline QString markerDirectory() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kokage");
 }
 
-inline QString recordedVariant() {
+struct Choice { QString family, variant; };
+
+// {"variant":"light|dark","theme":"azure|sakura|…"} written by kokage-azure.
+inline Choice recorded() {
     QFile file(markerDirectory() + QStringLiteral("/azure.json"));
     if (!file.open(QIODevice::ReadOnly)) return {};
-    const auto variant = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("variant")).toString();
-    return variant == QLatin1String("light") || variant == QLatin1String("dark") ? variant : QString();
+    const auto object = QJsonDocument::fromJson(file.readAll()).object();
+    Choice choice{object.value(QStringLiteral("theme")).toString(QStringLiteral("azure")), object.value(QStringLiteral("variant")).toString()};
+    if (choice.variant != QLatin1String("light") && choice.variant != QLatin1String("dark")) return {};
+    return choice;
 }
 
-// "light"/"dark" when the running palette is exactly an Azure palette.
-inline QString paletteVariant(const QPalette &palette) {
-    const auto window = palette.color(QPalette::Active, QPalette::Window).name(QColor::HexRgb).toUpper();
-    if (window == QString::fromLatin1(KokageUi::Tokens::lightWindow).toUpper()) return QStringLiteral("light");
-    if (window == QString::fromLatin1(KokageUi::Tokens::darkWindow).toUpper()) return QStringLiteral("dark");
-    return {};
+inline const KokageUi::Tokens::Theme *find(const Choice &choice) {
+    for (const auto &theme : KokageUi::Tokens::themes)
+        if (choice.family == QLatin1String(theme.family) && choice.variant == QLatin1String(theme.variant)) return &theme;
+    return nullptr;
 }
 
-inline void apply(const QString &variant) {
-    const QString current = paletteVariant(QApplication::palette());
-    if (current.isEmpty() || current == variant) return;
+// The running palette, when it is exactly one of the Kokage families.
+inline const KokageUi::Tokens::Theme *current(const QPalette &palette) {
+    const auto window = palette.color(QPalette::Active, QPalette::Window).rgba();
+    for (const auto &theme : KokageUi::Tokens::themes)
+        if (window == QRgb(theme.colors->window)) return &theme;
+    return nullptr;
+}
+
+inline QString iconTheme(const Choice &choice) {
+    QString family = choice.family;
+    if (!family.isEmpty()) family[0] = family[0].toUpper();
+    QString variant = choice.variant;
+    variant[0] = variant[0].toUpper();
+    const QString name = QStringLiteral("Kokage-%1-%2").arg(family, variant);
+    for (const auto &path : QIcon::themeSearchPaths())
+        if (QFile::exists(path + QLatin1Char('/') + name + QStringLiteral("/index.theme"))) return name;
+    return QStringLiteral("Kokage-Azure-") + variant;
+}
+
+inline void apply(const Choice &choice) {
+    const auto *target = find(choice);
+    const auto *now = current(QApplication::palette());
+    if (!target || !now || target == now) return;
     QPalette palette = QApplication::palette();
-    if (variant == QLatin1String("dark")) KokageUi::Tokens::darkPalette(palette);
-    else KokageUi::Tokens::lightPalette(palette);
-    const QString theme = QIcon::themeName();
-    if (theme.startsWith(QLatin1String("Kokage-Azure-")))
-        QIcon::setThemeName(variant == QLatin1String("dark") ? QStringLiteral("Kokage-Azure-Dark") : QStringLiteral("Kokage-Azure-Light"));
+    target->palette(palette);
+    if (QIcon::themeName().startsWith(QLatin1String("Kokage-"))) QIcon::setThemeName(iconTheme(choice));
     QApplication::setPalette(palette);
     // Widgets that cached colours (style sheets built from the palette, icons)
     // are refreshed through the standard Qt notification.
@@ -77,8 +97,8 @@ private:
         delay.setInterval(400);
         connect(&watcher, &QFileSystemWatcher::directoryChanged, &delay, qOverload<>(&QTimer::start));
         connect(&delay, &QTimer::timeout, this, [] {
-            const QString variant = recordedVariant();
-            if (!variant.isEmpty()) apply(variant);
+            const Choice choice = recorded();
+            if (!choice.variant.isEmpty()) apply(choice);
         });
     }
     QFileSystemWatcher watcher;

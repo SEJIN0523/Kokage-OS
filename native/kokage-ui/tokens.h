@@ -120,4 +120,456 @@ inline void darkPalette(QPalette &p) {
     p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#263354"));
     p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#5B6B88"));
 }
+// Theme families: Colors + QPalette per family and mode (kokage-themes.json).
+inline constexpr Colors azureLightColors = {0xFFEAF3FCu, 0xFFF4F8FDu, 0xFFFFFFFFu, 0xFFF4F8FDu, 0xFFFBFCFEu, 0xFFE4F3FDu, 0xFFDCE5F1u, 0xFFEDF2F8u, 0xFF15171Cu, 0xFF55637Au, 0xFF8D9AB0u, 0xFFE4F3FDu, 0xFF2F6DB8u, 0xFF5195E1u, 0xFFFFFFFFu, 0xFF2F6DB8u, 0xFF55637Au, 0xFF2F6DB8u, 0xFFDCE5F1u, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF1C2747u, 0xFF2F6DB8u, 0xFFFFFFFFu, 0xFFDCE5F1u, 0xFFDDF0FCu, 0xFFB9DDF4u, 0xFF0F2230u, 0xFF5195E1u, 0xFFFFFFFFu, 0xFFF4F8FDu, 0xFFFFFFFFu, 0xFFF0F5FBu, 0xFFE4ECF6u, 0xFF768AA6u, 0xFFF0F5FBu, 0xFF2A62A6u, 0xFF245693u, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF1C2747u, 0xFFFFFFFFu, 0xFF1C2747u, 0xFFE4F3FDu, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFEDF2F8u};
+inline void azureLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#F4F8FD"));
+    p.setColor(QPalette::WindowText, QColor("#15171C"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#F4F8FD"));
+    p.setColor(QPalette::ToolTipBase, QColor("#1C2747"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#55637A"));
+    p.setColor(QPalette::Text, QColor("#15171C"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#15171C"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#EDF2F8"));
+    p.setColor(QPalette::Mid, QColor("#DCE5F1"));
+    p.setColor(QPalette::Dark, QColor("#768AA6"));
+    p.setColor(QPalette::Shadow, QColor("#768AA6"));
+    p.setColor(QPalette::Highlight, QColor("#2F6DB8"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#5195E1"));
+#endif
+    p.setColor(QPalette::Link, QColor("#2F6DB8"));
+    p.setColor(QPalette::LinkVisited, QColor("#55637A"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#8D9AB0"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#8D9AB0"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#8D9AB0"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#DCE5F1"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#8D9AB0"));
+}
+inline constexpr Colors azureDarkColors = {0xFF0A1020u, 0xFF0C1222u, 0xFF131B2Fu, 0xFF0B1224u, 0xFF0D1428u, 0xFF16203Au, 0xFF263354u, 0xFF1A2440u, 0xFFE8EEF8u, 0xFF9FB0CCu, 0xFF5B6B88u, 0xFF1A2A4Du, 0xFF5195E1u, 0xFF5195E1u, 0xFF0C1222u, 0xFF82B9F4u, 0xFF9FB0CCu, 0xFF82B9F4u, 0xFF263354u, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFC9D6EAu, 0xFF5195E1u, 0xFF151E35u, 0xFF263354u, 0xFF14274Au, 0xFF25407Au, 0xFFDCE8F8u, 0xFFA8D8F6u, 0xFF18223Au, 0xFF0B1224u, 0xFF18223Au, 0xFF1F2B47u, 0xFF263354u, 0xFF6B7DA0u, 0xFF18233Du, 0xFF6AA6EAu, 0xFF4589D8u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF1F2A45u, 0xFFE8EEF8u, 0xFF33436Au, 0xFF14274Au, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF1A2440u};
+inline void azureDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#0C1222"));
+    p.setColor(QPalette::WindowText, QColor("#E8EEF8"));
+    p.setColor(QPalette::Base, QColor("#131B2F"));
+    p.setColor(QPalette::AlternateBase, QColor("#0B1224"));
+    p.setColor(QPalette::ToolTipBase, QColor("#1F2A45"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#9FB0CC"));
+    p.setColor(QPalette::Text, QColor("#E8EEF8"));
+    p.setColor(QPalette::Button, QColor("#18223A"));
+    p.setColor(QPalette::ButtonText, QColor("#E8EEF8"));
+    p.setColor(QPalette::BrightText, QColor("#0C1222"));
+    p.setColor(QPalette::Light, QColor("#18223A"));
+    p.setColor(QPalette::Midlight, QColor("#1A2440"));
+    p.setColor(QPalette::Mid, QColor("#263354"));
+    p.setColor(QPalette::Dark, QColor("#6B7DA0"));
+    p.setColor(QPalette::Shadow, QColor("#6B7DA0"));
+    p.setColor(QPalette::Highlight, QColor("#5195E1"));
+    p.setColor(QPalette::HighlightedText, QColor("#0C1222"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#5195E1"));
+#endif
+    p.setColor(QPalette::Link, QColor("#82B9F4"));
+    p.setColor(QPalette::LinkVisited, QColor("#9FB0CC"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#5B6B88"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#5B6B88"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#5B6B88"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#263354"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#5B6B88"));
+}
+inline constexpr Colors sakuraLightColors = {0xFFF9EEF3u, 0xFFFCF6F8u, 0xFFFFFFFFu, 0xFFFCF6F8u, 0xFFFDFBFCu, 0xFFFEEBEFu, 0xFFEDE0E5u, 0xFFF6EFF2u, 0xFF1A1517u, 0xFF735A64u, 0xFFA9929Bu, 0xFFFEEBEFu, 0xFFC2416Cu, 0xFFE8799Eu, 0xFFFFFFFFu, 0xFFC2416Cu, 0xFF735A64u, 0xFFC2416Cu, 0xFFEDE0E5u, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF3C1E2Cu, 0xFFC2416Cu, 0xFFFFFFFFu, 0xFFEDE0E5u, 0xFFFDE6EBu, 0xFFF5CAD3u, 0xFF2F181Eu, 0xFFE8799Eu, 0xFFFFFFFFu, 0xFFFCF6F8u, 0xFFFFFFFFu, 0xFFF9F2F5u, 0xFFF3E8ECu, 0xFF9D7F8Bu, 0xFFF9F2F5u, 0xFFB53461u, 0xFFA62555u, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF3C1E2Cu, 0xFFFFFFFFu, 0xFF3C1E2Cu, 0xFFFEEBEFu, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFF6EFF2u};
+inline void sakuraLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#FCF6F8"));
+    p.setColor(QPalette::WindowText, QColor("#1A1517"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#FCF6F8"));
+    p.setColor(QPalette::ToolTipBase, QColor("#3C1E2C"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#735A64"));
+    p.setColor(QPalette::Text, QColor("#1A1517"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#1A1517"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#F6EFF2"));
+    p.setColor(QPalette::Mid, QColor("#EDE0E5"));
+    p.setColor(QPalette::Dark, QColor("#9D7F8B"));
+    p.setColor(QPalette::Shadow, QColor("#9D7F8B"));
+    p.setColor(QPalette::Highlight, QColor("#C2416C"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#E8799E"));
+#endif
+    p.setColor(QPalette::Link, QColor("#C2416C"));
+    p.setColor(QPalette::LinkVisited, QColor("#735A64"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#A9929B"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#A9929B"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#A9929B"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#EDE0E5"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#A9929B"));
+}
+inline constexpr Colors sakuraDarkColors = {0xFF170E12u, 0xFF191014u, 0xFF24181Du, 0xFF1A0F14u, 0xFF1D1116u, 0xFF351621u, 0xFF412E36u, 0xFF302027u, 0xFFF2ECEEu, 0xFFBBAAB0u, 0xFF77656Cu, 0xFF451B2Bu, 0xFFF28DB0u, 0xFFF7A8C4u, 0xFF191014u, 0xFFFEA6C3u, 0xFFBBAAB0u, 0xFFFEA6C3u, 0xFF412E36u, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFDED1D6u, 0xFFF28DB0u, 0xFF281B20u, 0xFF412E36u, 0xFF421728u, 0xFF6D2642u, 0xFFF6E0E6u, 0xFFF7A8C4u, 0xFF2C1E24u, 0xFF1A0F14u, 0xFF2C1E24u, 0xFF37272Du, 0xFF412E36u, 0xFF8B767Fu, 0xFF2E1F25u, 0xFFFBA4C1u, 0xFFE582A5u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF36262Cu, 0xFFE8EEF8u, 0xFF543D46u, 0xFF421728u, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF302027u};
+inline void sakuraDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#191014"));
+    p.setColor(QPalette::WindowText, QColor("#F2ECEE"));
+    p.setColor(QPalette::Base, QColor("#24181D"));
+    p.setColor(QPalette::AlternateBase, QColor("#1A0F14"));
+    p.setColor(QPalette::ToolTipBase, QColor("#36262C"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#BBAAB0"));
+    p.setColor(QPalette::Text, QColor("#F2ECEE"));
+    p.setColor(QPalette::Button, QColor("#2C1E24"));
+    p.setColor(QPalette::ButtonText, QColor("#F2ECEE"));
+    p.setColor(QPalette::BrightText, QColor("#191014"));
+    p.setColor(QPalette::Light, QColor("#2C1E24"));
+    p.setColor(QPalette::Midlight, QColor("#302027"));
+    p.setColor(QPalette::Mid, QColor("#412E36"));
+    p.setColor(QPalette::Dark, QColor("#8B767F"));
+    p.setColor(QPalette::Shadow, QColor("#8B767F"));
+    p.setColor(QPalette::Highlight, QColor("#F28DB0"));
+    p.setColor(QPalette::HighlightedText, QColor("#191014"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#F7A8C4"));
+#endif
+    p.setColor(QPalette::Link, QColor("#FEA6C3"));
+    p.setColor(QPalette::LinkVisited, QColor("#BBAAB0"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#77656C"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#77656C"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#77656C"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#412E36"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#77656C"));
+}
+inline constexpr Colors forestLightColors = {0xFFEDF4EEu, 0xFFF5F9F5u, 0xFFFFFFFFu, 0xFFF5F9F5u, 0xFFFBFCFBu, 0xFFE6F5EAu, 0xFFDEE7DFu, 0xFFEEF3EFu, 0xFF151815u, 0xFF566859u, 0xFF8E9E91u, 0xFFE6F5EAu, 0xFF2D7A4Eu, 0xFF4FA673u, 0xFFFFFFFFu, 0xFF2D7A4Eu, 0xFF566859u, 0xFF2D7A4Eu, 0xFFDEE7DFu, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF172F1Du, 0xFF2D7A4Eu, 0xFFFFFFFFu, 0xFFDEE7DFu, 0xFFE0F2E5u, 0xFFBEE1C9u, 0xFF102518u, 0xFF4FA673u, 0xFFFFFFFFu, 0xFFF5F9F5u, 0xFFFFFFFFu, 0xFFF1F6F2u, 0xFFE6EEE7u, 0xFF7A8F7Du, 0xFFF1F6F2u, 0xFF1F6F43u, 0xFF0C6238u, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF172F1Du, 0xFFFFFFFFu, 0xFF172F1Du, 0xFFE6F5EAu, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFEEF3EFu};
+inline void forestLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#F5F9F5"));
+    p.setColor(QPalette::WindowText, QColor("#151815"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#F5F9F5"));
+    p.setColor(QPalette::ToolTipBase, QColor("#172F1D"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#566859"));
+    p.setColor(QPalette::Text, QColor("#151815"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#151815"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#EEF3EF"));
+    p.setColor(QPalette::Mid, QColor("#DEE7DF"));
+    p.setColor(QPalette::Dark, QColor("#7A8F7D"));
+    p.setColor(QPalette::Shadow, QColor("#7A8F7D"));
+    p.setColor(QPalette::Highlight, QColor("#2D7A4E"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#4FA673"));
+#endif
+    p.setColor(QPalette::Link, QColor("#2D7A4E"));
+    p.setColor(QPalette::LinkVisited, QColor("#566859"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#8E9E91"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#8E9E91"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#8E9E91"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#DEE7DF"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#8E9E91"));
+}
+inline constexpr Colors forestDarkColors = {0xFF0C130Du, 0xFF0E150Fu, 0xFF161E17u, 0xFF0D150Fu, 0xFF0F1811u, 0xFF072817u, 0xFF2A392Du, 0xFF1D291Fu, 0xFFEBEFEBu, 0xFFA7B3A8u, 0xFF626E64u, 0xFF02351Du, 0xFF62C48Cu, 0xFF7ED6A3u, 0xFF0E150Fu, 0xFF76D89Eu, 0xFFA7B3A8u, 0xFF76D89Eu, 0xFF2A392Du, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFCFD8D0u, 0xFF62C48Cu, 0xFF18221Au, 0xFF2A392Du, 0xFF03311Bu, 0xFF07512Fu, 0xFFDAECE0u, 0xFF7ED6A3u, 0xFF1C261Du, 0xFF0D150Fu, 0xFF1C261Du, 0xFF233026u, 0xFF2A392Du, 0xFF728175u, 0xFF1C271Eu, 0xFF74D59Cu, 0xFF56B881u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF232E25u, 0xFFE8EEF8u, 0xFF39493Cu, 0xFF03311Bu, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF1D291Fu};
+inline void forestDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#0E150F"));
+    p.setColor(QPalette::WindowText, QColor("#EBEFEB"));
+    p.setColor(QPalette::Base, QColor("#161E17"));
+    p.setColor(QPalette::AlternateBase, QColor("#0D150F"));
+    p.setColor(QPalette::ToolTipBase, QColor("#232E25"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#A7B3A8"));
+    p.setColor(QPalette::Text, QColor("#EBEFEB"));
+    p.setColor(QPalette::Button, QColor("#1C261D"));
+    p.setColor(QPalette::ButtonText, QColor("#EBEFEB"));
+    p.setColor(QPalette::BrightText, QColor("#0E150F"));
+    p.setColor(QPalette::Light, QColor("#1C261D"));
+    p.setColor(QPalette::Midlight, QColor("#1D291F"));
+    p.setColor(QPalette::Mid, QColor("#2A392D"));
+    p.setColor(QPalette::Dark, QColor("#728175"));
+    p.setColor(QPalette::Shadow, QColor("#728175"));
+    p.setColor(QPalette::Highlight, QColor("#62C48C"));
+    p.setColor(QPalette::HighlightedText, QColor("#0E150F"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#7ED6A3"));
+#endif
+    p.setColor(QPalette::Link, QColor("#76D89E"));
+    p.setColor(QPalette::LinkVisited, QColor("#A7B3A8"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#626E64"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#626E64"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#626E64"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#2A392D"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#626E64"));
+}
+inline constexpr Colors mistLightColors = {0xFFF1F0FBu, 0xFFF7F7FCu, 0xFFFFFFFFu, 0xFFF7F7FCu, 0xFFFCFCFEu, 0xFFEFEFFEu, 0xFFE4E2EFu, 0xFFF1F1F7u, 0xFF17161Bu, 0xFF625F76u, 0xFF9896ACu, 0xFFEFEFFEu, 0xFF6A52C4u, 0xFF8C78E0u, 0xFFFFFFFFu, 0xFF6A52C4u, 0xFF625F76u, 0xFF6A52C4u, 0xFFE4E2EFu, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF292442u, 0xFF6A52C4u, 0xFFFFFFFFu, 0xFFE4E2EFu, 0xFFECEAFEu, 0xFFD5D3F7u, 0xFF1F1D30u, 0xFF8C78E0u, 0xFFFFFFFFu, 0xFFF7F7FCu, 0xFFFFFFFFu, 0xFFF4F4FAu, 0xFFEBEAF4u, 0xFF8884A2u, 0xFFF4F4FAu, 0xFF6046B7u, 0xFF5439A9u, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF292442u, 0xFFFFFFFFu, 0xFF292442u, 0xFFEFEFFEu, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFF1F1F7u};
+inline void mistLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#F7F7FC"));
+    p.setColor(QPalette::WindowText, QColor("#17161B"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#F7F7FC"));
+    p.setColor(QPalette::ToolTipBase, QColor("#292442"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#625F76"));
+    p.setColor(QPalette::Text, QColor("#17161B"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#17161B"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#F1F1F7"));
+    p.setColor(QPalette::Mid, QColor("#E4E2EF"));
+    p.setColor(QPalette::Dark, QColor("#8884A2"));
+    p.setColor(QPalette::Shadow, QColor("#8884A2"));
+    p.setColor(QPalette::Highlight, QColor("#6A52C4"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#8C78E0"));
+#endif
+    p.setColor(QPalette::Link, QColor("#6A52C4"));
+    p.setColor(QPalette::LinkVisited, QColor("#625F76"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#9896AC"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#9896AC"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#9896AC"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#E4E2EF"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#9896AC"));
+}
+inline constexpr Colors mistDarkColors = {0xFF110F19u, 0xFF13111Bu, 0xFF1C1A27u, 0xFF13111Du, 0xFF151320u, 0xFF221C38u, 0xFF343146u, 0xFF252334u, 0xFFEDEDF3u, 0xFFAEADBFu, 0xFF6A687Bu, 0xFF2D244Au, 0xFFA996F2u, 0xFFBDAEF7u, 0xFF13111Bu, 0xFFBBACFBu, 0xFFAEADBFu, 0xFFBBACFBu, 0xFF343146u, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFD4D3E1u, 0xFFA996F2u, 0xFF1F1D2Bu, 0xFF343146u, 0xFF2A2047u, 0xFF463675u, 0xFFE7E4F7u, 0xFFBDAEF7u, 0xFF232130u, 0xFF13111Du, 0xFF232130u, 0xFF2C293Bu, 0xFF343146u, 0xFF7C7A91u, 0xFF242232u, 0xFFB9A8FEu, 0xFF9E8BE6u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF2B293Au, 0xFFE8EEF8u, 0xFF44415Au, 0xFF2A2047u, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF252334u};
+inline void mistDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#13111B"));
+    p.setColor(QPalette::WindowText, QColor("#EDEDF3"));
+    p.setColor(QPalette::Base, QColor("#1C1A27"));
+    p.setColor(QPalette::AlternateBase, QColor("#13111D"));
+    p.setColor(QPalette::ToolTipBase, QColor("#2B293A"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#AEADBF"));
+    p.setColor(QPalette::Text, QColor("#EDEDF3"));
+    p.setColor(QPalette::Button, QColor("#232130"));
+    p.setColor(QPalette::ButtonText, QColor("#EDEDF3"));
+    p.setColor(QPalette::BrightText, QColor("#13111B"));
+    p.setColor(QPalette::Light, QColor("#232130"));
+    p.setColor(QPalette::Midlight, QColor("#252334"));
+    p.setColor(QPalette::Mid, QColor("#343146"));
+    p.setColor(QPalette::Dark, QColor("#7C7A91"));
+    p.setColor(QPalette::Shadow, QColor("#7C7A91"));
+    p.setColor(QPalette::Highlight, QColor("#A996F2"));
+    p.setColor(QPalette::HighlightedText, QColor("#13111B"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#BDAEF7"));
+#endif
+    p.setColor(QPalette::Link, QColor("#BBACFB"));
+    p.setColor(QPalette::LinkVisited, QColor("#AEADBF"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#6A687B"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#6A687B"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#6A687B"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#343146"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#6A687B"));
+}
+inline constexpr Colors sunsetLightColors = {0xFFF9F0EAu, 0xFFFBF7F4u, 0xFFFFFFFFu, 0xFFFBF7F4u, 0xFFFDFCFBu, 0xFFFDEDE5u, 0xFFEDE2DBu, 0xFFF6F0EDu, 0xFF1A1614u, 0xFF715E51u, 0xFFA89589u, 0xFFFDEDE5u, 0xFFB65013u, 0xFFE07B3Au, 0xFFFFFFFFu, 0xFFB65013u, 0xFF715E51u, 0xFFB65013u, 0xFFEDE2DBu, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF3B2210u, 0xFFB65013u, 0xFFFFFFFFu, 0xFFEDE2DBu, 0xFFFDE8DFu, 0xFFF4CEBCu, 0xFF2E1A11u, 0xFFE07B3Au, 0xFFFFFFFFu, 0xFFFBF7F4u, 0xFFFFFFFFu, 0xFFF9F3F0u, 0xFFF2E9E3u, 0xFF9C8373u, 0xFFF9F3F0u, 0xFFA54813u, 0xFF923F0Fu, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF3B2210u, 0xFFFFFFFFu, 0xFF3B2210u, 0xFFFDEDE5u, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFF6F0EDu};
+inline void sunsetLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#FBF7F4"));
+    p.setColor(QPalette::WindowText, QColor("#1A1614"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#FBF7F4"));
+    p.setColor(QPalette::ToolTipBase, QColor("#3B2210"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#715E51"));
+    p.setColor(QPalette::Text, QColor("#1A1614"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#1A1614"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#F6F0ED"));
+    p.setColor(QPalette::Mid, QColor("#EDE2DB"));
+    p.setColor(QPalette::Dark, QColor("#9C8373"));
+    p.setColor(QPalette::Shadow, QColor("#9C8373"));
+    p.setColor(QPalette::Highlight, QColor("#B65013"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#E07B3A"));
+#endif
+    p.setColor(QPalette::Link, QColor("#B65013"));
+    p.setColor(QPalette::LinkVisited, QColor("#715E51"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#A89589"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#A89589"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#A89589"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#EDE2DB"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#A89589"));
+}
+inline constexpr Colors sunsetDarkColors = {0xFF160F0Au, 0xFF18110Cu, 0xFF231A14u, 0xFF19110Cu, 0xFF1C130Du, 0xFF341A06u, 0xFF403127u, 0xFF2F221Au, 0xFFF1ECE9u, 0xFFBAACA3u, 0xFF75675Fu, 0xFF442103u, 0xFFF2A066u, 0xFFF6B686u, 0xFF18110Cu, 0xFFFEB787u, 0xFFBAACA3u, 0xFFFEB787u, 0xFF403127u, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFDDD3CCu, 0xFFF2A066u, 0xFF271D16u, 0xFF403127u, 0xFF3F1E03u, 0xFF663409u, 0xFFF5E3D7u, 0xFFF6B686u, 0xFF2B2019u, 0xFF19110Cu, 0xFF2B2019u, 0xFF362920u, 0xFF403127u, 0xFF8A796Eu, 0xFF2D2119u, 0xFFFCB585u, 0xFFE6955Bu, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF342820u, 0xFFE8EEF8u, 0xFF524035u, 0xFF3F1E03u, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF2F221Au};
+inline void sunsetDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#18110C"));
+    p.setColor(QPalette::WindowText, QColor("#F1ECE9"));
+    p.setColor(QPalette::Base, QColor("#231A14"));
+    p.setColor(QPalette::AlternateBase, QColor("#19110C"));
+    p.setColor(QPalette::ToolTipBase, QColor("#342820"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#BAACA3"));
+    p.setColor(QPalette::Text, QColor("#F1ECE9"));
+    p.setColor(QPalette::Button, QColor("#2B2019"));
+    p.setColor(QPalette::ButtonText, QColor("#F1ECE9"));
+    p.setColor(QPalette::BrightText, QColor("#18110C"));
+    p.setColor(QPalette::Light, QColor("#2B2019"));
+    p.setColor(QPalette::Midlight, QColor("#2F221A"));
+    p.setColor(QPalette::Mid, QColor("#403127"));
+    p.setColor(QPalette::Dark, QColor("#8A796E"));
+    p.setColor(QPalette::Shadow, QColor("#8A796E"));
+    p.setColor(QPalette::Highlight, QColor("#F2A066"));
+    p.setColor(QPalette::HighlightedText, QColor("#18110C"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#F6B686"));
+#endif
+    p.setColor(QPalette::Link, QColor("#FEB787"));
+    p.setColor(QPalette::LinkVisited, QColor("#BAACA3"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#75675F"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#75675F"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#75675F"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#403127"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#75675F"));
+}
+inline constexpr Colors monoLightColors = {0xFFF2F2F2u, 0xFFF7F7F7u, 0xFFFFFFFFu, 0xFFF7F7F7u, 0xFFFCFCFCu, 0xFFF0F0F0u, 0xFFE4E4E4u, 0xFFF1F1F1u, 0xFF171717u, 0xFF626262u, 0xFF999999u, 0xFFF0F0F0u, 0xFF3A3F47u, 0xFF6B717Bu, 0xFFFFFFFFu, 0xFF3A3F47u, 0xFF626262u, 0xFF3A3F47u, 0xFFE4E4E4u, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF292929u, 0xFF3A3F47u, 0xFFFFFFFFu, 0xFFE4E4E4u, 0xFFEDEDEDu, 0xFFD7D7D7u, 0xFF202020u, 0xFF6B717Bu, 0xFFFFFFFFu, 0xFFF7F7F7u, 0xFFFFFFFFu, 0xFFF4F4F4u, 0xFFEBEBEBu, 0xFF888888u, 0xFFF4F4F4u, 0xFF30353Du, 0xFF262A32u, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF292929u, 0xFFFFFFFFu, 0xFF292929u, 0xFFF0F0F0u, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFF1F1F1u};
+inline void monoLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#F7F7F7"));
+    p.setColor(QPalette::WindowText, QColor("#171717"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#F7F7F7"));
+    p.setColor(QPalette::ToolTipBase, QColor("#292929"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#626262"));
+    p.setColor(QPalette::Text, QColor("#171717"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#171717"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#F1F1F1"));
+    p.setColor(QPalette::Mid, QColor("#E4E4E4"));
+    p.setColor(QPalette::Dark, QColor("#888888"));
+    p.setColor(QPalette::Shadow, QColor("#888888"));
+    p.setColor(QPalette::Highlight, QColor("#3A3F47"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#6B717B"));
+#endif
+    p.setColor(QPalette::Link, QColor("#3A3F47"));
+    p.setColor(QPalette::LinkVisited, QColor("#626262"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#999999"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#999999"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#999999"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#E4E4E4"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#999999"));
+}
+inline constexpr Colors monoDarkColors = {0xFF111111u, 0xFF131313u, 0xFF1C1C1Cu, 0xFF131313u, 0xFF151515u, 0xFF212121u, 0xFF343434u, 0xFF252525u, 0xFFEDEDEDu, 0xFFAFAFAFu, 0xFF6A6A6Au, 0xFF2B2B2Bu, 0xFFD5D9DFu, 0xFFA9AFB8u, 0xFF131313u, 0xFFE9EDF3u, 0xFFAFAFAFu, 0xFFE9EDF3u, 0xFF343434u, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFD5D5D5u, 0xFFD5D9DFu, 0xFF1F1F1Fu, 0xFF343434u, 0xFF282828u, 0xFF434343u, 0xFFE7E7E7u, 0xFFA9AFB8u, 0xFF232323u, 0xFF131313u, 0xFF232323u, 0xFF2C2C2Cu, 0xFF343434u, 0xFF7D7D7Du, 0xFF242424u, 0xFFE6EAF1u, 0xFFC9CDD3u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF2B2B2Bu, 0xFFE8EEF8u, 0xFF444444u, 0xFF282828u, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF252525u};
+inline void monoDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#131313"));
+    p.setColor(QPalette::WindowText, QColor("#EDEDED"));
+    p.setColor(QPalette::Base, QColor("#1C1C1C"));
+    p.setColor(QPalette::AlternateBase, QColor("#131313"));
+    p.setColor(QPalette::ToolTipBase, QColor("#2B2B2B"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#AFAFAF"));
+    p.setColor(QPalette::Text, QColor("#EDEDED"));
+    p.setColor(QPalette::Button, QColor("#232323"));
+    p.setColor(QPalette::ButtonText, QColor("#EDEDED"));
+    p.setColor(QPalette::BrightText, QColor("#131313"));
+    p.setColor(QPalette::Light, QColor("#232323"));
+    p.setColor(QPalette::Midlight, QColor("#252525"));
+    p.setColor(QPalette::Mid, QColor("#343434"));
+    p.setColor(QPalette::Dark, QColor("#7D7D7D"));
+    p.setColor(QPalette::Shadow, QColor("#7D7D7D"));
+    p.setColor(QPalette::Highlight, QColor("#D5D9DF"));
+    p.setColor(QPalette::HighlightedText, QColor("#131313"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#A9AFB8"));
+#endif
+    p.setColor(QPalette::Link, QColor("#E9EDF3"));
+    p.setColor(QPalette::LinkVisited, QColor("#AFAFAF"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#6A6A6A"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#6A6A6A"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#6A6A6A"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#343434"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#6A6A6A"));
+}
+inline constexpr Colors heritageLightColors = {0xFFEDF2F7u, 0xFFF5F8FAu, 0xFFFFFFFFu, 0xFFF5F8FAu, 0xFFFBFCFDu, 0xFFE8F1FFu, 0xFFDFE5EBu, 0xFFEFF2F5u, 0xFF15171Au, 0xFF58646Fu, 0xFF909BA5u, 0xFFE8F1FFu, 0xFF276FC9u, 0xFF4F94E8u, 0xFFFFFFFFu, 0xFF276FC9u, 0xFF58646Fu, 0xFF276FC9u, 0xFFDFE5EBu, 0xFFFFFFFFu, 0xFF1E7A4Cu, 0xFF8A5A00u, 0xFFB3261Eu, 0xFF1B2B39u, 0xFF276FC9u, 0xFFFFFFFFu, 0xFFDFE5EBu, 0xFFE2EEFEu, 0xFFC2D9F8u, 0xFF142131u, 0xFF4F94E8u, 0xFFFFFFFFu, 0xFFF5F8FAu, 0xFFFFFFFFu, 0xFFF2F5F8u, 0xFFE6ECF1u, 0xFF7C8B98u, 0xFFF2F5F8u, 0xFF1963BCu, 0xFF0456AEu, 0xFFB3261Eu, 0xFF9C211Au, 0xFFFFFFFFu, 0xFF1B2B39u, 0xFFFFFFFFu, 0xFF1B2B39u, 0xFFE8F1FFu, 0xFFE3F4EAu, 0xFFFBF0D9u, 0xFFFBE4E2u, 0xFFEFF2F5u};
+inline void heritageLightPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#F5F8FA"));
+    p.setColor(QPalette::WindowText, QColor("#15171A"));
+    p.setColor(QPalette::Base, QColor("#FFFFFF"));
+    p.setColor(QPalette::AlternateBase, QColor("#F5F8FA"));
+    p.setColor(QPalette::ToolTipBase, QColor("#1B2B39"));
+    p.setColor(QPalette::ToolTipText, QColor("#FFFFFF"));
+    p.setColor(QPalette::PlaceholderText, QColor("#58646F"));
+    p.setColor(QPalette::Text, QColor("#15171A"));
+    p.setColor(QPalette::Button, QColor("#FFFFFF"));
+    p.setColor(QPalette::ButtonText, QColor("#15171A"));
+    p.setColor(QPalette::BrightText, QColor("#FFFFFF"));
+    p.setColor(QPalette::Light, QColor("#FFFFFF"));
+    p.setColor(QPalette::Midlight, QColor("#EFF2F5"));
+    p.setColor(QPalette::Mid, QColor("#DFE5EB"));
+    p.setColor(QPalette::Dark, QColor("#7C8B98"));
+    p.setColor(QPalette::Shadow, QColor("#7C8B98"));
+    p.setColor(QPalette::Highlight, QColor("#276FC9"));
+    p.setColor(QPalette::HighlightedText, QColor("#FFFFFF"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#4F94E8"));
+#endif
+    p.setColor(QPalette::Link, QColor("#276FC9"));
+    p.setColor(QPalette::LinkVisited, QColor("#58646F"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#909BA5"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#909BA5"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#909BA5"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#DFE5EB"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#909BA5"));
+}
+inline constexpr Colors heritageDarkColors = {0xFF05121Du, 0xFF07141Fu, 0xFF0D1D2Bu, 0xFF061420u, 0xFF061724u, 0xFF0E2239u, 0xFF1C374Du, 0xFF10283Bu, 0xFFE7EFF6u, 0xFF9CB2C6u, 0xFF566E82u, 0xFF112C4Cu, 0xFF569CF0u, 0xFF78A0FFu, 0xFF07141Fu, 0xFF6FAFFEu, 0xFF9CB2C6u, 0xFF6FAFFEu, 0xFF1C374Du, 0xFFFFFFFFu, 0xFF6FD39Bu, 0xFFF2C14Eu, 0xFFFF8A80u, 0xFFC7D7E6u, 0xFF569CF0u, 0xFF0E2130u, 0xFF1C374Du, 0xFF0C2949u, 0xFF144379u, 0xFFDCE8F8u, 0xFF78A0FFu, 0xFF112535u, 0xFF061420u, 0xFF112535u, 0xFF172E41u, 0xFF1C374Du, 0xFF648099u, 0xFF102638u, 0xFF6DADFBu, 0xFF4B91E4u, 0xFFF47A70u, 0xFFFF8A80u, 0xFF0C1222u, 0xFF172D40u, 0xFFE8EEF8u, 0xFF274862u, 0xFF0C2949u, 0xFF10302Au, 0xFF33290Fu, 0xFF3A1A1Eu, 0xFF10283Bu};
+inline void heritageDarkPalette(QPalette &p) {
+    p.setColor(QPalette::Window, QColor("#07141F"));
+    p.setColor(QPalette::WindowText, QColor("#E7EFF6"));
+    p.setColor(QPalette::Base, QColor("#0D1D2B"));
+    p.setColor(QPalette::AlternateBase, QColor("#061420"));
+    p.setColor(QPalette::ToolTipBase, QColor("#172D40"));
+    p.setColor(QPalette::ToolTipText, QColor("#E8EEF8"));
+    p.setColor(QPalette::PlaceholderText, QColor("#9CB2C6"));
+    p.setColor(QPalette::Text, QColor("#E7EFF6"));
+    p.setColor(QPalette::Button, QColor("#112535"));
+    p.setColor(QPalette::ButtonText, QColor("#E7EFF6"));
+    p.setColor(QPalette::BrightText, QColor("#07141F"));
+    p.setColor(QPalette::Light, QColor("#112535"));
+    p.setColor(QPalette::Midlight, QColor("#10283B"));
+    p.setColor(QPalette::Mid, QColor("#1C374D"));
+    p.setColor(QPalette::Dark, QColor("#648099"));
+    p.setColor(QPalette::Shadow, QColor("#648099"));
+    p.setColor(QPalette::Highlight, QColor("#569CF0"));
+    p.setColor(QPalette::HighlightedText, QColor("#07141F"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.setColor(QPalette::Accent, QColor("#78A0FF"));
+#endif
+    p.setColor(QPalette::Link, QColor("#6FAFFE"));
+    p.setColor(QPalette::LinkVisited, QColor("#9CB2C6"));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, QColor("#566E82"));
+    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#566E82"));
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#566E82"));
+    p.setColor(QPalette::Disabled, QPalette::Highlight, QColor("#1C374D"));
+    p.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor("#566E82"));
+}
+struct Theme { const char *family; const char *variant; const char *window; const Colors *colors; void (*palette)(QPalette &); const char *name; const char *nameKo; const char *summary; };
+inline constexpr Theme themes[] = {
+    {"azure", "light", "#F4F8FD", &azureLightColors, &azureLightPalette, "Azure", "Azure", "나뭇잎 그늘 사이 하늘색 — Kokage 대표 테마"},
+    {"azure", "dark", "#0C1222", &azureDarkColors, &azureDarkPalette, "Azure", "Azure", "나뭇잎 그늘 사이 하늘색 — Kokage 대표 테마"},
+    {"sakura", "light", "#FCF6F8", &sakuraLightColors, &sakuraLightPalette, "Sakura", "사쿠라", "봄 벚꽃의 연분홍"},
+    {"sakura", "dark", "#191014", &sakuraDarkColors, &sakuraDarkPalette, "Sakura", "사쿠라", "봄 벚꽃의 연분홍"},
+    {"forest", "light", "#F5F9F5", &forestLightColors, &forestLightPalette, "Forest", "숲", "짙은 잎과 이끼의 녹색"},
+    {"forest", "dark", "#0E150F", &forestDarkColors, &forestDarkPalette, "Forest", "숲", "짙은 잎과 이끼의 녹색"},
+    {"mist", "light", "#F7F7FC", &mistLightColors, &mistLightPalette, "Mist", "안개", "새벽 안개 같은 연보라"},
+    {"mist", "dark", "#13111B", &mistDarkColors, &mistDarkPalette, "Mist", "안개", "새벽 안개 같은 연보라"},
+    {"sunset", "light", "#FBF7F4", &sunsetLightColors, &sunsetLightPalette, "Sunset", "노을", "해 질 녘의 따뜻한 주황"},
+    {"sunset", "dark", "#18110C", &sunsetDarkColors, &sunsetDarkPalette, "Sunset", "노을", "해 질 녘의 따뜻한 주황"},
+    {"mono", "light", "#F7F7F7", &monoLightColors, &monoLightPalette, "Mono", "모노", "색을 덜어낸 무채색"},
+    {"mono", "dark", "#131313", &monoDarkColors, &monoDarkPalette, "Mono", "모노", "색을 덜어낸 무채색"},
+    {"heritage", "light", "#F5F8FA", &heritageLightColors, &heritageLightPalette, "Hiyori Heritage", "히요리 헤리티지", "형제 OS Hiyori의 ‘맑은 날’ — 하늘에서 아침 햇살로"},
+    {"heritage", "dark", "#07141F", &heritageDarkColors, &heritageDarkPalette, "Hiyori Heritage", "히요리 헤리티지", "형제 OS Hiyori의 ‘맑은 날’ — 하늘에서 아침 햇살로"}
+};
 }

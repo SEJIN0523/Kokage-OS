@@ -50,7 +50,7 @@ def fcitx_theme(path, name):
     for index, line in enumerate(lines[:end]):
         key, separator, value = line.partition("=")
         if separator and key.strip() in ("Theme", "DarkTheme"):
-            if value.strip() not in ("default", "default-dark", "Kokage-Azure-Light", "Kokage-Azure-Dark"):
+            if value.strip() not in ("default", "default-dark") and not value.strip().startswith("Kokage-"):
                 return None
             managed[key.strip()] = index
     additions = []
@@ -61,6 +61,16 @@ def fcitx_theme(path, name):
         else:
             additions.append(setting)
     return "".join(additions + lines)
+
+
+FAMILIES = {'azure': 'Azure', 'sakura': 'Sakura', 'forest': 'Forest', 'mist': 'Mist',
+            'sunset': 'Sunset', 'mono': 'Mono', 'heritage': 'Heritage'}
+
+
+def family_colors(family, variant):
+    themes = json.loads((SHARE.parent / 'design/kokage-themes.json').read_bytes())
+    entry = next(item for item in themes['families'] if item['id'] == family)
+    return entry['variants'][variant]['colors']
 
 
 PINNED_DEFAULT = ('kokage-files', 'firefox-esr', 'qterminal', 'kokage-notes', 'kokage-control')
@@ -136,7 +146,7 @@ def taskbar_layout(name, tokens, pinned=()):
                    'reserve-space': 'true', 'hidable': 'false', 'visible-margin': 'true',
                    'animation-duration': 0, 'show-delay': 0, 'lockPanel': 'false'},
         'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
-                      'icon': f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg',
+                      'icon': f'/usr/share/icons/Kokage-Azure-{name.rsplit("-", 1)[1]}/24x24/apps/start-here-kokage.svg',
                       'showText': 'false', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
         'quicklaunch': {'type': 'quicklaunch', 'alignment': 'Left', 'apps\\size': len(pinned)},
         # Icon-only buttons with one button per application. Pinned applications
@@ -185,7 +195,7 @@ def ini_replace(path, sections):
     atomic(path, stream.getvalue())
 
 
-def apply(variant, home, defaults=False, scale=None, backend=None):
+def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     if scale in (1.25, 1.5, 1.75) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
         raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
     if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
@@ -197,14 +207,25 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         marker = home / '.config/kokage/azure.json'
         previous = json.loads(marker.read_text()) if marker.exists() else {}
         scale = previous.get('scale', 2 if os.environ.get('QT_SCALE_FACTOR') == '2' else 1)
-    name = 'Kokage-Azure-' + variant.title()
+    if family is None:
+        # Keep the family the user chose; only the light/dark mode changes.
+        marker = home / '.config/kokage/azure.json'
+        try:
+            family = json.loads(marker.read_text()).get('theme', 'azure') if marker.exists() else 'azure'
+        except (OSError, ValueError):
+            family = 'azure'
+    family = family if family in FAMILIES else 'azure'
+    if not kwin:
+        family = 'azure'
+    title = FAMILIES[family]
+    name = f'Kokage-{title}-' + variant.title()
     official = SHARE.parent / 'design/kokage-tokens.json'
     tokens = json.loads(official.read_bytes()) if kwin else {}
     ui_font = tokens['type']['ui']['family'] if kwin else 'Pretendard Variable'
     mono_font = tokens['type']['mono']['family'] if kwin else 'JetBrains Mono'
     icons = name if kwin else 'Kokage-Azure'
     if kwin:
-        colors = tokens['themes']['azure'][variant]
+        colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
         palette = dict(colors, desktop_text=colors['text'], desktop_shadow=colors['wall'])
     else:
         palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
@@ -247,7 +268,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                       'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}
     if kwin:
         official_palette = configparser.ConfigParser()
-        with (SHARE.parent.parent / 'lxqt/palettes' / (name + '.conf')).open(encoding='utf-8') as stream:
+        with (SHARE.parent.parent / 'lxqt/palettes' / ((name if (SHARE.parent.parent / 'lxqt/palettes' / (name + '.conf')).exists() else 'Kokage-Azure-' + variant.title()) + '.conf')).open(encoding='utf-8') as stream:
             official_palette.read_file(stream)
         palette_values.update(official_palette['Palette'])
     general = {'theme': name.lower() if kwin else name, 'icon_theme': icons, 'palette_override': 'true'}
@@ -288,7 +309,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         previous_icon = panel.get('fancymenu', 'icon', fallback='')
         if previous_icon in ('/usr/share/kokage/azure/logo.svg', *(
                 f'/usr/share/icons/Kokage-Azure-{v}/24x24/apps/start-here-kokage.svg' for v in ('Dark', 'Light'))):
-            ini(files[1], {'fancymenu': {'icon': f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg'}})
+            ini(files[1], {'fancymenu': {'icon': f'/usr/share/icons/Kokage-Azure-{variant.title()}/24x24/apps/start-here-kokage.svg'}})
     if not kwin:
         ET.register_namespace('', namespace)
         theme = tree.getroot().find(f'{{{namespace}}}theme')
@@ -306,6 +327,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                     item.text = value
         atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
+    if family != 'azure' and (SHARE.parent.parent / f'backgrounds/kokage/{family}-{variant}.png').exists():
+        wallpaper = f'/usr/share/backgrounds/kokage/{family}-{variant}.png'
     first_desktop = defaults or not files[3].exists() or not kwin
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"',
@@ -325,7 +348,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
+    ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
                                # No thick accent frame around a single terminal.
                                'HighlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
@@ -339,14 +362,14 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         from azure_kwin import apply as apply_kwin
         if theme_settings is not None:
             atomic(classicui, theme_settings)
-        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
+        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'], title)
         # Kokage 노트(KWrite) editor colours follow the Azure variant.
         ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
-                                                           'Color Theme': 'Kokage Azure ' + variant.title()},
+                                                           'Color Theme': f'Kokage {title} ' + variant.title()},
                                   'General': {'Show welcome view for new window': 'false'},
                                   # KColorSchemeManager in KWrite otherwise keeps its own light chrome.
-                                  'UiSettings': {'ColorScheme': 'KokageAzure' + variant.title()}})
-    atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
+                                  'UiSettings': {'ColorScheme': f'Kokage{title}' + variant.title()}})
+    atomic(files[6], json.dumps({'variant': variant, 'theme': family, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
@@ -396,6 +419,7 @@ def main():
     parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
     parser.add_argument('variant', choices=('light', 'dark', 'restore'))
     parser.add_argument('--scale', type=float, choices=(1, 1.25, 1.5, 1.75, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
+    parser.add_argument('--theme', choices=tuple(FAMILIES), help='테마 패밀리 (생략하면 지금 테마 유지)')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.scale is not None and args.scale.is_integer():
@@ -406,8 +430,8 @@ def main():
     if args.variant == 'restore':
         restore(home)
     else:
-        apply(args.variant, home, args.install_defaults, args.scale)
-        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 디스플레이 설정에서 조정하세요.')
+        apply(args.variant, home, args.install_defaults, args.scale, family=args.theme)
+        print('적용했습니다. 열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.')
 
 
 if __name__ == '__main__':

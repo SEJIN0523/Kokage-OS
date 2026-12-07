@@ -15,11 +15,13 @@ def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=Tru
     stock = ['/usr/bin/i3lock', '--nofork', '--show-failed-attempts']
     if not color:
         return stock
-    variant = preferences(home).get('variant', 'dark')
+    chosen = preferences(home)
+    variant = chosen.get('variant', 'light')
     if variant not in ('light', 'dark'):
-        variant = 'dark'
+        variant = 'light'
+    family = chosen.get('theme', 'azure')
     try:
-        return themed_arguments(share, variant)
+        return themed_arguments(share, variant, family if isinstance(family, str) else 'azure')
     except (OSError, KeyError, TypeError, ValueError, AttributeError):
         # Presentation data must never prevent the normal PAM locker starting.
         import sys
@@ -27,11 +29,21 @@ def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=Tru
         return stock
 
 
-def themed_arguments(share, variant):
+def themed_arguments(share, variant, family='azure'):
     tokens=json.loads((share.parent/'design/kokage-tokens.json').read_bytes())
     p=tokens['themes']['azure'][variant]
+    image=share/f'lock-{variant}.png'
+    # Theme families: colours and picture only; i3lock and PAM are unchanged.
+    try:
+        themes=json.loads((share.parent/'design/kokage-themes.json').read_bytes())
+        entry=next(f for f in themes['families'] if f['id']==family)
+        p=entry['variants'][variant]['colors']
+        if (share/f'lock-{family}-{variant}.png').is_file():
+            image=share/f'lock-{family}-{variant}.png'
+    except (OSError, ValueError, KeyError, StopIteration):
+        pass
     font=tokens['type']['ui']['family']
-    base=['--nofork','--color='+p['window'].lstrip('#'),'--image='+str(share/f'lock-{variant}.png')]
+    base=['--nofork','--color='+p['window'].lstrip('#'),'--image='+str(image)]
     rgba=lambda key:p[key].lstrip('#')+'ff'
     return ['/usr/libexec/kokage/i3lock-color',*base,'--fill','--clock','--force-clock',
         '--refresh-rate=1','--time-str=%H:%M','--date-str=%-m월 %-d일 %A',

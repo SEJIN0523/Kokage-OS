@@ -2,6 +2,7 @@
 // Authentication, storage, power and package operations stay with the existing
 // system tools (UDisks2/Polkit, kokage-profile, kokage-azure, APT front ends).
 // Collectors run only when a page is shown or refreshed; nothing polls.
+#include <QDateTime>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QtWidgets>
@@ -196,6 +197,121 @@ private:
     QString variant_;
 };
 
+// One theme family, previewed in the chosen mode with its real tokens:
+// wallpaper, a window with sidebar/cards/accent button, and the taskbar.
+class FamilyTile final : public QAbstractButton {
+public:
+    explicit FamilyTile(const QString &family) : family_(family) {
+        setCheckable(true);
+        setAttribute(Qt::WA_Hover);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+        setFixedSize(212, 178);
+        setFont(roleFont(font(), Tokens::label));
+        setMode(QStringLiteral("light"));
+    }
+    QString family() const { return family_; }
+    void setMode(const QString &mode) {
+        mode_ = mode;
+        for (const auto &theme : Tokens::themes)
+            if (family_ == QLatin1String(theme.family) && mode == QLatin1String(theme.variant)) theme_ = &theme;
+        if (theme_) {
+            setText(QString::fromUtf8(theme_->nameKo));
+            setAccessibleName(QString::fromUtf8(theme_->nameKo) + QStringLiteral(" 테마"));
+            setToolTip(QString::fromUtf8(theme_->summary));
+        }
+        update();
+    }
+protected:
+    bool event(QEvent *event) override {
+        if (event->type() == QEvent::HoverEnter || event->type() == QEvent::HoverLeave) update();
+        return QAbstractButton::event(event);
+    }
+    void paintEvent(QPaintEvent *) override {
+        if (!theme_) return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const auto &c = colors(this);
+        const auto &t = *theme_->colors;
+        const bool selected = isChecked();
+        const QRectF preview(1, 1, width() - 2, 120);
+        painter.setPen(QPen(rgb(selected ? c.accent : underMouse() ? c.strokeStrong : c.border), selected ? 2 : 1));
+        if (family_ == QLatin1String("heritage")) {
+            // Hiyori's clear day: sky to morning light (kokage-theme-families.json).
+            QLinearGradient sky(preview.topLeft(), preview.bottomRight());
+            const bool dark = mode_ == QLatin1String("dark");
+            sky.setColorAt(0, QColor(dark ? "#081430" : "#9FCDFF"));
+            sky.setColorAt(0.55, QColor(dark ? "#15305C" : "#D9ECFF"));
+            sky.setColorAt(1, QColor(dark ? "#3B4F8A" : "#FFF1DC"));
+            painter.setBrush(sky);
+        } else {
+            painter.setBrush(rgb(t.wall));
+        }
+        painter.drawRoundedRect(preview, 10, 10);
+        painter.setPen(Qt::NoPen);
+        // Glow (wallpaper accent) and the window.
+        QRadialGradient glow(preview.left() + 40, preview.bottom() - 30, 70);
+        glow.setColorAt(0, QColor::fromRgba(t.accentDeco).lighter(120));
+        glow.setColorAt(1, Qt::transparent);
+        painter.setBrush(glow);
+        painter.setOpacity(0.35);
+        painter.drawRoundedRect(preview, 10, 10);
+        painter.setOpacity(1);
+        const QRectF window(16, 12, width() - 32, 78);
+        painter.setBrush(rgb(t.window));
+        painter.drawRoundedRect(window, 6, 6);
+        painter.setBrush(rgb(t.selection));
+        painter.drawRoundedRect(QRectF(window.left() + 6, window.top() + 8, 36, 9), 3, 3);
+        painter.setBrush(rgb(t.border));
+        for (int i = 0; i < 3; ++i) painter.drawRoundedRect(QRectF(window.left() + 6, window.top() + 24 + i * 12, 30, 5), 2.5, 2.5);
+        painter.setBrush(rgb(t.surface));
+        painter.drawRoundedRect(QRectF(window.left() + 50, window.top() + 8, window.width() - 58, 30), 4, 4);
+        painter.drawRoundedRect(QRectF(window.left() + 50, window.top() + 44, window.width() - 58, 26), 4, 4);
+        painter.setBrush(rgb(t.accent));
+        painter.drawRoundedRect(QRectF(window.right() - 40, window.top() + 18, 28, 10), 3, 3);
+        painter.setBrush(rgb(t.chip));
+        painter.drawRoundedRect(QRectF(window.left() + 58, window.top() + 18, 40, 10), 3, 3);
+        // Taskbar along the bottom with the active-app indicator.
+        const QRectF bar(preview.left() + 1, preview.bottom() - 18, preview.width() - 2, 17);
+        QPainterPath clip;
+        clip.addRoundedRect(preview, 10, 10);
+        painter.save();
+        painter.setClipPath(clip);
+        painter.setBrush(rgb(t.bar));
+        painter.drawRect(bar);
+        painter.setBrush(rgb(t.border));
+        painter.drawRect(QRectF(bar.left(), bar.top(), bar.width(), 1));
+        for (int i = 0; i < 4; ++i) {
+            painter.setBrush(rgb(i == 0 ? t.accentDeco : t.strokeStrong));
+            painter.drawRoundedRect(QRectF(bar.left() + 10 + i * 16, bar.top() + 4, 10, 10), 2.5, 2.5);
+        }
+        painter.setBrush(rgb(t.accentDeco));
+        painter.drawRoundedRect(QRectF(bar.left() + 11, bar.bottom() - 2, 8, 2), 1, 1);
+        painter.restore();
+        // Name, summary and the radio mark.
+        painter.setPen(QPen(rgb(selected ? c.accent : c.strokeStrong), 1.5));
+        painter.setBrush(rgb(c.surface));
+        painter.drawEllipse(QPointF(10, 138), 8, 8);
+        if (selected) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(rgb(c.accent));
+            painter.drawEllipse(QPointF(10, 138), 4.5, 4.5);
+        }
+        painter.setPen(rgb(c.text));
+        painter.setFont(font());
+        painter.drawText(QRectF(26, 126, width() - 26, 24), Qt::AlignVCenter | Qt::AlignLeft, text());
+        painter.setPen(rgb(c.textSub));
+        painter.setFont(roleFont(font(), Tokens::small));
+        painter.drawText(QRectF(26, 150, width() - 26, 22), Qt::AlignVCenter | Qt::AlignLeft,
+                         painter.fontMetrics().elidedText(toolTip(), Qt::ElideRight, width() - 28));
+        if (keyboardFocus(this)) paintFocusRing(painter, preview, 10, rgb(c.focus));
+    }
+private:
+    QString family_;
+    QString mode_;
+    const Tokens::Theme *theme_ = nullptr;
+};
+
 // Physical arrangement preview for the 디스플레이 page.
 class ScreenPreview final : public QWidget {
 public:
@@ -259,8 +375,11 @@ class Control final : public QMainWindow {
     // existing LXQt/PipeWire tool row, labelled as such.
     const QHash<QString, QString> backendPrograms{{"display", "kokage-display"}, {"audio", "kokage-audio"},
                                                   {"input", "kokage-input"}, {"power", "kokage-power"},
-                                                  {"appearance", "kokage-taskbar"}};
+                                                  {"appearance", "kokage-taskbar"}, {"updates", "kokage-update"}};
     QHash<QString, Area *> backendAreas;
+    Segmented *modeChoice = nullptr;
+    QLabel *currentTheme = nullptr;
+    QList<FamilyTile *> familyTiles;
     // Sample-data and capture runs are read-only previews: every command that
     // could change the system (or launch a tool) is refused before it starts.
     bool sandbox = false;
@@ -902,6 +1021,96 @@ class Control final : public QMainWindow {
                 backendSet(id, {"set", QStringLiteral("autohide=%1").arg(on ? "true" : "false")}, on ? QStringLiteral("자동 숨김을 켰습니다") : QStringLiteral("자동 숨김을 껐습니다")); })));
             card->addRow(new SettingRow(QStringLiteral("고정 앱"), QStringLiteral("%1개 · 아이콘을 오른쪽 클릭해 고정 해제").arg(data["pinned"].toArray().size()), new QWidget));
             area->box->addWidget(card);
+        } else if (id == "updates") {
+            const auto k = data["kokage"].toObject();
+            const QString state = k["state"].toString("idle");
+            auto *card = new Card(QStringLiteral("Kokage 업데이트"), k["channel"].toString().isEmpty() ? QString() : QStringLiteral("채널: %1").arg(k["channel"].toString()));
+            auto *tiles = new QHBoxLayout;
+            tiles->setSpacing(12);
+            const QString installed = k["installed"].toString(installedRelease());
+            const QString latest = k["latest"].toString();
+            auto *now = new StatTile(QStringLiteral("설치된 버전"));
+            now->setValue(installed, {}, {});
+            auto *newest = new StatTile(QStringLiteral("최신 버전"));
+            const bool newer = !latest.isEmpty() && latest != installed;
+            newest->setValue(latest.isEmpty() ? QStringLiteral("—") : latest, {},
+                             k["checked_at"].isNull() ? QStringLiteral("아직 확인하지 않음")
+                                                      : QStringLiteral("확인: %1").arg(QDateTime::fromSecsSinceEpoch(k["checked_at"].toInteger()).toString(QStringLiteral("M월 d일 HH:mm"))),
+                             newer ? Tone::Accent : Tone::Success);
+            tiles->addWidget(now);
+            tiles->addWidget(newest);
+            card->body()->addLayout(tiles);
+            const bool busy = state == "checking" || state == "downloading" || state == "installing";
+            if (busy) {
+                const auto progress = k["progress"].toObject();
+                auto *bar = new ProgressBar;
+                bar->setRange(0, 100);
+                bar->setValue(progress["percent"].toInt());
+                const QString phase = state == "checking" ? QStringLiteral("확인하는 중") : state == "downloading" ? QStringLiteral("내려받는 중") : QStringLiteral("설치하는 중");
+                card->addRow(new SettingRow(QStringLiteral("%1 · %2%").arg(phase).arg(progress["percent"].toInt()),
+                                            QStringLiteral("이 창을 닫아도 계속됩니다. 설치 중에는 전원을 끄지 마세요."), bar));
+                QTimer::singleShot(1500, this, [this] { if (pages->currentIndex() == ids.indexOf("updates")) refreshBackend("updates"); });
+            }
+            if (state == "failed")
+                card->body()->addWidget(new InfoBar(Tone::Danger, QStringLiteral("업데이트하지 못했습니다 — 시스템은 바뀌지 않았습니다"), k["error"].toString()));
+            if (k["reboot_required"].toBool()) {
+                auto *info = new InfoBar(Tone::Warning, QStringLiteral("다시 시작하면 업데이트가 적용됩니다"), QStringLiteral("열린 문서를 저장한 뒤 다시 시작하세요."));
+                connect(info->addAction(QStringLiteral("다시 시작")), &QPushButton::clicked, this, [this] {
+                    if (guard(QStringLiteral("kokage-update reboot")) && ask(this, DialogKind::Confirm, QStringLiteral("지금 다시 시작할까요?"), QStringLiteral("저장하지 않은 문서는 닫히기 전에 각 앱이 물어봅니다."), QStringLiteral("다시 시작")))
+                        backendSet("updates", {"reboot"}, QStringLiteral("다시 시작합니다"));
+                });
+                card->body()->addWidget(info);
+            }
+            auto *actions = new QHBoxLayout;
+            auto *check = new Button(QStringLiteral("업데이트 확인"), Variant::Secondary, QStringLiteral("refresh"));
+            check->setEnabled(!busy);
+            connect(check, &QPushButton::clicked, this, [this] { backendSet("updates", {"check"}, QStringLiteral("업데이트를 확인했습니다")); });
+            actions->addWidget(check);
+            if (newer && !k["reboot_required"].toBool()) {
+                auto *install = new Button(QStringLiteral("%1 설치").arg(latest), Variant::Primary, QStringLiteral("download"));
+                install->setEnabled(!busy);
+                connect(install, &QPushButton::clicked, this, [this] { backendSet("updates", {"install"}, QStringLiteral("업데이트를 시작했습니다")); });
+                actions->addWidget(install);
+            }
+            actions->addStretch();
+            card->body()->addLayout(actions);
+            area->box->addWidget(card);
+            const auto changes = k["changelog"].toArray();
+            if (!changes.isEmpty()) {
+                auto *log = new Card(QStringLiteral("변경 내역"));
+                for (const auto &value : changes) {
+                    const auto entry = value.toObject();
+                    QStringList items;
+                    for (const auto &item : entry["items"].toArray()) items << QStringLiteral("· ") + item.toString();
+                    auto *row = new SettingRow(QStringLiteral("%1  %2").arg(entry["version"].toString(), entry["date"].toString()), items.join(QLatin1Char('\n')), new QWidget);
+                    log->addRow(row);
+                }
+                area->box->addWidget(log);
+            }
+            auto *history = new Card(QStringLiteral("업데이트 기록 · 되돌리기"));
+            const auto past = k["history"].toArray();
+            if (past.isEmpty()) history->body()->addWidget(note(QStringLiteral("아직 기록이 없습니다."), Tokens::body));
+            for (const auto &value : past) {
+                const auto entry = value.toObject();
+                const QString result = entry["result"].toString();
+                auto *tag = new Tag(result == "success" ? QStringLiteral("완료") : result == "rolled-back" ? QStringLiteral("되돌림") : QStringLiteral("실패"),
+                                    result == "success" ? Tone::Success : result == "rolled-back" ? Tone::Neutral : Tone::Danger);
+                history->addRow(new SettingRow(entry["version"].toString(), entry["date"].toString(), tag));
+            }
+            const auto rollback = k["rollback"].toObject();
+            if (rollback["available"].toBool()) {
+                auto *button = new Button(QStringLiteral("%1(으)로 되돌리기").arg(rollback["version"].toString()), Variant::Danger, {});
+                button->setEnabled(!busy);
+                connect(button, &QPushButton::clicked, this, [this, rollback] {
+                    if (guard(QStringLiteral("kokage-update rollback")) && ask(this, DialogKind::Destructive, QStringLiteral("%1(으)로 되돌릴까요?").arg(rollback["version"].toString()),
+                            QStringLiteral("이후 설치한 Kokage 업데이트가 취소됩니다. 사용자 파일은 그대로 둡니다. 다시 시작해야 끝납니다."), QStringLiteral("되돌리기")))
+                        backendSet("updates", {"rollback"}, QStringLiteral("되돌리기를 준비했습니다 — 다시 시작하면 적용됩니다"));
+                });
+                history->addRow(new SettingRow(QStringLiteral("이전 버전으로 되돌리기"), QStringLiteral("되돌릴 수 있는 버전: %1").arg(rollback["version"].toString()), button));
+            } else {
+                history->addRow(new SettingRow(QStringLiteral("이전 버전으로 되돌리기"), rollback["reason"].toString(QStringLiteral("되돌릴 수 있는 이전 버전이 없습니다")), new QWidget));
+            }
+            area->box->addWidget(history);
         } else if (id == "power") {
             auto *card = new Card(QStringLiteral("절전 · 잠금"));
             const QList<QPair<QString, QString>> minutes{{"60", "1분"}, {"120", "2분"}, {"300", "5분"}, {"600", "10분"}, {"900", "15분"}, {"1800", "30분"}, {"0", "안 함"}};
@@ -1070,15 +1279,57 @@ class Control final : public QMainWindow {
         page->finish();
     }
 
+    void updateCurrentTheme(const QString &family, const QString &variant) {
+        for (auto *tile : std::as_const(familyTiles)) tile->setChecked(tile->family() == family);
+        if (!currentTheme) return;
+        QString name = family;
+        for (const auto &entry : Tokens::themes) if (family == QLatin1String(entry.family)) name = QString::fromUtf8(entry.nameKo);
+        currentTheme->setText(QStringLiteral("지금 테마: %1 · %2").arg(name, variant == QLatin1String("dark") ? QStringLiteral("다크") : QStringLiteral("라이트")));
+    }
+    void applyTheme(const QString &family, const QString &variant) {
+        for (auto *tile : std::as_const(familyTiles)) tile->setEnabled(false);
+        if (modeChoice) modeChoice->setEnabled(false);
+        showMessage(Tone::Accent, QStringLiteral("테마 적용 중…"));
+        asyncCommand("kokage-azure", {variant, "--theme", family}, [this, family, variant](bool ok, QString output) {
+            for (auto *tile : std::as_const(familyTiles)) tile->setEnabled(true);
+            if (modeChoice) modeChoice->setEnabled(true);
+            if (ok) {
+                updateCurrentTheme(family, variant);
+                showMessage(Tone::Success, QStringLiteral("테마를 적용했습니다"), output.trimmed().left(200));
+            } else {
+                updateCurrentTheme(azureFamily(), azureVariant());
+                showMessage(Tone::Danger, QStringLiteral("적용하지 못했습니다 — 바꾸지 않았습니다"), output.trimmed().left(300));
+            }
+        });
+    }
+    QString installedRelease() const {
+        QFile file(QStringLiteral("/etc/kokage-release"));
+        if (fixtures.isEmpty() && file.open(QIODevice::ReadOnly)) {
+            const QString line = QString::fromUtf8(file.readLine()).trimmed();
+            if (!line.isEmpty()) return line;
+        }
+        return fixtures.isEmpty() ? QStringLiteral("알 수 없음") : QStringLiteral("Kokage OS 1.0 (예시)");
+    }
+    void refreshBackend(const QString &id) {
+        if (!backendAvailable(id)) return;
+        collect(id, QStringLiteral("cmd:") + backendPrograms.value(id), [this, id](QJsonObject data) { renderBackend(id, data); });
+    }
     QString azureVariant() const {
-        // No explicit choice yet: the session picked a scale from the panel's
-        // physical DPI (56kokage-kwin), so show the effective one.
         QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
-        if (QFile::exists(QDir::homePath() + QStringLiteral("/.config/kokage/xft-dpi")) && file.open(QIODevice::ReadOnly)) {
+        if (file.open(QIODevice::ReadOnly)) {
             const auto variant = QJsonDocument::fromJson(file.readAll()).object()["variant"].toString();
             if (variant == "light" || variant == "dark") return variant;
         }
         return isDark(this) ? QStringLiteral("dark") : QStringLiteral("light");
+    }
+    QString azureFamily() const {
+        QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
+        if (file.open(QIODevice::ReadOnly)) {
+            const auto family = QJsonDocument::fromJson(file.readAll()).object()["theme"].toString();
+            for (const auto &theme : Tokens::themes) if (family == QLatin1String(theme.family)) return family;
+        }
+        if (const auto *theme = themeFor(palette())) return QString::fromLatin1(theme->family);
+        return QStringLiteral("azure");
     }
     double azureScale() const {
         // No explicit choice yet: the session picked a scale from the panel's
@@ -1230,29 +1481,44 @@ class Control final : public QMainWindow {
     }
 
     void buildAppearance() {
-        auto *page = addPage("appearance", "palette", "개인화", "개인화", QStringLiteral("색 모드 · 글꼴 · 아이콘"));
-        auto *theme = new Card(QStringLiteral("색 모드"), QStringLiteral("바꾸기 전 설정은 자동으로 백업합니다"));
-        auto *tiles = new QHBoxLayout;
-        tiles->setSpacing(16);
+        auto *page = addPage("appearance", "palette", "개인화", "개인화", QStringLiteral("테마 · 밝기 · 작업 표시줄 · 글꼴"));
+        const QString family = azureFamily();
         const QString variant = azureVariant();
-        for (const auto &choice : {QPair<QString, QString>{"light", "Azure Light"}, QPair<QString, QString>{"dark", "Azure Dark"}}) {
-            auto *tile = new ThemeTile(choice.first, choice.second);
-            tile->setChecked(choice.first == variant);
-            themeTiles.append(tile);
-            tiles->addWidget(tile);
-            connect(tile, &QAbstractButton::clicked, this, [this, tile, choice] {
-                for (auto *t : std::as_const(themeTiles)) t->setChecked(t == tile);
-                for (auto *t : std::as_const(themeTiles)) t->setEnabled(false);
-                showMessage(Tone::Accent, QStringLiteral("%1 적용 중…").arg(choice.second));
-                asyncCommand("kokage-azure", {choice.first}, [this, choice](bool ok, QString output) {
-                    for (auto *t : std::as_const(themeTiles)) t->setEnabled(true);
-                    if (ok) showMessage(Tone::Success, QStringLiteral("%1을 적용했습니다").arg(choice.second), output.trimmed().left(200));
-                    else showMessage(Tone::Danger, QStringLiteral("적용하지 못했습니다 — 바꾸지 않았습니다"), output.trimmed().left(300));
-                });
-            });
+        auto *theme = new Card(QStringLiteral("테마"), QStringLiteral("누르면 바로 적용됩니다 · 바꾸기 전 설정은 자동으로 백업합니다"));
+        modeChoice = new Segmented({QStringLiteral("라이트"), QStringLiteral("다크")});
+        modeChoice->setCurrentIndex(variant == QLatin1String("dark") ? 1 : 0);
+        theme->addTrailing(modeChoice);
+        currentTheme = note({}, Tokens::body);
+        theme->body()->addWidget(currentTheme);
+        auto *grid = new FlowRow(212);
+        QStringList seen;
+        for (const auto &entry : Tokens::themes) {
+            const QString id = QString::fromLatin1(entry.family);
+            if (seen.contains(id)) continue;
+            seen << id;
+            auto *tile = new FamilyTile(id);
+            tile->setMode(variant);
+            tile->setChecked(id == family);
+            familyTiles.append(tile);
+            grid->addWidget(tile);
+            connect(tile, &QAbstractButton::clicked, this, [this, id] { applyTheme(id, modeChoice->currentIndex() == 1 ? "dark" : "light"); });
         }
-        tiles->addStretch();
-        theme->body()->addLayout(tiles);
+        theme->body()->addWidget(grid);
+        auto *restore = new Button(QStringLiteral("기본 테마로 (Azure 라이트)"), Variant::Secondary, QStringLiteral("refresh"));
+        connect(restore, &QPushButton::clicked, this, [this] { modeChoice->setCurrentIndex(0); applyTheme("azure", "light"); });
+        auto *actions = new QHBoxLayout;
+        actions->addWidget(restore);
+        actions->addStretch();
+        theme->body()->addLayout(actions);
+        theme->body()->addWidget(note(QStringLiteral("바뀌는 곳: 배경화면 · 작업 표시줄 · 시작 메뉴 · 창 제목줄 · 아이콘 · 설정 · 파일 · 기본 앱 · 알림 · 입력기 · 잠금 화면. "
+                                                     "로그인 화면은 모든 사용자가 함께 쓰는 시스템 화면이라 Azure 다크로 유지합니다. "
+                                                     "열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.")));
+        modeChoice->onChanged = [this](int index) {
+            const QString mode = index == 1 ? QStringLiteral("dark") : QStringLiteral("light");
+            for (auto *tile : std::as_const(familyTiles)) tile->setMode(mode);
+            applyTheme(azureFamily(), mode);
+        };
+        updateCurrentTheme(family, variant);
         page->content()->addWidget(theme);
         auto *more = new Card(QStringLiteral("글꼴 · 아이콘"));
         more->addRow(toolRow(QStringLiteral("글꼴 · 아이콘 · Qt / GTK 스타일"), QStringLiteral("기본 글꼴은 Pretendard입니다"), "lxqt-config-appearance"));
@@ -1348,7 +1614,20 @@ class Control final : public QMainWindow {
 
     void buildUpdates() {
         auto *page = addPage("updates", "refresh", "업데이트", "업데이트 · 소프트웨어", {}, nullptr, true);
-        auto *software = new Card(QStringLiteral("업데이트"), QStringLiteral("공식 Debian Stable · 보안 저장소"));
+        // Kokage online update (BACKENDS.md §3, kokage-update). Without the
+        // backend only the installed version is shown, read from the image.
+        addBackendArea("updates", page->content());
+        if (!backendAvailable("updates")) {
+            auto *kokage = new Card(QStringLiteral("Kokage 업데이트"), QStringLiteral("Kokage 자체 업데이트 (Debian 패키지와 별도)"));
+            auto *facts = new PropertyList;
+            facts->addRow(QStringLiteral("설치된 Kokage"), installedRelease());
+            kokage->body()->addWidget(facts);
+            kokage->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("온라인 업데이트는 아직 연결되지 않았습니다"),
+                QStringLiteral("최신 버전 확인 · 변경 내역 · 설치 · 되돌리기는 업데이트 서비스가 준비되면 이곳에 나타납니다. "
+                               "Debian 보안 업데이트는 아래에서 지금도 받을 수 있습니다."), true));
+            page->content()->addWidget(kokage);
+        }
+        auto *software = new Card(QStringLiteral("Debian 패키지 업데이트"), QStringLiteral("공식 Debian Stable · 보안 저장소"));
         updateCount = text({});
         software->body()->addWidget(updateCount);
         auto *open = tool(QStringLiteral("소프트웨어 설치 · 보안 업데이트"), "synaptic-pkexec", {}, Variant::Primary, QStringLiteral("download"));
