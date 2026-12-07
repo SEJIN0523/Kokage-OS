@@ -5,7 +5,12 @@ name: Kokage APT repository
 #   action=test        update test only (no secrets)
 #   action=export-key  print the PUBLIC key from the secret (to commit as kokage-archive-keyring.asc)
 #   action=publish     update test, then sign and publish
+# Started by pushing .ci/apt-repo-request.json ({"action","build_run_id","build_commit"}) on the
+# release branch (a workflow only on a feature branch cannot be dispatched), or manually.
 on:
+  push:
+    branches: [feat/v1-system]
+    paths: [.ci/apt-repo-request.json]
   workflow_dispatch:
     inputs:
       action:
@@ -27,17 +32,30 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    outputs:
+      action: ${{ steps.read.outputs.action }}
+      run: ${{ steps.read.outputs.run }}
+      commit: ${{ steps.read.outputs.commit }}
     steps:
-      - name: Validate inputs
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: read
         env:
           ACTION: ${{ inputs.action }}
           RUN: ${{ inputs.build_run_id }}
           COMMIT: ${{ inputs.build_commit }}
         run: |
+          if [ -z "$ACTION" ]; then
+            ACTION=$(python3 -c 'import json; print(json.load(open(".ci/apt-repo-request.json"))["action"])')
+            RUN=$(python3 -c 'import json; print(json.load(open(".ci/apt-repo-request.json")).get("build_run_id",""))')
+            COMMIT=$(python3 -c 'import json; print(json.load(open(".ci/apt-repo-request.json")).get("build_commit",""))')
+          fi
           case "$ACTION" in test|publish) [[ "$RUN" =~ ^[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]] ;; export-key) ;; *) exit 1 ;; esac
+          printf 'action=%s\nrun=%s\ncommit=%s\n' "$ACTION" "$RUN" "$COMMIT" >> "$GITHUB_OUTPUT"
   export-key:
     needs: check
-    if: inputs.action == 'export-key'
+    if: needs.check.outputs.action == 'export-key'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -53,7 +71,7 @@ jobs:
           gpg --armor --export
   update-test:
     needs: check
-    if: inputs.action == 'test' || inputs.action == 'publish'
+    if: needs.check.outputs.action == 'test' || needs.check.outputs.action == 'publish'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -62,8 +80,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-build-${{ inputs.build_commit }}
-          run-id: ${{ inputs.build_run_id }}
+          name: kokage-build-${{ needs.check.outputs.commit }}
+          run-id: ${{ needs.check.outputs.run }}
           github-token: ${{ github.token }}
           path: build
       - name: Version-to-version update in a disposable Debian 13 container
@@ -74,12 +92,12 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/debs:/in:ro" debian:trixie bash /src/scripts/ci/update-e2e.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: kokage-desktop-${{ inputs.build_commit }}
+          name: kokage-desktop-${{ needs.check.outputs.commit }}
           path: debs/*.deb
           retention-days: 7
   publish:
-    needs: update-test
-    if: inputs.action == 'publish'
+    needs: [check, update-test]
+    if: needs.check.outputs.action == 'publish'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -91,7 +109,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-desktop-${{ inputs.build_commit }}
+          name: kokage-desktop-${{ needs.check.outputs.commit }}
           path: debs
       - name: Sign and publish to gh-pages
         env:
