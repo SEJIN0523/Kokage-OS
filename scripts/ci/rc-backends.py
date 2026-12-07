@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import time
 
 def call(tool,*args,fail=None):
@@ -68,6 +69,13 @@ def check():
             call("input","set","touchpad.tap=true",fail={"UNSUPPORTED"})
     finally: call("input","set",f"keyboard.delay={delay}")
     print("RC_INPUT_ROUNDTRIP",flush=True)
+    print("RC_CAPTURE_GUARD_BEGIN",flush=True)
+    env=dict(os.environ,QT_QPA_PLATFORM="offscreen")
+    with tempfile.TemporaryDirectory() as capture:
+        guarded=subprocess.run(["kokage-control","--capture",capture,"--sandbox-check"],
+                               capture_output=True,text=True,timeout=12,env=env)
+        assert guarded.returncode==0 and "system actions refused" in guarded.stderr,guarded.stderr[-200:]
+    print("RC_CAPTURE_GUARD_PASS",flush=True)
     state=call("power","status")
     for key,value in (("idle_off_s",120),("idle_suspend_s",1800),("power_button","ask")):
         try:

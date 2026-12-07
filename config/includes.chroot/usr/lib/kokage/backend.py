@@ -66,7 +66,9 @@ def main():
             runtime = Path(os.environ["XDG_RUNTIME_DIR"])
             require(runtime.stat().st_uid == os.getuid(), "사용자 세션을 확인할 수 없습니다.", "PERMISSION")
             with (runtime / ("kokage-" + name + ".lock")).open("a") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                # The scheduled display recovery must survive overlapping user actions.
+                rollback = name == "display" and args[0] == "revert" and len(args) == 2
+                fcntl.flock(lock, fcntl.LOCK_EX if rollback else fcntl.LOCK_EX | fcntl.LOCK_NB)
                 result = commands[name](args, dry)
         print(json.dumps(result, ensure_ascii=False))
     except (Failure, OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired) as error:

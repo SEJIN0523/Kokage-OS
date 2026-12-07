@@ -71,6 +71,8 @@ if [ -e "$review/rc-review" ]; then
         echo KOKAGE_RC_GUI_ONLY
     fi
     echo 'KOKAGE_SCENE shutdown'
+    sleep 3
+    systemctl poweroff
     exit
 fi
 if [ -n "$dock" ]; then

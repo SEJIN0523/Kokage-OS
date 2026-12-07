@@ -278,3 +278,7 @@ Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. �
 - 최신 디자인 지시 반영: Claude 전담/“해 속의 그늘”, 로고·아이콘·색·글꼴 자산 동결 및 별도 교체 요청 대기. 추가 Light1x/Dark2x 디자인 비교 요청은 제출하지 않는다. 이미 실행 중이던47733866710/source3335a8c는 지시 이전의 임시 디자인·작은 그림자를 포함한 기준선이므로 원본 기능 검증/비교 이력으로만 보존하며 최종 디자인이나 새 정책 반영 ISO로 승인하지 않는다. 기존 자산 파일은 변경하지 않고 KWin 새 기본값/모드에서 blur/translucency/popup fade/shadow를 끄는 설정만 수정했다. 새 ISO 빌드를 이 지시만으로 실행하지 않는다.
 
 - Hiyori의 데스크톱 배터리 표시 사례를 기존 하드웨어 감지에 반영했다. scope=Device인 무선 마우스/키보드 배터리를 노트북 배터리로 보지 않도록 첫 로그인 기본값과 모드 추천을 수정했다. scope=System/미노출 배터리와 기존 사용자 설정은 보존한다. 합성 fixture PASS, Linux Shell fixture는 Source 검사에서 확인한다. 디자인 자산·전원 쓰기 정책 변경과 ISO 재실행은 없다.
+
+## 개인용 v1.0 RC 인수
+
+PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc를 분기했다. GUI ISO SHA-256 702257a40530a77a39bb7701282bff234920b76b58d25cfdf04936c6c9516e86을 로컬에서 확인하고 원본 ISO와 6개 VM 자료 묶음을 보존했다. PR #16의 752a021은 패키지부터 다시 빌드한다. Control Center는 기존 GUI 슬롯으로 세션 사용자 권한의 명령을 호출한다. 기존 유휴 잠금은 유지하고 Debian lxqt-powermanagement에 명시적으로 선택한 화면 끄기·절전용 KIdleTime 이벤트만 추가했다. 소스 패치는 scripts/packaging/independent-idle.patch이며 Debian 업데이트가 나오면 해당 버전에 재적용·검증한다. 실기기 조작 전 단계다.

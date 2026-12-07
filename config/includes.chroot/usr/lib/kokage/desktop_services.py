@@ -82,7 +82,11 @@ def apps(args,dry):
     role, ident = args[1:]
     require(re.fullmatch(r"[A-Za-z0-9_][\w.+-]*\.desktop",ident))
     from gi.repository import Gio
-    app = Gio.DesktopAppInfo.new(ident)
+    try:
+        app = Gio.DesktopAppInfo.new(ident)
+    except TypeError:
+        # PyGObject raises when the native constructor returns NULL.
+        app = None
     require(app is not None,"설치된 앱을 선택하세요.","UNSUPPORTED")
     mimes = ROLES[role]
     old = {mime:read(mime) for mime in mimes}

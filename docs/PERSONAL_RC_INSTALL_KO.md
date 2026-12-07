@@ -42,6 +42,14 @@ kokage-power status
 kokage-profile status
 ```
 
+CPU 부스트와 충전 한계는 읽기 전용으로 확인한다. 아래 경로 중 실제로 존재하는 값만 표시된다. Lenovo 펌웨어가 제공하는 보존 모드는 진단 보고서에도 기록된다.
+
+```sh
+for f in /sys/devices/system/cpu/cpufreq/boost /sys/devices/system/cpu/cpufreq/policy0/boost /sys/class/power_supply/BAT*/charge_control_*_threshold; do
+    if test -r "$f"; then printf '%s ' "$f"; cat "$f"; fi
+done
+```
+
 Radeon 하드웨어 렌더러, VA-API 프로필과 실제 영상 재생을 각각 확인한다. 마이크는 직접 녹음·재생한다. 덮개를 닫았다 열어 네트워크·터치패드·화면·재인증이 회복되는지 확인한다. 충전 한계 파일, EPP, CPU 부스트가 없는 기기는 미지원으로 기록한다. 배터리 방전 중, 같은 밝기·새로 고침 빈도·Wi-Fi·작업에서 먼저 Balanced를 측정한다.
 
 ```sh
