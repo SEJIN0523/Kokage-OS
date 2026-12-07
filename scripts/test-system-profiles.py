@@ -106,3 +106,32 @@ with tempfile.TemporaryDirectory() as folder:
     (config/'plasma-org.kde.plasma.desktop-appletsrc').write_text('plugin=org.kde.plasma.appmenu\n')
     p.apply('lite');assert unit['ActiveState']=='active' and unit['UnitFileState']=='static'
 print('PASS: Lite optional bridge stop/restore, leaving Lite, rollback to Lite, and existing global-menu preservation')
+
+with tempfile.TemporaryDirectory() as folder:
+    config=Path(folder)/'config';config.mkdir()
+    saved=b'[Compositing]\nLastFailureTimestamp=17\n\n[Windows]\nKeep=original\n'
+    (config/'kwinrc').write_bytes(saved)
+    def runner(args):
+        if args[0]=='kwriteconfig6':
+            path=Path(args[args.index('--file')+1])
+            path.write_bytes((path.read_bytes() if path.exists() else b'[KDE]\n')+b'# profile update\n')
+        return ''
+    p=module.Profiles(config,Path(folder)/'state',runner);p.capabilities=lambda:{'effects':'kwin'}
+    p.apply('lite')
+    path=config/'kwinrc'
+    # Actual observed KWin PostInit behavior: remove the now-successful probe.
+    path.write_bytes(path.read_bytes().replace(b'[Compositing]\nLastFailureTimestamp=17\n\n',b''))
+    p.restore()
+    assert path.read_bytes()==b'[Windows]\nKeep=original\n','stale failure timestamp resurrected'
+    path.write_bytes(saved);p.apply('eco')
+    path.write_bytes(path.read_bytes().replace(b'LastFailureTimestamp=17',b'LastFailureTimestamp=91'))
+    p.restore()
+    assert path.read_bytes()==saved.replace(b'LastFailureTimestamp=17',b'LastFailureTimestamp=91'),'current crash guard lost'
+    p.apply('balanced')
+    path.write_bytes(path.read_bytes().replace(b'Keep=original',b'Keep=later-user-edit'))
+    before=path.read_bytes()
+    try:p.restore()
+    except RuntimeError:pass
+    else:raise AssertionError('unrelated user change ignored with runtime timestamp')
+    assert path.read_bytes()==before
+print('PASS: KWin probe deletion/update preserved, stale crash guard never restored, unrelated edits still refused')

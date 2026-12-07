@@ -122,7 +122,11 @@ class Control final : public QMainWindow {
         if(data.contains("error")) box->addWidget(label(data["error"].toString()));
         if(id=="profiles") {
             const auto mode=data["mode"].toString();
-            auto *summary=card("현재 선택 · "+mode,"권장: "+data["recommendation"].toString(),"preferences-system-performance");
+            const auto definitions=data["modes"].toObject();
+            const auto selectedLabel=definitions[mode].toObject()["label"].toString(mode);
+            const auto recommended=data["recommendation"].toString();
+            const auto recommendedLabel=definitions[recommended].toObject()["label"].toString(recommended);
+            auto *summary=card("현재 선택 · "+selectedLabel,"권장: "+recommendedLabel,"preferences-system-performance");
             auto *l=qobject_cast<QVBoxLayout *>(summary->layout());
             l->addWidget(label(data["recommendation_reason"].toString("자동 적용하지 않습니다. 사용자의 선택을 유지합니다.")));
             if(data["pending_recovery"].toBool())l->addWidget(label("이전 적용이 중단됐습니다. 저장된 설정을 먼저 복원하세요."));

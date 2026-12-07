@@ -416,5 +416,13 @@
     }
   ],
   "final_design_approval": "PENDING",
-  "physical_hardware": "NOT TESTED"
+  "physical_hardware": "NOT TESTED",
+  "profile_restore_root_cause": {
+    "evidence_run": 47721741403,
+    "changed_key": "kwinrc Compositing/LastFailureTimestamp removed by compositor PostInit",
+    "source": "https://github.com/KDE/kwin/blob/v6.3.6/src/compositor_x11.cpp#L614",
+    "fix": "Preserve current KWin runtime timestamp/absence on restore; ignore only that known volatile key in change protection. All other byte/user-service changes still refuse restore.",
+    "local_regression": "PASS including observed failure data; timestamp deletion/update and later user edit protection",
+    "vm_fix": "NOT TESTED"
+  }
 }

@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import platform
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,9 +16,9 @@ MODES = {
                  'description':'기본 모드. 자연스러운 효과와 반응속도의 균형을 유지합니다.'},
     'performance': {'label':'Performance · 빠른 반응', 'animation':0.5, 'popups':True,
                     'description':'애니메이션을 짧게 합니다. 하드웨어 성능 정책은 자동 변경하지 않습니다.'},
-    'eco': {'label':'Eco · 효율', 'animation':0.5, 'popups':False,
+    'eco': {'label':'Eco · 에너지 효율', 'animation':0.5, 'popups':False,
             'description':'움직임·합성 효과를 절제합니다. 실제 에너지 효과는 기기별 측정이 필요합니다.'},
-    'lite': {'label':'Lite · 간결', 'animation':0.0, 'popups':False,
+    'lite': {'label':'Lite · 자원 절약', 'animation':0.0, 'popups':False,
              'description':'효과와 미사용 전역 메뉴 중계기를 줄여 실제 자원을 확보합니다. 필수 서비스는 유지합니다.'},
 }
 MENU_UNIT='plasma-gmenudbusmenuproxy.service'
@@ -46,6 +47,50 @@ def read_json(path, default):
     if not isinstance(value,dict):
         raise ValueError('invalid profile state')
     return value
+
+
+def kwin_runtime(data):
+    """Separate only KWin's OpenGL probe timestamp, never user preferences.
+
+    KWin 6.3 compositor_x11.cpp writes this before GL initialization and removes
+    it after success. Restoring an old timestamp can revive a stale crash guard.
+    Unknown keys, comments and all other bytes remain protected as before.
+    """
+    if data is None:return None,None
+    kept=[];runtime=None
+    for block in re.split(rb'(?m)(?=^\[)',data):
+        lines=block.splitlines(keepends=True)
+        if not lines or lines[0].strip()!=b'[Compositing]':kept.append(block);continue
+        body=[];removed=False
+        for line in lines[1:]:
+            if line.startswith(b'LastFailureTimestamp='):
+                if runtime is not None:raise ValueError('duplicate KWin runtime timestamp')
+                runtime=line.rstrip(b'\r\n')+b'\n'
+                removed=True
+            else:body.append(line)
+        if not removed or any(line.strip() for line in body):kept.append(lines[0]+b''.join(body))
+    return b''.join(kept),runtime
+
+
+def preference_bytes(name,data):
+    return kwin_runtime(data)[0] if name=='kwinrc' else data
+
+
+def restore_bytes(name,saved,current):
+    if name!='kwinrc':return saved
+    restored,_=kwin_runtime(saved);_,runtime=kwin_runtime(current)
+    if runtime is None:return restored
+    # Keep the original group's position and comments when it existed. If it
+    # did not, add a separate runtime-only group after the file's preamble.
+    blocks=re.split(rb'(?m)(?=^\[)',saved or b'')
+    for index,block in enumerate(blocks):
+        lines=block.splitlines(keepends=True)
+        if lines and lines[0].strip()==b'[Compositing]':
+            body=b''.join(line for line in lines[1:] if not line.startswith(b'LastFailureTimestamp='))
+            blocks[index]=lines[0].rstrip(b'\r\n')+b'\n'+runtime+body;return b''.join(blocks)
+    if blocks[0] and not blocks[0].endswith(b'\n'):blocks[0]+=b'\n'
+    blocks.insert(1,b'[Compositing]\n'+runtime+b'\n')
+    return b''.join(blocks)
 
 
 def power_source(root=Path('/sys/class/power_supply')):
@@ -189,11 +234,12 @@ class Profiles:
         self.set_service(snapshot.get('menu_service',{}))
         for name in ('kdeglobals','kwinrc'):
             path=self.config/name
-            data=snapshot[name]
+            data=base64.b64decode(snapshot[name],validate=True) if snapshot[name] is not None else None
+            data=restore_bytes(name,data,path.read_bytes() if path.exists() else None)
             if data is None:
                 path.unlink(missing_ok=True)
             else:
-                atomic(path,base64.b64decode(data,validate=True))
+                atomic(path,data)
         atomic(self.state/'current.json',json.dumps(snapshot['previous_state']))
         self.run(['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'])
 
@@ -254,8 +300,9 @@ class Profiles:
                 raise RuntimeError('이전 버전의 복원 지점입니다. 현재 설정을 덮어쓰지 않았습니다.')
             for name,data in applied.items():
                 current=self.config/name
-                actual=base64.b64encode(current.read_bytes()).decode() if current.exists() else None
-                if actual!=data:
+                actual=current.read_bytes() if current.exists() else None
+                expected=base64.b64decode(data,validate=True) if data is not None else None
+                if preference_bytes(name,actual)!=preference_bytes(name,expected):
                     raise RuntimeError('모드 적용 후 다른 설정이 변경되어 복원을 중단했습니다. 현재 설정과 백업을 보존했습니다.')
         self.restore_snapshot(snapshot)
         pending.unlink(missing_ok=True)

@@ -69,3 +69,5 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - BIOS Lite 순환의 설정 복원은 후속 KConfig 파일 변경을 감지해 안전하게 거부(FAIL). 사용자 변경 보호를 제거하지 않고 기존 ISO47721741403에서 실제 기대/관측 차이를 확인한다. 현재 순 Lite 자원 절감량은 NOT TESTED.
 - UEFI 앱 수집기는 추가 모드 측정30초가 기존240초 예산에 포함되지 않아 control-updates 뒤 종료돼 전체FAIL. 기존 브라우저 BadWindow 수집 오류는 해당 실행에서 재현되지 않았으나 전체 앱 PASS로 표기하지 않는다. 설치 예산은 변경하지 않고 추가 측정30초만 수집 예산에 반영한다.
 - 같은 새 이미지의 BIOS/UEFI 설치·실제 로그인·PAM 오인증/정상 인증·자동 잠금·실제 S3/화면/재인증, UEFI 종료 PASS. 기존 VirtIO S3 및 다기종 실기기/SecureBoot 미검증은 유지한다. 최종 디자인/실사용 승인은 별도다.
+
+- 복원 거부 원인 확인: 47721741403의 원본 차이는 KWin OpenGL 초기화용 `Compositing/LastFailureTimestamp` 삭제뿐이다. 공식 KWin6.3 소스의 정상 런타임 갱신과 일치한다. 해당 키만 보호 비교에서 분리하고 복원 시 현재 런타임 값/부재를 보존한다. 그 밖의 설정/서비스 사용자 변경은 기존대로 거부한다. 실제 실패 데이터 및 삭제/갱신·후속 사용자 키 보존 fixture PASS, 수정 이미지의 실제 VM 검증은 후속이다.
