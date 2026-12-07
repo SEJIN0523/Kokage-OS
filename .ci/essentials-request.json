@@ -1,1 +1,1 @@
-{"scope":"build","firmware":"both","revision":"v3-shell-grub-preview","visual_profiles":[{"theme":"dark","scale":1},{"theme":"light","scale":1.25},{"theme":"dark","scale":1.5},{"theme":"light","scale":2}]}
+{"scope":"regression","firmware":"both","revision":"personal-v1-rc-xdg-associations"}

@@ -54,6 +54,27 @@ geom() {
 python3 "$review/panel-geometry.py" > "$review/panels.json" 2>&1 || true
 dock=$(python3 -c "import json;p=json.load(open('$review/panels.json'))['panels'];d=max(p,key=lambda r:r['y']);print(d['x'],d['y'],d['width'],d['height'],sep=',')" 2>/dev/null || true)
 dockclick=$(echo "$dock" | awk -F, '{print $1+$4/2, $2+$4/2}')
+if [ -e "$review/rc-review" ]; then
+    # Retain the original 20+30s measurement above, before any writes or probes.
+    for page in display audio input power; do
+        kokage-control --page "$page" & pid=$!
+        settle 3
+        geom "control-$page"
+        mark "control-$page" 2
+        kill "$pid"
+        wait "$pid" || true
+    done
+    if [ "$(cat "$review/ui-scale")" = 1 ]; then
+        # Writes and recovery are exercised once; 150% needs the GUI regression.
+        if python3 "$review/rc-backends.py"; then echo KOKAGE_RC_PASS; else echo KOKAGE_RC_FAIL; fi
+    else
+        echo KOKAGE_RC_GUI_ONLY
+    fi
+    echo 'KOKAGE_SCENE shutdown'
+    sleep 3
+    systemctl poweroff
+    exit
+fi
 if [ -n "$dock" ]; then
     # shellcheck disable=SC2086
     tool mousemove $dockclick click 1

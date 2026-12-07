@@ -1,0 +1,43 @@
+--- a/src/idlenesswatcher.h
++++ b/src/idlenesswatcher.h
+@@ -48,6 +48,8 @@
+     void setDpmsTimeouts(bool restore);
+ 
+     PowerManagementSettings mPSettings;
++    int mExtraOff = -1;
++    int mExtraSuspend = -1;
+     int mIdleACWatcher;
+     int mIdleBatteryWatcher;
+     int mIdleBacklightWatcher;
+--- a/src/idlenesswatcher.cpp
++++ b/src/idlenesswatcher.cpp
+@@ -113,6 +113,14 @@
+ 
+ void IdlenessWatcher::setup()
+ {
++    // Independent, opt-in deadlines. Leave LXQt's existing lock action intact.
++    const auto deadline = [this](const QString &key) {
++        const int seconds = mPSettings.value(key, 0).toInt();
++        return seconds >= 60 && seconds <= 3600
++            ? KIdleTime::instance()->addIdleTimeout(seconds * 1000) : -1;
++    };
++    mExtraOff = deadline(QStringLiteral("kokageScreenOffSeconds"));
++    mExtraSuspend = deadline(QStringLiteral("kokageSuspendSeconds"));
+     if(mPSettings.isIdlenessWatcherEnabled()) {
+         QTime ACtime = mPSettings.getIdlenessACTime();
+         int ACmsecs = (ACtime.second() + ACtime.minute() * 60) * 1000;
+@@ -175,6 +183,14 @@
+         }
+     }
+ 
++    if (identifier == mExtraOff) {
++        doAction(LXQt::Power::PowerMonitorOff);
++        return;
++    }
++    if (identifier == mExtraSuspend) {
++        doAction(LXQt::Power::PowerSuspend);
++        return;
++    }
+     if(identifier == mIdleACWatcher) {
+         if (mDischarging) {
+             return;

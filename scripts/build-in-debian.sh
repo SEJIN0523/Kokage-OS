@@ -56,6 +56,8 @@ mkdir -p config/includes.chroot/usr/share/nm-tray
 bash scripts/build-control.sh native/kokage-control
 install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
 if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
+bash scripts/build-power-package.sh
+chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,bluetooth,network,default-apps,updates}
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
@@ -63,24 +65,38 @@ test "${#images[@]}" -eq 1
 cp "${images[0]}" /out/kokage-amd64.iso
 cp -- *.packages /out/
 cp -- config/{binary,bootstrap,chroot,common,source} /out/
-cp chroot/etc/apt/sources.list /out/apt-sources.list
-chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
-chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
-chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${Depends}\t\${Pre-Depends}\t\${Recommends}\t\${db:Status-Status}\n" | awk -F '\t' '$7=="installed"{print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6}' > /out/package-dependencies.tsv
+# Inspect exactly the filesystem that will boot. live-build may restore its
+# temporary chroot after packing, and Debian supports both APT source formats.
+root=$(mktemp -d /tmp/kokage-packed-root.XXXXXX)
+mount -t squashfs -o loop,ro binary/live/filesystem.squashfs "$root"
+trap 'umount "$root"' EXIT
+{
+    for source in "$root"/etc/apt/sources.list "$root"/etc/apt/sources.list.d/*.{list,sources}; do
+        if [ -f "$source" ]; then
+            printf '# %s\n' "${source#"$root"}"
+            cat "$source"
+            printf '\n'
+        fi
+    done
+} > /out/apt-sources.list
+test -s "$root/usr/share/kokage/defaults/debian.sources"
+chroot "$root" dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
+chroot "$root" dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
+chroot "$root" dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${Depends}\t\${Pre-Depends}\t\${Recommends}\t\${db:Status-Status}\n" | awk -F '\t' '$7=="installed"{print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6}' > /out/package-dependencies.tsv
 # Inspect the shipped kernel and firmware, independently of emulated hardware.
-kernel=$(basename "$(find chroot/lib/modules/ -mindepth 1 -maxdepth 1 -type d -print -quit)")
+kernel=$(basename "$(find "$root"/lib/modules/ -mindepth 1 -maxdepth 1 -type d -print -quit)")
 for module in amdgpu i915 xe iwlwifi btusb snd_hda_intel snd_sof_pci_intel_tgl nvme; do
-    chroot chroot modinfo -k "$kernel" -F filename "$module"
+    chroot "$root" modinfo -k "$kernel" -F filename "$module"
 done > /out/hardware-modules.txt
 for driver in radeonsi iris; do
-    test -e "chroot/usr/lib/x86_64-linux-gnu/dri/${driver}_dri.so"
+    test -e "$root/usr/lib/x86_64-linux-gnu/dri/${driver}_dri.so"
 done
-find chroot/usr/lib/firmware -type f -printf '%P\n' | sort > /out/firmware-files.txt
-du -sb chroot > /out/rootfs-size.txt
+find "$root"/usr/lib/firmware -type f -printf '%P\n' | sort > /out/firmware-files.txt
+du -sb "$root" > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
 stat -c '%s' /out/kokage-amd64.iso > /out/iso-size-bytes.txt
 # Retain per-package redistribution notices in the filesystem, and list them.
-find chroot/usr/share/doc -name copyright -printf '%P\n' | sort > /out/copyright-index.txt
+find "$root"/usr/share/doc -name copyright -printf '%P\n' | sort > /out/copyright-index.txt
 # Development image size is measured, not an OS quality gate.
 # Hosting limits are checked separately before an approved public release.
 (cd /out && sha256sum kokage-amd64.iso > SHA256SUMS)
@@ -89,10 +105,12 @@ grep -q BIOS /out/boot-catalog.txt
 grep -q UEFI /out/boot-catalog.txt
 test -s binary/install/vmlinuz
 test -s binary/install/initrd.gz
-python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
+python3 scripts/assert-clean-image.py "$root" > /out/iso-safety.json
 python3 scripts/audit-boot-signatures.py binary > /out/secure-boot.json
 test ! -e binary/preseed.cfg
 test ! -e binary/kokage-ci
+umount "$root"
+trap - EXIT
 # Compiler and test program belong only to the disposable builder / CI artifact.
 apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libgtk-3-dev x11-xserver-utils xdotool xclip ffmpeg
 mkdir -p /out/ci-bundle

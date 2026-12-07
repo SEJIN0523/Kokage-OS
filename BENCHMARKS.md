@@ -1,5 +1,19 @@
 # Benchmarks
 
+## 개인용 v1.0 RC · 전체 빌드 6c2d9b5
+
+GitHub 표준 Ubuntu 러너, KVM 2 vCPU, 메모리 4 GiB, VirtIO VGA, 1920×1200 Light 100% Live 세션. 동일한 측정 스크립트로 데스크톱 진입 뒤 20초 안정화 및 30초 표본을 수집하고 같은 순서로 Control Center를 열었다.
+
+| 지표 | Claude 인계 기준 | 보존한 최종 GUI 47821544261 | 통합 RC 47840554688 |
+|---|---:|---:|---:|
+| 사용 RAM (MiB) | 640.8 | 643.2 | 640.5 |
+| 세션 PSS (MiB) | 334.6 | 319.6 | 334.1 |
+| 세션 프로세스 | 22 | 22 | 22 |
+| Control Center PSS (MiB) | 17.7 | 17.6 | 17.6 |
+| Control Center 표시 시간 (ms) | 530 | 519 | 523 |
+
+각 실행의 단일 표본이다. 사용 중인 하드웨어나 전력량은 이 VM 수치로 추정하지 않는다. PSU와 배터리 효율은 실기기에서 별도 측정한다. [최종 GUI 원본](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47821544261) · [통합 RC 원본](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47840554688)
+
 ## GUI v1 후보 대 기본 ISO — 실제 LXQt + KWin 세션 유휴 비용 (2026-12-07)
 
 [Actions 47818057691](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47818057691), QEMU · 1920×1200 · 100% · 같은 장면. 기본 = `7cfab2b` ISO, 후보 = `edf1044`로 다듬은 ISO. 로그인 후 20초 뒤 30초 측정, 세션 사용자 프로세스 기준.

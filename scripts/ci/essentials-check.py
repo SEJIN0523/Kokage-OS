@@ -209,16 +209,17 @@ def files():
     assert hashlib.sha256(renamed.read_bytes()).hexdigest()==digest
     scene('files-korean-rename')
     key('ctrl+t');navigate(str(source));key('ctrl+w')
+    wait(lambda: moved.name in xdo('getwindowname',window))
     # Native conflict dialog: cancel must not overwrite either file.
-    key('ctrl+a');key('ctrl+c');navigate(str(source));key('ctrl+v')
+    wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
     # Different name first: creates the renamed copy; then a real conflict.
     conflict = source / renamed.name;wait(conflict.exists)
     conflict.write_text('KEEP ORIGINAL',encoding='utf-8')
-    navigate(str(moved));key('ctrl+a');key('ctrl+c');navigate(str(source));key('ctrl+v')
+    navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
     scene('files-conflict')
     key('Escape')
     assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
-    navigate(str(moved));key('ctrl+a');key('ctrl+c');navigate(str(source));key('ctrl+v')
+    navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
     scene('files-overwrite-confirmation');key('Return')
     wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
     assert renamed.exists()
@@ -570,7 +571,7 @@ def profiles():
 
 def settings():
     timed=run(['python3',str(ROOT/'app-timing.py'),'--control-only'])
-    assert timed.returncode==0
+    assert timed.returncode==0, timed.stderr[-350:]
     RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
     pages=['system','storage','power','network','appearance','updates']
     if any((Path('/usr/share/kokage')/name).exists() for name in ('plasma-session','kwin-session')):pages.append('profiles')

@@ -136,6 +136,23 @@ def main():
     for path in sorted(out.glob(f"{args.tag}-*.png")):
         emit(path.stem, path)
     print(f"scenes: {' '.join(seen) or 'none'}")
+    if (args.bundle / "rc-review").exists():
+        transcript = (out / "scenes.log").read_text(errors="replace")
+        scale = (args.bundle / "ui-scale").read_text().strip()
+        expected = "KOKAGE_RC_PASS" if scale == "1" else "KOKAGE_RC_GUI_ONLY"
+        pages = {"control-" + page for page in ("audio", "display", "power", "input")}
+        visible = set()
+        pattern = r"^KOKAGE_GEOM (\S+) window=(\d+),(\d+),(\d+),(\d+) dock=(\d+),(\d+),(\d+),(\d+)"
+        for match in re.finditer(pattern, transcript, re.MULTILINE):
+            x, y, width, height, dx, dy, dw, dh = map(int, match.groups()[1:])
+            fits = width > 0 and height > 0 and x + width <= 1920 and y + height <= 1200
+            clear = x + width <= dx or dx + dw <= x or y + height <= dy or dy + dh <= y
+            if fits and clear and dw > 0 and dh > 0:
+                visible.add(match[1])
+            else:
+                print("Window outside the display or overlapping the dock:", match[0])
+        passed = expected in transcript.splitlines() and pages <= visible and pages <= set(seen)
+        raise SystemExit(0 if passed else 1)
     raise SystemExit(0 if len(seen) >= 5 else 1)
 
 
