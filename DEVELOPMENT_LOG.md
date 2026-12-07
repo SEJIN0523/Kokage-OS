@@ -1,5 +1,11 @@
 # Development log
 
+## GUI 구현 2단계 — 실제 LXQt + KWin 세션 반복 검토
+
+작업 환경에서 Qt 앱을 X11로 띄울 수 없어 GitHub Actions에서 기존 ISO를 다듬고 QEMU로 부팅해 장면별 QMP 캡처를 받는 `gui-review.yml`을 만들었다. 아티팩트 내려받기가 막혀 있어 캡처를 작은 JPEG로 작업 로그에 넣고 로컬에서 되살렸다. 첫 두 번은 장면 표시가 직렬 콘솔에 닿지 않아 실패했고(실제 원인: 사용자 세션이 ttyS0에 쓸 수 없음) 두 번째 직렬 포트로 바꿔 해결했다.
+실제 화면에서 찾은 문제: KWin 단추 크기 4(매우 큼) · 가운데 제목 · 핀, 다크 도크가 배경과 같은 색, 알림이 도크 위에 겹침, 파일이 아이콘 보기 · 탭 막대 · 경로 입력란, 로그인 상자에 GTK 기본 모양(빌드 단계 stage-design이 GTK CSS를 덮어써 카드 CSS가 사라짐), Plymouth에 unit 이름 노출, 저장 공간 통계 단위 섞임. 모두 고쳐 다시 캡처했다.
+로컬 Qt 6.8.2 소스 빌드에서 `QObject::findChildren`이 0을 돌려주는 현상이 있어(Debian Qt에서는 정상) 예시 모드 검사는 `children()` 순회로 구현했다.
+
 ## GUI 구현 1단계 — UI Kit와 Control Center (Claude Code)
 
 PR #10 `7cfab2b`에서 `feat/claude-gui`를 만들고 PR #14 디자인을 적용했다. 작업 환경에 Qt 개발 패키지가 없고 패키지 설치가 막혀 있어 Qt 6.8.2 qtbase · qtsvg를 소스에서 직접 빌드(offscreen, `/opt/qt6`)해 실제 위젯을 그려 확인했다. Debian 13의 Qt와 같은 버전이다.

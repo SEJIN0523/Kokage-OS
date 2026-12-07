@@ -1,5 +1,14 @@
 # Project status
 
+## GUI 구현 2단계 — 스타일 통일과 실제 세션 확인 (2026-12-07, `feat/claude-gui`)
+
+- **Kokage Qt 스타일 = UI Kit 그리기 — IMPLEMENTED**: LXQt + KWin 세션의 모든 Qt 앱(PCManFM-Qt, LXQt 도구, KWrite, QTerminal 등) 표준 컨트롤을 UI Kit 그리기 함수로 그린다. 사용자 정의 팔레트도 같은 역할로 옮긴다.
+- **실제 세션 검증 — PASS(시각 검토)**: `gui-review.yml`이 검증된 `7cfab2b` ISO를 현재 소스로 다듬어(패키지 · 커널 · 설치기 재사용) QEMU에서 런처 · Control Center 6쪽 · 키보드 포커스 · 파일 · 알림 · 한글 입력/후보 · 앱 · 세션 끝내기 · 잠금(틀린 암호 · 해제) · 로그인 · 부팅/종료 화면을 라이트 1× · 다크 2×로 캡처했다. 잠금 해제와 화면 전환이 모두 끝까지 진행됐다.
+- **세션 마감 — IMPLEMENTED**: KWin 제목줄(작은 단추 · 왼쪽 제목 · 핀 없음), 위쪽 띠(코카게 칩 · 날짜 시계), 도크 섬(다크 대비), 런처 QSS, 알림 위치, 파일 기본값(경로 단추 · 자세히 보기 · 열), 세션 끝내기 카드, 로그인 카드 CSS, 잠금 표시기, Plymouth 상태 문구.
+- **예시 데이터 · 캡처 격리 — PASS**: 모든 시스템 명령을 실행 전에 막고 `--sandbox-check`로 CI에서 확인.
+- 백엔드 연결 규격: `native/kokage-control/BACKENDS.md` (Codex).
+- 실기기 · 설치 회귀 · 전력은 NOT TESTED(이번 범위 밖). VM 화면은 실기기 결과가 아니다.
+
 ## GUI 구현 — Claude Code 전담 (2026-12-07, `feat/claude-gui`)
 
 역할 변경: 실제 GUI 구현과 시각 품질은 Claude Code가 맡는다. PR #10 `7cfab2b`에서 분기한 독립 브랜치이며 PR #10과 검증된 ISO는 건드리지 않는다. PR #14(v4) 디자인을 함께 반영했다.
