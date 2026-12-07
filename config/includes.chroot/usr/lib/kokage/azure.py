@@ -210,7 +210,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         # Files as designed: breadcrumb path bar, tab bar only with 2+ tabs, details view.
         ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','ShowTabClose':'true','PathBarButtons':'true','LastWindowWidth':960,'LastWindowHeight':600,'SplitterPos':200,
                                   'SidePaneMode':'places'},
-                       'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},
+                       # Columns as designed: name, type, size, modified (hide created/deleted/owner/group).
+                       'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20,'HiddenColumns':'4, 5, 6, 7'},
                        'System': {'SuCommand':''},
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},

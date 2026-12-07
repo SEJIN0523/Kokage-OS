@@ -33,8 +33,20 @@ fun service_status(status) {
     else if (unit) update_status("시스템을 준비하는 중 · Esc: 상세 정보");
     else update_status(status);
 }
+fun display_message(text) {
+    # systemd also reports bare unit names (console-setup.service,
+    # run-live-medium.mount) as messages. Text with spaces is shown as written.
+    message_text = String(text);
+    bare = 1;
+    for (index = 0; index < message_text.Length(); index++) {
+        char = message_text.CharAt(index);
+        if (char == " " || char == "\n" || char == "\t") bare = 0;
+    }
+    if (bare && message_text.Length() > 0) update_status("시스템을 준비하는 중 · Esc: 상세 정보");
+    else update_status(text);
+}
 Plymouth.SetUpdateStatusFunction(service_status);
-Plymouth.SetDisplayMessageFunction(update_status);
+Plymouth.SetDisplayMessageFunction(display_message);
 fun display_password(prompt, bullets) {
     text = prompt + " ";
     for (i = 0; i < bullets; i++) text += "*";

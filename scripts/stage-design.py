@@ -26,6 +26,7 @@ def greeter_css(c):
 #login_window entry:focus {{ border: 2px solid {c['focus']}; padding: 5px 11px; }}
 #login_window combobox button {{ min-height: 20px; padding: 6px 10px; border-radius: 8px; border: 1px solid {c['strokeStrong']}; background-image: none; background-color: {c['controlBg']}; color: {c['text']}; }}
 #login_button {{ background-image: none; background-color: {c['accent']}; color: {c['onAccent']}; border: 0; border-radius: 8px; min-height: 28px; padding: 6px 22px; font-weight: 600; box-shadow: none; }}
+#login_button label {{ color: {c['onAccent']}; font-weight: 600; }}
 #login_button:hover {{ background-color: {c['accentHover']}; }}
 #login_button:active {{ background-color: {c['accentPressed']}; }}
 #cancel_button {{ background-image: none; background-color: transparent; color: {c['textSub']}; border: 0; box-shadow: none; }}

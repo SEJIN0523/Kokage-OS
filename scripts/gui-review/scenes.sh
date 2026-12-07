@@ -48,6 +48,11 @@ fcitx5-remote -o 2>/dev/null; fcitx5-remote -s hangul 2>/dev/null
 tool type --delay 120 'gksrmf'; settle 1; mark ime-hangul 2
 tool key F9; settle 1; mark ime-candidates 2
 tool key Escape; fcitx5-remote -c 2>/dev/null; kill "$pid" 2>/dev/null; settle 1
+for app in qterminal screengrab qalculate-qt lximage-qt; do
+    command -v "$app" >/dev/null || continue
+    "$app" & pid=$!
+    settle 4; mark "app-$app" 2; kill "$pid" 2>/dev/null; settle 1
+done
 lxqt-leave & settle 3; mark leave-dialog 2; tool key Escape; settle 1
 lxqt-config-appearance & pid=$!; settle 4; mark lxqt-appearance 2; kill "$pid" 2>/dev/null; settle 1
 loginctl lock-session 2>/dev/null || kokage-lock 2>/dev/null &
