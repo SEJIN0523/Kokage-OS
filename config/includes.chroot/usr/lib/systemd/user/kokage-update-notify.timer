@@ -1,0 +1,11 @@
+[Unit]
+Description=Kokage: daily check for pending updates (notification only)
+
+[Timer]
+OnStartupSec=20min
+OnUnitActiveSec=1d
+RandomizedDelaySec=30min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

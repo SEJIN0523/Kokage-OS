@@ -1,3 +1,15 @@
+[Hotkey]
+# 전환 키를 누를 때마다 영어 <-> 한글 (두 입력기 사이만 오감)
+EnumerateWithTriggerKeys=True
+
 [Hotkey/TriggerKeys]
+# 한/영 키가 있는 키보드, 오른쪽 Alt(노트북), Ctrl+Space
 0=Hangul
-1=Control+space
+1=Alt_R
+2=Control+space
+
+[Behavior]
+# 오른쪽 Alt = 한/영, 오른쪽 Ctrl = 한자 (한국어 키보드 배치 관례).
+# Fcitx5가 키보드 배치를 다시 적용할 때도 이 옵션을 유지한다.
+OverrideXkbOption=True
+CustomXkbOption=korean:ralt_hangul,korean:rctrl_hanja

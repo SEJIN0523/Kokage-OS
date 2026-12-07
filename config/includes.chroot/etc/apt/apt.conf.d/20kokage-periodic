@@ -1,0 +1,7 @@
+// Kokage: Debian's own apt-daily.timer refreshes the package lists once a day,
+// so the update check needs no Kokage service. Nothing is downloaded or installed
+// automatically — the user installs from Control Center → 업데이트.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "0";
+APT::Periodic::AutocleanInterval "0";

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Kokage 온라인 업데이트. 동작마다 실행 파일과 첫 인수를 고정한다(다른 인수는 거부). -->
+<policyconfig>
+  <vendor>Kokage OS</vendor>
+  <action id="org.kokage.update.refresh">
+    <description>Refresh the list of available updates</description>
+    <description xml:lang="ko">업데이트 목록 새로 고치기</description>
+    <message>Authentication is required to refresh the update list</message>
+    <message xml:lang="ko">업데이트 목록을 새로 고치려면 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">refresh</annotate>
+  </action>
+  <action id="org.kokage.update.install">
+    <description>Install system updates</description>
+    <description xml:lang="ko">시스템 업데이트 설치</description>
+    <message>Authentication is required to install updates</message>
+    <message xml:lang="ko">업데이트를 설치하려면 관리자 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install</annotate>
+  </action>
+  <action id="org.kokage.update.rollback">
+    <description>Return to the packages from before the last update</description>
+    <description xml:lang="ko">마지막 업데이트 이전으로 되돌리기</description>
+    <message>Authentication is required to undo the last update</message>
+    <message xml:lang="ko">업데이트를 되돌리려면 관리자 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">rollback</annotate>
+  </action>
+</policyconfig>

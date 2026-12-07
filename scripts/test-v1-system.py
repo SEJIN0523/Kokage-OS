@@ -1,0 +1,209 @@
+"""Unit tests for the v1 system pieces (feat/v1-system). No root, no APT, no network.
+
+  python3 scripts/test-v1-system.py
+"""
+import configparser
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LIB = ROOT / "config/includes.chroot/usr/lib/kokage"
+sys.path.insert(0, str(LIB))
+
+
+def check(cond, message):
+    if not cond:
+        raise SystemExit("FAIL: " + message)
+
+
+def test_input():
+    cfg = configparser.ConfigParser(interpolation=None, strict=True)
+    cfg.optionxform = str
+    cfg.read(ROOT / "config/includes.chroot/etc/skel/.config/fcitx5/config", encoding="utf-8")
+    keys = set(cfg["Hotkey/TriggerKeys"].values())
+    check({"Hangul", "Alt_R"} <= keys, "Hangul and right Alt must both toggle Korean")
+    check(cfg["Behavior"]["OverrideXkbOption"] == "True", "fcitx5 must keep the XKB option")
+    check("korean:ralt_hangul" in cfg["Behavior"]["CustomXkbOption"].split(","), "right Alt must map to Hangul")
+    print("PASS: right Alt / Hangul key / Ctrl+Space toggle Korean input")
+
+
+SIM = """NOTE: This is only a simulation!
+Inst libssl3t64 [3.5.1-1] (3.5.1-1+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst firefox-esr [140.4.0esr-1~deb13u1] (140.5.0esr-1~deb13u1 Debian-Security:13/stable-security [amd64])
+Inst linux-image-6.12.57+deb13-amd64 (6.12.57-1 Debian:13.2/stable [amd64])
+Inst tzdata [2025b-4] (2025b-4+deb13u1 Debian:13.2/stable [all])
+Conf libssl3t64 (3.5.1-1+deb13u1 Debian-Security:13/stable-security [amd64])
+"""
+
+
+def test_update_core():
+    import update_core as core
+    plan = core.parse_simulation(SIM)
+    check([u["name"] for u in plan["upgrades"]] == ["libssl3t64", "firefox-esr", "tzdata"], "upgrades parsed")
+    check(plan["upgrades"][0] == {"name": "libssl3t64", "old": "3.5.1-1", "new": "3.5.1-1+deb13u1", "security": True}, "fields")
+    check(plan["new"][0]["name"].startswith("linux-image-") and not plan["removed"], "new kernel, no removal")
+    check(core.parse_simulation("Remv foo [1]\n")["removed"] == ["foo"], "removal parsed")
+    check(core.parse_uris("'http://x/a.deb' a.deb 1200 SHA256:1\n'http://x/b.deb' b.deb 300 SHA256:2\n") == 1500, "uri sizes")
+    check(core.parse_status_fd("dlstatus:1:42.5:Downloading") == ("downloading", 42), "dlstatus")
+    check(core.parse_status_fd("pmstatus:tzdata:100:Installed") == ("installing", 100), "pmstatus")
+    check(core.parse_status_fd("garbage") is None and core.parse_status_fd("pmstatus:x:y:z") is None, "bad status lines")
+    check(core.needs_reboot(["linux-image-6.12.57+deb13-amd64"]) and core.needs_reboot(["libc6"]), "kernel/libc need reboot")
+    check(not core.needs_reboot(["tzdata", "firefox-esr"]), "apps apply at once")
+    check(core.label(plan) == "업데이트 4개" and core.label(plan, "1.0.1") == "1.0.1", "label")
+    check(core.label({"upgrades": [], "new": [], "removed": []}) is None, "no updates → no fake version")
+    log = core.changes(plan, "2026-12-08")
+    check(log[0]["items"][0] == "보안 업데이트 2개" and len(log[0]["items"]) == 5, "changelog summary")
+    with tempfile.TemporaryDirectory() as tmp:
+        sysfs = Path(tmp)
+        (sysfs / "BAT0").mkdir()
+        (sysfs / "BAT0/type").write_text("Battery\n")
+        (sysfs / "BAT0/capacity").write_text("18\n")
+        (sysfs / "ADP0").mkdir()
+        (sysfs / "ADP0/online").write_text("0\n")
+        ok, reason = core.battery_ok(sysfs)
+        check(not ok and "18%" in reason, "low battery on DC refuses")
+        (sysfs / "ADP0/online").write_text("1\n")
+        check(core.battery_ok(sysfs)[0], "AC allows")
+        check(core.battery_ok(Path(tmp) / "none")[0], "desktop without battery allows")
+    print("PASS: update plan, sizes, progress, reboot need, labels, changelog, battery guard")
+
+
+def run_cli(env, *args):
+    out = subprocess.run([sys.executable, str(LIB / "kokage_update.py"), *args], env=env,
+                         capture_output=True, text=True, timeout=30)
+    return out.returncode, json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_cli():
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "apt-get").write_text("#!/bin/sh\ncat \"$FAKE_SIM\"\n")
+        (bin_dir / "apt-cache").write_text("#!/bin/sh\nprintf 'kokage-release:\\n  Installed: (none)\\n  Candidate: (none)\\n'\n")
+        for f in bin_dir.iterdir():
+            f.chmod(0o755)
+        sim = tmp / "sim.txt"
+        sim.write_text(SIM)
+        state = tmp / "state"
+        state.mkdir()
+        (tmp / "release.json").write_text('{"version": "1.0.0", "channel": "개인 안정"}')
+        (tmp / "changelog.json").write_text('[{"version": "1.0.0", "date": "2026-12-08", "items": ["첫 버전"]}]')
+        env = dict(os.environ, KOKAGE_UPDATE_TEST_PATH=f"{bin_dir}:/usr/bin:/bin", FAKE_SIM=str(sim), KOKAGE_UPDATE_STATE=str(state),
+                   KOKAGE_RELEASE_JSON=str(tmp / "release.json"), KOKAGE_CHANGELOG_JSON=str(tmp / "changelog.json"),
+                   HOME=str(tmp))
+        # update_core reads its paths at import; the CLI inserts /usr/lib/kokage first, so point it at the source tree.
+        env["PYTHONPATH"] = str(LIB)
+        code, data = run_cli(env, "status")
+        k = data["kokage"]
+        check(code == 0 and k["installed"] == "1.0.0" and k["latest"] == "업데이트 4개", "status labels pending updates")
+        check(k["state"] == "idle" and k["progress"] is None and not k["reboot_required"], "idle status")
+        check(k["rollback"]["available"] is False and k["changelog"][-1]["version"] == "1.0.0", "rollback + changelog")
+        check(set(k) >= {"installed", "channel", "latest", "checked_at", "state", "progress", "error",
+                          "reboot_required", "changelog", "history", "rollback"}, "BACKENDS.md fields present")
+        # A stuck job must not spin forever.
+        (state / "state.json").write_text(json.dumps({"state": "installing", "updated": 0}))
+        code, data = run_cli(env, "status")
+        check(data["kokage"]["state"] == "failed" and data["kokage"]["error"], "stale job reported as failed")
+        # Rollback is offered only when every previous package file is kept.
+        (state / "state.json").write_text(json.dumps({"state": "idle", "updated": 0}))
+        rb = state / "rollback"
+        rb.mkdir()
+        (rb / "manifest.json").write_text(json.dumps({"label": "12월 08일 업데이트 이전", "date": "2026-12-08",
+                                                      "packages": [{"name": "tzdata", "deb": "tzdata_2025b-4_all.deb"}]}))
+        code, data = run_cli(env, "status")
+        check(not data["kokage"]["rollback"]["available"], "missing .deb → no rollback")
+        (rb / "tzdata_2025b-4_all.deb").write_bytes(b"x")
+        code, data = run_cli(env, "status")
+        check(data["kokage"]["rollback"]["available"] and data["kokage"]["rollback"]["version"], "kept .deb → rollback offered")
+        code, data = run_cli(env, "install", "--dry-run")
+        check(code == 0 and data == {"dry_run": True, "action": "install"} or os.geteuid() == 0, "dry-run touches nothing")
+        code, data = run_cli(env, "frobnicate")
+        check(code == 1 and data["code"] == "DENIED", "unknown action refused")
+    print("PASS: kokage-update status JSON, stale job, rollback availability, dry-run, unknown action")
+
+
+def test_policy():
+    import xml.etree.ElementTree as ET
+    tree = ET.parse(ROOT / "config/includes.chroot/usr/share/polkit-1/actions/org.kokage.update.policy")
+    actions = {a.get("id"): a for a in tree.getroot().iter("action")}
+    check(set(actions) == {"org.kokage.update.refresh", "org.kokage.update.install", "org.kokage.update.rollback"}, "actions")
+    for ident, action in actions.items():
+        notes = {n.get("key"): n.text for n in action.iter("annotate")}
+        check(notes["org.freedesktop.policykit.exec.path"] == "/usr/lib/kokage/update-helper", ident + " path")
+        check(notes["org.freedesktop.policykit.exec.argv1"] == ident.rsplit(".", 1)[1], ident + " argv1 pinned")
+        active = action.find("defaults/allow_active").text
+        check(active == ("yes" if ident.endswith("refresh") else "auth_admin_keep"), ident + " needs admin")
+    helper = (ROOT / "config/includes.chroot/usr/lib/kokage/update-helper").read_text()
+    check('"PKEXEC_UID" not in os.environ' in helper, "jobs cannot be started through pkexec")
+    print("PASS: Polkit: refresh without password, install/rollback admin, helper path and first argument pinned")
+
+
+FAKE_APT = r"""#!/bin/bash
+fd=""; mode=install
+for a in "$@"; do
+  case "$a" in APT::Status-Fd=*) fd=${a#APT::Status-Fd=} ;; -s) mode=sim ;; --print-uris) mode=uris ;;
+    download) mode=download ;; -d) mode=dl ;; --allow-downgrades) mode=rollback ;; esac
+done
+echo "$mode $*" >> "$FAKE_LOG"
+case $mode in
+  sim) cat "$FAKE_SIM" ;;
+  uris) echo "'http://x/a.deb' a.deb 1000 SHA256:1" ;;
+  download) spec=${@: -1}; touch "${spec%%=*}_${spec#*=}_amd64.deb" ;;
+  dl) for p in 10 60 100; do echo "dlstatus:1:$p:x" >&"$fd"; done ;;
+  install|rollback) for p in 20 100; do echo "pmstatus:x:$p:y" >&"$fd"; done; exit "${FAKE_FAIL:-0}" ;;
+esac
+"""
+
+
+def test_helper_jobs():
+    from importlib.machinery import SourceFileLoader
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        os.environ["KOKAGE_UPDATE_STATE"] = str(tmp / "state")
+        import importlib
+        import update_core
+        importlib.reload(update_core)
+        helper = SourceFileLoader("helper", str(LIB / "update-helper")).load_module()
+        helper.core = update_core
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "apt-get").write_text(FAKE_APT)
+        (bin_dir / "apt-get").chmod(0o755)
+        (bin_dir / "dpkg").write_text("#!/bin/sh\nexit 0\n")
+        (bin_dir / "dpkg").chmod(0o755)
+        (tmp / "sim").write_text(SIM)
+        log = tmp / "log"
+        helper.APT_ENV.update(PATH=f"{bin_dir}:/usr/bin:/bin", FAKE_SIM=str(tmp / "sim"), FAKE_LOG=str(log))
+        helper.job_install()
+        st = update_core.state()
+        check(st["state"] == "idle" and st["reboot_required"], "install finished; new kernel needs reboot")
+        check(update_core.history()[0]["result"] == "success", "history success")
+        info = update_core.rollback_info()
+        check(info["available"], "previous versions kept → rollback offered")
+        kept = sorted(p.name for p in update_core.ROLLBACK.glob("*.deb"))
+        check(kept == ["firefox-esr_140.4.0esr-1~deb13u1_amd64.deb", "libssl3t64_3.5.1-1_amd64.deb", "tzdata_2025b-4_amd64.deb"],
+              "exactly the old versions kept: " + str(kept))
+        modes = [line.split()[0] for line in log.read_text().splitlines()]
+        check(modes.index("dl") < modes.index("install"), "download completes before dpkg runs")
+        check("--force-confold" in log.read_text(), "local config files kept")
+        helper.job_rollback()
+        check(update_core.history()[0]["result"] == "rolled-back" and not update_core.rollback_info()["available"],
+              "rollback recorded once, not offered twice")
+        helper.APT_ENV["FAKE_FAIL"] = "1"
+        helper.job_install()
+        st = update_core.state()
+        check(st["state"] == "failed" and st["error"] and update_core.history()[0]["result"] == "failed", "failed install reported")
+    print("PASS: update job: old versions kept, download before install, conffiles kept, rollback once, failure reported")
+
+
+if __name__ == "__main__":
+    test_input()
+    test_update_core()
+    test_cli()
+    test_policy()
+    test_helper_jobs()

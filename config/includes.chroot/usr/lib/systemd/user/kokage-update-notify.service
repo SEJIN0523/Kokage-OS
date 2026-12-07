@@ -1,0 +1,8 @@
+[Unit]
+Description=Kokage: tell the user once when updates are pending
+ConditionPathExists=/usr/bin/kokage-update
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/kokage-update notify
+Nice=10

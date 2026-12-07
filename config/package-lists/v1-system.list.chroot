@@ -1,0 +1,4 @@
+# Kokage v1 system pieces (feat/v1-system)
+# Polkit command-line agent target and the desktop password prompt for kokage-update.
+pkexec
+lxqt-policykit

@@ -1,0 +1,157 @@
+"""Kokage online update — shared, side-effect-free parts.
+
+Used by the user command (kokage_update.py) and the root helper (update-helper).
+Everything here only reads files or parses APT output so it can be unit-tested
+without APT (scripts/test-v1-system.py).
+
+Model (BACKENDS.md §3 kokage-update):
+- Kokage stays a Debian system. An update is an APT upgrade of the configured,
+  signed repositories: Debian stable/updates/security and, once the user enables
+  it, the Kokage repository (package `kokage-release` carries the Kokage version).
+- No resident service. Background list refresh is Debian's own apt-daily.timer;
+  installs run as one transient root unit started through Polkit.
+- Rollback keeps the previous .deb of every upgraded package from the last
+  update, so the exact previous package set can be reinstalled.
+"""
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+STATE_DIR = Path(os.environ.get("KOKAGE_UPDATE_STATE", "/var/lib/kokage-update"))
+STATE = STATE_DIR / "state.json"
+HISTORY = STATE_DIR / "history.json"
+ROLLBACK = STATE_DIR / "rollback"
+MANIFEST = ROLLBACK / "manifest.json"
+RELEASE = Path(os.environ.get("KOKAGE_RELEASE_JSON", "/usr/share/kokage/release.json"))
+CHANGELOG = Path(os.environ.get("KOKAGE_CHANGELOG_JSON", "/usr/share/kokage/changelog.json"))
+BUSY = ("checking", "downloading", "installing")
+# Packages whose new version only takes effect after a restart.
+REBOOT = re.compile(r"^(linux-image-|linux-modules-|linux-headers-|libc6$|libc-bin$|systemd($|-)|libsystemd|dbus($|-)|"
+                    r"kwin|xserver-xorg-core|lxqt-session|lightdm|mesa-|libgl1-mesa|firmware-|amd64-microcode|intel-microcode|"
+                    r"kokage-)")
+MIN_BATTERY = 30
+
+
+def read_json(path, default):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def release():
+    data = read_json(RELEASE, {})
+    return {"version": str(data.get("version") or "1.0.0"), "channel": str(data.get("channel") or "개인 안정")}
+
+
+def parse_simulation(text):
+    """`apt-get -s upgrade --with-new-pkgs` → upgrades, new packages, removals."""
+    upgrades, new, removed = [], [], []
+    for line in text.splitlines():
+        m = re.match(r"^Inst (\S+) \[([^\]]+)\] \((\S+) (.+?)\)", line)
+        if m:
+            upgrades.append({"name": m[1], "old": m[2], "new": m[3], "security": "-security" in m[4]})
+            continue
+        m = re.match(r"^Inst (\S+) \((\S+) (.+?)\)", line)
+        if m:
+            new.append({"name": m[1], "new": m[2], "security": "-security" in m[3]})
+            continue
+        m = re.match(r"^Remv (\S+)", line)
+        if m:
+            removed.append(m[1])
+    return {"upgrades": upgrades, "new": new, "removed": removed}
+
+
+def parse_uris(text):
+    """`apt-get --print-uris -qq …` → total download bytes."""
+    total = 0
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0].startswith("'") and parts[2].isdigit():
+            total += int(parts[2])
+    return total
+
+
+def parse_status_fd(line):
+    """APT::Status-Fd line → (phase, percent) or None.
+    dlstatus = downloading (0–100), pmstatus = dpkg working (0–100)."""
+    parts = line.rstrip("\n").split(":", 3)
+    if len(parts) < 3 or parts[0] not in ("dlstatus", "pmstatus"):
+        return None
+    try:
+        percent = max(0, min(100, int(float(parts[2]))))
+    except ValueError:
+        return None
+    return ("downloading" if parts[0] == "dlstatus" else "installing", percent)
+
+
+def needs_reboot(names):
+    return any(REBOOT.match(n) for n in names)
+
+
+def label(plan, kokage_candidate=None):
+    """What the GUI shows as the 'latest version'. A Kokage release wins;
+    otherwise the number of pending Debian updates (never a fake version)."""
+    if kokage_candidate:
+        return kokage_candidate
+    count = len(plan["upgrades"]) + len(plan["new"])
+    return f"업데이트 {count}개" if count else None
+
+
+def changes(plan, today, limit=8):
+    rows = plan["upgrades"] + plan["new"]
+    if not rows:
+        return []
+    security = sum(1 for r in rows if r["security"])
+    items = []
+    if security:
+        items.append(f"보안 업데이트 {security}개")
+    for r in sorted(rows, key=lambda r: (not r["security"], r["name"]))[:limit]:
+        items.append(f"{r['name']} {r.get('old', '새로 설치')} → {r['new']}")
+    if len(rows) > limit:
+        items.append(f"외 {len(rows) - limit}개")
+    return [{"version": f"업데이트 {len(rows)}개", "date": today, "items": items}]
+
+
+def history():
+    rows = read_json(HISTORY, [])
+    return rows if isinstance(rows, list) else []
+
+
+def rollback_info():
+    manifest = read_json(MANIFEST, None)
+    if not manifest:
+        return {"available": False, "reason": "아직 되돌릴 이전 업데이트가 없습니다"}
+    missing = [p["name"] for p in manifest.get("packages", []) if not (ROLLBACK / p.get("deb", "-")).is_file()]
+    if missing or not manifest.get("packages"):
+        return {"available": False, "reason": "이전 버전 파일 일부를 받지 못해 되돌릴 수 없습니다"}
+    return {"available": True, "version": manifest.get("label", "이전 상태"),
+            "reason": f"{manifest.get('date', '')} 업데이트 이전 상태"}
+
+
+def state():
+    data = read_json(STATE, {})
+    current = data.get("state", "idle")
+    # A job that died without writing its end state must not keep the GUI spinning.
+    if current in BUSY and time.time() - float(data.get("updated", 0)) > 3 * 3600:
+        current = "failed"
+        data["error"] = "업데이트 작업이 끝나지 않고 멈췄습니다. 다시 확인을 눌러 보세요."
+    data["state"] = current
+    return data
+
+
+def battery_ok(root=Path("/sys/class/power_supply")):
+    """(ok, reason). Never block a desktop without a battery."""
+    on_ac = any(p.read_text().strip() == "1" for p in root.glob("*/online"))
+    levels = []
+    for supply in root.glob("*"):
+        if (supply / "type").is_file() and (supply / "type").read_text().strip() == "Battery":
+            try:
+                levels.append(int((supply / "capacity").read_text()))
+            except (OSError, ValueError):
+                pass
+    if on_ac or not levels or max(levels) >= MIN_BATTERY:
+        return True, ""
+    return False, f"배터리가 {max(levels)}%입니다. 전원을 연결하거나 {MIN_BATTERY}% 이상 충전한 뒤 다시 시도하세요."

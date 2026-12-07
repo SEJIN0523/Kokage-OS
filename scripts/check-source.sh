@@ -54,3 +54,9 @@ sh -n config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 shellcheck config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 python3 scripts/test-installer-apt.py
 python3 scripts/test-qmp-transport.py
+
+# v1 system pieces (feat/v1-system): Korean key, online update, taskbar, battery, network.
+python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' config/includes.chroot/usr/lib/kokage/update-helper
+sh -n config/includes.chroot/usr/bin/kokage-update
+shellcheck config/includes.chroot/usr/bin/kokage-update config/hooks/live/0460-kokage-update.hook.chroot
+python3 scripts/test-v1-system.py

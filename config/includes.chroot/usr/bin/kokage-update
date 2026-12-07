@@ -1,0 +1,3 @@
+#!/bin/sh
+# Kokage online update (Control Center 업데이트 페이지). See /usr/lib/kokage/kokage_update.py.
+exec /usr/bin/python3 -E -s /usr/lib/kokage/kokage_update.py "$@"
