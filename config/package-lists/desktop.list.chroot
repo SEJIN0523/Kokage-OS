@@ -16,6 +16,7 @@ lightdm-gtk-greeter
 i3lock
 xss-lock
 x11-xserver-utils
+xinput
 libev4
 libxcb-xrm0
 libxcb-composite0

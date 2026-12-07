@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
     needs: source
     if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     permissions:
       contents: read
       actions: read

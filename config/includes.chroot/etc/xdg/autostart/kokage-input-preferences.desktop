@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage 입력 설정 적용
+OnlyShowIn=LXQt;
+Exec=/usr/bin/kokage-input restore-session
+NoDisplay=true

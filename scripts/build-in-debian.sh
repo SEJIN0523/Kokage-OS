@@ -56,6 +56,8 @@ mkdir -p config/includes.chroot/usr/share/nm-tray
 bash scripts/build-control.sh native/kokage-control
 install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
 if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
+bash scripts/build-power-package.sh
+chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,bluetooth,network,default-apps,updates}
 lb config
 lb build
 mapfile -t images < <(find . -maxdepth 1 -name '*.iso' -type f)
