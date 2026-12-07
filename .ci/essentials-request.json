@@ -1,1 +1,1 @@
-{"scope":"regression","firmware":"both","revision":"v1-system-1"}
+{"scope":"regression","firmware":"uefi","revision":"v1-system-2-uefi-settings","reuse_run_id":"47878907557","reuse_commit":"e7c945088f4b7c0e4c78ba16504e6f7b8d61c206","reuse_sha256":"2cc811e898ea028fb0b60a3ee929f1b63280b399ee177eb5c00fc27d2094d083"}

@@ -190,6 +190,29 @@ jobs:
           assert required<=result['functional']['checks'].keys(), 'required workflow was silently skipped'
           assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
           PY
+      - name: Copy key evidence into the job log (artifacts may be unreachable from review sessions)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, io, pathlib, re
+          root = pathlib.Path('artifacts/regression')
+          for log in sorted(root.rglob('*.log')):
+              lines = [l for l in log.read_text(errors='replace').splitlines() if re.search(r'KOKAGE_[A-Z0-9_]+', l) and 'KOKAGE_SHOT' not in l]
+              print(f'== {log.relative_to(root)} ({len(lines)} marker lines)')
+              for line in lines[-80:]:
+                  print(line[:400])
+          try:
+              from PIL import Image
+          except ImportError:
+              Image = None
+          for shot in sorted(root.rglob('*.png')):
+              if Image and re.search(r'settings|search|control|desktop', shot.name):
+                  image = Image.open(shot).convert('RGB')
+                  image.thumbnail((960, 960))
+                  buffer = io.BytesIO()
+                  image.save(buffer, 'JPEG', quality=60)
+                  print(f'KOKAGE_SHOT {shot.relative_to(root)} {base64.b64encode(buffer.getvalue()).decode()}')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
