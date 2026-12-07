@@ -10,6 +10,8 @@
 | [`screens/`](screens/) | 대표 화면 5종 (Control Center, 파일, 시스템 모니터, 배터리, 소프트웨어) × 라이트/다크 |
 | [`system/README.md`](system/README.md) | 로그인 · 잠금 · Plymouth 부팅/종료 · 설치 · **GRUB · 오류/복구** 화면 |
 | [`shell/README.md`](shell/README.md) | 트레이 상태 아이콘 · 앱 런처 · 알림 · 입력기(Fcitx5) |
+| [`screens/control-center/README.md`](screens/control-center/README.md) | **Control Center 12페이지 구조 · 시안 · 상태 패턴 · 구현 구분**, 세션 끝내기, 화면 캡처 |
+| [`review/README.md`](review/README.md) | 디자인 검토 기록 — Light 2× 도크 겹침 |
 | [`icons/sheets/`](icons/sheets/) | 아이콘 검수 시트 — 상태 120여 개, 폴더 · 파일 형식 · 장치 |
 | [`logo/wordmark/`](logo/wordmark/sheet.svg) | 글자 로고 · 로고 조합 (윤곽선) |
 | [`UI_KIT.md`](UI_KIT.md) | Qt 6 Widgets 공통 UI Kit 구현 안내 (Codex) |
@@ -133,6 +135,7 @@ python3 design/tools/build_assets.py          # 1. 로고 · 테마 파일 · �
 python3 design/tools/build_icons.py           # 2. 아이콘 테마(앱 외 상태 · 장소 · 파일 형식 · 장치)와 index.theme
 python3 design/tools/build_ui.py              # 3. 컴포넌트 시트 · 대표 화면 · 시스템 화면 · 규격 문서
 KOKAGE_FONT_DIR=~/kokage-fonts python3 design/tools/build_shell.py  # 4. 셸 · GRUB · 복구 · 글자 로고(글꼴 파일 필요)
+python3 design/tools/build_cc.py              # 5. Control Center 페이지 · 상태 · 세션 끝내기 · 화면 캡처 · 도크 검토
 python3 design/tools/build_assets.py --png    # + build/design/에 PNG (rsvg-convert 필요, 커밋 안 함)
 python3 design/tools/build_assets.py --check  # 대비 기준만 검사
 ```

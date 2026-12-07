@@ -52,8 +52,17 @@
 
 생성기 실행에는 글꼴 원본 파일이 필요하다(`build_shell.py`, `outline.py` 머리말). 저장소에는 글꼴 파일을 넣지 않는다.
 
+## v4 (PR #14) — Control Center 나머지 페이지 · 세션 끝내기 · 화면 캡처 · 도크 검토
+
+- Control Center 정보 구조 12페이지와 PR #10 id 대응, 페이지별 "디자인 / 현재 구현 / 필요한 것" 표: `screens/control-center/README.md`
+- 새 id 2개 제안: `input`(audio에서 분리), `accounts`(새 페이지). `system`과 `hardware`는 탭으로 합침
+- 새 컴포넌트 `permissionGate`(권한 잠금 영역) — 시스템 전체 설정 위에 한 번, polkit 인증 후 활성
+- PR #10 KNOWN_ISSUES 반영: KWin 창 반경은 Breeze 기본값으로 규격 수정, 무컴포지터 알림은 반경 0 QSS, Plymouth 서비스명 → 문구 표(`system/README.md` 3절), 잠금 시계 그림자 없음
+- Light 2× 도크 겹침 검토: `review/README.md` — 도크 자리 예약, 작업 공간 < 640이면 한 줄 띠 배치, 창 크기 · 위치는 작업 공간 안, 1920×1200 기본 배율 150%
+- 계정 페이지는 보안 검토가 먼저다. 1단계는 내 계정 정보 + 암호 변경만 권장
+
 ## 이번에 하지 않은 것 (다음 디자인 작업)
 
 - 앱별 브랜드 아이콘 이외의 나머지 앱 아이콘(계산기 · PDF 뷰어 · 압축 · 캡처 등) 정리
-- Control Center 나머지 페이지(디스플레이 · 네트워크 · 소리 · 입력 · 계정 · 업데이트) 상세
-- 로그아웃 · 전원 선택 화면(lxqt-leave), 화면 캡처 도구 모양
+- 시스템 모드 페이지 다듬기(PR #10 KNOWN_ISSUES "긴 상태 정보와 버튼 배치"), 기본 앱 페이지
+- '한 줄 띠' 배치의 바탕화면 · 런처 위치 세부
