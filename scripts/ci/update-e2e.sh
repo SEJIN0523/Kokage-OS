@@ -23,8 +23,13 @@ KOKAGE_APT_KEY=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit
 export KOKAGE_APT_KEY
 repo=/tmp/repo
 bash /src/scripts/apt-repo.sh "$repo" "$deb"
-gpg --export "$KOKAGE_APT_KEY" > /usr/share/keyrings/kokage-archive-keyring.gpg
-sed "s|https://sejin0523.github.io/Kokage-OS/apt|file://$repo/apt|" /src/config/kokage-apt/kokage.sources > /etc/apt/sources.list.d/kokage.sources
+# Throw-away key in its own keyring: kokage-desktop itself ships the real public key at
+# /usr/share/keyrings/kokage-archive-keyring.gpg, which the test must not depend on or replace.
+mkdir -p /etc/apt/keyrings
+gpg --export "$KOKAGE_APT_KEY" > /etc/apt/keyrings/kokage-ci-test.gpg
+sed -e "s|https://sejin0523.github.io/Kokage-OS/apt|file://$repo/apt|" \
+    -e "s|/usr/share/keyrings/kokage-archive-keyring.gpg|/etc/apt/keyrings/kokage-ci-test.gpg|" \
+    /src/config/kokage-apt/kokage.sources > /etc/apt/sources.list.d/kokage.sources
 apt-get update -qq
 apt-get install -y -qq kokage-desktop >/dev/null
 test "$(dpkg-query -W -f='${Version}' kokage-desktop)" = "$base"
