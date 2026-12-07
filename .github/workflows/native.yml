@@ -30,11 +30,7 @@ jobs:
           bash scripts/check-native-kit.sh native/kokage-control
           QT_QPA_PLATFORM=offscreen timeout 2 native/kokage-control/kokage-control --help
           bash scripts/build-tools.sh native/kokage-tools
-          sudo apt-get install --yes --no-install-recommends gdb >/dev/null
-          for tool in capture snap; do
-            QT_QPA_PLATFORM=offscreen timeout 60 gdb -q -batch -ex run -ex bt --args native/kokage-tools/kokage-$tool --help 2>&1 | tail -40
-            QT_QPA_PLATFORM=offscreen timeout 5 native/kokage-tools/kokage-$tool --help
-          done
+          for tool in capture snap; do QT_QPA_PLATFORM=offscreen timeout 5 native/kokage-tools/kokage-$tool --help; done
       - name: Sample-data mode never runs system commands
         run: |
           stub="$RUNNER_TEMP/stub"

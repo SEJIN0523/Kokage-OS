@@ -9,5 +9,7 @@ g++ "${compiler[@]}" "${flags[@]}" -c ../kokage-ui/widgets.cpp -o kokage-widgets
 g++ "${compiler[@]}" "${flags[@]}" -c ../kokage-ui/kit.cpp -o kokage-kit.o
 ar rcs libkokage-ui.a kokage-widgets.o kokage-kit.o
 for tool in capture snap; do
-    g++ "${compiler[@]}" -fPIE -pie -Wl,-z,relro,-z,now "${flags[@]}" -I../kokage-ui "$tool.cpp" libkokage-ui.a -o "kokage-$tool" "${libs[@]}"
+    # -fPIC (not -fPIE): Qt built with reduce-relocations needs PIC code for its
+    # meta-objects; -pie still gives a position-independent executable.
+    g++ "${compiler[@]}" -pie -Wl,-z,relro,-z,now "${flags[@]}" -I../kokage-ui "$tool.cpp" libkokage-ui.a -o "kokage-$tool" "${libs[@]}"
 done
