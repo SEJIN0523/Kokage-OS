@@ -151,7 +151,7 @@ def launcher(k, x, y, state="default"):
         rows = APPS
         sel = 0
     elif state == "search":
-        rows = [("battery", "전원 · 배터리", "설정 › 시스템"), ("gauge", "시스템 모니터", "자원 사용량"), ("leaf", "전원 모드", "설정 › 전원 · 배터리")]
+        rows = [("battery", "배터리 · 전원", "설정 › 시스템"), ("gauge", "시스템 모니터", "자원 사용량"), ("leaf", "시스템 모드", "설정 › 시스템")]
         sel = 0
     else:
         rows, sel = [], None

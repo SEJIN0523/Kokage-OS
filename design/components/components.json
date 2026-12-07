@@ -1543,8 +1543,10 @@
    "metrics": {
     "titlebar": 32,
     "buttonHit": 28,
-    "radius": "12 (KWin Breeze 'CornerRadius' — 버전 지원 확인)",
-    "border": 1
+    "radius": "Breeze 장식 기본값 — KWin 6.3.6 · Breeze 6.3.5에 반경 설정 키 없음(PR #10 KNOWN_ISSUES). 시안의 12는 참고값",
+    "border": 1,
+    "titleFont": "KWin은 QFontDatabase::TitleFont를 요청 — kdeglobals 값만으로 실측 확정 불가, 실제 캡처로 확인",
+    "shadow": "Breeze 작은 그림자(ShadowSize) 허용 여부는 Codex 결정 — 디자인 기준은 그림자 없이도 1px 테두리로 구분되는 것"
    },
    "states": {
     "active": {
@@ -1641,7 +1643,8 @@
      "border": "strokeStrong",
      "timer": "정지"
     },
-    "dnd": "방해 금지: critical만 팝업, 나머지는 미확인 목록 + 트레이 notifications-disabled"
+    "dnd": "방해 금지: critical만 팝업, 나머지는 미확인 목록 + 트레이 notifications-disabled",
+    "noCompositor": "컴포지터가 꺼진 경우(시스템 모드 Lite 등) 둥근 모서리 바깥이 검게 보인다 → 반경 0 QSS로 바꿔 적용(테마 전환 도구가 합성 상태에 따라 선택)"
    },
    "behavior": [
     "Desktop Notifications 규격 1.2. urgency=critical은 방해 금지에서도 표시",
@@ -1740,6 +1743,55 @@
    "do": [],
    "dont": [
     "반투명 · 블러"
+   ]
+  },
+  {
+   "id": "permissionGate",
+   "ko": "권한 잠금 영역",
+   "group": "states",
+   "qt": {
+    "class": "QFrame",
+    "impl": "widget",
+    "widget": "Kk::PermissionGate(text, actionId) — polkit 인증 성공 시 unlocked 신호"
+   },
+   "anatomy": [
+    "surfaceSunken 바탕 44 높이, 반경 8",
+    "자물쇠 아이콘 16 + 설명 body",
+    "오른쪽 [잠금 해제] 단추 sm (자물쇠 아이콘)"
+   ],
+   "metrics": {
+    "height": 44,
+    "padding": "0 10 0 14",
+    "gapBelow": 8
+   },
+   "states": {
+    "locked": {
+     "controls": "아래 컨트롤 disabled — 켜진 값은 흐린 강조색으로 상태 유지"
+    },
+    "unlocking": {
+     "button": "busy"
+    },
+    "unlocked": {
+     "gate": "사라짐(또는 '잠금' 단추로 바뀜)",
+     "controls": "활성"
+    },
+    "denied": {
+     "view": "infoArea danger '권한이 거부되어 바꾸지 않았습니다' + [다시 요청]"
+    }
+   },
+   "behavior": [
+    "시스템 전체에 영향 주는 설정 묶음 위에 한 번만",
+    "인증은 polkit 에이전트 창으로만 — 앱 안 암호 입력 금지",
+    "잠금 해제는 창을 닫거나 5분 지나면 다시 잠김"
+   ],
+   "a11y": [
+    "잠긴 컨트롤의 accessibleDescription에 '관리자 권한 필요'"
+   ],
+   "do": [
+    "무엇을 바꾸려면 권한이 필요한지 적기"
+   ],
+   "dont": [
+    "권한이 없다고 페이지 전체를 숨기기"
    ]
   }
  ]
