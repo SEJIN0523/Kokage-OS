@@ -27,9 +27,19 @@ fun service_status(status) {
     if (status == "fsck" || status == "fsckd") update_status("저장장치를 확인하는 중");
     else update_status(busy_text());
 }
+# Messages for people get their own line, so the stream of unit status updates
+# cannot overwrite them. They stay until Plymouth hides them.
+message.sprite = Sprite();
 fun display_message(text) {
-    update_status(text);
+    message.image = Image.Text(text, 0.95, 0.80, 0.42, 1, "Pretendard Variable 12");
+    message.sprite.SetImage(message.image);
+    message.sprite.SetX(Window.GetWidth() / 2 - message.image.GetWidth() / 2);
+    message.sprite.SetY(Window.GetHeight() / 2 + 88);
 }
+fun hide_message(text) {
+    message.sprite.SetImage(Image.Text("", 0, 0, 0, 0));
+}
+Plymouth.SetHideMessageFunction(hide_message);
 Plymouth.SetUpdateStatusFunction(service_status);
 Plymouth.SetDisplayMessageFunction(display_message);
 fun display_password(prompt, bullets) {

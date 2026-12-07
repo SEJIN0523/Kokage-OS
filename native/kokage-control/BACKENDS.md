@@ -36,11 +36,26 @@ GUI는 `feat/claude-gui`에 구현되어 있다. 아래 표의 **연결 안 됨*
 | 계정 — 사용자 추가 · 자동 로그인 | 지원 안 됨으로 표시 | 보안 검토 대기 | `kokage-accounts` (Polkit), LightDM `autologin-user` — **보안 검토 후** |
 | 업데이트 수 | `apt list --upgradable` (읽기) | 연결됨 | 마지막 목록 갱신 시각: `kokage-updates status` → `{"upgradable","security","lists_age_s","dpkg_interrupted"}`, `refresh`(Polkit) |
 
-## 3. GUI 쪽 연결 지점
+## 3. 백엔드 슬롯 — GUI 준비 완료
+
+`kokage-display` · `kokage-audio` · `kokage-input` · `kokage-power` 네 명령은 GUI 쪽 연결이 **이미 구현**되어 있다. 명령이 PATH에 있으면 해당 페이지가 `<명령> status`를 읽어 실제 컨트롤을 그리고, 사용자가 바꾸면 아래 인수로 호출한다. 명령이 없으면 컨트롤을 그리지 않고 기존 도구 줄만 "이 화면의 직접 조절은 아직 연결되지 않았습니다"로 보인다.
+
+| 명령 | `status` 출력 (예시: `design/screens/control-center/sample-data-backends/`) | GUI가 부르는 쓰기 |
+|---|---|---|
+| `kokage-display` | `{"brightness":{"device","percent","writable"}}` | `brightness N` (1–100) |
+| `kokage-audio` | `{"outputs":[{"id","name","volume","muted","default"}],"inputs":[…]}` | `set-volume ID N` (0–100), `mute ID on|off` |
+| `kokage-input` | `{"keyboard":{"delay","rate"},"pointer":{"speed","left_handed"},"touchpad":{"present","tap","natural_scroll"}}` | `set pointer.speed=-1..1`, `set pointer.left_handed=true|false`, `set keyboard.delay=ms`, `set touchpad.tap=…`, `set touchpad.natural_scroll=…` |
+| `kokage-power` | `{"idle_off_s","idle_suspend_s","lid","power_button","hibernate"}` | `set idle_off_s=초`, `set idle_suspend_s=초` (0=안 함), `set lid=suspend|lock|nothing`, `set power_button=ask|suspend|poweroff` |
+
+쓰기 뒤 GUI는 `status`를 다시 읽어 실제 값을 보인다(낙관적 표시 없음). 오류는 1절의 `code` 규칙을 따른다.
+백엔드 개발 중에는 `kokage-control --sample-data design/screens/control-center/sample-data-backends`로 화면을, `--sandbox-check`로 격리를 확인한다.
+
+## 4. GUI 쪽 연결 지점
 
 `native/kokage-control/main.cpp`
 
 - 수집기 경로: `collect(id, which, done)` — `which`가 `control-data.py`의 인자. 새 명령은 여기에 분기를 추가한다.
 - 쓰기: `asyncCommand(program, args, done)` — `guard()`가 예시 모드를 막는다. 성공/실패 문구는 `showMessage(Tone, 제목, 본문)`.
-- 페이지 빌더: `buildDisplay()`, `buildSound()`, `buildInput()`, `buildPower()` 등. 각 '열기' 줄(`toolRow`)이 교체 대상이다.
+- 백엔드 슬롯: `backendPrograms`(페이지 → 명령), `renderBackend(id, data)`(컨트롤), `backendSet(id, args, 문구)`(쓰기). 새 슬롯은 이 세 곳에 추가한다.
+- 페이지 빌더: `buildDisplay()`, `buildSound()`, `buildInput()`, `buildPower()` 등.
 - 예시 데이터: `design/screens/control-center/sample-data/<which>.json`. 새 백엔드마다 같은 형식의 예시 파일을 추가하면 CI 캡처와 `--sandbox-check`가 자동으로 그 페이지를 덮는다.

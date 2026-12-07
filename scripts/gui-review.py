@@ -93,7 +93,7 @@ def main():
                         # No markers yet: show what the session looks like.
                         qmp.screenshot(out / f"{args.tag}-wait-{periodic}.png")
                         periodic += 1
-                    if qmp and not seen and boot_frames < 8 and elapsed > 4 + boot_frames * 3:
+                    if qmp and not seen and boot_frames < 14 and elapsed > 4 + boot_frames * 2:
                         target = out / f"{args.tag}-boot-{boot_frames}.png"
                         qmp.screenshot(target)
                         boot_frames += 1

@@ -237,7 +237,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         # Kokage 노트(KWrite) editor colours follow the Azure variant.
         ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
                                                            'Color Theme': 'Kokage Azure ' + variant.title()},
-                                  'General': {'Show welcome view for new window': 'false'}})
+                                  'General': {'Show welcome view for new window': 'false'},
+                                  # KColorSchemeManager in KWrite otherwise keeps its own light chrome.
+                                  'UiSettings': {'ColorScheme': 'KokageAzure' + variant.title()}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:

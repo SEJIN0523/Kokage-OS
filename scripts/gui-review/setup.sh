@@ -3,6 +3,9 @@
 set -u
 exec > /dev/ttyS0 2>&1 || true
 echo "KOKAGE_SETUP start"
+# CI-only probe while the boot splash is up: a message meant for people must
+# stay visible next to the unit status line (host boot frames show it).
+plymouth display-message --text="확인 필요: 저장장치 점검 (CI 시험 문구)" 2>/dev/null && sleep 6 || true
 bundle=/run/live/medium/kokage-review
 mkdir -p /run/kokage-review /opt/kokage-review
 cp -a "$bundle"/. /run/kokage-review/
