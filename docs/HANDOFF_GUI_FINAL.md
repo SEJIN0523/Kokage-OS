@@ -8,7 +8,10 @@ Lenovo IdeaPad Slim 3 15AHP10 OLED에서 Live USB로 확인한 피드백과 추�
 |---|---|
 | 소스 | 브랜치 `feat/gui-v1-final` (기반: PR #16 `feat/personal-v1-rc` `87e84e7`, Codex 백엔드 포함) |
 | 후보 ISO를 만든 방법 | `gui-review.yml` refine: 검증된 RC 전체 빌드 ISO(`6c2d9b5`, Actions 47837845814)의 패키지 · 커널 · 설치기를 그대로 쓰고 rootfs의 GUI 파일 · native 바이너리만 다시 만듦. 패키지 목록은 바이트 단위로 같다(`cmp package-sizes.tsv`). |
-| 후보 ISO · SHA-256 | §8 (마지막 검증 실행에서 채움) |
+| 후보 ISO를 만든 커밋 | `efc0414e5da51178bffb1aa82152f7342fd4041a` |
+| 후보 ISO 아티팩트 | `kokage-iso-efc0414e5da51178bffb1aa82152f7342fd4041a` — [Actions 47885895061](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47885895061), 1,777,008,981 bytes(zip), **2026-12-14 18:09 UTC 만료** (같은 실행에 `kokage-build-…` · `kokage-fixture-…`도 있어 다음 정제의 기반으로 쓸 수 있다) |
+| ISO SHA-256 | `aa9efa8be05a912e4ce061d1982ea9cddc6421c8075ac0c48ad06ad6f3b4d1fa  kokage-amd64.iso` |
+| native SHA-256 (rootfs 안) | `kokage-control` `b5967e3c…42bc8` · `kokage-capture` `4aa5e805…334c4` · `kokage-snap` `0ee43b04…2c5e` · `libkokage.so` `a9de286e…708d` (전체 값은 refine 로그 `native-sha256.txt`) |
 | 보존 | PR #10 · #15 · #16, RC ISO와 이전 검증 ISO는 건드리지 않았다 |
 
 다음 전체 빌드(`iso.yml`)도 같은 결과를 내도록 `scripts/build-in-debian.sh`에 도구 빌드(`scripts/build-tools.sh`)를 넣었다. 정제된 ISO 아티팩트는 7일 보존하고 CI 고정 자료(fixture)를 함께 올려, RC 아티팩트가 만료된 뒤에도 그 ISO를 기반으로 다시 정제할 수 있다.
@@ -67,6 +70,37 @@ Lenovo IdeaPad Slim 3 15AHP10 OLED에서 Live USB로 확인한 피드백과 추�
 
 `KNOWN_ISSUES.md` 맨 위 절.
 
-## 5. 검증 결과 · 비용 · 실제 화면
+## 5. 검증 결과
 
-§6–8 (마지막 실행 결과로 채움).
+| 항목 | 상태 | 근거 |
+|---|---|---|
+| 소스 검사(디자인 재생성 일치 · 토큰 · 테마 대비 · 잠금 · Azure) | PASS | Source checks, refine 첫 단계 |
+| Ubuntu Qt 6.4 빌드 · 키트 검사 · 예시 모드 격리(작업 표시줄 · 업데이트 슬롯 포함, 실행 0건) · 도구 `--help` | PASS | Native UI checks 47881428964 |
+| Debian 13 SDK(Qt 6.8.2) 빌드 · `ldd` · 키트 검사, 패키지 목록 바이트 일치 | PASS | refine |
+| 실제 LXQt + KWin 세션 8조합(1920×1200 100/125/150/175/200%, 다크 150%, 2560×1600 175% · 다크 200%) 모든 장면 진행 — 최종 후보 | PASS(시각 검토) | 47885895061 (배치 수치는 같은 소스의 직전 실행 47881409252) |
+| 전역 단축키: Print → 캡처 오버레이, Win+Z → 화면 분할 | PASS | 47885895061 `shortcut-print` · `shortcut-win-z` |
+| 작업 표시줄: 고정 앱 실행 표시 · 활성 표시 · 중복 없음 · 고정 안 된 앱 작업 단추 | PASS | 같은 실행 `taskbar-running` |
+| 화면 분할: 선택 팝업, 좌우 2분할, 4분할 | PASS | `snap-picker` · `snap-halves` · `snap-quarters` |
+| 실시간 테마: 라이트→다크, Azure→사쿠라에서 설정 · 작업 표시줄 · 제목줄 · KWrite 창틀이 앱을 닫지 않고 바뀜, 열린 앱 모두 계속 실행 | PASS | `theme-live` · `theme-family-live`, `KOKAGE_LOG live-theme still-running` |
+| 캡처: 영역 오버레이(작업 표시줄 포함 전체 화면) · 편집 창 · 클립보드 · 자동 저장 | PASS | `capture-*`, `KOKAGE_LOG saved 스크린샷 …png` |
+| 창 · 작업 표시줄 겹침 (설정 · 파일, 모든 조합) | PASS | §6 |
+| 한글 입력 · 후보, 알림, 잠금(틀린 암호 · 해제), 로그인, 부팅 · 종료 | PASS(회귀 없음) | 같은 실행 |
+| 배터리 트레이 아이콘 · 실기기 dpi 기본 배율 · 트랙패드 · 실제 전력 | NOT TESTED | VM에 배터리 · EDID 크기 없음 — Codex 실기기 |
+
+## 6. 배율별 창 배치 (물리 px, 47881409252)
+
+| 해상도 · 배율 | 작업 표시줄 (y, 높이) | 설정 창 (x, y, w, h) | 설정 창 아래 끝 / 작업 표시줄 위 끝 | 파일 창 (x, y, w, h) |
+|---|---|---|---|---|
+| 1920×1200 100% | 1152, 48 | 370, 196, 1180, 760 | 956 / 1152 | 481, 324, 958, 539 |
+| 125% | 1140, 60 | 223, 95, 1475, 950 | 1045 / 1140 | 481, 325, 958, 529 |
+| 150% | 1128, 72 | 75, 52, 1770, 1068 | 1120 / 1128 | 481, 333, 957, 511 |
+| 175% | 1117, 84 | 42, 64, 1836, 1047 | 1111 / 1117 | 482, 343, 955, 493 |
+| 200% | 1104, 96 | 48, 72, 1824, 1024 | 1096 / 1104 | 481, 348, 958, 478 |
+| 2560×1600 175% | 1516, 84 | 247, 93, 2064, 1329 | 1422 / 1516 | 641, 443, 1277, 691 |
+| 2560×1600 200% (다크) | 1504, 96 | 100, 72, 2360, 1424 | 1496 / 1504 | 641, 448, 1278, 678 |
+
+모든 조합에서 글자 잘림은 보이지 않았다. 100%는 15형 화면에서 여전히 작아, 첫 로그인 기본 배율을 패널 dpi로 고르게 했다(1920×1200 → 150%).
+
+## 7. 비용
+
+`BENCHMARKS.md` 맨 위 절. 같은 실행 · 같은 장면에서 RC 대비 세션 프로세스 22 → 22, 세션 PSS 334.0 → 327.1 MiB, 유휴 CPU 0 → 0. 새 상주 프로세스 없음.
