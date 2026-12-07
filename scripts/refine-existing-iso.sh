@@ -47,6 +47,15 @@ while IFS= read -r -d '' retired; do
     rm -f -- "$root/${retired#config/includes.chroot/}"
     printf '%s\n' "$retired" >> "$out/retired-icon-assets.txt"
 done < <(git diff --name-only -z --diff-filter=D "$base" HEAD -- config/includes.chroot)
+# stage-design generates these inputs for the initramfs hook. Compare actual
+# bytes, so unrelated greeter or UI Kit changes can reuse the verified initrd.
+boot_inputs() {
+    local file
+    for file in usr/share/kokage/azure/logo.svg etc/fonts/conf.d/60-kokage-fonts.conf; do
+        if [[ -f "$root/$file" ]]; then sha256sum "$root/$file"; else printf 'missing %s\n' "$file"; fi
+    done
+}
+base_boot_inputs=$(boot_inputs)
 cp -a config/includes.chroot/. "$root/"
 if git diff --quiet "$base" HEAD -- native scripts/build-native-style.sh scripts/build-control.sh; then
     if [[ -f artifacts/base-build/style-builder-packages.tsv ]]; then
@@ -119,7 +128,8 @@ if [ -f "$root/usr/share/kokage/plasma-session" ]; then
     chroot "$root" python3 /usr/lib/kokage/refresh-breeze-display.py --require > "$out/breeze-display.json"
 fi
 boot_ui=false
-if ! git diff --quiet "$base" HEAD -- design/logo scripts/stage-design.py config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/kokage/azure/logo.svg config/includes.chroot/etc/initramfs-tools/hooks; then
+staged_boot_inputs=$(boot_inputs)
+if [[ $base_boot_inputs != "$staged_boot_inputs" ]] || ! git diff --quiet "$base" HEAD -- config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/fonts/truetype/kokage config/includes.chroot/etc/fonts config/includes.chroot/etc/initramfs-tools; then
     boot_ui=true
     rsvg-convert -w 96 -h 96 "$root/usr/share/kokage/azure/logo.svg" -o "$root/usr/share/plymouth/themes/kokage/logo.png"
     mapfile -t kernels < <(find "$root/lib/modules" -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
@@ -203,4 +213,4 @@ stat -c '%s' "$out/kokage-amd64.iso" > "$out/iso-size-bytes.txt"
 xorriso -indev "$out/kokage-amd64.iso" -report_el_torito plain > "$out/boot-catalog.txt" 2>&1
 grep -q BIOS "$out/boot-catalog.txt"
 grep -q UEFI "$out/boot-catalog.txt"
-printf 'commit=%s\nbase_commit=%s\nbase_run=%s\nmethod=unchanged packages and initrd; native rebuilt only on source change; static assets overlay\n' "$KOKAGE_SOURCE_COMMIT" "$base" "$KOKAGE_BASE_RUN" > "$out/build-info.txt"
+printf 'commit=%s\nbase_commit=%s\nbase_run=%s\nboot_ui_refreshed=%s\nmethod=unchanged packages; native rebuilt only on source change; static assets overlay\n' "$KOKAGE_SOURCE_COMMIT" "$base" "$KOKAGE_BASE_RUN" "$boot_ui" > "$out/build-info.txt"

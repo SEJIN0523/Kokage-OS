@@ -1,5 +1,9 @@
 # Development log
 
+## v2 Preview 설치 및 인증 검증 완료
+
+기존 703b815 ISO를 재사용해 3582e99 이미지를 만들었다. Qt 6.8.2에서 정적 UI Kit를 별도 소비자로 연결하고 팔레트·카드·사이드바를 확인했다. ScreenGrab은 공개된 저장 옵션으로 임시 디렉터리에 실제 PNG를 생성하고, 게스트가 APT 결과를 보내기 전에 VM이 종료되지 않도록 증거 수집 순서를 수정했다. [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)의 여섯 작업이 통과했다. 같은 ISO로 확인했으며 빌드 도구는 이후 greeter만 변경할 때 실제 initrd 입력을 비교한다.
+
 ## 디자인 시스템 v2 통합
 
 PR #10에서 디자인 원본 PR #11 `d103acbf7ec9e57ef62eebda72fe2c91d66bda59`와 PR #12 `f87fe4b12b52515a2b1817728ed296c37c46d947`를 사용한다. 앱용 토큰으로 Qt 팔레트와 공통 치수를 생성한다. Control Center가 정보 카드, 반응형 사이드바, 제목 체계 및 F6 영역 이동을 사용한다. Debian 패키지의 정적 Pretendard와 중복되지 않도록 기존 OFL Variable 원본을 유지한다. 비교 기준은 703b815 ISO다.

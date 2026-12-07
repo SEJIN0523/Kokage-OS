@@ -1,5 +1,9 @@
 # Project status
 
+## 디자인 v2 Preview 검증 결과
+
+`3582e99` ISO(1,946,484,736 bytes) SHA-256 `60084d576f1c262c3e162c9df81488aaa425c34f80d37f803a080b4308473397`. v1의 설치기·커널·패키지를 재사용하고 Live initrd의 글꼴 설정을 갱신했다. BIOS Dark 1×, UEFI Light 2× 설치와 그래픽 로그인, 오답 거부·정상 인증, 유휴 잠금·절전 왕복, 양쪽 13개 앱 기능, 서명된 APT 갱신·설치·실행·제거 검사를 통과했다. 실제 QMP 화면과 CPU·메모리 원본은 [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)에 있다. Light 2×에서는 도크가 설정 창 아래쪽과 일부 겹쳐 시각 검토 대상으로 남아 있다. 실기기·최종 디자인 승인 대기.
+
 ## 디자인 시스템 v2 통합
 
 PR #10에서 디자인 원본 PR #11 `d103acbf7ec9e57ef62eebda72fe2c91d66bda59`와 PR #12 `f87fe4b12b52515a2b1817728ed296c37c46d947`를 사용한다. 앱용 토큰으로 Qt 팔레트와 공통 치수를 생성한다. Control Center가 정보 카드, 반응형 사이드바, 제목 체계 및 F6 영역 이동을 사용한다. Debian 패키지의 정적 Pretendard와 중복되지 않도록 기존 OFL Variable 원본을 유지한다. 비교 기준은 703b815 ISO다.
