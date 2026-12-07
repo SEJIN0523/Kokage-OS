@@ -426,7 +426,7 @@ public:
     static PanelKind panelKind(const QWidget *w) {
         if (!w || !w->window() || !w->window()->objectName().startsWith(QLatin1String("LXQtPanel"))) return NotPanel;
         if (KokageTaskbar::isLauncher(w) || KokageTaskbar::isTaskButton(w)) return PanelApp;
-        for (const QWidget *parent = w->parentWidget(); parent && parent != w->window(); parent = parent->parentWidget()) {
+        for (const QWidget *parent = w; parent && parent != w->window(); parent = parent->parentWidget()) {
             const auto name = parent->objectName();
             if (name == QLatin1String("FancyMenu") || name == QLatin1String("MainMenu")) return PanelApp;
         }
@@ -453,7 +453,9 @@ public:
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
         const int budget = qMax(16, qMin(tb->iconSize.height(), int(cell.height()) - 8));
-        const int side = kind == PanelApp ? budget : qMax(16, qRound(budget * 20.0 / 28.0));
+        // The start mark is a full circle: draw it at 24/28 so it reads like an app tile.
+        const bool start = widget->objectName() == QLatin1String("FancyMenu") || widget->objectName() == QLatin1String("MainMenu");
+        const int side = kind == PanelApp ? (start ? qRound(budget * 24.0 / 28.0) : budget) : qMax(16, qRound(budget * 20.0 / 28.0));
         const QIcon::Mode mode = (opt->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled;
         const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
         const QPixmap pixmap = tb->icon.pixmap(QSize(side, side), ratio, mode, (opt->state & State_On) ? QIcon::On : QIcon::Off);

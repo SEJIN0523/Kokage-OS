@@ -20,6 +20,7 @@
 #include <QHash>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QChildEvent>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QTextStream>
@@ -86,13 +87,24 @@ public:
         if (!group || groups.contains(group)) return;
         groups << group;
         group->installEventFilter(this);
+        // Windows come and go as buttons inside the group's popup.
+        for (auto *popup : group->findChildren<QWidget *>())
+            if (popup->inherits("LXQtGroupPopup")) popup->installEventFilter(this);
         connect(group, &QAbstractButton::toggled, this, [this] { schedule(); });
         connect(group, &QObject::destroyed, this, [this] { schedule(); });
+        for (auto *child : group->findChildren<QToolButton *>())
+            if (child != group) connect(child, &QObject::destroyed, this, [this] { schedule(); });
         schedule();
     }
 
 protected:
     bool eventFilter(QObject *object, QEvent *event) override {
+        if (object->inherits("LXQtGroupPopup")) {
+            if (event->type() == QEvent::ChildRemoved)
+                if (auto *child = static_cast<QChildEvent *>(event)->child()) child->setProperty("kokageGone", true);
+            if (event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildRemoved) schedule();
+            return false;
+        }
         auto *button = qobject_cast<QToolButton *>(object);
         if (!button) return false;
         if (isTaskGroup(button)) {
@@ -128,8 +140,10 @@ private:
     }
     static QList<QToolButton *> windowsOf(QToolButton *group) {
         QList<QToolButton *> windows;
+        // One LXQtTaskButton per window lives in the group's popup, whether or
+        // not upstream currently shows it.
         for (auto *child : group->findChildren<QToolButton *>()) {
-            if (child != group && isTaskButton(child) && !isTaskGroup(child) && child->isVisibleTo(child->parentWidget()))
+            if (child != group && isTaskButton(child) && !isTaskGroup(child) && !child->property("kokageGone").toBool())
                 windows << child;
         }
         return windows;

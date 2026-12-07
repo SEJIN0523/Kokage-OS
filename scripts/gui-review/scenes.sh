@@ -100,18 +100,17 @@ command -v qalculate-qt >/dev/null && { qalculate-qt & calc_pid=$!; }
 settle 6
 mark taskbar-running 2
 # Snap layouts: picker, then the terminal left half and Files right half.
+# Window lookups are bounded: Files may be served by the desktop process.
+activate() { timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool search --onlyvisible --class "$1" 2>/dev/null | tail -1 | xargs -r -I{} timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool windowactivate --sync {} 2>/dev/null; settle 1; }
 if command -v kokage-snap >/dev/null; then
-    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
+    activate qterminal
     kokage-snap & snap_pid=$!; settle 3; mark snap-picker 2; tool key Escape; settle 1; kill "$snap_pid" 2>/dev/null
-    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
-    kokage-snap --apply 0:0; settle 2
-    tool search --sync --onlyvisible --pid "$files_pid" windowactivate --sync 2>/dev/null; settle 1
-    kokage-snap --apply 0:1; settle 2
+    activate qterminal; timeout 10 kokage-snap --apply 0:0; settle 2
+    activate pcmanfm-qt; timeout 10 kokage-snap --apply 0:1; settle 2
     mark snap-halves 2
-    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
-    kokage-snap --apply 4:0; settle 2
-    tool search --sync --onlyvisible --pid "$files_pid" windowactivate --sync 2>/dev/null; settle 1
-    kokage-snap --apply 4:3; settle 2
+    activate qterminal; timeout 10 kokage-snap --apply 4:0; settle 1
+    activate pcmanfm-qt; timeout 10 kokage-snap --apply 4:1; settle 1
+    activate qalculate; timeout 10 kokage-snap --apply 4:3; settle 2
     mark snap-quarters 2
 fi
 # Live theme switch with applications open: nothing is closed or restarted.
@@ -120,16 +119,19 @@ kokage-control --page appearance & live_pid=$!
 settle 5
 mark theme-before 2
 other=$([ "$(cat "$review/ui-theme")" = dark ] && echo light || echo dark)
-kokage-azure "$other" >/dev/null 2>&1; settle 4
+timeout 30 kokage-azure "$other" >/dev/null 2>&1; settle 4
 mark theme-live 2
 for pid in "$files_pid" "$term_pid" "$notes_pid" "$live_pid"; do kill -0 "$pid" 2>/dev/null && echo "KOKAGE_LOG live-theme still-running $pid"; done
-kokage-azure "$(cat "$review/ui-theme")" >/dev/null 2>&1; settle 3
+# A second family, live: Sakura in the same mode.
+timeout 30 kokage-azure "$other" --theme sakura >/dev/null 2>&1; settle 4
+mark theme-family-live 2
+timeout 30 kokage-azure "$(cat "$review/ui-theme")" --theme azure >/dev/null 2>&1 || timeout 30 kokage-azure "$(cat "$review/ui-theme")" >/dev/null 2>&1; settle 3
 kill "$notes_pid" "$live_pid" "$files_pid" "$term_pid" ${calc_pid:+"$calc_pid"} 2>/dev/null; settle 2
 # Kokage Capture: region overlay, editor, marks.
 if command -v kokage-capture >/dev/null; then
-    kokage-capture --mode region & cap_pid=$!; settle 3
+    kokage-capture --mode region & cap_pid=$!; settle 4
     mark capture-overlay 2
-    eval "$(tool getdisplaygeometry --shell 2>/dev/null | sed 's/^/D_/')"
+    eval "$(timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool getdisplaygeometry --shell 2>/dev/null | sed 's/^/D_/')"
     x0=$(( ${D_WIDTH:-1920} / 5 )); y0=$(( ${D_HEIGHT:-1200} / 5 )); x1=$(( ${D_WIDTH:-1920} * 3 / 5 )); y1=$(( ${D_HEIGHT:-1200} * 3 / 5 ))
     tool mousemove "$x0" "$y0" mousedown 1 mousemove $(( (x0 + x1) / 2 )) $(( (y0 + y1) / 2 )) mousemove "$x1" "$y1"; settle 1
     mark capture-drag 1
