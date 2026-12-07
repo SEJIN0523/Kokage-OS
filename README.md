@@ -2,10 +2,12 @@
 
 Debian 13 Stable 기반의 다양한 데스크톱·노트북용 Kokage Azure 데스크톱 OS 개발 프로젝트.
 디자인·실사용성·적응성·효율성·안정성·유지보수성을 함께 평가한다. RAM/ISO/설치 용량의 절대 제한은 두지 않으며 실제 비용을 측정한다.
-기존 ISO의 네 가지 그래픽 구성 비교 후 다음 Preview는 최소 Plasma + KWin(X11), LightDM, Debian 기본 PAM으로 통합 중이다. 기존 LXQt 성공 ISO와 인증 증거는 보존하며 새 구성의 인증·절전·디자인 승인은 별도로 검증한다.
+최신 사용자 선택에 따라 다음 Preview는 **LXQt + KWin(X11) GPU 컴포지팅**, LightDM, i3lock-color+xss-lock 및 Debian 기본 PAM으로 통합 중이다. Plasma Workspace는 탑재하지 않는다. 기존 LXQt 성공 ISO와 승인된 Plasma PR8 ISO·PR9 마감 소스는 비교·복구용으로 보존한다. 새 구성의 인증·절전·최종 디자인 승인은 실제 결과로 별도 확인한다.
 Phase 2 최소 LXQt·한국어 데스크톱은 BIOS/UEFI Live·설치·실제 그래픽 로그인 검증을 통과했다.
 Phase 3은 안정 기준선을 보존하고 같은 러너의 전후 자원·반응성 및 데스크톱 회귀 검증을 통과했다(47602702682).
 실기기 전력 효율과 공개 릴리스 전 점검은 남아 있다. [측정 방법과 복구](docs/PHASE3_OPTIMIZATION.md)를 참조한다.
+
+현재 전환: [PR #10](https://github.com/SEJIN0523/Kokage-OS/pull/10). [한국어 설치·USB·업데이트·복구 안내](docs/PREVIEW_INSTALL_KO.md)와 [Hiyori 읽기 전용 참고·라이선스 범위](docs/HIYORI_REFERENCE.md)를 제공한다. Pretendard·JetBrains Mono·사용자 Azure 원본·Firefox ESR을 유지한다. main 병합·공개 Release·실기기 파티션 변경은 최종 승인 전 보류다.
 
 ## 개발 환경
 
