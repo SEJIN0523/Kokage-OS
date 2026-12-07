@@ -174,6 +174,8 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
+        // polish(QApplication *) is not called for every way a style is set.
+        if (!nativeWidgets) KokageLiveTheme::Watcher::install();
         if(!nativeWidgets) {
             // Hover feedback for every control the Kokage painters shade.
             if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w)

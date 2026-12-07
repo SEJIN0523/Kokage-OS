@@ -93,7 +93,9 @@ public:
     std::function<void()> onCancelled;
 
     Overlay(const Shot &shot, Mode mode) : shot_(shot), mode_(mode) {
-        setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
+        // Override-redirect: the window manager must not shrink the frozen
+        // screen to the work area (the taskbar is part of the capture).
+        setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool | Qt::X11BypassWindowManagerHint);
         setAttribute(Qt::WA_DeleteOnClose);
         setMouseTracking(true);
         setCursor(Qt::CrossCursor);
@@ -128,6 +130,7 @@ protected:
         return QWidget::eventFilter(object, event);
     }
     void showEvent(QShowEvent *) override {
+        setGeometry(shot_.logical);
         activateWindow();
         raise();
         grabKeyboard();

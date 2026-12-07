@@ -64,10 +64,13 @@ inline QString iconTheme(const Choice &choice) {
 
 inline void apply(const Choice &choice) {
     const auto *target = find(choice);
-    const auto *now = current(QApplication::palette());
-    if (!target || !now || target == now) return;
+    // Only processes already on a Kokage palette follow (custom palettes stay).
+    if (!target || !current(QApplication::palette())) return;
     QPalette palette = QApplication::palette();
     target->palette(palette);
+    // lxqt-qtplugin may already have set a partial palette from lxqt.conf;
+    // always complete it with the exact family palette.
+    if (palette == QApplication::palette() && QIcon::themeName() == iconTheme(choice)) return;
     if (QIcon::themeName().startsWith(QLatin1String("Kokage-"))) QIcon::setThemeName(iconTheme(choice));
     QApplication::setPalette(palette);
     // Widgets that cached colours (style sheets built from the palette, icons)
@@ -95,8 +98,13 @@ private:
         // Debounced: the applier replaces several files in quick succession.
         delay.setSingleShot(true);
         delay.setInterval(400);
+        const QString marker = markerDirectory() + QStringLiteral("/azure.json");
+        if (QFile::exists(marker)) watcher.addPath(marker);
         connect(&watcher, &QFileSystemWatcher::directoryChanged, &delay, qOverload<>(&QTimer::start));
-        connect(&delay, &QTimer::timeout, this, [] {
+        connect(&watcher, &QFileSystemWatcher::fileChanged, &delay, qOverload<>(&QTimer::start));
+        connect(&delay, &QTimer::timeout, this, [this, marker] {
+            // An atomic replace drops the file watch; watch the new file again.
+            if (QFile::exists(marker) && !watcher.files().contains(marker)) watcher.addPath(marker);
             const Choice choice = recorded();
             if (!choice.variant.isEmpty()) apply(choice);
         });

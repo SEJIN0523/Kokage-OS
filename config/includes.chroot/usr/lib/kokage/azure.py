@@ -376,7 +376,20 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
         for index, path in enumerate(active_files):
             shutil.copyfile(path, backup / (str(index)+'.applied'))
     if not defaults and os.environ.get('DISPLAY'):
-        for command in ((['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure']),
+        live = []
+        if kwin:
+            # KWin's decoration palette and KDE apps watch kdeglobals through
+            # KConfig change notifications; a plain file write sends none.
+            live = [['gdbus', 'emit', '--session', '--object-path', '/kdeglobals', '--signal', 'org.kde.kconfig.notify.ConfigChanged',
+                     "{'General': [b'ColorScheme'], 'WM': [b'activeBackground', b'inactiveBackground'], 'Colors:Window': [b'BackgroundNormal']}"],
+                    ['dbus-send', '--session', '--type=signal', '/KGlobalSettings', 'org.kde.KGlobalSettings.notifyChange', 'int32:0', 'int32:0'],
+                    # KWrite's editor colours (taken if this KTextEditor watches its config).
+                    ['gdbus', 'emit', '--session', '--object-path', '/kwriterc', '--signal', 'org.kde.kconfig.notify.ConfigChanged',
+                     "{'KTextEditor Renderer': [b'Color Theme'], 'UiSettings': [b'ColorScheme']}"]]
+            # Input method colours (classicui) without restarting fcitx5.
+            if theme_settings is not None:
+                live.append(['fcitx5-remote', '-r'])
+        for command in (*live, ['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure'],
                         ['pcmanfm-qt', '--profile=lxqt', '--set-wallpaper', wallpaper, '--wallpaper-mode=zoom']):
             try:
                 subprocess.run(command, timeout=5, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

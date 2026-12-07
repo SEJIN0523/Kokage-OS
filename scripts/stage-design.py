@@ -230,8 +230,8 @@ def install_families(root, tokens):
             # Icons: changed files only; everything else is inherited.
             icons = share / "icons" / name
             for path in (THEMES / "icons" / source).rglob("*.svg"):
-                if "apps" in path.parts:
-                    continue  # app tiles and the Kokage mark keep the brand colours
+                if path.name.startswith(("start-here", "distributor-logo")):
+                    continue  # the Kokage mark keeps the brand colours
                 text = path.read_text(encoding="utf-8")
                 changed = recolor(text, mapping)
                 if changed != text:

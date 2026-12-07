@@ -179,10 +179,12 @@ def icon_small(key, c):
 
 
 def icon_tile(key, c):
-    # 캔버스: 88px 타일(반경 24) 안에 48px 글리프 → 96 격자에 4px 여백.
+    # v3(실기기 피드백): 작업 표시줄에서 앱이 트레이 아이콘보다 또렷하도록
+    # 88px 타일을 옅은 강조색(chip)으로 채우고 글리프를 62px(2.6배)로 키운다.
+    # 선 굵기는 1.8 → 1.6(확대 후 약 4.2/96)로 낮춰 작은 크기에서 뭉개지지 않게 한다.
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">'
-            f'<rect x="4.5" y="4.5" width="87" height="87" rx="23.5" fill="{c["tile"]}" stroke="{c["tileBorder"]}"/>'
-            f'<g transform="translate(24 24) scale(2)">{glyph_paths(key, c["iconBase"], c["iconAccent"])}</g></svg>')
+            f'<rect x="4.5" y="4.5" width="87" height="87" rx="23.5" fill="{c["chip"]}" stroke="{c["tileBorder"]}"/>'
+            f'<g transform="translate(16.8 16.8) scale(2.6)">{glyph_paths(key, c["iconBase"], c["iconAccent"], 1.6)}</g></svg>')
 
 
 def build_icons():
