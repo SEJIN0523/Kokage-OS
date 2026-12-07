@@ -101,6 +101,13 @@ ICONS = {
     "globe": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3 3 3 15 0 18c-3-3-3-15 0-18z",
     "terminal": "M4 5h16v14H4zM8 10l3 2-3 2M13 15h3", "sort-up": "M8 14l4-4 4 4", "sort-down": "M8 10l4 4 4-4",
     "sidebar": "M4 5h16v14H4zM9 5v14", "copy": "M8 8h11v11H8zM5 16V5h11",
+    # Kokage Capture / screen layouts (v3)
+    "crop": "M7 3v14h14M3 7h14v14", "arrow-draw": "M5 19L18 6M10 5.5h8.5V14",
+    "rect": "M4 6h16v12H4z", "mosaic": "M4 4h16v16H4zM4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16",
+    "undo": "M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3", "redo": "M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3",
+    "camera": "M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7",
+    "window": "M4 5h16v14H4zM4 9h16", "region": "M5 8V5h3M11 5h2M16 5h3v3M19 11v2M19 16v3h-3M13 19h-2M8 19H5v-3M5 13v-2",
+    "fullscreen": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", "columns": "M4 5h16v14H4zM12 5v14",
     "external": "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
     "logout": "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10",
 }

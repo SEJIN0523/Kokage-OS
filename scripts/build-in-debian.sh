@@ -55,6 +55,9 @@ mkdir -p config/includes.chroot/usr/share/nm-tray
 /usr/lib/qt6/bin/lrelease translations/nm-tray_ko.ts -qm config/includes.chroot/usr/share/nm-tray/nm-tray_ko.qm
 bash scripts/build-control.sh native/kokage-control
 install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/bin/kokage-control
+bash scripts/build-tools.sh native/kokage-tools
+install -m0755 native/kokage-tools/kokage-capture config/includes.chroot/usr/bin/kokage-capture
+install -m0755 native/kokage-tools/kokage-snap config/includes.chroot/usr/bin/kokage-snap
 if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
 bash scripts/build-power-package.sh
 chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,bluetooth,network,default-apps,updates}

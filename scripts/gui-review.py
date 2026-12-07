@@ -25,7 +25,7 @@ def emit(name, path):
     from PIL import Image
     with Image.open(path) as image:
         image = image.convert("RGB")
-        if image.width > 1280:
+        if image.width > 1280 and not name.startswith("crop-"):
             image = image.resize((1280, round(image.height * 1280 / image.width)))
         buffer = io.BytesIO()
         image.save(buffer, "JPEG", quality=82)
@@ -65,9 +65,11 @@ def main():
         scenes_log = work / "scenes.log"
         qmp_path = work / "qmp.sock"
         kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
+        resolution = (args.bundle / "ui-resolution").read_text().strip() if (args.bundle / "ui-resolution").exists() else "1920x1200"
+        xres, yres = (int(v) for v in resolution.split("x"))
         command = ["qemu-system-x86_64", "-accel", "kvm" if kvm else "tcg,thread=multi", "-m", "4096", "-smp", "2",
                    "-display", "none", "-monitor", "none", "-no-reboot", "-nic", "user,model=virtio-net-pci",
-                   "-vga", "virtio", "-audiodev", "none,id=audio0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
+                   "-vga", "none", "-device", f"virtio-vga,xres={xres},yres={yres}", "-audiodev", "none,id=audio0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
                    "-serial", f"file:{serial}", "-serial", f"file:{scenes_log}", "-qmp", f"unix:{qmp_path},server=on,wait=off", "-boot", "d", "-cdrom", str(test_iso)]
         if kvm:
             command += ["-cpu", "host"]
@@ -80,7 +82,7 @@ def main():
         with (out / "qemu.log").open("w") as errors:
             process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
             try:
-                while time.monotonic() - start < 1100 and process.poll() is None:
+                while time.monotonic() - start < 1500 and process.poll() is None:
                     if qmp is None and qmp_path.exists():
                         try:
                             qmp = QMP(qmp_path)
@@ -135,6 +137,18 @@ def main():
                 print("SERIAL", line[:300])
     for path in sorted(out.glob(f"{args.tag}-*.png")):
         emit(path.stem, path)
+        if "-taskbar" in path.stem or "-tray" in path.stem:
+            # Full-resolution strip of the taskbar (both ends) for icon balance.
+            from PIL import Image
+            with Image.open(path) as image:
+                strip = image.convert("RGB").crop((0, max(0, image.height - 140), image.width, image.height))
+                left = strip.crop((0, 0, min(image.width, 1000), strip.height))
+                right = strip.crop((max(0, image.width - 1000), 0, image.width, strip.height))
+                both = Image.new("RGB", (left.width + right.width + 8, strip.height), "white")
+                both.paste(left, (0, 0)); both.paste(right, (left.width + 8, 0))
+                crop = out / f"crop-{path.stem}.png"
+                both.save(crop)
+            emit(f"crop-{path.stem}", crop)
     print(f"scenes: {' '.join(seen) or 'none'}")
     if (args.bundle / "rc-review").exists():
         transcript = (out / "scenes.log").read_text(errors="replace")
@@ -145,7 +159,7 @@ def main():
         pattern = r"^KOKAGE_GEOM (\S+) window=(\d+),(\d+),(\d+),(\d+) dock=(\d+),(\d+),(\d+),(\d+)"
         for match in re.finditer(pattern, transcript, re.MULTILINE):
             x, y, width, height, dx, dy, dw, dh = map(int, match.groups()[1:])
-            fits = width > 0 and height > 0 and x + width <= 1920 and y + height <= 1200
+            fits = width > 0 and height > 0 and x + width <= xres and y + height <= yres
             clear = x + width <= dx or dx + dw <= x or y + height <= dy or dy + dh <= y
             if fits and clear and dw > 0 and dh > 0:
                 visible.add(match[1])

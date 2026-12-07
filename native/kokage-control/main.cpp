@@ -1118,15 +1118,15 @@ class Control final : public QMainWindow {
         page->content()->addWidget(screenCard);
 
         auto *scaleCard = new Card(QStringLiteral("화면 배율"), QStringLiteral("모든 화면에 같은 배율 (X11) · 다시 로그인하면 적용"));
-        const QList<double> scales{1, 1.25, 1.5, 2};
-        scaleChoice = new Segmented({QStringLiteral("100%"), QStringLiteral("125%"), QStringLiteral("150%"), QStringLiteral("200%")});
-        scaleChoice->setMinimumWidth(320);
-        scaleChoice->setMaximumWidth(420);
+        const QList<double> scales{1, 1.25, 1.5, 1.75, 2};
+        scaleChoice = new Segmented({QStringLiteral("100%"), QStringLiteral("125%"), QStringLiteral("150%"), QStringLiteral("175%"), QStringLiteral("200%")});
+        scaleChoice->setMinimumWidth(380);
+        scaleChoice->setMaximumWidth(500);
         const bool kwin = QFileInfo::exists(QStringLiteral("/usr/share/kokage/kwin-session")) || !fixtures.isEmpty();
         const double current = azureScale();
         const int currentIndex = scales.indexOf(current);
         scaleChoice->setCurrentIndex(currentIndex < 0 ? 0 : currentIndex);
-        for (int i : {1, 2}) scaleChoice->setItemEnabled(i, kwin);
+        for (int i : {1, 2, 3}) scaleChoice->setItemEnabled(i, kwin);
         auto *scaleRow = new FlowRow(340);
         auto *choiceHost = new QWidget;
         auto *choiceBox = new QVBoxLayout(choiceHost);
@@ -1142,7 +1142,7 @@ class Control final : public QMainWindow {
         auto *workLabel = note(QStringLiteral("작업 공간"), Tokens::body);
         auto *adviceLabel = note(QStringLiteral("권장"), Tokens::body);
         workArea = text({});
-        auto *advice = text(QStringLiteral("세로 1600px 이상 화면은 150%"));
+        auto *advice = text(QStringLiteral("15형 1920×1200은 150% · 2560×1600은 175~200%"));
         for (auto *label : {workLabel, adviceLabel, workArea, advice}) label->setWordWrap(false);
         facts->addWidget(workLabel, 0, 0);
         facts->addWidget(workArea, 0, 1);
@@ -1163,7 +1163,7 @@ class Control final : public QMainWindow {
                 if (ok) showMessage(Tone::Success, QStringLiteral("배율 %1%를 저장했습니다").arg(qRound(scale * 100)), QStringLiteral("다시 로그인하면 모든 앱에 적용됩니다."));
                 else {
                     showMessage(Tone::Danger, QStringLiteral("배율을 바꾸지 못했습니다 — 바꾸지 않았습니다"), output.left(300).trimmed());
-                    const int previous = QList<double>{1, 1.25, 1.5, 2}.indexOf(azureScale());
+                    const int previous = QList<double>{1, 1.25, 1.5, 1.75, 2}.indexOf(azureScale());
                     scaleChoice->setCurrentIndex(previous < 0 ? 0 : previous);
                     updateWorkArea(azureScale());
                 }

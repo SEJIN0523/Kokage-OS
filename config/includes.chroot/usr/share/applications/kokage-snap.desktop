@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Snap layouts
+Name[ko]=화면 분할
+Comment[ko]=현재 창을 2·3·4분할 자리에 놓습니다 (Win+Z)
+Exec=kokage-snap
+Icon=view-split-left-right
+NoDisplay=true
+Categories=Utility;

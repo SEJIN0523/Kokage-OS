@@ -14,9 +14,19 @@ for _ in $(seq 1 90); do
     pgrep -x kwin_x11 >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null && break
     sleep 1
 done
-# The target laptop panel: 1920x1200 at every scale.
+# The target laptop panel (1920x1200, or 2560x1600 for the high-density check).
+resolution=$(cat "$review/ui-resolution" 2>/dev/null || echo 1920x1200)
 output=$(/opt/kokage-review/xrandr --query | awk '/ connected/{print $1;exit}')
-/opt/kokage-review/xrandr --output "$output" --mode 1920x1200 || true
+if ! /opt/kokage-review/xrandr --output "$output" --mode "$resolution"; then
+    # CVT reduced-blanking mode for sizes the virtual EDID does not list.
+    w=${resolution%x*}; h=${resolution#*x}
+    clock=$(( (w + 160) * (h + 35) * 60 / 1000 ))
+    /opt/kokage-review/xrandr --newmode "$resolution" "$(( clock / 1000 )).$(( clock % 1000 / 10 ))" \
+        "$w" $((w + 48)) $((w + 80)) $((w + 160)) "$h" $((h + 3)) $((h + 9)) $((h + 35)) +hsync -vsync || true
+    /opt/kokage-review/xrandr --addmode "$output" "$resolution" || true
+    /opt/kokage-review/xrandr --output "$output" --mode "$resolution" || echo "KOKAGE_LOG mode $resolution unavailable"
+fi
+echo "KOKAGE_LOG screen $(/opt/kokage-review/xrandr --query | awk '/\*/{print $1;exit}')"
 settle 8
 mark desktop
 # --- idle cost of the session (same steps on the base and refined images) ---
@@ -53,7 +63,8 @@ geom() {
 }
 python3 "$review/panel-geometry.py" > "$review/panels.json" 2>&1 || true
 dock=$(python3 -c "import json;p=json.load(open('$review/panels.json'))['panels'];d=max(p,key=lambda r:r['y']);print(d['x'],d['y'],d['width'],d['height'],sep=',')" 2>/dev/null || true)
-dockclick=$(echo "$dock" | awk -F, '{print $1+$4/2, $2+$4/2}')
+dockclick=$(echo "$dock" | awk -F, '{print int($1+$4*0.55), int($2+$4/2)}')
+echo "KOKAGE_LOG taskbar $dock"
 if [ -e "$review/rc-review" ]; then
     # Retain the original 20+30s measurement above, before any writes or probes.
     for page in display audio input power; do
@@ -75,10 +86,57 @@ if [ -e "$review/rc-review" ]; then
     systemctl poweroff
     exit
 fi
+mark taskbar-idle 2
 if [ -n "$dock" ]; then
     # shellcheck disable=SC2086
     tool mousemove $dockclick click 1
     settle 2; mark launcher; tool key Escape; settle 1
+fi
+# One icon per application: pinned Files/terminal run on their pinned icons;
+# the calculator (not pinned) gets its own task button.
+kokage-files "$HOME" & files_pid=$!
+qterminal & term_pid=$!
+command -v qalculate-qt >/dev/null && { qalculate-qt & calc_pid=$!; }
+settle 6
+mark taskbar-running 2
+# Snap layouts: picker, then the terminal left half and Files right half.
+if command -v kokage-snap >/dev/null; then
+    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
+    kokage-snap & snap_pid=$!; settle 3; mark snap-picker 2; tool key Escape; settle 1; kill "$snap_pid" 2>/dev/null
+    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
+    kokage-snap --apply 0:0; settle 2
+    tool search --sync --onlyvisible --pid "$files_pid" windowactivate --sync 2>/dev/null; settle 1
+    kokage-snap --apply 0:1; settle 2
+    mark snap-halves 2
+    tool search --sync --onlyvisible --pid "$term_pid" windowactivate --sync 2>/dev/null; settle 1
+    kokage-snap --apply 4:0; settle 2
+    tool search --sync --onlyvisible --pid "$files_pid" windowactivate --sync 2>/dev/null; settle 1
+    kokage-snap --apply 4:3; settle 2
+    mark snap-quarters 2
+fi
+# Live theme switch with applications open: nothing is closed or restarted.
+kokage-notes "$review/ime.txt" & notes_pid=$!
+kokage-control --page appearance & live_pid=$!
+settle 5
+mark theme-before 2
+other=$([ "$(cat "$review/ui-theme")" = dark ] && echo light || echo dark)
+kokage-azure "$other" >/dev/null 2>&1; settle 4
+mark theme-live 2
+for pid in "$files_pid" "$term_pid" "$notes_pid" "$live_pid"; do kill -0 "$pid" 2>/dev/null && echo "KOKAGE_LOG live-theme still-running $pid"; done
+kokage-azure "$(cat "$review/ui-theme")" >/dev/null 2>&1; settle 3
+kill "$notes_pid" "$live_pid" "$files_pid" "$term_pid" ${calc_pid:+"$calc_pid"} 2>/dev/null; settle 2
+# Kokage Capture: region overlay, editor, marks.
+if command -v kokage-capture >/dev/null; then
+    kokage-capture --mode region & cap_pid=$!; settle 3
+    mark capture-overlay 2
+    eval "$(tool getdisplaygeometry --shell 2>/dev/null | sed 's/^/D_/')"
+    x0=$(( ${D_WIDTH:-1920} / 5 )); y0=$(( ${D_HEIGHT:-1200} / 5 )); x1=$(( ${D_WIDTH:-1920} * 3 / 5 )); y1=$(( ${D_HEIGHT:-1200} * 3 / 5 ))
+    tool mousemove "$x0" "$y0" mousedown 1 mousemove $(( (x0 + x1) / 2 )) $(( (y0 + y1) / 2 )) mousemove "$x1" "$y1"; settle 1
+    mark capture-drag 1
+    tool mouseup 1; settle 3
+    mark capture-editor 2
+    ls "$HOME"/사진/스크린샷/ "$HOME"/Pictures/스크린샷/ 2>/dev/null | sed 's/^/KOKAGE_LOG saved /'
+    kill "$cap_pid" 2>/dev/null; settle 1
 fi
 for page in system display storage profiles appearance updates; do
     kokage-control --page "$page" & pid=$!

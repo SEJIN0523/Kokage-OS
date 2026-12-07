@@ -1,1 +1,10 @@
-{"base_run_id":47771755014,"base_commit":"7cfab2bf9953e99a024c72d2e8918330d02263e0","reuse_run_id":47818057691,"reuse_commit":"edf1044177b94f0fe1ee330e933f4d04305f332c","revision":"gui-v1-candidate"}
+{"base_run_id":47837845814,"base_commit":"6c2d9b5a750c6a9e81b2c01410762b4d848b3714","revision":"gui-final-1","matrix":[
+{"theme":"light","scale":"1","resolution":"1920x1200","image":"refined"},
+{"theme":"light","scale":"1.25","resolution":"1920x1200","image":"refined"},
+{"theme":"light","scale":"1.5","resolution":"1920x1200","image":"refined"},
+{"theme":"dark","scale":"1.5","resolution":"1920x1200","image":"refined"},
+{"theme":"light","scale":"1.75","resolution":"1920x1200","image":"refined"},
+{"theme":"light","scale":"2","resolution":"1920x1200","image":"refined"},
+{"theme":"light","scale":"1.75","resolution":"2560x1600","image":"refined"},
+{"theme":"dark","scale":"2","resolution":"2560x1600","image":"refined"},
+{"theme":"light","scale":"1","resolution":"1920x1200","image":"base"}]}

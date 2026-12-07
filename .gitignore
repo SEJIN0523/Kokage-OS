@@ -16,3 +16,7 @@ native/kokage-control/*.o
 native/kokage-control/*.a
 native/kokage-style/kokage.moc
 native/kokage-style/libkokage.so
+native/kokage-tools/*.o
+native/kokage-tools/*.a
+native/kokage-tools/kokage-capture
+native/kokage-tools/kokage-snap

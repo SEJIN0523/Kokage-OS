@@ -35,50 +35,13 @@
 #include <QLineEdit>
 #include <QHeaderView>
 #include "kit.h"
+#include "taskbar.h"
+#include "livetheme.h"
 #if QT_CONFIG(xcb)
 #include <xcb/xcb.h>
 #endif
 #include <cstdlib>
 #include <cstring>
-
-// EWMH struts use physical root-window pixels. Qt geometry uses logical units.
-static void reserveDock(QWidget *dock) {
-#if !QT_CONFIG(xcb)
-    Q_UNUSED(dock);
-#else
-    auto *native = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
-    if (!native || QGuiApplication::screens().size() != 1) return;
-    auto *connection = native->connection();
-    const auto window = static_cast<xcb_window_t>(dock->winId());
-    auto *size = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, window), nullptr);
-    if (!size) return;
-    const auto root = size->root;
-    const unsigned width = size->width;
-    std::free(size);
-    auto *position = xcb_translate_coordinates_reply(connection,
-        xcb_translate_coordinates(connection, window, root, 0, 0), nullptr);
-    auto *desktop = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, root), nullptr);
-    if (position && desktop && position->dst_x >= 0 && position->dst_y >= 0 && position->dst_y < desktop->height) {
-        const uint32_t start = position->dst_x;
-        const uint32_t strut[12] = {0, 0, 0, uint32_t(desktop->height - position->dst_y),
-                                    0, 0, 0, 0, 0, 0, start, start + width - 1};
-        for (const auto *name : {"_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"}) {
-            auto *atom = xcb_intern_atom_reply(connection,
-                xcb_intern_atom(connection, false, std::strlen(name), name), nullptr);
-            if (atom) {
-                xcb_change_property(connection, XCB_PROP_MODE_REPLACE, window, atom->atom,
-                    XCB_ATOM_CARDINAL, 32, std::strcmp(name, "_NET_WM_STRUT") == 0 ? 4 : 12, strut);
-                std::free(atom);
-            }
-        }
-        xcb_flush(connection);
-    }
-    std::free(position);
-    std::free(desktop);
-#endif
-}
-
-
 
 // Plasma (legacy) used upstream Breeze for every control. The LXQt + KWin
 // session draws all controls with the Kokage painters over Fusion.
@@ -189,59 +152,21 @@ public:
                 w->setProperty("kokagePopupPending",false);
                 if (!w->isVisible() || !w->screen()) return;
                 // Upstream positions from sizeHint before stylesheet size/scale is final.
-                // Anchor the actual popup to the actual dock, in Qt logical coordinates.
-                QWidget *dock=nullptr;
+                // Anchor the actual popup to the start button on the actual taskbar.
+                QWidget *bar=nullptr;
                 for (auto *top:QApplication::topLevelWidgets())
-                    if (top->objectName()=="LXQtPanel panel2" && top->isVisible()) {dock=top;break;}
-                if (!dock) return;
-                const auto screen=w->screen()->availableGeometry().adjusted(12,12,-12,-12);
-                const auto anchor=dock->geometry();
-                const int left=qBound(screen.left(),anchor.center().x()-w->width()/2,
-                                      qMax(screen.left(),screen.right()-w->width()+1));
-                const int top=qBound(screen.top(),anchor.top()-w->height()-12,
-                                     qMax(screen.top(),screen.bottom()-w->height()+1));
+                    if (top->objectName().startsWith("LXQtPanel") && top->isVisible()) {bar=top;break;}
+                if (!bar) return;
+                const auto screen=w->screen()->availableGeometry().adjusted(8,8,-8,-8);
+                const auto anchor=bar->geometry();
+                const bool bottom=anchor.center().y()>w->screen()->geometry().center().y();
+                const int left=qBound(screen.left(),anchor.left()+8,qMax(screen.left(),screen.right()-w->width()+1));
+                const int top=bottom?qBound(screen.top(),anchor.top()-w->height()-8,qMax(screen.top(),screen.bottom()-w->height()+1))
+                                    :qBound(screen.top(),anchor.bottom()+9,qMax(screen.top(),screen.bottom()-w->height()+1));
                 if (w->pos()!=QPoint(left,top)) w->move(left,top);
             });
         }
-        if (w && w->objectName()=="LXQtPanel panel2"
-            && (event->type()==QEvent::LayoutRequest || event->type()==QEvent::Show || event->type()==QEvent::Resize)
-            && !w->property("kokageLayoutPending").toBool()) {
-            w->setProperty("kokageLayoutPending",true);
-            QTimer::singleShot(0,w,[w]() {
-                w->setProperty("kokageLayoutPending",false);
-                QSettings settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)+"/lxqt/panel.conf",QSettings::IniFormat);
-                // Width=1 is the explicit Kokage content-fit mode. Manual widths remain native.
-                if (settings.value("panel2/width").toInt()==1 && w->layout() && w->screen()) {
-                    const auto screen=w->screen()->geometry();
-                    const int limit=qMax(1,screen.width()-24);
-                    // QuickLaunch has a zero minimum width even when it contains
-                    // more launchers. Count actual embedded buttons so they cannot
-                    // disappear beyond a dock sized for the old three-app default.
-                    int content=0,count=0;
-                    for (auto *button:w->findChildren<QToolButton *>()) {
-                        if (!button->isVisible() || button->window()!=w) continue;
-                        content+=qMax(40,qMin(button->maximumWidth(),button->sizeHint().width()));
-                        ++count;
-                    }
-                    content+=16+qMax(0,count-1)*4;
-                    const int desired=qMin(limit,qMax(224,qMax(content,w->layout()->minimumSize().width())));
-                    auto geometry=w->geometry();
-                    geometry.setWidth(desired);
-                    geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
-                    // LXQt owns the vertical position and the corresponding KWin work-area reservation.
-                    // LXQt setPanelGeometry uses setFixedSize; geometry alone stays clamped.
-                    if (w->minimumWidth()!=desired || w->maximumWidth()!=desired) w->setFixedWidth(desired);
-                    if (w->geometry()!=geometry) w->setGeometry(geometry);
-                    if (settings.value("panel2/reserve-space",true).toBool()
-                        && settings.value("panel2/position").toString().compare("Bottom", Qt::CaseInsensitive)==0
-                        && !settings.value("panel2/hidable",false).toBool()) reserveDock(w);
-                }
-                QPainterPath path;
-                path.addRoundedRect(QRectF(w->rect()),12,12);
-                w->setMask(QRegion(path.toFillPolygon().toPolygon()));
-            });
-        }
-        if (w && (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w))
+        if (w && (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w))
             && (event->type()==QEvent::Resize || event->type()==QEvent::Show)) {
             clipPanel(w);
         }
@@ -261,10 +186,14 @@ public:
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }
-        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
+        if (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
-            if(w->objectName()=="LXQtPanel panel2")w->setAutoFillBackground(true);
+        }
+        // One icon per application on the taskbar (see taskbar.h).
+        if (auto *button=qobject_cast<QToolButton *>(w)) {
+            if (KokageTaskbar::isLauncher(button)) KokageTaskbar::Coordinator::instance()->addLauncher(button);
+            else if (KokageTaskbar::isTaskGroup(button)) KokageTaskbar::Coordinator::instance()->addGroup(button);
         }
         if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar"
            || w->objectName()=="LeaveDialog")
@@ -280,9 +209,14 @@ public:
             }
         }
     }
+    void polish(QApplication *app) override {
+        QProxyStyle::polish(app);
+        if (!nativeWidgets) KokageLiveTheme::Watcher::install();
+    }
+    void polish(QPalette &palette) override { QProxyStyle::polish(palette); }
     void unpolish(QWidget *w) override {
         w->removeEventFilter(this);
-        if (w->objectName()=="LXQtPanel panel2" || w->objectName()=="TopLevelFancyMenu") w->clearMask();
+        if (w->objectName()=="TopLevelFancyMenu") w->clearMask();
         QProxyStyle::unpolish(w);
     }
 
@@ -351,13 +285,20 @@ public:
         case CT_MenuItem:
             if(const auto *item=qstyleoption_cast<const QStyleOptionMenuItem *>(opt)) {
                 if(item->menuItemType==QStyleOptionMenuItem::Separator)size.setHeight(item->text.isEmpty()?9:28);
-                else {size.setHeight(qMax(size.height(),32));size.setWidth(size.width()+16);}
+                else {size.setHeight(qMax(size.height(),34));size.setWidth(size.width()+16);}
             }
             break;
-        case CT_TabBarTab: size.setHeight(qMax(size.height(),36)); break;
+        case CT_TabBarTab: size.setHeight(qMax(size.height(),40)); break;
+        case CT_ToolButton:
+            if (const auto kind = panelKind(widget); kind != NotPanel) {
+                const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
+                if (tb && (tb->toolButtonStyle == Qt::ToolButtonIconOnly || tb->text.isEmpty()))
+                    size.setWidth(kind == PanelApp ? 44 : 34);
+            }
+            break;
         case CT_CheckBox: case CT_RadioButton: size.setHeight(qMax(size.height(),24)); break;
-        case CT_ItemViewItem: size.setHeight(qMax(size.height(),24)); break;
-        case CT_HeaderSection: size.setHeight(qMax(size.height(),32)); break;
+        case CT_ItemViewItem: size.setHeight(qMax(size.height(),28)); break;
+        case CT_HeaderSection: size.setHeight(qMax(size.height(),34)); break;
         default: break;
         }
         return size;
@@ -477,8 +418,60 @@ public:
         return QProxyStyle::styleHint(hint, opt, widget, ret);
     }
 
+    // ------------------------------------------------------------ taskbar
+    // Panel buttons are painted here (the panel style sheet leaves them alone):
+    // app icons at the panel icon size with a running/active indicator, tray
+    // icons at 20/28 of it so both read as one family on the 48 px bar.
+    enum PanelKind { NotPanel, PanelApp, PanelTray };
+    static PanelKind panelKind(const QWidget *w) {
+        if (!w || !w->window() || !w->window()->objectName().startsWith(QLatin1String("LXQtPanel"))) return NotPanel;
+        if (KokageTaskbar::isLauncher(w) || KokageTaskbar::isTaskButton(w)) return PanelApp;
+        for (const QWidget *parent = w->parentWidget(); parent && parent != w->window(); parent = parent->parentWidget()) {
+            const auto name = parent->objectName();
+            if (name == QLatin1String("FancyMenu") || name == QLatin1String("MainMenu")) return PanelApp;
+        }
+        return PanelTray;
+    }
+    bool drawPanelButton(const QStyleOptionComplex *opt, QPainter *p, const QWidget *widget) const {
+        const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
+        const PanelKind kind = panelKind(widget);
+        if (!tb || kind == NotPanel || tb->icon.isNull()) return false;
+        if (tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty()) return false;
+        const auto &c = tone(opt);
+        const unsigned state = stateOf(opt);
+        const bool launcher = KokageTaskbar::isLauncher(widget);
+        const bool task = KokageTaskbar::isTaskButton(widget);
+        const bool running = task || (launcher && widget->property("kokageRunning").toBool());
+        const bool active = launcher ? widget->property("kokageActive").toBool() : (task && (opt->state & State_On));
+        const QRectF cell = QRectF(opt->rect).adjusted(2, 4, -2, -4);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(Qt::NoPen);
+        if (state & KokageUi::Paint::Pressed) p->setBrush(rgb(c.selection));
+        else if (active) p->setBrush(rgb((state & KokageUi::Paint::Hover) ? c.selection : c.rowHover));
+        else if (state & KokageUi::Paint::Hover) p->setBrush(rgb(c.rowHover));
+        else p->setBrush(Qt::NoBrush);
+        p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
+        const int budget = qMax(16, qMin(tb->iconSize.height(), int(cell.height()) - 8));
+        const int side = kind == PanelApp ? budget : qMax(16, qRound(budget * 20.0 / 28.0));
+        const QIcon::Mode mode = (opt->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled;
+        const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
+        const QPixmap pixmap = tb->icon.pixmap(QSize(side, side), ratio, mode, (opt->state & State_On) ? QIcon::On : QIcon::Off);
+        const QPointF at(cell.center().x() - side / 2.0, cell.center().y() - side / 2.0 - (running ? 1 : 0));
+        p->drawPixmap(QRectF(at, QSizeF(side, side)), pixmap, QRectF(pixmap.rect()));
+        if (running) {
+            const qreal width = active ? 16 : 6;
+            p->setBrush(rgb(active ? c.accentDeco : c.textSub));
+            p->drawRoundedRect(QRectF(cell.center().x() - width / 2, cell.bottom() - 3, width, 3), 1.5, 1.5);
+        }
+        p->restore();
+        if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, cell.toRect(), KokageUi::Tokens::radiusMenuItem, c);
+        return true;
+    }
+
     void drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt, QPainter *p, const QWidget *widget = nullptr) const override {
         if (nativeWidgets) return QProxyStyle::drawComplexControl(control, opt, p, widget);
+        if (control == CC_ToolButton && drawPanelButton(opt, p, widget)) return;
         const auto &c = tone(opt);
         switch (control) {
         case CC_ScrollBar:
