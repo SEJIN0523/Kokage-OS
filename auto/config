@@ -23,9 +23,9 @@ lb config noauto \
     --debian-installer-gui false \
     --memtest none \
     --checksums sha256 \
-    --iso-application "Kokage OS Azure Alpha" \
+    --iso-application "Kokage OS 1.0" \
     --iso-publisher "Kokage OS project" \
-    --iso-volume "KOKAGE_ALPHA" \
+    --iso-volume "KOKAGE_1_0" \
     --image-name kokage \
     --mirror-bootstrap https://deb.debian.org/debian \
     --mirror-chroot https://deb.debian.org/debian \
