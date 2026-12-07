@@ -3,16 +3,35 @@ import json
 import os
 from pathlib import Path
 
-def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=True):
+def preferences(home):
     try:
-        variant=json.loads((home/'.config/kokage/azure.json').read_text()).get('variant','dark')
-    except (OSError,ValueError):variant='dark'
-    if variant not in ('light','dark'):variant='dark'
+        value = json.loads((home / '.config/kokage/azure.json').read_bytes())
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=True):
+    stock = ['/usr/bin/i3lock', '--nofork', '--show-failed-attempts']
+    if not color:
+        return stock
+    variant = preferences(home).get('variant', 'dark')
+    if variant not in ('light', 'dark'):
+        variant = 'dark'
+    try:
+        return themed_arguments(share, variant)
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        # Presentation data must never prevent the normal PAM locker starting.
+        import sys
+        print('Kokage theme unavailable; using the Debian PAM locker.', file=sys.stderr)
+        return stock
+
+
+def themed_arguments(share, variant):
     tokens=json.loads((share.parent/'design/kokage-tokens.json').read_bytes())
     p=tokens['themes']['azure'][variant]
     font=tokens['type']['ui']['family']
     base=['--nofork','--color='+p['window'].lstrip('#'),'--image='+str(share/f'lock-{variant}.png')]
-    if not color:return ['/usr/bin/i3lock',*base,'--show-failed-attempts']
     rgba=lambda key:p[key].lstrip('#')+'ff'
     return ['/usr/libexec/kokage/i3lock-color',*base,'--fill','--clock','--force-clock',
         '--refresh-rate=1','--time-str=%H:%M','--date-str=%m월 %d일 %A',
@@ -36,8 +55,7 @@ def arguments(home=Path.home(), share=Path('/usr/share/kokage/azure'), color=Tru
 
 if __name__=='__main__':
     args=arguments(color=Path('/usr/libexec/kokage/i3lock-color').is_file())
-    try:scale=json.loads((Path.home()/'.config/kokage/azure.json').read_text()).get('scale')
-    except (OSError,ValueError):scale=None
+    scale=preferences(Path.home()).get('scale')
     if scale==2:
         # Upstream uses Xft.dpi, not QT_SCALE_FACTOR. XENVIRONMENT overrides
         # its X resource lookup for this exec only, without mutating xrdb.

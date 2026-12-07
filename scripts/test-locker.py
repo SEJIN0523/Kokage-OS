@@ -24,6 +24,10 @@ with tempfile.TemporaryDirectory() as directory:
         assert any(a.endswith(f'lock-{variant}.png') for a in args)
         assert all(a.split('=')[0][2:] in options for a in args[1:])
         assert not any(a.startswith(('--blur','--redraw-thread','--pass-media-keys','--no-unlock-indicator')) for a in args)
+    marker.write_text('[]')
+    (share.parent/'design/kokage-tokens.json').write_text('{}')
+    assert locker.arguments(home, share)==['/usr/bin/i3lock','--nofork','--show-failed-attempts']
+    assert locker.arguments(home, share, color=False)[0]=='/usr/bin/i3lock'
 packages=(root/'config/package-lists/desktop.list.chroot').read_text().splitlines()
 assert 'light-locker' not in packages
 if (root/'config/includes.chroot/usr/share/kokage/plasma-session').exists():
