@@ -220,7 +220,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
                             if 'KOKAGE_PLASMA_SESSION' not in text:
                                 qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
-                            seen=set();deadline=time.monotonic()+300
+                            # Preserve the old 60s host/guest margin, accounting
+                            # for the Plasma profile's explicit 30s cost sampling.
+                            seen=set();deadline=time.monotonic()+(330 if 'KOKAGE_PLASMA_SESSION' in text else 300)
                             while time.monotonic()<deadline:
                                 observed=log.read_text(errors='replace')
                                 for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
