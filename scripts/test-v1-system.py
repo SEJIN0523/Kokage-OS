@@ -320,6 +320,117 @@ def test_boot_menus():
     print("PASS: Live USB menu names and 10 s timeout; installed GRUB lists Hiyori from its own ESP")
 
 
+def test_battery():
+    from importlib.machinery import SourceFileLoader
+    import importlib
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        os.environ["KOKAGE_BATTERY_SYSFS"] = str(tmp)
+        os.environ["KOKAGE_BATTERY_CONF"] = str(tmp / "etc/battery.conf")
+        import battery_care as care
+        importlib.reload(care)
+        check(care.status()["supported"] is False, "no interface → unsupported, nothing emulated")
+        mode = tmp / "bus/platform/drivers/ideapad_acpi/VPC2004:00/conservation_mode"
+        mode.parent.mkdir(parents=True)
+        mode.write_text("0\n")
+        st = care.status()
+        check(st["method"] == "ideapad" and st["protect"] is False and st["limits"] == [], "Lenovo conservation mode")
+        check(care.target(["set", "protect=on"], st) == "protect=on", "protect on")
+        for bad in (["set", "limit=80"], ["set", "protect=maybe"], ["set", "x"], ["protect=on"]):
+            try:
+                care.target(bad, st)
+                check(False, f"refused {bad}")
+            except ValueError:
+                pass
+        helper = SourceFileLoader("battery_helper", str(LIB / "battery-helper")).load_module()
+        helper.care = care
+        check(helper.apply("protect=on") and mode.read_text() == "1", "helper writes conservation_mode")
+        helper.remember("protect=on")
+        mode.write_text("0")   # firmware forgot it
+        check(helper.apply(helper.CONF.read_text().strip()) and mode.read_text() == "1", "restore re-applies the choice")
+        import shutil
+        shutil.rmtree(tmp / "bus")
+        bat = tmp / "class/power_supply/BAT0"
+        bat.mkdir(parents=True)
+        (bat / "charge_control_end_threshold").write_text("100\n")
+        st = care.status()
+        check(st["method"] == "threshold" and st["limits"] == [60, 80, 90, 100] and not st["protect"], "threshold method")
+        check(care.target(["set", "protect=on"], st) == "limit=80" and care.target(["set", "limit=60"], st) == "limit=60", "threshold args")
+        try:
+            care.target(["set", "limit=55"], st)
+            check(False, "limit 55 refused")
+        except ValueError:
+            pass
+        check(helper.apply("limit=80") and care.status()["limit"] == 80 and care.status()["protect"], "threshold written")
+        try:
+            helper.apply("limit=1;reboot")
+            check(False, "injection refused")
+        except ValueError:
+            pass
+    print("PASS: battery protection: Lenovo conservation and thresholds, strict values, boot restore, unsupported reported")
+
+
+FAKE_NMCLI = r"""#!/bin/bash
+echo "ARGV $*" >> "$NM_LOG"
+for a in "$@"; do case "$a" in --passwd-file) next=1 ;; *) if [ -n "${next:-}" ]; then cat "$a" >> "$NM_LOG"; echo "FILE $a" >> "$NM_LOG"; next=; fi ;; esac; done
+case "$*" in
+  *"radio wifi"*) echo enabled ;;
+  *"WIFI-HW general"*) echo enabled ;;
+  *"connection show"*) cat "$NM_SAVED" 2>/dev/null; true ;;
+  *"dev wifi list"*) printf 'yes:80:WPA2:Home\\:5G\nno:40:WPA2:Cafe\nno:30:WPA2:Cafe\nno:20::Open\n' ;;
+  *"dev wifi connect"*) echo "Home\\:5G:802-11-wireless" > "$NM_SAVED" ;;
+  *"device"*) printf 'wlp1s0:wifi:connected\n' ;;
+esac
+"""
+
+
+def test_network():
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "nmcli").write_text(FAKE_NMCLI)
+        (bin_dir / "nmcli").chmod(0o755)
+        runtime = tmp / "run"
+        runtime.mkdir(mode=0o700)
+        log = tmp / "nm.log"
+        env = dict(os.environ, NM_LOG=str(log), NM_SAVED=str(tmp / "saved"), XDG_RUNTIME_DIR=str(runtime))
+        prefix = []
+        if os.geteuid() == 0:
+            prefix = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups"]
+            tmp.chmod(0o755)
+            for path in [tmp, *tmp.rglob("*")]:
+                os.chown(path, 65534, 65534)
+        code = (f"import sys; sys.path.insert(0, {str(LIB)!r}); import backend; sys.modules['backend'] = backend;"
+                f"from pathlib import Path; fake = Path({str(bin_dir)!r}); real = backend.run;"
+                "backend.run = lambda argv, timeout=6: real([str(fake / argv[0]) if (fake / argv[0]).exists() else argv[0], *argv[1:]], timeout);"
+                "sys.argv = ['backend.py', 'network', *sys.argv[1:]]; backend.main()")
+
+        def call(*args, stdin=""):
+            out = subprocess.run([*prefix, sys.executable, "-c", code, *args], env=env, input=stdin,
+                                 capture_output=True, text=True, timeout=20)
+            return out.returncode, json.loads(out.stdout.strip().splitlines()[-1])
+        code_, st = call("status")
+        nets = st["wifi"]["networks"]
+        check(code_ == 0 and [n["ssid"] for n in nets] == ["Home:5G", "Cafe", "Open"], f"one row per SSID, escapes undone: {nets}")
+        check(not nets[2]["secure"] and nets[0]["active"], "open network and active flags")
+        code_, res = call("connect", "Home:5G", "--password-stdin", stdin="correct horse 99\n")
+        text = log.read_text()
+        argv_lines = [l for l in text.splitlines() if l.startswith("ARGV")]
+        check(code_ == 0 and res["action"] == "connect", f"connect ok {res}")
+        check(not any("correct horse" in l for l in argv_lines), "password never on a command line")
+        check("802-11-wireless-security.psk:correct horse 99" in text, "password handed over in the private file")
+        leftover = [p for p in runtime.iterdir() if p.name.startswith("kokage-wifi-")]
+        check(not leftover, "secret file removed")
+        code_, res = call("connect", "Cafe", "--password-stdin", stdin="short\n")
+        check(code_ == 1 and res["code"] == "DENIED", "too-short WPA password refused before nmcli")
+        code_, res = call("connect", "-bad")
+        check(code_ == 1, "option-like SSID refused")
+        code_, st = call("status")
+        check(st["wifi"]["networks"][0]["saved"], "saved flag after connecting")
+    print("PASS: Wi-Fi list deduplicated, password via private file only, removed afterwards, invalid input refused")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -328,3 +439,5 @@ if __name__ == "__main__":
     test_helper_jobs()
     test_taskbar()
     test_boot_menus()
+    test_battery()
+    test_network()

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Battery charge protection (Control Center 배터리 · 전원). See /usr/lib/kokage/battery_care.py.
+exec /usr/bin/python3 -E -s /usr/lib/kokage/battery_care.py "$@"

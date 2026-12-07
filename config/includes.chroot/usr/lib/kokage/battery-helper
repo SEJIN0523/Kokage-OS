@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+"""Root side of kokage-battery (Polkit org.kokage.battery, or the boot-time restore unit).
+
+  protect=on|off   Lenovo conservation mode
+  limit=N          charge_control_end_threshold, N in 60/80/90/100
+  restore          re-apply /etc/kokage/battery.conf (kokage-battery-restore.service)
+"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/kokage")
+import battery_care as care  # noqa: E402
+
+CONF = Path(os.environ.get("KOKAGE_BATTERY_CONF", "/etc/kokage/battery.conf"))
+
+
+def apply(arg):
+    key, _, value = arg.partition("=")
+    if key == "protect" and value in ("on", "off"):
+        path = care.ideapad()
+        if not path:
+            raise ValueError
+        path.write_text("1" if value == "on" else "0")
+        return care.read_int(path) == (1 if value == "on" else 0)
+    if key == "limit" and value.isdigit() and int(value) in care.LIMITS:
+        paths = care.thresholds()
+        if not paths:
+            raise ValueError
+        for path in paths:
+            path.write_text(value)
+        return all(care.read_int(p) == int(value) for p in paths)
+    raise ValueError
+
+
+def remember(arg):
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=CONF.parent, delete=False) as stream:
+        stream.write(arg + "\n")
+        temp = Path(stream.name)
+    os.chmod(temp, 0o644)
+    os.replace(temp, CONF)
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 2:
+        return 1
+    arg = sys.argv[1]
+    try:
+        if arg == "restore":
+            if not CONF.exists():
+                return 0
+            saved = CONF.read_text().strip()
+            return 0 if apply(saved) else 1
+        if not apply(arg):
+            return 1
+        remember(arg)
+        print(json.dumps({"ok": True}))
+        return 0
+    except (ValueError, OSError):
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

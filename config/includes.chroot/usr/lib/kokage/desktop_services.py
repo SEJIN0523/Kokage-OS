@@ -5,6 +5,8 @@ import os
 import subprocess
 from pathlib import Path
 import re
+import sys
+import tempfile
 import time
 
 from backend import Failure, commit, require, run
@@ -14,27 +16,90 @@ def nm(*args):
     return run(["nmcli","--wait","18","--colors","no",*args],timeout=22)
 
 
+def unescape(value):
+    return re.sub(r"\\(.)",r"\1",value)
+
+
+def saved_wifi():
+    """Saved Wi-Fi connection names (normally the SSID). No secrets are read."""
+    rows = nm("-t","--escape","yes","-f","NAME,TYPE","connection","show").splitlines()
+    return {unescape(re.split(r"(?<!\\):",line,1)[0]) for line in rows if line.endswith(":802-11-wireless")}
+
+
+def wifi_rows(rescan="no"):
+    rows, seen = [], set()
+    saved = saved_wifi()
+    for line in nm("-t","--escape","yes","-f","ACTIVE,SIGNAL,SECURITY,SSID","dev","wifi","list","--rescan",rescan).splitlines():
+        parts = re.split(r"(?<!\\):",line,3)
+        if len(parts)!=4 or not parts[3]: continue
+        active,signal,security,ssid = parts
+        ssid = unescape(ssid)
+        if ssid in seen: continue          # one row per network name (strongest first in nmcli order)
+        seen.add(ssid)
+        rows.append({"ssid":ssid,"active":active=="yes","signal":int(signal),"secure":bool(security.strip("-")),
+                     "saved":ssid in saved})
+    return rows
+
+
+def valid_ssid(ssid):
+    return 0<len(ssid.encode())<=32 and ssid.isprintable() and not ssid.startswith("-")
+
+
 def network(args,dry):
-    if args==["status"]:
-        rows = []
-        for line in nm("-t","--escape","yes","-f","ACTIVE,SIGNAL,SECURITY,SSID","dev","wifi","list","--rescan","no").splitlines():
-            parts = re.split(r"(?<!\\):",line,3)
-            if len(parts)!=4 or not parts[3]: continue
-            active,signal,security,ssid = parts
-            rows.append({"ssid":re.sub(r"\\(.)",r"\1",ssid),"active":active=="yes","signal":int(signal),"secure":bool(security.strip("-"))})
+    """Wi-Fi list, scan, connect (password from stdin, never on the command line), disconnect, forget."""
+    if args in (["status"],["scan"]):
+        rows = wifi_rows("yes" if args==["scan"] else "no")
         return {"wifi":{"enabled":nm("radio","wifi")=="enabled","hardware_blocked":nm("-g","WIFI-HW","general")=="disabled","networks":rows},
                 "wired":[{"state":line.partition(":")[2]} for line in nm("-t","-f","TYPE,STATE","device").splitlines() if line.startswith("ethernet:")]}
-    require(len(args)==2 and args[0] in ("radio","connect"))
+    password_stdin = "--password-stdin" in args
+    args = [a for a in args if a!="--password-stdin"]
+    require(len(args) in (1,2) and args[0] in ("radio","connect","disconnect","forget"))
     if args[0]=="radio":
-        require(args[1] in ("on","off"))
+        require(len(args)==2 and args[1] in ("on","off"))
         if not dry:
             nm("radio","wifi",args[1])
             require((nm("radio","wifi")=="enabled")==(args[1]=="on"),"무선 상태 확인 실패","FAILED")
-    else:
-        require(0<len(args[1].encode())<=32 and args[1].isprintable() and not args[1].startswith("-"))
+    elif args[0]=="disconnect":
+        require(len(args)==1)
+        devices = [l.split(":")[0] for l in nm("-t","-f","DEVICE,TYPE,STATE","device").splitlines()
+                   if l.split(":")[1:2]==["wifi"] and l.endswith(":connected")]
         if not dry:
-            nm("dev","wifi","connect",args[1])
-            require(any(r["ssid"]==args[1] and r["active"] for r in network(["status"],False)["wifi"]["networks"]),
+            for device in devices: nm("device","disconnect",device)
+    elif args[0]=="forget":
+        require(len(args)==2 and valid_ssid(args[1]))
+        require(args[1] in saved_wifi(),"저장된 네트워크가 아닙니다.","UNSUPPORTED")
+        if not dry: nm("connection","delete","id",args[1])
+    else:
+        require(len(args)==2 and valid_ssid(args[1]))
+        password = sys.stdin.readline().rstrip("\n") if password_stdin else ""
+        require(not password or 8<=len(password)<=63 or (len(password)==64 and re.fullmatch(r"[0-9A-Fa-f]{64}",password)),
+                "Wi-Fi 암호는 8~63자입니다.","DENIED")
+        if not dry:
+            if password:
+                # nmcli reads the secret from a private file; it never appears in a process list.
+                runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+                fd, name = tempfile.mkstemp(prefix="kokage-wifi-",dir=runtime)
+                try:
+                    with os.fdopen(fd,"w") as stream:
+                        stream.write("802-11-wireless-security.psk:"+password+"\n")
+                    try:
+                        nm("--passwd-file",name,"dev","wifi","connect",args[1])
+                    except Failure as error:
+                        # Older nmcli may create the profile but ask for the secret only on activation.
+                        try:
+                            require(args[1] in saved_wifi())
+                            nm("--passwd-file",name,"connection","up","id",args[1])
+                        except Failure:
+                            raise Failure("연결하지 못했습니다. 암호를 확인하세요.",error.code)
+                finally:
+                    Path(name).unlink(missing_ok=True)
+            else:
+                try:
+                    nm("dev","wifi","connect",args[1])
+                except Failure as error:
+                    raise Failure("이 네트워크는 암호가 필요합니다." if args[1] not in saved_wifi() else "연결하지 못했습니다.",
+                                  "DENIED" if args[1] not in saved_wifi() else error.code)
+            require(any(r["ssid"]==args[1] and r["active"] for r in wifi_rows()),
                     "연결 결과를 확인하지 못했습니다.","FAILED")
     return {"dry_run":dry,"action":args[0]}
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Kokage: re-apply the chosen battery charge protection
+ConditionPathExists=/etc/kokage/battery.conf
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/kokage/battery-helper restore
+
+[Install]
+WantedBy=multi-user.target
