@@ -110,7 +110,7 @@ def main():
                         target = out / f"{args.tag}-{len(seen):02d}-{name}.png"
                         qmp.screenshot(target)
                         print(f"scene {name} at {elapsed:.1f}s", flush=True)
-                    if shutdown_frames is not None and shutdown_frames < 10 and qmp:
+                    if shutdown_frames is not None and shutdown_frames < 30 and qmp:
                         try:
                             qmp.screenshot(out / f"{args.tag}-shutdown-{shutdown_frames}.png")
                         except (OSError, RuntimeError):

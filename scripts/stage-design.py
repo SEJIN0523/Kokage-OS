@@ -11,6 +11,43 @@ THEMES = ROOT / "themes"
 DESIGN = ROOT / "design"
 
 
+def editor_theme(variant, c):
+    """KSyntaxHighlighting theme for KWrite (Kokage 노트), from the same tokens."""
+    chart = c["chart"]
+    def style(color, bold=False, italic=False):
+        value = {"text-color": color, "selected-text-color": color}
+        if bold: value["bold"] = True
+        if italic: value["italic"] = True
+        return value
+    return {
+        "metadata": {"name": "Kokage Azure " + variant.title(), "revision": 1, "license": "MIT",
+                     "copyright": ["Kokage OS design tokens"]},
+        "editor-colors": {
+            "BackgroundColor": c["surface"], "TextSelection": c["selection"], "CurrentLine": c["surfaceSunken"],
+            "IconBorder": c["surface"], "LineNumbers": c["disabled"], "CurrentLineNumber": c["textSub"],
+            "Separator": c["line"], "IndentationLine": c["line"], "TabMarker": c["line"], "WordWrapMarker": c["line"],
+            "BracketMatching": c["selection"], "CodeFolding": c["selection"], "SearchHighlight": c["warningBg"],
+            "ReplaceHighlight": c["successBg"], "ModifiedLines": c["warning"], "SavedLines": c["success"],
+            "SpellChecking": c["danger"], "MarkBookmark": c["accent"], "MarkError": c["danger"], "MarkWarning": c["warning"],
+            "MarkExecution": c["textSub"], "MarkBreakpointActive": c["danger"], "MarkBreakpointReached": c["warning"],
+            "MarkBreakpointDisabled": c["disabled"], "TemplateBackground": c["surfaceSunken"],
+            "TemplatePlaceholder": c["selection"], "TemplateFocusedPlaceholder": c["selection"],
+            "TemplateReadOnlyPlaceholder": c["surfaceSunken"]},
+        "text-styles": {
+            "Normal": style(c["text"]), "Keyword": style(chart[3], bold=True), "ControlFlow": style(chart[3], bold=True),
+            "Function": style(chart[0]), "Variable": style(c["text"]), "Operator": style(c["textSub"]),
+            "BuiltIn": style(chart[0]), "Extension": style(chart[0]), "Preprocessor": style(chart[1]),
+            "Attribute": style(chart[1]), "Char": style(chart[2]), "SpecialChar": style(chart[2]),
+            "String": style(chart[2]), "VerbatimString": style(chart[2]), "SpecialString": style(chart[2]),
+            "Import": style(chart[1]), "DataType": style(chart[0], bold=True), "DecVal": style(chart[1]),
+            "BaseN": style(chart[1]), "Float": style(chart[1]), "Constant": style(chart[1]),
+            "Comment": style(c["textSub"], italic=True), "Documentation": style(c["textSub"]),
+            "Annotation": style(c["textSub"]), "CommentVar": style(c["textSub"], bold=True),
+            "RegionMarker": style(c["textSub"]), "Information": style(c["accent"]), "Warning": style(c["warning"]),
+            "Alert": style(c["danger"], bold=True), "Error": style(c["danger"], bold=True), "Others": style(c["text"])},
+    }
+
+
 def greeter_css(c):
     """LightDM GTK greeter card (design/system/README.md §1). Appearance only;
     authentication stays in lightdm-gtk-greeter and PAM."""
@@ -76,6 +113,9 @@ def install(root):
                 settings[role]["Color"] = ",".join(str(n) for n in bytes.fromhex(colors[token][1:]))
             with terminal.open("w", encoding="utf-8") as stream:
                 settings.write(stream, space_around_delimiters=False)
+        editor = share / "org.kde.syntax-highlighting/themes" / ("kokage-azure-" + variant + ".theme")
+        editor.parent.mkdir(parents=True, exist_ok=True)
+        editor.write_text(json.dumps(editor_theme(variant, colors), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         # PR11 has no GTK skin. Retain GTK's controls and map semantic roles.
         css = share / "themes" / name / "gtk-3.0/gtk.css"
         css.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,26 @@
+{
+ "mode": "balanced",
+ "capabilities": {
+  "effects": true,
+  "acceleration": "hardware"
+ },
+ "modes": {
+  "balanced": {
+   "label": "Balanced · 균형"
+  },
+  "performance": {
+   "label": "Performance · 빠른 반응"
+  },
+  "eco": {
+   "label": "Eco · 에너지 효율"
+  },
+  "lite": {
+   "label": "Lite · 자원 절약"
+  }
+ },
+ "can_restore": true,
+ "pending_recovery": false,
+ "recommendation": "eco",
+ "recommendation_reason": "배터리로 동작 중인 노트북입니다. 자동으로 적용하지 않습니다.",
+ "hardware_summary": "x86_64 · AuthenticAMD · 12 CPU · 15.2GiB\nGPU: amdgpu · hardware\nAMD Radeon 760M (radeonsi)"
+}

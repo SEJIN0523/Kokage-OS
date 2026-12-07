@@ -156,7 +156,11 @@ public:
                 "#LeaveDialog #listWidget::item:disabled{color:%7;}")
                 .arg(hex(c.surface),hex(c.border),hex(c.text),hex(c.rowHover),hex(c.strokeStrong),hex(c.focus),hex(c.disabled)));
             for(auto *child:w->children())
-                if(auto *list=qobject_cast<QAbstractItemView *>(child)) list->setIconSize(QSize(32,32));
+                if(auto *list=qobject_cast<QAbstractItemView *>(child)) {
+                    list->setIconSize(QSize(32,32));
+                    // Upstream paints the list with palette(window); keep the card surface.
+                    list->setStyleSheet(QStringLiteral("#listWidget{background:transparent;} QAbstractItemView{activate-on-singleclick:1;}"));
+                }
         }
         QPainterPath path;
         path.addRoundedRect(QRectF(w->rect()),12,12);

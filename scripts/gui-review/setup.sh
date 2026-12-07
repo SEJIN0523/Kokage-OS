@@ -17,7 +17,7 @@ chmod 0755 /opt/kokage-review/xrandr /opt/kokage-review/tools/*
 variant=$(cat "$bundle/ui-theme")
 scale=$(cat "$bundle/ui-scale")
 case "$variant" in light|dark) ;; *) exit 1 ;; esac
-case "$scale" in 1|2) ;; *) exit 1 ;; esac
+case "$scale" in 1|1.25|1.5|2) ;; *) exit 1 ;; esac
 runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale" || echo "KOKAGE_SETUP theme failed"
 cat > /etc/systemd/system/kokage-review-serial.service <<'UNIT'
 [Unit]
@@ -26,7 +26,20 @@ Description=CI-only scene markers to the serial console
 ExecStart=/bin/sh -c 'tail -F -n +1 /run/kokage-review/serial > /dev/ttyS0'
 RuntimeMaxSec=1200
 UNIT
+# CI-only: at shutdown, send one human message and one unit-style status so the
+# host frames show which text the splash displays.
+cat > /etc/systemd/system/kokage-review-plymouth.service <<'UNIT'
+[Unit]
+Description=CI-only Plymouth message check at shutdown
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/bin/sh -c 'plymouth display-message --text="확인 필요: 저장장치를 검사해야 합니다 (CI 시험 문구)"; sleep 5; plymouth update --status=kokage-ci-test.service; sleep 4'
+TimeoutStopSec=20
+UNIT
 cp "$bundle/kokage-review.desktop" /etc/xdg/autostart/
 systemctl daemon-reload
+systemctl start --no-block kokage-review-plymouth.service || true
 systemctl start --no-block kokage-review-serial.service || echo "KOKAGE_SETUP serial service failed"
 echo "KOKAGE_SETUP done"

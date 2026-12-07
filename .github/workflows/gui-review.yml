@@ -99,19 +99,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The target laptop is 1920x1200: every scale the scale picker offers,
+        # plus the unmodified base image for the before/after cost comparison.
         include:
-          - theme: light
-            scale: 1
-          - theme: dark
-            scale: 2
+          - {theme: light, scale: 1, image: refined}
+          - {theme: light, scale: 1.25, image: refined}
+          - {theme: light, scale: 1.5, image: refined}
+          - {theme: dark, scale: 1.5, image: refined}
+          - {theme: light, scale: 2, image: refined}
+          - {theme: light, scale: 1, image: base}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-${{ needs.refine.outputs.iso_commit }}
-          run-id: ${{ needs.refine.outputs.iso_run_id }}
+          name: kokage-iso-${{ matrix.image == 'base' && needs.refine.outputs.base_commit || needs.refine.outputs.iso_commit }}
+          run-id: ${{ matrix.image == 'base' && needs.refine.outputs.base_run_id || needs.refine.outputs.iso_run_id }}
           github-token: ${{ github.token }}
           path: artifacts
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -136,10 +140,10 @@ jobs:
           cd scripts
           if [[ -c /dev/kvm ]]; then sudo chmod 0666 /dev/kvm; fi
           python3 gui-review.py ../artifacts/kokage-amd64.iso --bundle ../artifacts/bundle \
-            --output "$RUNNER_TEMP/review" --tag '${{ matrix.theme }}-${{ matrix.scale }}x'
+            --output "$RUNNER_TEMP/review" --tag '${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: gui-review-${{ matrix.theme }}-${{ matrix.scale }}x
+          name: gui-review-${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x
           path: ${{ runner.temp }}/review
           retention-days: 3

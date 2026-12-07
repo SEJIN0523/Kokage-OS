@@ -93,7 +93,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     if explicit_scale:
         files.append(config / ('kokage/xft-dpi' if kwin else 'lxqt/session.conf'))
     if kwin:
-        files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
+        files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc', 'kwriterc'))
     if kwin:
         classicui = config / "fcitx5/conf/classicui.conf"
         theme_settings = fcitx_theme(classicui, name)
@@ -219,7 +219,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10}})
+    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
+                               # No thick accent frame around a single terminal.
+                               'HighlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
@@ -232,6 +234,10 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         if theme_settings is not None:
             atomic(classicui, theme_settings)
         apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
+        # Kokage 노트(KWrite) editor colours follow the Azure variant.
+        ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
+                                                           'Color Theme': 'Kokage Azure ' + variant.title()},
+                                  'General': {'Show welcome view for new window': 'false'}})
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:

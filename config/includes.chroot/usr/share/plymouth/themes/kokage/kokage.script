@@ -18,18 +18,17 @@ fun busy_text() {
     if (mode == "reboot") return "다시 시작하는 중";
     return "시스템을 준비하는 중 · Esc: 상세 정보";
 }
-# Debian's Plymouth script String has no usable length or character test (the
-# real VM showed every classification falling through), so status updates and
-# systemd messages never print raw text: they show the mode's busy line. Esc
-# still switches to the detailed console; password and question prompts keep
-# their own callbacks below.
+# Status updates are systemd unit names: never shown raw, the mode's busy line
+# instead. Display messages are written for people (fsck, recovery, errors,
+# `plymouth display-message`) and are shown as written. Password and question
+# prompts keep their own callbacks below. Esc shows the detailed console.
 fun service_status(status) {
     if (status == NULL) { update_status(""); return; }
     if (status == "fsck" || status == "fsckd") update_status("저장장치를 확인하는 중");
     else update_status(busy_text());
 }
 fun display_message(text) {
-    update_status(busy_text());
+    update_status(text);
 }
 Plymouth.SetUpdateStatusFunction(service_status);
 Plymouth.SetDisplayMessageFunction(display_message);

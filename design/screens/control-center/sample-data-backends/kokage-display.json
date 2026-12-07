@@ -1,0 +1,7 @@
+{
+ "brightness": {
+  "device": "amdgpu_bl1",
+  "percent": 64,
+  "writable": true
+ }
+}

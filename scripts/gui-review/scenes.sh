@@ -14,29 +14,61 @@ for _ in $(seq 1 90); do
     pgrep -x kwin_x11 >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null && break
     sleep 1
 done
-if [ "$(cat $review/ui-scale)" = 2 ]; then
-    output=$(/opt/kokage-review/xrandr --query | awk '/ connected/{print $1;exit}')
-    /opt/kokage-review/xrandr --output "$output" --mode 1920x1200 || true
-fi
+# The target laptop panel: 1920x1200 at every scale.
+output=$(/opt/kokage-review/xrandr --query | awk '/ connected/{print $1;exit}')
+/opt/kokage-review/xrandr --output "$output" --mode 1920x1200 || true
 settle 8
 mark desktop
+# --- idle cost of the session (same steps on the base and refined images) ---
+metric() { printf 'KOKAGE_METRIC %s %s\n' "$1" "$2"; }
+settle 20
+read -r _ u1 n1 s1 i1 w1 q1 o1 _ < /proc/stat
+sleep 30
+read -r _ u2 n2 s2 i2 w2 q2 o2 _ < /proc/stat
+busy=$(( (u2+n2+s2+q2+o2) - (u1+n1+s1+q1+o1) )); total=$(( busy + (i2+w2) - (i1+w1) ))
+metric cpu_busy_permille_30s $(( total > 0 ? busy * 1000 / total : -1 ))
+metric mem_used_kib $(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{print t-a}' /proc/meminfo)
+pss=0; count=0
+for f in /proc/[0-9]*/smaps_rollup; do
+    v=$(awk '/^Pss:/{print $2}' "$f" 2>/dev/null) || continue
+    [ -n "$v" ] && { pss=$((pss + v)); count=$((count + 1)); }
+done
+metric session_pss_kib "$pss"
+metric session_processes "$count"
+metric processes_all "$(ls -d /proc/[0-9]* | wc -l)"
+for name in lxqt-panel pcmanfm-qt kwin_x11 lxqt-notificationd fcitx5; do
+    pid=$(pgrep -x -u "$(id -u)" "$name" | head -1)
+    [ -n "$pid" ] && metric "pss_kib_$name" "$(awk '/^Pss:/{print $2}' /proc/$pid/smaps_rollup)"
+done
+start=$(date +%s%N)
+kokage-control --page system & pid=$!
+timeout 20 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool search --sync --onlyvisible --pid "$pid" >/dev/null 2>&1
+metric control_visible_ms $(( ($(date +%s%N) - start) / 1000000 ))
+sleep 3
+metric control_pss_kib "$(awk '/^Pss:/{print $2}' /proc/$pid/smaps_rollup)"
+kill "$pid" 2>/dev/null; settle 1
+geom() {
+    eval "$(tool getactivewindow getwindowgeometry --shell 2>/dev/null)" || return
+    printf 'KOKAGE_GEOM %s window=%s,%s,%s,%s dock=%s\n' "$1" "${X:-?}" "${Y:-?}" "${WIDTH:-?}" "${HEIGHT:-?}" "${dock:-?}"
+}
 python3 "$review/panel-geometry.py" > "$review/panels.json" 2>&1 || true
-dock=$(python3 -c "import json;p=json.load(open('$review/panels.json'))['panels'];d=max(p,key=lambda r:r['y']);print(d['x']+d['height']//2,d['y']+d['height']//2)" 2>/dev/null || true)
+dock=$(python3 -c "import json;p=json.load(open('$review/panels.json'))['panels'];d=max(p,key=lambda r:r['y']);print(d['x'],d['y'],d['width'],d['height'],sep=',')" 2>/dev/null || true)
+dockclick=$(echo "$dock" | awk -F, '{print $1+$4/2, $2+$4/2}')
 if [ -n "$dock" ]; then
     # shellcheck disable=SC2086
-    tool mousemove $dock click 1
+    tool mousemove $dockclick click 1
     settle 2; mark launcher; tool key Escape; settle 1
 fi
 for page in system display storage profiles appearance updates; do
     kokage-control --page "$page" & pid=$!
-    settle 4; mark "control-$page" 2; kill "$pid" 2>/dev/null; settle 1
+    settle 4; geom "control-$page"; mark "control-$page" 2; kill "$pid" 2>/dev/null; settle 1
 done
 kokage-control --page system & pid=$!
 settle 4
 tool key --clearmodifiers Tab Tab; settle 1; mark control-keyboard-focus 2
 kill "$pid" 2>/dev/null; settle 1
 kokage-files "$HOME" & pid=$!
-settle 4; mark files; kill "$pid" 2>/dev/null; settle 1
+settle 4; geom files; mark files; kill "$pid" 2>/dev/null; settle 1
 gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
     --method org.freedesktop.Notifications.Notify "화면 캡처" 0 "camera-photo" "캡처를 저장했습니다" \
     "사진/스크린샷-1.png" "[]" "{}" 8000 >/dev/null 2>&1 || true

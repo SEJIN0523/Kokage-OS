@@ -252,6 +252,12 @@ class Control final : public QMainWindow {
     QString currentProfile;
     QHash<int, Tabs *> pageTabs;
     QString fixtures;
+    // Backend slots (BACKENDS.md): page id -> status/set command. The page
+    // shows real controls only when the command exists; otherwise only the
+    // existing LXQt/PipeWire tool row, labelled as such.
+    const QHash<QString, QString> backendPrograms{{"display", "kokage-display"}, {"audio", "kokage-audio"},
+                                                  {"input", "kokage-input"}, {"power", "kokage-power"}};
+    QHash<QString, Area *> backendAreas;
     // Sample-data and capture runs are read-only previews: every command that
     // could change the system (or launch a tool) is refused before it starts.
     bool sandbox = false;
@@ -667,7 +673,7 @@ class Control final : public QMainWindow {
     }
     void collect(const QString &id, const QString &which, std::function<void(QJsonObject)> done) {
         if (!fixtures.isEmpty()) {
-            QFile file(fixtures + QLatin1Char('/') + which + QStringLiteral(".json"));
+            QFile file(fixtures + QLatin1Char('/') + QString(which).remove(QStringLiteral("cmd:")) + QStringLiteral(".json"));
             QJsonObject data{{"error", "예시 데이터가 없습니다."}};
             if (file.open(QIODevice::ReadOnly)) data = QJsonDocument::fromJson(file.readAll()).object();
             QTimer::singleShot(0, this, [done, data] { done(data); });
@@ -695,7 +701,8 @@ class Control final : public QMainWindow {
             updateRefresh(id);
             process->deleteLater();
         });
-        if (which == "profiles") process->start("kokage-profile", {"status"});
+        if (which.startsWith(QStringLiteral("cmd:"))) process->start(which.mid(4), {"status"});
+        else if (which == "profiles") process->start("kokage-profile", {"status"});
         else process->start("python3", {"/usr/lib/kokage/control-data.py", which});
         timer->start(12000);
         updateRefresh(id);
@@ -724,6 +731,174 @@ class Control final : public QMainWindow {
             collect(id, collectorFor(id), [this, id](QJsonObject data) { render(id, data); });
         }
         if (id == "updates") countUpdates();
+        if (backendAreas.contains(id) && backendAvailable(id)) {
+            auto *area = backendAreas[id];
+            if (!area->box->count()) {
+                auto *card = new Card;
+                card->body()->addWidget(new StateView(StateView::Kind::Loading, QStringLiteral("설정을 읽는 중…"), {}, true));
+                area->box->addWidget(card);
+            }
+            collect(id, QStringLiteral("cmd:") + backendPrograms.value(id), [this, id](QJsonObject data) { renderBackend(id, data); });
+        }
+    }
+
+    // ------------------------------------------------------------ backend slots
+    bool backendAvailable(const QString &id) const {
+        const QString program = backendPrograms.value(id);
+        if (program.isEmpty()) return false;
+        if (!fixtures.isEmpty()) return QFile::exists(fixtures + QLatin1Char('/') + program + QStringLiteral(".json"));
+        return available(program);
+    }
+    Area *addBackendArea(const QString &id, QVBoxLayout *into) {
+        auto *area = new Area;
+        backendAreas[id] = area;
+        into->addWidget(area);
+        return area;
+    }
+    // Fallback row: the existing tool, labelled honestly when no backend exists.
+    SettingRow *fallbackRow(const QString &id, const QString &title, const QString &description, const QString &program) {
+        auto *row = toolRow(title, backendAvailable(id) ? QStringLiteral("고급 설정 · ") + description
+                                                        : description + QStringLiteral(" · 이 화면의 직접 조절은 아직 연결되지 않았습니다"), program);
+        return row;
+    }
+    void backendSet(const QString &id, const QStringList &args, const QString &done) {
+        asyncCommand(backendPrograms.value(id), args, [this, id, done](bool ok, QString output) {
+            const auto data = QJsonDocument::fromJson(output.toUtf8()).object();
+            if (ok) showMessage(Tone::Success, done);
+            else if (data["code"].toString() == "PERMISSION")
+                showMessage(Tone::Warning, QStringLiteral("권한이 필요합니다 — 바꾸지 않았습니다"), data["error"].toString());
+            else showMessage(Tone::Danger, QStringLiteral("바꾸지 못했습니다 — 바꾸지 않았습니다"), data["error"].toString(output.left(300).trimmed()));
+            refresh(id);
+        });
+    }
+    // Slider that reports only user changes, after the user pauses (mouse or keys).
+    Slider *liveSlider(int minimum, int maximum, int value, std::function<void(int)> changed) {
+        auto *slider = new Slider;
+        slider->setRange(minimum, maximum);
+        slider->setValue(value);
+        slider->setFixedWidth(220);
+        auto *timer = new QTimer(slider);
+        timer->setSingleShot(true);
+        timer->setInterval(350);
+        connect(slider, &QSlider::actionTriggered, timer, qOverload<>(&QTimer::start));
+        connect(slider, &QSlider::sliderReleased, timer, qOverload<>(&QTimer::start));
+        connect(timer, &QTimer::timeout, slider, [slider, changed] { changed(slider->value()); });
+        return slider;
+    }
+    QWidget *withValue(QWidget *control, const QString &textValue) {
+        auto *box = new QWidget;
+        auto *row = new QHBoxLayout(box);
+        row->setContentsMargins(0, 0, 0, 0);
+        row->setSpacing(12);
+        row->addWidget(control);
+        auto *label = text(textValue);
+        label->setWordWrap(false);
+        label->setMinimumWidth(40);
+        label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        row->addWidget(label);
+        if (auto *slider = dynamic_cast<QSlider *>(control))
+            connect(slider, &QSlider::valueChanged, label, [label, textValue, slider](int v) {
+                label->setText(textValue.endsWith('%') ? QStringLiteral("%1%").arg(v) : QString::number(v)); Q_UNUSED(slider); });
+        return box;
+    }
+    Switch *liveSwitch(bool on, std::function<void(bool)> changed) {
+        auto *toggle = new Switch;
+        toggle->setChecked(on);
+        connect(toggle, &QAbstractButton::clicked, toggle, [changed](bool checked) { changed(checked); });
+        return toggle;
+    }
+    Dropdown *choice(const QList<QPair<QString, QString>> &items, const QString &current, std::function<void(QString)> changed) {
+        auto *box = new Dropdown;
+        for (const auto &item : items) box->addItem(item.second, item.first);
+        const int index = box->findData(current);
+        box->setCurrentIndex(index < 0 ? 0 : index);
+        connect(box, qOverload<int>(&QComboBox::activated), box, [box, changed](int i) { changed(box->itemData(i).toString()); });
+        return box;
+    }
+    void renderBackend(const QString &id, const QJsonObject &data) {
+        auto *area = backendAreas.value(id);
+        if (!area) return;
+        area->reset();
+        if (data.contains("error")) {
+            const QString code = data["code"].toString();
+            auto *card = new Card;
+            const auto kind = code == "UNSUPPORTED" ? StateView::Kind::Unsupported : code == "PERMISSION" ? StateView::Kind::Permission : StateView::Kind::Error;
+            auto *state = new StateView(kind, code == "UNSUPPORTED" ? QStringLiteral("이 기기에서 지원하지 않습니다") : QStringLiteral("설정을 읽지 못했습니다"),
+                                        data["error"].toString(), true);
+            if (kind == StateView::Kind::Error) connect(state->addAction(QStringLiteral("다시 시도")), &QPushButton::clicked, this, [this, id] { refresh(id); });
+            card->body()->addWidget(state);
+            area->box->addWidget(card);
+            return;
+        }
+        if (id == "display") {
+            const auto b = data["brightness"].toObject();
+            auto *card = new Card(QStringLiteral("밝기"), b["device"].toString());
+            if (b.isEmpty()) card->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("밝기를 조절할 수 있는 화면이 없습니다"),
+                                                                   QStringLiteral("외장 모니터는 모니터의 단추로 조절하세요."), true));
+            else {
+                auto *slider = liveSlider(1, 100, b["percent"].toInt(), [this, id](int v) {
+                    backendSet(id, {"brightness", QString::number(v)}, QStringLiteral("밝기를 %1%로 바꿨습니다").arg(v)); });
+                slider->setEnabled(b["writable"].toBool());
+                auto *row = new SettingRow(QStringLiteral("화면 밝기"), b["writable"].toBool() ? QString() : QStringLiteral("이 장치의 밝기는 바꿀 수 없습니다"),
+                                           withValue(slider, QStringLiteral("%1%").arg(b["percent"].toInt())));
+                card->addRow(row);
+            }
+            area->box->addWidget(card);
+        } else if (id == "audio") {
+            for (const auto &group : {QPair<QString, QString>{"outputs", "출력"}, QPair<QString, QString>{"inputs", "입력"}}) {
+                const auto devices = data[group.first].toArray();
+                auto *card = new Card(group.second);
+                if (devices.isEmpty()) card->body()->addWidget(new StateView(StateView::Kind::Empty, QStringLiteral("장치가 없습니다"), {}, true));
+                for (const auto &value : devices) {
+                    const auto d = value.toObject();
+                    const QString device = QString::number(d["id"].toInt());
+                    auto *controls = new QWidget;
+                    auto *row = new QHBoxLayout(controls);
+                    row->setContentsMargins(0, 0, 0, 0);
+                    row->setSpacing(12);
+                    row->addWidget(withValue(liveSlider(0, 100, d["volume"].toInt(), [this, id, device](int v) {
+                        backendSet(id, {"set-volume", device, QString::number(v)}, QStringLiteral("음량을 %1%로 바꿨습니다").arg(v)); }),
+                        QStringLiteral("%1%").arg(d["volume"].toInt())));
+                    auto *mute = liveSwitch(!d["muted"].toBool(), [this, id, device](bool on) {
+                        backendSet(id, {"mute", device, on ? QStringLiteral("off") : QStringLiteral("on")}, on ? QStringLiteral("소리를 켰습니다") : QStringLiteral("소리를 껐습니다")); });
+                    mute->setAccessibleName(QStringLiteral("소리 켜기"));
+                    row->addWidget(mute);
+                    auto *line = new SettingRow(d["name"].toString(), d["default"].toBool() ? QStringLiteral("기본 장치") : QString(), controls);
+                    card->addRow(line);
+                }
+                area->box->addWidget(card);
+            }
+        } else if (id == "input") {
+            auto *card = new Card(QStringLiteral("포인터 · 키보드"));
+            const auto pointer = data["pointer"].toObject(), keyboard = data["keyboard"].toObject(), pad = data["touchpad"].toObject();
+            card->addRow(new SettingRow(QStringLiteral("포인터 속도"), {}, withValue(liveSlider(-100, 100, qRound(pointer["speed"].toDouble() * 100), [this, id](int v) {
+                backendSet(id, {"set", QStringLiteral("pointer.speed=%1").arg(v / 100.0)}, QStringLiteral("포인터 속도를 바꿨습니다")); }), QString::number(qRound(pointer["speed"].toDouble() * 100)))));
+            card->addRow(new SettingRow(QStringLiteral("왼손 사용"), QStringLiteral("주 단추와 보조 단추를 바꿉니다"), liveSwitch(pointer["left_handed"].toBool(), [this, id](bool on) {
+                backendSet(id, {"set", QStringLiteral("pointer.left_handed=%1").arg(on ? "true" : "false")}, QStringLiteral("단추 방향을 바꿨습니다")); })));
+            card->addRow(new SettingRow(QStringLiteral("키 반복 지연"), QStringLiteral("ms"), withValue(liveSlider(150, 1000, keyboard["delay"].toInt(600), [this, id](int v) {
+                backendSet(id, {"set", QStringLiteral("keyboard.delay=%1").arg(v)}, QStringLiteral("키 반복 지연을 바꿨습니다")); }), QString::number(keyboard["delay"].toInt(600)))));
+            area->box->addWidget(card);
+            auto *touch = new Card(QStringLiteral("터치패드"));
+            if (!pad["present"].toBool())
+                touch->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("터치패드가 없습니다"), QStringLiteral("노트북이 아니거나 드라이버가 인식하지 못했습니다."), true));
+            else {
+                touch->addRow(new SettingRow(QStringLiteral("탭으로 클릭"), {}, liveSwitch(pad["tap"].toBool(), [this, id](bool on) {
+                    backendSet(id, {"set", QStringLiteral("touchpad.tap=%1").arg(on ? "true" : "false")}, QStringLiteral("탭으로 클릭을 바꿨습니다")); })));
+                touch->addRow(new SettingRow(QStringLiteral("자연스러운 스크롤"), QStringLiteral("손가락 방향으로 내용이 움직입니다"), liveSwitch(pad["natural_scroll"].toBool(), [this, id](bool on) {
+                    backendSet(id, {"set", QStringLiteral("touchpad.natural_scroll=%1").arg(on ? "true" : "false")}, QStringLiteral("스크롤 방향을 바꿨습니다")); })));
+            }
+            area->box->addWidget(touch);
+        } else if (id == "power") {
+            auto *card = new Card(QStringLiteral("절전 · 잠금"));
+            const QList<QPair<QString, QString>> minutes{{"60", "1분"}, {"120", "2분"}, {"300", "5분"}, {"600", "10분"}, {"900", "15분"}, {"1800", "30분"}, {"0", "안 함"}};
+            const QList<QPair<QString, QString>> sleeps{{"300", "5분"}, {"600", "10분"}, {"900", "15분"}, {"1800", "30분"}, {"3600", "1시간"}, {"0", "안 함"}};
+            auto setKey = [this, id](const QString &key) { return [this, id, key](QString v) { backendSet(id, {"set", key + QLatin1Char('=') + v}, QStringLiteral("전원 설정을 바꿨습니다")); }; };
+            card->addRow(new SettingRow(QStringLiteral("화면 끄기"), QStringLiteral("입력이 없을 때"), choice(minutes, QString::number(data["idle_off_s"].toInt()), setKey("idle_off_s"))));
+            card->addRow(new SettingRow(QStringLiteral("절전"), QStringLiteral("입력이 없을 때"), choice(sleeps, QString::number(data["idle_suspend_s"].toInt()), setKey("idle_suspend_s"))));
+            card->addRow(new SettingRow(QStringLiteral("덮개를 닫으면"), {}, choice({{"suspend", "절전"}, {"lock", "잠금만"}, {"nothing", "아무것도 안 함"}}, data["lid"].toString(), setKey("lid"))));
+            card->addRow(new SettingRow(QStringLiteral("전원 단추를 누르면"), {}, choice({{"ask", "물어보기"}, {"suspend", "절전"}, {"poweroff", "끄기"}}, data["power_button"].toString(), setKey("power_button"))));
+            area->box->addWidget(card);
+        }
     }
     void countUpdates() {
         auto report = [this](int count, const QString &state) {
@@ -867,8 +1042,9 @@ class Control final : public QMainWindow {
     void buildPower() {
         auto *page = addPage("power", "battery", "배터리 · 전원", "배터리 · 전원", {}, nullptr, true);
         addArea("power", page->content());
-        auto *sleep = new Card(QStringLiteral("절전 · 잠금"), QStringLiteral("세부 값은 LXQt 전원 관리에서 바꿉니다"));
-        sleep->addRow(toolRow(QStringLiteral("자동 잠금 · 절전 · 덮개 닫기"), QStringLiteral("화면 끄기 · 절전까지의 시간 · 전원 단추 동작"),
+        addBackendArea("power", page->content());
+        auto *sleep = new Card(backendAvailable("power") ? QStringLiteral("LXQt 전원 관리") : QStringLiteral("절전 · 잠금"));
+        sleep->addRow(fallbackRow("power", QStringLiteral("자동 잠금 · 절전 · 덮개 닫기"), QStringLiteral("화면 끄기 · 절전까지의 시간 · 전원 단추 동작"),
                               "lxqt-config-powermanagement"));
         page->content()->addWidget(sleep);
         page->finish();
@@ -995,24 +1171,29 @@ class Control final : public QMainWindow {
         };
         page->content()->addWidget(scaleCard);
 
-        auto *brightness = new Card(QStringLiteral("밝기"), QStringLiteral("지원되는 밝기 장치만 조절할 수 있습니다"));
-        brightness->addRow(toolRow(QStringLiteral("화면 밝기"), QStringLiteral("내장 화면 백라이트"), "lxqt-config-brightness"));
-        page->content()->addWidget(brightness);
+        addBackendArea("display", page->content());
+        if (!backendAvailable("display")) {
+            auto *brightness = new Card(QStringLiteral("밝기"));
+            brightness->addRow(fallbackRow("display", QStringLiteral("화면 밝기"), QStringLiteral("LXQt 밝기 도구"), "lxqt-config-brightness"));
+            page->content()->addWidget(brightness);
+        }
         page->finish();
     }
 
     void buildSound() {
         auto *page = addPage("audio", "sound", "소리", "소리", QStringLiteral("출력 · 입력 장치"));
-        auto *card = new Card(QStringLiteral("출력 · 입력"), QStringLiteral("PipeWire 장치와 음량"));
-        card->addRow(toolRow(QStringLiteral("출력 · 입력 · 마이크"), QStringLiteral("장치 선택 · 앱별 음량 · 입력 레벨"), "pavucontrol-qt"));
+        addBackendArea("audio", page->content());
+        auto *card = new Card(backendAvailable("audio") ? QStringLiteral("고급") : QStringLiteral("출력 · 입력"));
+        card->addRow(fallbackRow("audio", QStringLiteral("출력 · 입력 · 마이크"), QStringLiteral("장치 선택 · 앱별 음량 · 입력 레벨"), "pavucontrol-qt"));
         page->content()->addWidget(card);
         page->finish();
     }
 
     void buildInput() {
         auto *page = addPage("input", "keyboard", "입력 장치", "키보드 · 마우스 · 터치패드", {});
-        auto *devices = new Card(QStringLiteral("장치"));
-        devices->addRow(toolRow(QStringLiteral("키보드 · 마우스 · 터치패드"), QStringLiteral("반복 속도 · 포인터 속도 · 탭으로 클릭"), "lxqt-config-input"));
+        addBackendArea("input", page->content());
+        auto *devices = new Card(backendAvailable("input") ? QStringLiteral("고급") : QStringLiteral("장치"));
+        devices->addRow(fallbackRow("input", QStringLiteral("키보드 · 마우스 · 터치패드"), QStringLiteral("반복 속도 · 포인터 속도 · 탭으로 클릭"), "lxqt-config-input"));
         page->content()->addWidget(devices);
         auto *ime = new Card(QStringLiteral("한국어 입력"), QStringLiteral("Fcitx5"));
         ime->addRow(toolRow(QStringLiteral("입력기 설정"), QStringLiteral("입력 방식 · 전환 키 · 후보 창"), "fcitx5-config-qt"));
