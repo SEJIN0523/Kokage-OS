@@ -69,3 +69,11 @@ e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxq
 ## PR8 제품 개선 검증 중
 
 4b06eff 재사용 조립 [47718743818](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47718743818) PASS. 카드형 Control Center·단일 Files desktop ID·선택적 Lite 메뉴 중계기 절감을 구현했다. 원본 b435 대비 1161패키지 및 커널/initrd/설치기 유지, 실제 root의 native ELF 런타임 검사와 CI 설정/계정 배제 PASS. ISO 1,977,810,944bytes, SHA256 `defaa14f7f1f59ad59322147b763da304c5d14a08f140398fa388590403f12d3`. 실제 UI·Lite 자원 효과·새 이미지 인증 회귀는 아직 NOT TESTED이며 기존 ISO를 그대로 재사용하는 두 설치/두 동일 조건 비교 잡에서 확인한다. main 병합/Release 없음.
+
+## PR8 제품 마감 최종 검증 — 2026-12-07
+
+3abaece/재사용 조립47724018200 및 설치47725023673 전체 PASS. ISO1,977,810,944bytes,1161패키지 manifest 동일, SHA256 `29ebc1fe4e370e445a6989448d63843906383f82c8988976040ef3271d0e69d1`은 로컬에서도 확인했다. 두 경로의 설치·디스크 부팅·실제 로그인·13개 기능 범주(파일/문서/이미지/PDF/압축/터미널/Firefox/계산·캡처/네 모드/설정/미디어/USB/소프트웨어)·서명 APT 설치/실행/제거, stock PAM 오인증 거부/정상 인증·자동 잠금/해제·실제 S3/화면/재인증 PASS. UEFI 종료 PASS. 이전 UEFI 브라우저 수집 경합과 앱 수집 예산 누락은 최종 실행에서 해소됐다. 사용자 설정 복원/후속 변경 보호 및 KWin 현재 GL probe 기록 보존도 PASS.
+
+파일 런처 단일 ID/기존 패널 백업 이전, Files 도구 모음·여백, 아이콘 사이드바와 시스템/배터리/저장장치 카드, 2×2 모드 카드/명확한 설명, CPU/GPU/RAM/배터리/합성 지원 감지·추천을 구현했다. 실제 Light/Dark 1x/2x의 대표 두 조건 및 설치 화면에서 확인했다. 기존 전역 메뉴·사용자 서비스 재정의를 유지하며 Lite는 미사용 메뉴 중계기 한 프로세스만 줄인다. Eco는 효과/움직임 절제이며 하드웨어 전원 정책을 강제로 바꾸지 않는다. 새 상주 서비스/벤치마크 앱/DE는 추가하지 않았다.
+
+기존 LXQt/b435 성공 소스·ISO·태그와 최초 실패 원본을 보존하고 PR8은 PR7 기반 Draft다. PR4→PR6→PR7→PR8과 별도 PR5 디자인 규격을 유지한다. 안정 main46d0b4a 병합/공개 Release/실기기 파티션 변경 없음. 최종 디자인·다기종 실기기·실사용 승인은 별도이며, 부팅 일부 내부 서비스명 노출·Light 잠금 시계 그림자·사이드바 스크롤 끝단의 작은 표시가 디자인 잔여 항목이다. VirtIO S3 및 실기기/Secure Boot 미검증은 유지한다. 원본 화면/성능은 로컬 outputs/plasma-polish-review와 .ci/plasma-polish-validation.json에 고정했다.

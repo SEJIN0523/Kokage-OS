@@ -423,7 +423,7 @@
     "source": "https://github.com/KDE/kwin/blob/v6.3.6/src/compositor_x11.cpp#L614",
     "fix": "Preserve current KWin runtime timestamp/absence on restore; ignore only that known volatile key in change protection. All other byte/user-service changes still refuse restore.",
     "local_regression": "PASS including observed failure data; timestamp deletion/update and later user edit protection",
-    "vm_fix": "NOT TESTED"
+    "vm_fix": "PASS47725023673 both BIOS/UEFI: four actual modes, user change refusal, restore, lock policy and optional service restoration"
   },
   "ui_fix_visual": {
     "schema": 1,
@@ -652,5 +652,230 @@
     "final_design_approval": "PENDING",
     "physical_hardware": "NOT TESTED",
     "review": "Actual Dark/Light2x: neutral card edges, no horizontal sidebar scrollbar and large black scroll tracks removed; native Files single dock identity remains correct. Final design approval pending."
+  },
+  "final_installed": {
+    "schema": 1,
+    "run": 47725023673,
+    "iso_commit": "3abaece01d9132498cc793f6ef69e5b2ccff4cd8",
+    "refine_base_commit": "2b131c8794ae2c1979d886393915308897a8aaa9",
+    "iso_sha256": "29ebc1fe4e370e445a6989448d63843906383f82c8988976040ef3271d0e69d1",
+    "iso_bytes": 1977810944,
+    "packages": 1161,
+    "base_run": 47705059746,
+    "base_commit": "b4358627d2a63bf16d19ee8dc6e65614ccbd328c",
+    "package_manifest_identical": true,
+    "scope": "Actual standard Ubuntu runner KVM; paired Live baseline/candidate in same job, same resolution/scale/2vCPU/4GiB. Five warm-session samples for Balanced/Lite are separate from cold idle. Virtual software GPU is not physical energy validation.",
+    "results": [
+      {
+        "artifact": "phase5-regression-bios-dark-1-7e4bf66726613173c872c7f9d6af0c792b13e576",
+        "side": "installed",
+        "result_sha256": "0c03d9433ea47d327097eec77022e4f579ba605b36239ac5c19144faaeb44766",
+        "status": "PASS",
+        "mode": "installed",
+        "firmware": "bios",
+        "acceleration": "KVM",
+        "memory_mib": 4096,
+        "vcpus": 2,
+        "virtual_gpu": "std",
+        "ram_used_kib_mean": 1157697.3333333333,
+        "idle_pss_kib_mean": 1077410,
+        "cpu_percent_mean": 0.13398652394737795,
+        "system_services": 15,
+        "user_services": 27,
+        "root_used_bytes": 4075040768,
+        "greeter_wall_seconds": 18.43,
+        "disk_boot": "PASS",
+        "graphical_login": "PASS",
+        "network_audio": "PASS",
+        "settings_scene": "PASS",
+        "debian_pam_policy": "PASS",
+        "wrong_password_rejection": "PASS",
+        "lock_unlock": "PASS",
+        "automatic_lock": "PASS",
+        "vm_wakeup": "PASS",
+        "kernel_resume": "PASS",
+        "resume_display": "PASS",
+        "suspend_resume_lock": "PASS",
+        "shutdown": "NOT TESTED",
+        "launch_ms": {
+          "qterminal": 224.86,
+          "pcmanfm-qt": 244.4
+        },
+        "boot": {
+          "status": 0,
+          "text": "Startup finished in 3.266s (kernel) + 2.146s (userspace) = 5.412s \ngraphical.target reached after 2.129s in userspace."
+        },
+        "user_units": {
+          "status": 0,
+          "text": "app-kokage\\x2dci@autostart.service    loaded active running CI-only input verification\n  dbus.service                          loaded active running D-Bus User Message Bus\n  dconf.service                         loaded active running User preferences database\n  drkonqi-coredump-pickup.service       loaded active running Consume pending crashes using DrKonqi\n  filter-chain.service                  loaded active running PipeWire filter chain daemon\n  gvfs-daemon.service                   loaded active running Virtual filesystem service\n  gvfs-udisks2-volume-monitor.service   loaded active running Virtual filesystem service - disk device monitor\n  obex.service                          loaded active running Bluetooth OBEX service\n  pipewire-pulse.service                loaded active running PipeWire PulseAudio\n  pipewire.service                      loaded active running PipeWire Multimedia Service\n  plasma-gmenudbusmenuproxy.service     loaded active running Proxies GTK DBus menus to a Plasma readable format\n  plasma-kaccess.service                loaded active running KAccess\n  plasma-kactivitymanagerd.service      loaded active running KActivityManager Activity manager Service\n  plasma-kded6.service                  loaded active running KDE Daemon 6\n  plasma-kglobalaccel.service           loaded active running KDE Global Shortcuts Server\n  plasma-kscreen.service                loaded active running KScreen\n  plasma-ksmserver.service              loaded active running KDE Session Management Server\n  plasma-kwin_x11.service               loaded active running KDE Window Manager\n  plasma-plasmashell.service            loaded active running KDE Plasma Workspace\n  plasma-polkit-agent.service           loaded active running KDE PolicyKit Authentication Agent\n  plasma-powerdevil.service             loaded active running Powerdevil\n  plasma-xdg-desktop-portal-kde.service loaded active running Xdg Desktop Portal For KDE\n  plasma-xembedsniproxy.service         loaded active running Handle legacy xembed system tray icons\n  wireplumber.service                   loaded active running Multimedia Service Session Manager\n  xdg-desktop-portal.service            loaded active running Portal service\n  xdg-document-portal.service           loaded active running flatpak document portal service\n  xdg-permission-store.service          loaded active running sandboxed app permission store"
+        },
+        "functional": {
+          "files": "PASS",
+          "notes": "PASS",
+          "photos": "PASS",
+          "pdf": "PASS",
+          "archives": "PASS",
+          "terminal": "PASS",
+          "browser": "PASS",
+          "calculator_capture": "PASS",
+          "profiles": "PASS",
+          "control": "PASS",
+          "media": "PASS",
+          "usb_storage": "PASS",
+          "software": "PASS"
+        },
+        "functional_status": "PASS",
+        "apt_functional": "PASS",
+        "mode_cost_scope": "same resolution/scale/2vCPU/4GiB and preceding apps; five 1s samples after 10s settling, worker excluded from user PSS; not cold idle or physical energy",
+        "mode_costs": {
+          "balanced": {
+            "mean": {
+              "user_pss_kib": 1061241,
+              "bridge_pss_kib": 31089,
+              "ram_used_kib": 1380097.6,
+              "user_services": 28
+            },
+            "service": {
+              "available": true,
+              "masked": false,
+              "active": true,
+              "custom": false
+            }
+          },
+          "lite": {
+            "mean": {
+              "user_pss_kib": 1053548.4,
+              "bridge_pss_kib": 0,
+              "ram_used_kib": 1380320,
+              "user_services": 27
+            },
+            "service": {
+              "available": true,
+              "masked": true,
+              "active": false,
+              "custom": false
+            }
+          },
+          "lite_minus_balanced": {
+            "user_pss_kib": -7692.600000000093,
+            "bridge_pss_kib": -31089,
+            "ram_used_kib": 222.39999999990687,
+            "user_services": -1
+          }
+        }
+      },
+      {
+        "artifact": "phase5-regression-uefi-light-2-7e4bf66726613173c872c7f9d6af0c792b13e576",
+        "side": "installed",
+        "result_sha256": "a4a1d7070468445508ad5aaf36a055f1c5f396a3686ba000c64db2698405e602",
+        "status": "PASS",
+        "mode": "installed",
+        "firmware": "uefi",
+        "acceleration": "KVM",
+        "memory_mib": 4096,
+        "vcpus": 2,
+        "virtual_gpu": "std",
+        "ram_used_kib_mean": 1241200,
+        "idle_pss_kib_mean": 1163382.3333333333,
+        "cpu_percent_mean": 0.1171268281777443,
+        "system_services": 15,
+        "user_services": 27,
+        "root_used_bytes": 4089348096,
+        "greeter_wall_seconds": 14.71,
+        "disk_boot": "PASS",
+        "graphical_login": "PASS",
+        "network_audio": "PASS",
+        "settings_scene": "PASS",
+        "debian_pam_policy": "PASS",
+        "wrong_password_rejection": "PASS",
+        "lock_unlock": "PASS",
+        "automatic_lock": "PASS",
+        "vm_wakeup": "PASS",
+        "kernel_resume": "PASS",
+        "resume_display": "PASS",
+        "suspend_resume_lock": "PASS",
+        "shutdown": "PASS",
+        "launch_ms": {
+          "qterminal": 232.92,
+          "pcmanfm-qt": 261.13
+        },
+        "boot": {
+          "status": 0,
+          "text": "Startup finished in 3.365s (kernel) + 2.178s (userspace) = 5.543s \ngraphical.target reached after 2.073s in userspace."
+        },
+        "user_units": {
+          "status": 0,
+          "text": "app-kokage\\x2dci@autostart.service    loaded active running CI-only input verification\n  dbus.service                          loaded active running D-Bus User Message Bus\n  dconf.service                         loaded active running User preferences database\n  drkonqi-coredump-pickup.service       loaded active running Consume pending crashes using DrKonqi\n  filter-chain.service                  loaded active running PipeWire filter chain daemon\n  gvfs-daemon.service                   loaded active running Virtual filesystem service\n  gvfs-udisks2-volume-monitor.service   loaded active running Virtual filesystem service - disk device monitor\n  obex.service                          loaded active running Bluetooth OBEX service\n  pipewire-pulse.service                loaded active running PipeWire PulseAudio\n  pipewire.service                      loaded active running PipeWire Multimedia Service\n  plasma-gmenudbusmenuproxy.service     loaded active running Proxies GTK DBus menus to a Plasma readable format\n  plasma-kaccess.service                loaded active running KAccess\n  plasma-kactivitymanagerd.service      loaded active running KActivityManager Activity manager Service\n  plasma-kded6.service                  loaded active running KDE Daemon 6\n  plasma-kglobalaccel.service           loaded active running KDE Global Shortcuts Server\n  plasma-kscreen.service                loaded active running KScreen\n  plasma-ksmserver.service              loaded active running KDE Session Management Server\n  plasma-kwin_x11.service               loaded active running KDE Window Manager\n  plasma-plasmashell.service            loaded active running KDE Plasma Workspace\n  plasma-polkit-agent.service           loaded active running KDE PolicyKit Authentication Agent\n  plasma-powerdevil.service             loaded active running Powerdevil\n  plasma-xdg-desktop-portal-kde.service loaded active running Xdg Desktop Portal For KDE\n  plasma-xembedsniproxy.service         loaded active running Handle legacy xembed system tray icons\n  wireplumber.service                   loaded active running Multimedia Service Session Manager\n  xdg-desktop-portal.service            loaded active running Portal service\n  xdg-document-portal.service           loaded active running flatpak document portal service\n  xdg-permission-store.service          loaded active running sandboxed app permission store"
+        },
+        "functional": {
+          "files": "PASS",
+          "notes": "PASS",
+          "photos": "PASS",
+          "pdf": "PASS",
+          "archives": "PASS",
+          "terminal": "PASS",
+          "browser": "PASS",
+          "calculator_capture": "PASS",
+          "profiles": "PASS",
+          "control": "PASS",
+          "media": "PASS",
+          "usb_storage": "PASS",
+          "software": "PASS"
+        },
+        "functional_status": "PASS",
+        "apt_functional": "PASS",
+        "mode_cost_scope": "same resolution/scale/2vCPU/4GiB and preceding apps; five 1s samples after 10s settling, worker excluded from user PSS; not cold idle or physical energy",
+        "mode_costs": {
+          "balanced": {
+            "mean": {
+              "user_pss_kib": 1131824.2,
+              "bridge_pss_kib": 31163,
+              "ram_used_kib": 1470686.4,
+              "user_services": 28
+            },
+            "service": {
+              "available": true,
+              "masked": false,
+              "active": true,
+              "custom": false
+            }
+          },
+          "lite": {
+            "mean": {
+              "user_pss_kib": 1119336.4,
+              "bridge_pss_kib": 0,
+              "ram_used_kib": 1469148.8,
+              "user_services": 27
+            },
+            "service": {
+              "available": true,
+              "masked": true,
+              "active": false,
+              "custom": false
+            }
+          },
+          "lite_minus_balanced": {
+            "user_pss_kib": -12487.800000000047,
+            "bridge_pss_kib": -31163,
+            "ram_used_kib": -1537.5999999998603,
+            "user_services": -1
+          }
+        }
+      }
+    ],
+    "paired_deltas": [],
+    "final_design_approval": "PENDING",
+    "physical_hardware": "NOT TESTED"
+  },
+  "latest_iso": {
+    "iso_commit": "3abaece01d9132498cc793f6ef69e5b2ccff4cd8",
+    "iso_sha256": "29ebc1fe4e370e445a6989448d63843906383f82c8988976040ef3271d0e69d1",
+    "iso_bytes": 1977810944,
+    "packages": 1161,
+    "build_run": 47724018200,
+    "installed_run": 47725023673,
+    "local_hash": "PASS",
+    "design_approval": "PENDING",
+    "physical_hardware": "NOT TESTED"
   }
 }
