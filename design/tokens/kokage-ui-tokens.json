@@ -1,6 +1,6 @@
 {
  "$note": "build_ui.py 생성. 모드별로 풀어 쓴 값 — Codex의 코드 생성(예: kokage_tokens.h) 입력용. 원본은 kokage-tokens.json.",
- "version": "2.0.0",
+ "version": "3.0.0",
  "type": {
   "ui": {
    "family": "Pretendard Variable",
@@ -30,74 +30,74 @@
   "unit": "논리 px (96 dpi 기준). Qt 포인트 = px × 0.75",
   "roles": {
    "caption": {
-    "px": 11,
-    "pt": 8.25,
+    "px": 12,
+    "pt": 9,
     "weight": 400,
     "line": 16,
     "use": "표 머리글 보조, 축 눈금, 각주"
    },
    "small": {
-    "px": 12,
-    "pt": 9,
+    "px": 13,
+    "pt": 9.75,
     "weight": 400,
     "line": 18,
     "use": "보조 문구, 도움말, 상태 표시줄, 패널 시계"
    },
    "body": {
-    "px": 13,
-    "pt": 9.75,
+    "px": 14,
+    "pt": 10.5,
     "weight": 400,
-    "line": 20,
+    "line": 21,
     "use": "기본 본문, 표 셀, 입력값"
    },
    "label": {
-    "px": 13,
-    "pt": 9.75,
+    "px": 14,
+    "pt": 10.5,
     "weight": 500,
-    "line": 20,
+    "line": 21,
     "use": "단추, 메뉴, 탭, 사이드바 항목"
    },
    "bodyStrong": {
-    "px": 13,
-    "pt": 9.75,
-    "weight": 600,
-    "line": 20,
-    "use": "목록 첫 줄, 강조 값"
-   },
-   "subtitle": {
     "px": 14,
     "pt": 10.5,
     "weight": 600,
-    "line": 20,
+    "line": 21,
+    "use": "목록 첫 줄, 강조 값"
+   },
+   "subtitle": {
+    "px": 15,
+    "pt": 11.25,
+    "weight": 600,
+    "line": 22,
     "use": "카드 제목, 대화상자 제목, 창 제목줄"
    },
    "title": {
-    "px": 16,
-    "pt": 12,
+    "px": 17,
+    "pt": 12.75,
     "weight": 600,
     "line": 24,
     "use": "섹션 제목"
    },
    "pageTitle": {
-    "px": 20,
-    "pt": 15,
+    "px": 22,
+    "pt": 16.5,
     "weight": 600,
-    "line": 28,
+    "line": 30,
     "use": "앱 페이지 제목"
    },
    "metric": {
-    "px": 28,
-    "pt": 21,
+    "px": 30,
+    "pt": 22.5,
     "weight": 600,
-    "line": 34,
+    "line": 36,
     "use": "숫자 지표(배터리 %, CPU %)",
     "features": "tnum"
    },
    "display": {
-    "px": 34,
-    "pt": 25.5,
+    "px": 36,
+    "pt": 27,
     "weight": 700,
-    "line": 40,
+    "line": 44,
     "use": "설치·로그인 환영 문구"
    },
    "clock": {
@@ -132,25 +132,25 @@
  },
  "size": {
   "control": {
-   "sm": 28,
-   "md": 32,
-   "lg": 40
+   "sm": 30,
+   "md": 36,
+   "lg": 44
   },
-  "hitTargetMin": 28,
+  "hitTargetMin": 32,
   "icon": {
    "inline": 16,
-   "toolbar": 20,
-   "sidebar": 18,
+   "toolbar": 22,
+   "sidebar": 20,
    "listLarge": 32,
    "emptyState": 48
   },
   "row": {
-   "compact": 28,
-   "default": 36,
-   "twoLine": 52
+   "compact": 32,
+   "default": 40,
+   "twoLine": 56
   },
-  "titlebar": 32,
-  "panel": 34,
+  "titlebar": 36,
+  "panel": 48,
   "sidebar": {
    "width": 224,
    "min": 180,

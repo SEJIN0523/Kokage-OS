@@ -179,10 +179,12 @@ def icon_small(key, c):
 
 
 def icon_tile(key, c):
-    # 캔버스: 88px 타일(반경 24) 안에 48px 글리프 → 96 격자에 4px 여백.
+    # v3(실기기 피드백): 작업 표시줄에서 앱이 트레이 아이콘보다 또렷하도록
+    # 88px 타일을 옅은 강조색(chip)으로 채우고 글리프를 62px(2.6배)로 키운다.
+    # 선 굵기는 1.8 → 1.6(확대 후 약 4.2/96)로 낮춰 작은 크기에서 뭉개지지 않게 한다.
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">'
-            f'<rect x="4.5" y="4.5" width="87" height="87" rx="23.5" fill="{c["tile"]}" stroke="{c["tileBorder"]}"/>'
-            f'<g transform="translate(24 24) scale(2)">{glyph_paths(key, c["iconBase"], c["iconAccent"])}</g></svg>')
+            f'<rect x="4.5" y="4.5" width="87" height="87" rx="23.5" fill="{c["chip"]}" stroke="{c["tileBorder"]}"/>'
+            f'<g transform="translate(16.8 16.8) scale(2.6)">{glyph_paths(key, c["iconBase"], c["iconAccent"], 1.6)}</g></svg>')
 
 
 def build_icons():
@@ -263,68 +265,31 @@ def panel_qss(mode):
     c = AZ[mode]
     return f"""/* Kokage Azure {mode.title()} — lxqt-panel
  * 원칙: 블러·그림자·반투명 없음. 1px 선과 명도 차이로만 구분한다.
- * 기본 배치는 위쪽 34px 띠(panel.conf position=Top, panelSize=34). */
+ * 기본 배치는 아래쪽 전체 너비 작업 표시줄 하나(panelSize=48, iconSize=28).
+ * 단추 바탕·실행 표시·아이콘 크기는 Kokage Qt 스타일이 그린다(이 파일은 건드리지 않음). */
 
 LXQtPanel #BackgroundWidget {{
     background-color: {c['bar']};
     border: 0;
+    border-top: 1px solid {c['border']};
+}}
+LXQtPanel[position="Top"] #BackgroundWidget {{
+    border-top: 0;
     border-bottom: 1px solid {c['border']};
 }}
-/* 아래 도크: 둥근 섬 — 표면색 + 1px 테두리 (모양은 Kokage 스타일의 12px 마스크) */
-LXQtPanel[position="Bottom"] #BackgroundWidget {{
-    background-color: {c['surface']};
-    border: 1px solid {c['border']};
-    border-radius: 12px;
-}}
 
-LXQtPanel QToolButton,
 LXQtPanel QLabel {{
     color: {c['text']};
 }}
 LXQtPanel QToolButton {{
-    border: 0;
-    border-radius: 8px;
-    padding: 2px 6px;
-    margin: 3px 1px;
-    background: transparent;
-}}
-LXQtPanel QToolButton:hover {{
-    background-color: {c['chip']};
-}}
-LXQtPanel QToolButton:pressed {{
-    background-color: {c['selection']};
-}}
-
-/* 작업 표시줄: 지금 창은 2px 강조 밑줄, 나머지는 보조 글자색 */
-#TaskBar QToolButton {{
-    color: {c['textSub']};
-    padding: 0 10px;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-}}
-#TaskBar QToolButton:hover {{
-    color: {c['text']};
-    background-color: {c['chip']};
-    border-radius: 8px;
-}}
-#TaskBar QToolButton:checked {{
-    color: {c['text']};
-    background: transparent;
-    border-bottom: 2px solid {c['accentDeco']};
-}}
-#TaskBar QToolButton[urgent="true"] {{
-    color: {c['text']};
-    border-bottom: 2px solid {c['warning']};
-}}
-
-#DesktopSwitch QToolButton:checked {{
-    background-color: {c['selection']};
     color: {c['text']};
 }}
 
-#WorldClock QLabel, #WorldClockContent QLabel {{
+/* 시계: 두 줄(시각 / 날짜), 가운데 정렬 */
+#WorldClock QLabel, #WorldClockContent QLabel, #WorldClockContent {{
     color: {c['text']};
-    padding: 0 6px;
+    padding: 0 8px;
+    qproperty-alignment: AlignCenter;
 }}
 
 /* 앱 런처 (fancymenu) — 검색 알약, 목록 행 32px, 선택은 selection 색 */
@@ -354,7 +319,7 @@ LXQtPanel QToolButton:pressed {{
 #TopLevelFancyMenu #AppView::item, #TopLevelFancyMenu #CategoryView::item {{
     color: {c['text']};
     padding: 4px 8px;
-    min-height: 26px;
+    min-height: 30px;
     border-radius: 6px;
 }}
 #TopLevelFancyMenu #AppView::item:hover, #TopLevelFancyMenu #CategoryView::item:hover {{
@@ -386,7 +351,7 @@ QMenu {{
     padding: 4px;
 }}
 QMenu::item {{
-    padding: 6px 24px 6px 10px;
+    padding: 8px 24px 8px 10px;
     border-radius: 6px;
 }}
 QMenu::item:selected {{

@@ -20,14 +20,14 @@ chmod 0755 /opt/kokage-review/xrandr /opt/kokage-review/tools/*
 variant=$(cat "$bundle/ui-theme")
 scale=$(cat "$bundle/ui-scale")
 case "$variant" in light|dark) ;; *) exit 1 ;; esac
-case "$scale" in 1|1.25|1.5|2) ;; *) exit 1 ;; esac
+case "$scale" in 1|1.25|1.5|1.75|2) ;; *) exit 1 ;; esac
 runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale" || echo "KOKAGE_SETUP theme failed"
 cat > /etc/systemd/system/kokage-review-serial.service <<'UNIT'
 [Unit]
 Description=CI-only scene markers to the serial console
 [Service]
 ExecStart=/bin/sh -c 'tail -F -n +1 /run/kokage-review/serial > /dev/ttyS0'
-RuntimeMaxSec=1200
+RuntimeMaxSec=1700
 UNIT
 # CI-only: at shutdown, send one human message and one unit-style status so the
 # host frames show which text the splash displays.

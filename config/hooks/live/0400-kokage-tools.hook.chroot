@@ -2,13 +2,14 @@
 set -eu
 chmod 0755 /usr/bin/kokage-diagnostics
 chmod 0755 /usr/bin/kokage-azure
-python3 /usr/lib/kokage/azure.py dark --install-defaults
+python3 /usr/lib/kokage/azure.py light --install-defaults
 python3 /usr/lib/kokage/desktop-assets.py
 
 chmod 0755 /usr/bin/kokage-lock /usr/bin/kokage-lock-session /usr/lib/kokage/lock-screen
 chmod 0755 /usr/bin/kokage-files
 chmod 0755 /usr/bin/kokage-notes
 chmod 0755 /usr/bin/kokage-profile
+chmod 0755 /usr/bin/kokage-capture /usr/bin/kokage-snap
 # A single manager is available on demand; do not start a Bluetooth tray applet.
 if [ -f /etc/xdg/autostart/blueman.desktop ]; then
     printf "[Desktop Entry]\nType=Application\nName=Blueman applet\nHidden=true\n" > /etc/xdg/autostart/blueman.desktop
@@ -22,6 +23,33 @@ for name in ('lxqt-config.desktop', 'systemsettings.desktop', 'org.kde.kwrite.de
     if path.exists():
         text=re.sub(r'^NoDisplay=.*\n', '', path.read_text(), flags=re.M)
         path.write_text(text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1))
+# Kokage Capture replaces ScreenGrab in the menu and on the Print key (the
+# package stays installed; nothing is removed by this hook).
+for path in Path('/usr/share/applications').glob('*.desktop'):
+    text=path.read_text(encoding='utf-8')
+    command=next((line[5:].split()[0] for line in text.splitlines() if line.startswith('Exec=')), '')
+    if Path(command).name=='screengrab' and 'NoDisplay=true' not in text:
+        path.write_text(text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1),encoding='utf-8')
+# lxqt-globalkeysd reads every XDG config dir (LXQt adds /usr/share); edit the
+# shipped defaults wherever the package placed them as a regular file.
+keys=next((candidate for candidate in (Path('/etc/xdg/lxqt/globalkeyshortcuts.conf'), Path('/usr/share/lxqt/globalkeyshortcuts.conf'))
+           if candidate.is_file()), None)
+print('global shortcuts:', keys, [(str(p), p.is_dir(), p.is_symlink(), sorted(x.name for x in p.iterdir()) if p.is_dir() else None) for p in Path('/etc/xdg/lxqt').glob('global*')])
+if keys:
+    import configparser
+    text=keys.read_text(encoding='utf-8')
+    text=re.sub(r'^Exec=screengrab.*$', 'Exec=kokage-capture', text, flags=re.M)
+    present=configparser.ConfigParser(interpolation=None,strict=False);present.optionxform=str
+    present.read_string(text)
+    wanted={'Meta%2BShift%2BS':('kokage-capture, --mode, region','영역 캡처'),
+            'Alt%2BPrint':('kokage-capture, --mode, active','현재 창 캡처'),
+            'Shift%2BPrint':('kokage-capture, --mode, full','전체 화면 캡처'),
+            'Meta%2BZ':('kokage-snap','화면 분할')}
+    taken={section.split('.')[0] for section in present.sections()}
+    for number,(shortcut,(command,comment)) in enumerate(wanted.items(),80):
+        if shortcut not in taken:
+            text+=f'\n[{shortcut}.{number}]\nComment={comment}\nEnabled=true\nExec={command}\n'
+    keys.write_text(text,encoding='utf-8')
 # Remove only the ineffective mapping introduced by the previous candidate.
 rules=Path('/etc/xdg/taskmanagerrulesrc')
 if rules.exists():

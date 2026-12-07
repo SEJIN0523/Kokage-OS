@@ -1,4 +1,5 @@
 #include "widgets.h"
+#include "kit.h"
 #include <QtWidgets>
 
 namespace KokageUi {
@@ -84,11 +85,9 @@ void Sidebar::setCompact(bool compact) {
 void applyAppearance(QWidget &root) {
     const auto desktop = QApplication::palette();
     auto palette = desktop;
-    const auto window = desktop.color(QPalette::Window);
-    if (window == QColor(Tokens::lightWindow))
-        Tokens::lightPalette(palette);
-    else if (window == QColor(Tokens::darkWindow))
-        Tokens::darkPalette(palette);
+    // Any Kokage theme family (Azure, Sakura, …) maps to its exact palette.
+    if (const auto *theme = themeFor(desktop))
+        theme->palette(palette);
     else {
         root.setPalette(QPalette());
         return;

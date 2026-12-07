@@ -50,7 +50,7 @@ def fcitx_theme(path, name):
     for index, line in enumerate(lines[:end]):
         key, separator, value = line.partition("=")
         if separator and key.strip() in ("Theme", "DarkTheme"):
-            if value.strip() not in ("default", "default-dark", "Kokage-Azure-Light", "Kokage-Azure-Dark"):
+            if value.strip() not in ("default", "default-dark") and not value.strip().startswith("Kokage-"):
                 return None
             managed[key.strip()] = index
     additions = []
@@ -63,8 +63,142 @@ def fcitx_theme(path, name):
     return "".join(additions + lines)
 
 
-def apply(variant, home, defaults=False, scale=None, backend=None):
-    if scale in (1.25, 1.5) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
+FAMILIES = {'azure': 'Azure', 'sakura': 'Sakura', 'forest': 'Forest', 'mist': 'Mist',
+            'sunset': 'Sunset', 'mono': 'Mono', 'heritage': 'Heritage'}
+
+
+def family_colors(family, variant):
+    themes = json.loads((SHARE.parent / 'design/kokage-themes.json').read_bytes())
+    entry = next(item for item in themes['families'] if item['id'] == family)
+    return entry['variants'][variant]['colors']
+
+
+PINNED_DEFAULT = ('kokage-files', 'firefox-esr', 'qterminal', 'kokage-notes', 'kokage-control')
+FAVORITE_EXTRA = ('kokage-capture', 'qalculate-qt', 'kokage-diagnostics', 'lximage-qt', 'qpdfview')
+
+
+def two_panel_layout(path):
+    """True only for the earlier Kokage top bar + bottom dock, never a user layout."""
+    panel = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        panel.read(path, encoding='utf-8')
+    except (OSError, configparser.Error):
+        return False
+    return (panel.get('General', 'panels', fallback='').replace(' ', '') == 'panel1,panel2'
+            and panel.get('panel2', 'plugins', fallback='').replace(' ', '') == 'fancymenu,quicklaunch,taskbar'
+            and panel.get('panel1', 'position', fallback='') == 'Top')
+
+
+def notification_layout_is_old(path):
+    notify = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        notify.read(path, encoding='utf-8')
+    except (OSError, configparser.Error):
+        return False
+    return notify.get('General', 'placement', fallback='') == 'top-right' and notify.get('General', 'width', fallback='') == '360'
+
+
+def pinned_launchers(path):
+    """Desktop files pinned in an existing quick launch, in order."""
+    panel = configparser.ConfigParser(interpolation=None, strict=False)
+    panel.optionxform = str
+    try:
+        panel.read(path, encoding='utf-8')
+    except (OSError, configparser.Error):
+        return []
+    if not panel.has_section('quicklaunch'):
+        return []
+    count = panel.getint('quicklaunch', 'apps\\size', fallback=0)
+    found = []
+    for index in range(1, count + 1):
+        value = panel.get('quicklaunch', f'apps\\{index}\\desktop', fallback='')
+        if value and Path(value).exists() and value not in found:
+            found.append(value)
+    return found
+
+
+def desktop_for(executable):
+    """Upstream desktop ID for an executable (IDs differ between packages)."""
+    applications = Path('/usr/share/applications')
+    direct = applications / f'{executable}.desktop'
+    if direct.exists():
+        return str(direct)
+    for desktop in sorted(applications.glob('*.desktop')):
+        try:
+            lines = desktop.read_text(encoding='utf-8').splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        command = next((line[5:].split()[0] for line in lines if line.startswith('Exec=') and line[5:].split()), '')
+        if Path(command).name == executable and not any(line.strip() in ('NoDisplay=true', 'Hidden=true') for line in lines):
+            return str(desktop)
+    return None
+
+
+def taskbar_layout(name, tokens, pinned=()):
+    applications = Path('/usr/share/applications')
+    pinned = list(pinned) or [desktop for desktop in map(desktop_for, PINNED_DEFAULT) if desktop]
+    bar = tokens['panel']
+    sections = {
+        'General': {'panels': 'panel1'},
+        'panel1': {'plugins': 'fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop',
+                   'position': 'Bottom', 'desktop': 0, 'panelSize': bar['height'], 'iconSize': bar['appIcon'],
+                   'lineCount': 1, 'width': 100, 'width-percent': 'true', 'alignment': 'Center',
+                   'reserve-space': 'true', 'hidable': 'false', 'visible-margin': 'true',
+                   'animation-duration': 0, 'show-delay': 0, 'lockPanel': 'false'},
+        'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
+                      # One brand mark for every theme: a theme switch never rewrites
+                      # panel.conf (LXQt plugins reload when it changes on disk).
+                      'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg',
+                      'showText': 'false', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
+        'quicklaunch': {'type': 'quicklaunch', 'alignment': 'Left', 'apps\\size': len(pinned)},
+        # Icon-only buttons with one button per application. Pinned applications
+        # that are running are shown on their pinned launcher instead (Kokage
+        # style, inside lxqt-panel), so an application never appears twice.
+        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Icon', 'buttonWidth': bar['appButton'],
+                    'groupingEnabled': 'true', 'showGroupOnHover': 'false', 'closeOnMiddleClick': 'false',
+                    'raiseOnCurrentDesktop': 'true', 'showOnlyOneDesktopTasks': 'false', 'iconByClass': 'true'},
+        'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
+        'tray': {'type': 'tray', 'alignment': 'Right'},
+        # No resident Bluetooth applet: a static entry point to the Bluetooth settings.
+        'bluetooth': {'type': 'customcommand', 'alignment': 'Right', 'command': 'printf ""', 'runWithBash': 'true',
+                      'repeat': 'false', 'icon': 'bluetooth', 'text': '%1', 'maxWidth': 40,
+                      'tooltip': 'Bluetooth', 'click': 'kokage-control --page network'},
+        'volume': {'type': 'volume', 'alignment': 'Right', 'device': 0},
+        # "오후 9:37" over "2026-12-07", like the Windows clock.
+        'worldclock': {'type': 'worldclock', 'alignment': 'Right', 'useAdvancedManualFormat': 'true',
+                       'customFormat': "AP h:mm'<br/>'yyyy-MM-dd", 'showTooltip': 'true'},
+        'showdesktop': {'type': 'showdesktop', 'alignment': 'Right'},
+    }
+    for index, desktop in enumerate(pinned, 1):
+        sections['quicklaunch'][f'apps\\{index}\\desktop'] = desktop
+    # Start menu favourites: the pinned apps plus the everyday tools.
+    favorites = list(pinned)
+    for app in FAVORITE_EXTRA:
+        desktop = desktop_for(app)
+        if desktop and desktop not in favorites:
+            favorites.append(desktop)
+    sections['fancymenu']['favorites\\size'] = len(favorites)
+    for index, desktop in enumerate(favorites, 1):
+        sections['fancymenu'][f'favorites\\{index}\\desktopFile'] = desktop
+    return sections
+
+
+def ini_replace(path, sections):
+    """Write a whole LXQt panel layout (stale plugin sections must not linger)."""
+    import io
+    config = configparser.ConfigParser(interpolation=None, strict=False)
+    config.optionxform = str
+    for section, values in sections.items():
+        config.add_section(section)
+        for key, value in values.items():
+            config.set(section, key, str(value))
+    stream = io.StringIO()
+    config.write(stream, space_around_delimiters=False)
+    atomic(path, stream.getvalue())
+
+
+def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
+    if scale in (1.25, 1.5, 1.75) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
         raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
     if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
         from azure_plasma import apply as apply_plasma
@@ -75,14 +209,25 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         marker = home / '.config/kokage/azure.json'
         previous = json.loads(marker.read_text()) if marker.exists() else {}
         scale = previous.get('scale', 2 if os.environ.get('QT_SCALE_FACTOR') == '2' else 1)
-    name = 'Kokage-Azure-' + variant.title()
+    if family is None:
+        # Keep the family the user chose; only the light/dark mode changes.
+        marker = home / '.config/kokage/azure.json'
+        try:
+            family = json.loads(marker.read_text()).get('theme', 'azure') if marker.exists() else 'azure'
+        except (OSError, ValueError):
+            family = 'azure'
+    family = family if family in FAMILIES else 'azure'
+    if not kwin:
+        family = 'azure'
+    title = FAMILIES[family]
+    name = f'Kokage-{title}-' + variant.title()
     official = SHARE.parent / 'design/kokage-tokens.json'
     tokens = json.loads(official.read_bytes()) if kwin else {}
     ui_font = tokens['type']['ui']['family'] if kwin else 'Pretendard Variable'
     mono_font = tokens['type']['mono']['family'] if kwin else 'JetBrains Mono'
     icons = name if kwin else 'Kokage-Azure'
     if kwin:
-        colors = tokens['themes']['azure'][variant]
+        colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
         palette = dict(colors, desktop_text=colors['text'], desktop_shadow=colors['wall'])
     else:
         palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
@@ -125,7 +270,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                       'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}
     if kwin:
         official_palette = configparser.ConfigParser()
-        with (SHARE.parent.parent / 'lxqt/palettes' / (name + '.conf')).open(encoding='utf-8') as stream:
+        with (SHARE.parent.parent / 'lxqt/palettes' / ((name if (SHARE.parent.parent / 'lxqt/palettes' / (name + '.conf')).exists() else 'Kokage-Azure-' + variant.title()) + '.conf')).open(encoding='utf-8') as stream:
             official_palette.read_file(stream)
         palette_values.update(official_palette['Palette'])
     general = {'theme': name.lower() if kwin else name, 'icon_theme': icons, 'palette_override': 'true'}
@@ -136,53 +281,36 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         options['Screensaver'] = {'lock_command': '/usr/bin/kokage-lock'}
     ini(files[0], options)
     notifications = config / 'lxqt/notifications.conf'
-    if kwin and (defaults or not notifications.exists()):
-        # Cards appear under the top bar on the right, as designed (not over the dock).
-        ini(notifications, {'General': {'placement': 'top-right', 'width': 360, 'spacing': 8}})
-    if defaults or not files[1].exists() or not kwin:
+    if kwin and (defaults or not notifications.exists() or notification_layout_is_old(notifications)):
+        # Cards stack above the taskbar at the bottom right, next to the clock and
+        # the notification icon (upstream tray list of missed notifications).
+        ini(notifications, {'General': {'placement': 'bottom-right', 'width': 380, 'spacing': 8,
+                                        'unattendedMaxNum': 20}})
+    if kwin and (defaults or not files[1].exists() or two_panel_layout(files[1])):
+        # One Windows-like taskbar along the bottom edge replaces the top bar and
+        # the dock. Pinned launchers keep their order across the migration.
+        ini_replace(files[1], taskbar_layout(name, tokens, pinned_launchers(files[1])))
+    elif defaults or not files[1].exists() or not kwin:
         ini(files[1], {'General': {'panels': 'panel1,panel2'},
-            'panel1': {'plugins':('brand,spacer,desktopswitch,statusnotifier,tray,volume,worldclock,showdesktop' if kwin else 'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop'),
-                'position':'Top','desktop':0,'panelSize':tokens['panel']['height'] if kwin else 32,'iconSize':tokens['panel']['trayIcon'] if kwin else 18,'width':100,'width-percent':'true','reserve-space':'true'},
+            'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
+                'position':'Top','desktop':0,'panelSize':32,'iconSize':18,'width':100,'width-percent':'true','reserve-space':'true'},
             'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
                 'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
-            'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg' if kwin else '/usr/share/kokage/azure/logo.svg',
-                'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/kokage-files.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/kokage-control.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
+            'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
+                'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false'},
             'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/kokage-files.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/kokage-control.desktop'},
             'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
             'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
             'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
             'volume':{'type':'volume','device':0},
-            # Top bar clock as designed: "12월 7일 (월) 오후 9:37" (Qt format, Korean locale).
-            'worldclock':{'type':'worldclock','alignment':'Right','useAdvancedManualFormat':'true' if kwin else 'false',
-                'customFormat':"M'월' d'일' (ddd) AP h:mm",'showTooltip':'true'},
-            # Brand chip on the left of the top bar; opens 시스템 정보. Static text, no polling.
-            'brand':{'type':'customcommand','alignment':'Left','command':'printf 코카게','runWithBash':'true','repeat':'false',
-                'icon':f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg','text':'%1','maxWidth':120,
-                'click':'kokage-control --page system'},
+            'worldclock':{'type':'worldclock','alignment':'Right','useAdvancedManualFormat':'false','showTooltip':'true'},
             'showdesktop':{'type':'showdesktop','alignment':'Right'}})
-        # Include installed Essentials in the same existing panel/menu. No new app shell.
-        browser=Path('/usr/share/applications/firefox-esr.desktop')
-        notes=Path('/usr/share/applications/kokage-notes.desktop')
-        if browser.exists() and notes.exists():
-            ini(files[1], {'fancymenu': {'favorites\\size':6,
-                'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
-                'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
-        # Resolve upstream desktop IDs instead of adding duplicate app launchers.
-        extra=[]
-        for executable in ('qalculate-qt','screengrab'):
-            for desktop in Path('/usr/share/applications').glob('*.desktop'):
-                command=next((line[5:].split()[0] for line in desktop.read_text(encoding='utf-8').splitlines() if line.startswith('Exec=')), '')
-                if Path(command).name==executable:
-                    extra.append(desktop);break
-        if len(extra)==2 and browser.exists() and notes.exists():
-            ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
     else:
         panel = configparser.ConfigParser(interpolation=None, strict=False)
         panel.read(files[1], encoding='utf-8')
         previous_icon = panel.get('fancymenu', 'icon', fallback='')
-        if previous_icon in ('/usr/share/kokage/azure/logo.svg', *(
-                f'/usr/share/icons/Kokage-Azure-{v}/24x24/apps/start-here-kokage.svg' for v in ('Dark', 'Light'))):
-            ini(files[1], {'fancymenu': {'icon': f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg'}})
+        if previous_icon in ('/usr/share/kokage/azure/logo.svg', '/usr/share/icons/Kokage-Azure-Dark/24x24/apps/start-here-kokage.svg'):
+            ini(files[1], {'fancymenu': {'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg'}})
     if not kwin:
         ET.register_namespace('', namespace)
         theme = tree.getroot().find(f'{{{namespace}}}theme')
@@ -200,6 +328,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                     item.text = value
         atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
+    if family != 'azure' and (SHARE.parent.parent / f'backgrounds/kokage/{family}-{variant}.png').exists():
+        wallpaper = f'/usr/share/backgrounds/kokage/{family}-{variant}.png'
     first_desktop = defaults or not files[3].exists() or not kwin
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"',
@@ -219,9 +349,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10,
-                               # No thick accent frame around a single terminal.
-                               'HighlightCurrentTerminal': 'false'}})
+    ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 11,
+                               # No accent frame around a single terminal (QTerminal's key is camelCase).
+                               'highlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
@@ -233,21 +363,34 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         from azure_kwin import apply as apply_kwin
         if theme_settings is not None:
             atomic(classicui, theme_settings)
-        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
+        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'], title)
         # Kokage 노트(KWrite) editor colours follow the Azure variant.
         ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
-                                                           'Color Theme': 'Kokage Azure ' + variant.title()},
+                                                           'Color Theme': f'Kokage {title} ' + variant.title()},
                                   'General': {'Show welcome view for new window': 'false'},
                                   # KColorSchemeManager in KWrite otherwise keeps its own light chrome.
-                                  'UiSettings': {'ColorScheme': 'KokageAzure' + variant.title()}})
-    atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
+                                  'UiSettings': {'ColorScheme': f'Kokage{title}' + variant.title()}})
+    atomic(files[6], json.dumps({'variant': variant, 'theme': family, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
         for index, path in enumerate(active_files):
             shutil.copyfile(path, backup / (str(index)+'.applied'))
     if not defaults and os.environ.get('DISPLAY'):
-        for command in ((['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure']),
+        live = []
+        if kwin:
+            # KWin's decoration palette and KDE apps watch kdeglobals through
+            # KConfig change notifications; a plain file write sends none.
+            live = [['gdbus', 'emit', '--session', '--object-path', '/kdeglobals', '--signal', 'org.kde.kconfig.notify.ConfigChanged',
+                     "{'General': [b'ColorScheme'], 'WM': [b'activeBackground', b'inactiveBackground'], 'Colors:Window': [b'BackgroundNormal']}"],
+                    ['dbus-send', '--session', '--type=signal', '/KGlobalSettings', 'org.kde.KGlobalSettings.notifyChange', 'int32:0', 'int32:0'],
+                    # KWrite's editor colours (taken if this KTextEditor watches its config).
+                    ['gdbus', 'emit', '--session', '--object-path', '/kwriterc', '--signal', 'org.kde.kconfig.notify.ConfigChanged',
+                     "{'KTextEditor Renderer': [b'Color Theme'], 'UiSettings': [b'ColorScheme']}"]]
+            # Input method colours (classicui) without restarting fcitx5.
+            if theme_settings is not None:
+                live.append(['fcitx5-remote', '-r'])
+        for command in (*live, ['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure'],
                         ['pcmanfm-qt', '--profile=lxqt', '--set-wallpaper', wallpaper, '--wallpaper-mode=zoom']):
             try:
                 subprocess.run(command, timeout=5, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -289,7 +432,8 @@ def restore(home):
 def main():
     parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
     parser.add_argument('variant', choices=('light', 'dark', 'restore'))
-    parser.add_argument('--scale', type=float, choices=(1, 1.25, 1.5, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
+    parser.add_argument('--scale', type=float, choices=(1, 1.25, 1.5, 1.75, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
+    parser.add_argument('--theme', choices=tuple(FAMILIES), help='테마 패밀리 (생략하면 지금 테마 유지)')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.scale is not None and args.scale.is_integer():
@@ -300,8 +444,8 @@ def main():
     if args.variant == 'restore':
         restore(home)
     else:
-        apply(args.variant, home, args.install_defaults, args.scale)
-        print(f'Azure {args.variant.title()} 적용. GTK 앱은 재실행하고 HiDPI는 디스플레이 설정에서 조정하세요.')
+        apply(args.variant, home, args.install_defaults, args.scale, family=args.theme)
+        print('적용했습니다. 열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.')
 
 
 if __name__ == '__main__':

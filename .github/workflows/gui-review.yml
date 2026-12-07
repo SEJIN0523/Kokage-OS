@@ -4,7 +4,7 @@ name: GUI review in a real LXQt + KWin session
 # each Kokage surface. CI-only; the product image is not published.
 on:
   push:
-    branches: [feat/claude-gui]
+    branches: [feat/claude-gui, feat/gui-v1-final]
     paths: [.ci/gui-review-request.json]
   workflow_dispatch:
 permissions:
@@ -22,6 +22,7 @@ jobs:
       base_commit: ${{ steps.base.outputs.base_commit }}
       iso_run_id: ${{ steps.base.outputs.iso_run_id }}
       iso_commit: ${{ steps.base.outputs.iso_commit }}
+      matrix: ${{ steps.base.outputs.matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -44,6 +45,13 @@ jobs:
               print(f"iso_run_id={reuse or os.environ['GITHUB_RUN_ID']}",file=out)
               print(f"iso_commit={data['reuse_commit'] if reuse else os.environ['GITHUB_SHA']}",file=out)
               print(f"refine={'false' if reuse else 'true'}",file=out)
+              # Review matrix: theme, scale, resolution and image (refined|base).
+              default=[{'theme':'light','scale':s,'resolution':'1920x1200','image':'refined'} for s in ('1','1.25','1.5','1.75','2')]
+              rows=data.get('matrix',default)
+              for row in rows:
+                  assert row['theme'] in ('light','dark') and row['scale'] in ('1','1.25','1.5','1.75','2')
+                  assert re.fullmatch('[0-9]{3,4}x[0-9]{3,4}',row['resolution']) and row['image'] in ('refined','base')
+              print('matrix='+json.dumps({'include':rows},separators=(',',':')),file=out)
           PY
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: steps.base.outputs.refine == 'true'
@@ -59,6 +67,13 @@ jobs:
           run-id: ${{ steps.base.outputs.base_run_id }}
           github-token: ${{ github.token }}
           path: artifacts/base-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-fixture-${{ steps.base.outputs.base_commit }}
+          run-id: ${{ steps.base.outputs.base_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/fixture
       - name: Reuse verified packages, kernel, initrd and installer
         if: steps.base.outputs.refine == 'true'
         run: |
@@ -82,7 +97,7 @@ jobs:
           path: |
             artifacts/result/*
             !artifacts/result/*.iso
-          retention-days: 3
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.base.outputs.refine == 'true'
         with:
@@ -90,24 +105,25 @@ jobs:
           path: |
             artifacts/result/*.iso
             artifacts/result/SHA256SUMS
-          retention-days: 2
+          retention-days: 7
           compression-level: 0
+      # A refined ISO can itself be the base of a later refine (same packages),
+      # so the CI fixture travels with it.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.base.outputs.refine == 'true'
+        with:
+          name: kokage-fixture-${{ github.sha }}
+          path: artifacts/fixture
+          retention-days: 7
   review:
     needs: refine
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix:
-        # The target laptop is 1920x1200: every scale the scale picker offers,
-        # plus the unmodified base image for the before/after cost comparison.
-        include:
-          - {theme: light, scale: 1, image: refined}
-          - {theme: light, scale: 1.25, image: refined}
-          - {theme: light, scale: 1.5, image: refined}
-          - {theme: dark, scale: 1.5, image: refined}
-          - {theme: light, scale: 2, image: refined}
-          - {theme: light, scale: 1, image: base}
+      # From .ci/gui-review-request.json: 1920x1200 and 2560x1600 at each scale
+      # the picker offers, both themes, plus the unmodified base for costs.
+      matrix: ${{ fromJSON(needs.refine.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -134,6 +150,7 @@ jobs:
           cp -a artifacts/fixture/tools artifacts/fixture/xrandr "$bundle/"
           echo '${{ matrix.theme }}' > "$bundle/ui-theme"
           echo '${{ matrix.scale }}' > "$bundle/ui-scale"
+          echo '${{ matrix.resolution }}' > "$bundle/ui-resolution"
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils xorriso python3-pil
       - name: Screenshot every surface in the real session
@@ -141,11 +158,11 @@ jobs:
           cd scripts
           if [[ -c /dev/kvm ]]; then sudo chmod 0666 /dev/kvm; fi
           python3 gui-review.py ../artifacts/kokage-amd64.iso --bundle ../artifacts/bundle \
-            --output "$RUNNER_TEMP/review" --tag '${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x'
+            --output "$RUNNER_TEMP/review" --tag '${{ matrix.image }}-${{ matrix.resolution }}-${{ matrix.theme }}-${{ matrix.scale }}x'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: gui-review-${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x
+          name: gui-review-${{ matrix.image }}-${{ matrix.resolution }}-${{ matrix.theme }}-${{ matrix.scale }}x
           path: ${{ runner.temp }}/review
           retention-days: 3
   candidate:
@@ -165,7 +182,7 @@ jobs:
           cd candidate && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check - && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: kokage-gui-v1-candidate-${{ needs.refine.outputs.iso_commit }}
+          name: kokage-gui-final-candidate-${{ needs.refine.outputs.iso_commit }}
           path: candidate
           retention-days: 7
           compression-level: 0

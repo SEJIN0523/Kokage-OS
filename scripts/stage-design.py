@@ -150,6 +150,129 @@ def install(root):
     target = root / "etc/fonts/conf.d/60-kokage-fonts.conf"
     target.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(fonts).write(target, encoding="utf-8", xml_declaration=True)
+    install_families(root, tokens)
+
+
+FAMILY_TITLES = {"azure": "Azure", "sakura": "Sakura", "forest": "Forest", "mist": "Mist",
+                 "sunset": "Sunset", "mono": "Mono", "heritage": "Heritage"}
+
+
+def recolor_map(source, target):
+    """Azure token value -> family value, hex and KDE "r,g,b" forms. Accent
+    tokens win when two tokens share a value."""
+    order = ["accent", "accentHover", "accentPressed", "accentDeco", "focus", "link", "iconAccent", "selection",
+             "chip", "infoBg", "note", "noteBorder", "noteText"] + [k for k in source if k not in (
+             "accent", "accentHover", "accentPressed", "accentDeco", "focus", "link", "iconAccent", "selection",
+             "chip", "infoBg", "note", "noteBorder", "noteText")]
+    mapping = {}
+    for key in order:
+        old, new = source.get(key), target.get(key)
+        if isinstance(old, str) and isinstance(new, str) and old.startswith("#") and new.startswith("#"):
+            mapping.setdefault(old.upper(), new.upper())
+    return mapping
+
+
+def recolor(text, mapping):
+    import re
+    def hexed(match):
+        return mapping.get(match.group(0).upper(), match.group(0))
+    text = re.sub(r"#[0-9A-Fa-f]{6}\b", hexed, text)
+    decimal = {",".join(str(int(k[i:i + 2], 16)) for i in (1, 3, 5)): ",".join(str(int(v[i:i + 2], 16)) for i in (1, 3, 5))
+               for k, v in mapping.items()}
+    return re.sub(r"(?<![0-9,])(\d{1,3},\d{1,3},\d{1,3})(?![0-9,])", lambda m: decimal.get(m.group(1), m.group(1)), text)
+
+
+def wallpaper_svg(family, mode, paint):
+    """Kokage 'sunlight through shade' wallpaper in the family's colours. The
+    Heritage family starts from a sky-to-morning gradient (Hiyori's clear day)."""
+    top, middle, bottom = paint["gradient"]
+    glow, deco, tint = paint["glow"], paint["deco"], paint["tint"]
+    strength = 0.85 if mode == "light" else 0.35
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="2880" height="1800" preserveAspectRatio="xMidYMid slice"><title>Kokage {FAMILY_TITLES[family]} ({mode})</title><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="0.55" stop-color="{middle}"/><stop offset="1" stop-color="{bottom}"/></linearGradient><radialGradient id="d0"><stop offset="0" stop-color="{glow}" stop-opacity="{strength}"/><stop offset="0.7" stop-color="{glow}" stop-opacity="0"/></radialGradient><radialGradient id="d1"><stop offset="0" stop-color="{tint}" stop-opacity="0.45"/><stop offset="0.7" stop-color="{tint}" stop-opacity="0"/></radialGradient><radialGradient id="d2"><stop offset="0" stop-color="{deco}" stop-opacity="0.14"/><stop offset="0.7" stop-color="{deco}" stop-opacity="0"/></radialGradient></defs><rect width="1440" height="900" fill="url(#bg)"/><ellipse cx="288" cy="666" rx="520" ry="300" fill="url(#d0)"/><ellipse cx="1152" cy="198" rx="380" ry="240" fill="url(#d1)"/><ellipse cx="864" cy="792" rx="260" ry="160" fill="url(#d2)"/></svg>
+"""
+
+
+def render_png(svg, png, width, height):
+    import subprocess
+    if shutil.which("rsvg-convert"):
+        subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height), str(svg), "-o", str(png)], check=True)
+
+
+def install_families(root, tokens):
+    """Every theme family beyond Azure, derived from the Azure assets by
+    recolouring (scripts/generate-themes.py owns the colours). Icon themes
+    contain only the files whose colours change and inherit the rest."""
+    share = root / "usr/share"
+    themes = json.loads((DESIGN / "tokens/kokage-themes.json").read_bytes())
+    target_json = share / "kokage/design/kokage-themes.json"
+    target_json.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(DESIGN / "tokens/kokage-themes.json", target_json)
+    azure = tokens["themes"]["azure"]
+    for family in themes["families"]:
+        fid = family["id"]
+        title = FAMILY_TITLES[fid]
+        for mode, data in family["variants"].items():
+            colors = data["colors"]
+            name = f"Kokage-{title}-{mode.title()}"
+            backgrounds = share / "backgrounds/kokage"
+            backgrounds.mkdir(parents=True, exist_ok=True)
+            svg = backgrounds / f"{fid}-{mode}.svg"
+            if fid == "azure":
+                shutil.copyfile(THEMES / "wallpapers" / f"kokage-dapple-{mode}.svg", svg)
+            else:
+                svg.write_text(wallpaper_svg(fid, mode, data["wallpaper"]), encoding="utf-8")
+            render_png(svg, backgrounds / f"{fid}-{mode}.png", 2560, 1600)
+            render_png(svg, share / "kokage/azure" / f"lock-{fid}-{mode}.png", 1920, 1200)
+            if fid == "azure":
+                continue
+            mapping = recolor_map(azure[mode], colors)
+            source = f"Kokage-Azure-{mode.title()}"
+            # Icons: changed files only; everything else is inherited.
+            icons = share / "icons" / name
+            for path in (THEMES / "icons" / source).rglob("*.svg"):
+                if path.name.startswith(("start-here", "distributor-logo")):
+                    continue  # the Kokage mark keeps the brand colours
+                text = path.read_text(encoding="utf-8")
+                changed = recolor(text, mapping)
+                if changed != text:
+                    out = icons / path.relative_to(THEMES / "icons" / source)
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_text(changed, encoding="utf-8")
+            index = (THEMES / "icons" / source / "index.theme").read_text(encoding="utf-8")
+            index = index.replace(f"Name={source}", f"Name={name}").replace("Inherits=breeze,hicolor", f"Inherits={source},breeze,hicolor")
+            (icons / "index.theme").parent.mkdir(parents=True, exist_ok=True)
+            (icons / "index.theme").write_text(index.replace("Kokage Azure", f"Kokage {title}"), encoding="utf-8")
+            # LXQt theme, palette, KDE colours, input method, terminal: recoloured copies.
+            for source_dir, target_dir in ((THEMES / "lxqt" / source.lower(), share / "lxqt/themes" / name.lower()),
+                                           (THEMES / "fcitx5" / source, share / "fcitx5/themes" / name)):
+                for path in source_dir.iterdir():
+                    out = target_dir / path.name
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        out.write_text(recolor(path.read_text(encoding="utf-8"), mapping).replace("Kokage Azure", f"Kokage {title}")
+                                       .replace(source, name), encoding="utf-8")
+                    except UnicodeDecodeError:
+                        shutil.copyfile(path, out)
+            pal = (THEMES / "lxqt/palettes" / f"{source}.conf").read_text(encoding="utf-8")
+            (share / "lxqt/palettes" / f"{name}.conf").write_text(recolor(pal, mapping).replace("Kokage Azure", f"Kokage {title}"), encoding="utf-8")
+            scheme = (THEMES / "kwin" / f"KokageAzure{mode.title()}.colors").read_text(encoding="utf-8")
+            scheme = recolor(scheme, mapping).replace("Kokage Azure", f"Kokage {title}").replace(f"KokageAzure{mode.title()}", f"Kokage{title}{mode.title()}")
+            (share / "color-schemes" / f"Kokage{title}{mode.title()}.colors").write_text(scheme, encoding="utf-8")
+            terminal = share / "qtermwidget6/color-schemes" / f"KokageAzure{mode.title()}.colorscheme"
+            if terminal.exists():
+                text = recolor(terminal.read_text(encoding="utf-8"), mapping).replace("Kokage Azure", f"Kokage {title}")
+                (terminal.parent / f"Kokage{title}{mode.title()}.colorscheme").write_text(text, encoding="utf-8")
+            editor = share / "org.kde.syntax-highlighting/themes" / f"kokage-{fid}-{mode}.theme"
+            theme = editor_theme(mode, colors)
+            theme["metadata"]["name"] = f"Kokage {title} {mode.title()}"
+            editor.write_text(json.dumps(theme, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            css = share / "themes" / name / "gtk-3.0/gtk.css"
+            css.parent.mkdir(parents=True, exist_ok=True)
+            base = "gtk-contained-dark.css" if mode == "dark" else "gtk-contained.css"
+            css.write_text(f'@import url("resource:///org/gtk/libgtk/theme/Adwaita/{base}");\n'
+                           f"window.background {{ background-color: {colors['window']}; color: {colors['text']}; }}\n"
+                           f"entry {{ background-color: {colors['field']}; color: {colors['text']}; }}\n"
+                           f"selection {{ background-color: {colors['accent']}; color: {colors['onAccent']}; }}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

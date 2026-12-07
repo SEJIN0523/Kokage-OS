@@ -7,13 +7,13 @@ Directories=24x24/apps,scalable/apps,16x16/status,16x16/places,16x16/mimetypes,1
 [24x24/apps]
 Size=24
 MinSize=16
-MaxSize=31
+MaxSize=24
 Context=Applications
 Type=Scalable
 
 [scalable/apps]
 Size=96
-MinSize=32
+MinSize=25
 MaxSize=512
 Context=Applications
 Type=Scalable

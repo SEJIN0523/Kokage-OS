@@ -1,0 +1,155 @@
+{
+  "$note": "Kokage 테마 패밀리 원본(디자인 담당 작성). 색 하나하나를 손으로 적지 않고, Azure의 검증된 토큰에서 명도 구조를 그대로 물려받아 색상(hue)과 채도만 바꾼다. scripts/generate-themes.py가 이 파일로 design/tokens/kokage-themes.json을 만들고 대비를 검사한다.",
+  "default": {
+    "family": "azure",
+    "variant": "light"
+  },
+  "families": [
+    {
+      "id": "azure",
+      "name": "Azure",
+      "nameKo": "Azure",
+      "summary": "나뭇잎 그늘 사이 하늘색 — Kokage 대표 테마",
+      "source": "verbatim"
+    },
+    {
+      "id": "sakura",
+      "name": "Sakura",
+      "nameKo": "사쿠라",
+      "summary": "봄 벚꽃의 연분홍",
+      "accent": {
+        "light": "#C2416C",
+        "dark": "#F28DB0"
+      },
+      "accentDeco": {
+        "light": "#E8799E",
+        "dark": "#F7A8C4"
+      },
+      "neutralHue": 352,
+      "neutralChroma": 0.85,
+      "glow": {
+        "light": "#FFD3E2",
+        "dark": "#7A2E50"
+      },
+      "neutralChromaDark": 0.5
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "nameKo": "숲",
+      "summary": "짙은 잎과 이끼의 녹색",
+      "accent": {
+        "light": "#2D7A4E",
+        "dark": "#62C48C"
+      },
+      "accentDeco": {
+        "light": "#4FA673",
+        "dark": "#7ED6A3"
+      },
+      "neutralHue": 150,
+      "neutralChroma": 0.75,
+      "glow": {
+        "light": "#CDEBD7",
+        "dark": "#1F5A3B"
+      },
+      "neutralChromaDark": 0.45
+    },
+    {
+      "id": "mist",
+      "name": "Mist",
+      "nameKo": "안개",
+      "summary": "새벽 안개 같은 연보라",
+      "accent": {
+        "light": "#6A52C4",
+        "dark": "#A996F2"
+      },
+      "accentDeco": {
+        "light": "#8C78E0",
+        "dark": "#BDAEF7"
+      },
+      "neutralHue": 290,
+      "neutralChroma": 0.9,
+      "glow": {
+        "light": "#E2DAFB",
+        "dark": "#40306F"
+      },
+      "neutralChromaDark": 0.6
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "nameKo": "노을",
+      "summary": "해 질 녘의 따뜻한 주황",
+      "accent": {
+        "light": "#B95318",
+        "dark": "#F2A066"
+      },
+      "accentDeco": {
+        "light": "#E07B3A",
+        "dark": "#F6B686"
+      },
+      "neutralHue": 55,
+      "neutralChroma": 0.8,
+      "glow": {
+        "light": "#FFDDBF",
+        "dark": "#6A3419"
+      },
+      "neutralChromaDark": 0.45
+    },
+    {
+      "id": "mono",
+      "name": "Mono",
+      "nameKo": "모노",
+      "summary": "색을 덜어낸 무채색",
+      "accent": {
+        "light": "#3A3F47",
+        "dark": "#D5D9DF"
+      },
+      "accentDeco": {
+        "light": "#6B717B",
+        "dark": "#A9AFB8"
+      },
+      "neutralHue": 250,
+      "neutralChroma": 0.0,
+      "glow": {
+        "light": "#FFFFFF",
+        "dark": "#30343A"
+      },
+      "neutralChromaDark": 0.0
+    },
+    {
+      "id": "heritage",
+      "name": "Hiyori Heritage",
+      "nameKo": "히요리 헤리티지",
+      "summary": "형제 OS Hiyori의 ‘맑은 날’ — 하늘에서 아침 햇살로",
+      "accent": {
+        "light": "#2A72CC",
+        "dark": "#569CF0"
+      },
+      "accentDeco": {
+        "light": "#4F94E8",
+        "dark": "#78A0FF"
+      },
+      "neutralHue": 245,
+      "neutralChroma": 0.55,
+      "glow": {
+        "light": "#FFFFFF",
+        "dark": "#78A0FF"
+      },
+      "wallpaper": {
+        "light": [
+          "#9FCDFF",
+          "#D9ECFF",
+          "#FFF1DC"
+        ],
+        "dark": [
+          "#081430",
+          "#15305C",
+          "#3B4F8A"
+        ]
+      },
+      "reference": "Hiyori OS 맑은 날(Sky) 테마의 강조색·배경 그라데이션 색값과 구성 원리만 참고(저장소에 라이선스가 없어 파일·코드는 복사하지 않음). docs/HIYORI_HERITAGE.md",
+      "neutralChromaDark": 0.85
+    }
+  ]
+}

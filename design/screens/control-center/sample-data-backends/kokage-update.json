@@ -1,0 +1,5 @@
+{"kokage": {"installed": "1.0.0", "channel": "개인 안정", "latest": "1.0.1", "checked_at": 1796700000,
+  "state": "idle", "progress": null, "reboot_required": false,
+  "changelog": [{"version": "1.0.1", "date": "2026-12-20", "items": ["작업 표시줄 아이콘 간격 조정", "Kokage 캡처 모자이크 속도 개선", "Debian 13 보안 업데이트 반영"]}],
+  "history": [{"version": "1.0.0", "date": "2026-12-10", "result": "success"}],
+  "rollback": {"available": false, "reason": "처음 설치한 버전이라 되돌릴 이전 버전이 없습니다"}}}

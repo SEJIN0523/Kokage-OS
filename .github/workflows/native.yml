@@ -1,7 +1,7 @@
 name: Native UI checks
 on:
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final]
     paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:
@@ -22,26 +22,29 @@ jobs:
       - name: Compile native widgets before any ISO build
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 xvfb xauth xdotool fonts-noto-cjk
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 libxcb1-dev xvfb xauth xdotool fonts-noto-cjk
+          python3 scripts/generate-themes.py --check
           python3 scripts/generate-ui-header.py --check
           python3 scripts/generate-ui-icons.py --check
           bash scripts/build-native-style.sh native/kokage-style
           bash scripts/build-control.sh native/kokage-control
           bash scripts/check-native-kit.sh native/kokage-control
           QT_QPA_PLATFORM=offscreen timeout 2 native/kokage-control/kokage-control --help
+          bash scripts/build-tools.sh native/kokage-tools
+          for tool in capture snap; do QT_QPA_PLATFORM=offscreen timeout 5 native/kokage-tools/kokage-$tool --help; done
       - name: Sample-data mode never runs system commands
         run: |
           stub="$RUNNER_TEMP/stub"
           mkdir -p "$stub"
           for command in kokage-azure kokage-profile udisksctl nm-connection-editor blueman-manager lxqt-config-monitor \
               lxqt-config-brightness pavucontrol-qt lxqt-config-input fcitx5-config-qt lxqt-config-appearance \
-              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files firefox-esr mpv systemctl apt passwd; do
+              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files kokage-capture firefox-esr mpv systemctl apt passwd; do
             printf '#!/bin/sh\necho "$0 $*" >> %s/EXECUTED\n' "$stub" > "$stub/$command"
             chmod +x "$stub/$command"
           done
           PATH="$stub:$PATH" QT_QPA_PLATFORM=offscreen timeout 60 native/kokage-control/kokage-control \
             --sample-data design/screens/control-center/sample-data --sandbox-check
-          for command in kokage-display kokage-audio kokage-input kokage-power; do cp "$stub/kokage-azure" "$stub/$command"; done
+          for command in kokage-display kokage-audio kokage-input kokage-power kokage-taskbar kokage-update; do cp "$stub/kokage-azure" "$stub/$command"; done
           PATH="$stub:$PATH" QT_QPA_PLATFORM=offscreen timeout 60 native/kokage-control/kokage-control \
             --sample-data design/screens/control-center/sample-data-backends --sandbox-check
           test ! -e "$stub/EXECUTED"

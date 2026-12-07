@@ -11,16 +11,20 @@ git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.i
 # Permit only explicit wallpaper raster-size refinements in the full recipe.
 # Every other builder change still requires a full build rather than silent reuse.
 python3 - <<'PY'
-import os, pathlib, subprocess
+import os, pathlib, re, subprocess
 before=subprocess.check_output(['git','show',os.environ['KOKAGE_BASE_COMMIT']+':scripts/build-in-debian.sh']).decode()
 after=pathlib.Path('scripts/build-in-debian.sh').read_text()
-# The style plugin build moved into build-native-style.sh (it now links the UI
-# Kit). Same compiler and SDK packages; refine rebuilds native code itself.
-after=after.replace('''bash scripts/build-native-style.sh native/kokage-style
-install -m0644 native/kokage-style/libkokage.so config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so''',
-'''/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
+def normalize(text):
+    # The style plugin build moved into build-native-style.sh (it links the UI
+    # Kit); the on-demand tools (Capture, Snap) are compiled by build-tools.sh.
+    # Same compiler and SDK packages; refine rebuilds native code itself.
+    text=text.replace("""bash scripts/build-native-style.sh native/kokage-style
+install -m0644 native/kokage-style/libkokage.so config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so""",
+"""/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
 read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets xcb)"
-g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"''')
+g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}\"""")
+    return re.sub(r'^(bash scripts/build-tools\.sh native/kokage-tools|install -m0755 native/kokage-tools/kokage-(capture|snap) .*)\n', '', text, flags=re.M)
+before, after = normalize(before), normalize(after)
 assert after in (before,before.replace('rsvg-convert -w 2560 -h 1600','rsvg-convert -w 1920 -h 1200'),
                 before.replace('rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds',
                                'rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds'))
@@ -89,7 +93,7 @@ else
     printf 'deb https://deb.debian.org/debian trixie main non-free-firmware\ndeb https://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb https://security.debian.org/debian-security trixie-security main non-free-firmware\n' > "$sdk/tmp/kokage-sdk.sources.list"
     sdk_apt=(-o Dir::Etc::sourcelist=/tmp/kokage-sdk.sources.list -o Dir::Etc::sourceparts=-)
     chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" update
-    chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" install --yes --no-install-recommends g++ pkg-config qt6-base-dev
+    chroot "$sdk" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get "${sdk_apt[@]}" install --yes --no-install-recommends g++ pkg-config qt6-base-dev libxcb1-dev
     mkdir -p "$sdk/tmp/kokage-style"
     cp native/kokage-style/* "$sdk/tmp/kokage-style/"
     # The style links the UI Kit painters (../kokage-ui relative to the style).
@@ -106,12 +110,17 @@ else
     cp scripts/check-native-kit.sh "$sdk/tmp/kokage-control/"
     chroot "$sdk" /bin/bash /tmp/kokage-control/check-native-kit.sh /tmp/kokage-control > "$out/qt-kit-check.log" 2>&1
     cp "$sdk/tmp/kokage-control/kokage-control" "$root/usr/bin/kokage-control"
+    mkdir -p "$sdk/tmp/kokage-tools"
+    cp native/kokage-tools/*.cpp native/kokage-tools/*.h "$sdk/tmp/kokage-tools/"
+    cp scripts/build-tools.sh "$sdk/tmp/kokage-tools/build.sh"
+    chroot "$sdk" /bin/bash /tmp/kokage-tools/build.sh /tmp/kokage-tools
+    install -m0755 "$sdk/tmp/kokage-tools/kokage-capture" "$sdk/tmp/kokage-tools/kokage-snap" "$root/usr/bin/"
     # Resolve against the deliverable's unchanged runtime, never the SDK.
-    for binary in /usr/bin/kokage-control /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so; do
+    for binary in /usr/bin/kokage-control /usr/bin/kokage-capture /usr/bin/kokage-snap /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so; do
         chroot "$root" ldd -r "$binary" >> "$out/native-runtime-check.txt" 2>&1
     done
     if grep -E 'not found|undefined symbol' "$out/native-runtime-check.txt"; then exit 1; fi
-    sha256sum "$root/usr/bin/kokage-control" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so" | sed "s|$root||" > "$out/native-sha256.txt"
+    sha256sum "$root/usr/bin/kokage-control" "$root/usr/bin/kokage-capture" "$root/usr/bin/kokage-snap" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so" | sed "s|$root||" > "$out/native-sha256.txt"
     while IFS= read -r target; do umount "$target"; done < <(findmnt --raw --noheadings --output TARGET | awk -v base="$sdk/" 'index($0,base)==1' | sort -r)
     [[ $(realpath "$sdk") == "$scratch/sdk" ]]
     rm -rf -- "$sdk"

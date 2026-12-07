@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "design/tokens/kokage-ui-tokens.json"
 OUTPUT = ROOT / "native/kokage-ui/tokens.h"
+THEMES = ROOT / "design/tokens/kokage-themes.json"
 
 
 def generate(tokens):
@@ -63,6 +64,31 @@ def generate(tokens):
         for role, color in data["qpalette"]["disabled"].items():
             lines.append(f'    p.setColor(QPalette::Disabled, QPalette::{role}, QColor("{color}"));')
         lines.append("}")
+    # Theme families (scripts/generate-themes.py): exact token sets per family
+    # and mode, so the kit and the style map any Kokage palette to its tokens.
+    themes = json.loads(THEMES.read_bytes())
+    lines.append("// Theme families: Colors + QPalette per family and mode (kokage-themes.json).")
+    entries = []
+    for family in themes["families"]:
+        for mode, data in family["variants"].items():
+            ident = family["id"] + mode.title()
+            values = ", ".join("0xFF" + data["colors"][n].lstrip("#").upper() + "u" for n in names)
+            lines.append(f"inline constexpr Colors {ident}Colors = {{{values}}};")
+            lines.append(f"inline void {ident}Palette(QPalette &p) {{")
+            for role, color in data["qpalette"]["active"].items():
+                if role == "Accent":
+                    lines.append("#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)")
+                lines.append(f'    p.setColor(QPalette::{role}, QColor("{color}"));')
+                if role == "Accent":
+                    lines.append("#endif")
+            for role, color in data["qpalette"]["disabled"].items():
+                lines.append(f'    p.setColor(QPalette::Disabled, QPalette::{role}, QColor("{color}"));')
+            lines.append("}")
+            entries.append(f'    {{"{family["id"]}", "{mode}", "{data["colors"]["window"]}", &{ident}Colors, &{ident}Palette, '
+                           f'"{family["name"]}", "{family["nameKo"]}", "{family["summary"]}"}}')
+    lines.append("struct Theme { const char *family; const char *variant; const char *window; const Colors *colors; "
+                 "void (*palette)(QPalette &); const char *name; const char *nameKo; const char *summary; };")
+    lines.append("inline constexpr Theme themes[] = {\n" + ",\n".join(entries) + "\n};")
     return "\n".join([*lines, "}", ""])
 
 
