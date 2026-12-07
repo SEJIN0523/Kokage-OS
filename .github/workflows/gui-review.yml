@@ -16,11 +16,12 @@ concurrency:
 jobs:
   refine:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     outputs:
-      sha256: ${{ steps.result.outputs.sha256 }}
       base_run_id: ${{ steps.base.outputs.base_run_id }}
       base_commit: ${{ steps.base.outputs.base_commit }}
+      iso_run_id: ${{ steps.base.outputs.iso_run_id }}
+      iso_commit: ${{ steps.base.outputs.iso_commit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -34,22 +35,32 @@ jobs:
           data=json.load(open('.ci/gui-review-request.json'))
           assert isinstance(data['base_run_id'],int) and data['base_run_id']>0
           assert re.fullmatch('[0-9a-f]{40}',data['base_commit'])
+          # Optional: reuse an ISO this workflow already refined (scene-only changes).
+          reuse=data.get('reuse_run_id')
+          if reuse:
+              assert isinstance(reuse,int) and re.fullmatch('[0-9a-f]{40}',data['reuse_commit'])
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               for key in ('base_run_id','base_commit'):print(f'{key}={data[key]}',file=out)
+              print(f"iso_run_id={reuse or os.environ['GITHUB_RUN_ID']}",file=out)
+              print(f"iso_commit={data['reuse_commit'] if reuse else os.environ['GITHUB_SHA']}",file=out)
+              print(f"refine={'false' if reuse else 'true'}",file=out)
           PY
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.base.outputs.refine == 'true'
         with:
           name: kokage-iso-${{ steps.base.outputs.base_commit }}
           run-id: ${{ steps.base.outputs.base_run_id }}
           github-token: ${{ github.token }}
           path: artifacts/base
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.base.outputs.refine == 'true'
         with:
           name: kokage-build-${{ steps.base.outputs.base_commit }}
           run-id: ${{ steps.base.outputs.base_run_id }}
           github-token: ${{ github.token }}
           path: artifacts/base-build
       - name: Reuse verified packages, kernel, initrd and installer
+        if: steps.base.outputs.refine == 'true'
         run: |
           # The base run recorded its own ISO digest; refine re-checks it.
           hash=$(awk '/kokage-amd64.iso/{print $1}' artifacts/base/SHA256SUMS)
@@ -60,13 +71,12 @@ jobs:
           export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
           sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_BASE_COMMIT,KOKAGE_BASE_HASH,KOKAGE_BASE_RUN bash scripts/refine-existing-iso.sh
       - id: result
+        if: steps.base.outputs.refine == 'true'
         run: |
-          sha=$(awk '/\.iso/{print $1}' artifacts/result/SHA256SUMS | head -1)
-          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
           cat artifacts/result/native-sha256.txt 2>/dev/null || true
           cat artifacts/result/qt-kit-check.log 2>/dev/null || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && steps.base.outputs.refine == 'true'
         with:
           name: kokage-build-${{ github.sha }}
           path: |
@@ -74,6 +84,7 @@ jobs:
             !artifacts/result/*.iso
           retention-days: 3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.base.outputs.refine == 'true'
         with:
           name: kokage-iso-${{ github.sha }}
           path: |
@@ -99,7 +110,9 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-${{ github.sha }}
+          name: kokage-iso-${{ needs.refine.outputs.iso_commit }}
+          run-id: ${{ needs.refine.outputs.iso_run_id }}
+          github-token: ${{ github.token }}
           path: artifacts
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -109,7 +122,7 @@ jobs:
           path: artifacts/fixture
       - name: Prepare CI-only review bundle
         run: |
-          echo '${{ needs.refine.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          (cd artifacts && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check -)
           bundle=artifacts/bundle
           mkdir -p "$bundle"
           cp scripts/gui-review/* scripts/ci/panel-geometry.py "$bundle/"

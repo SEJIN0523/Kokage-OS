@@ -19,11 +19,10 @@ fun service_status(status) {
     # Native String methods are supplied by String(), not the raw callback value.
     status_text = String(status);
     length = status_text.Length();
-    unit = 0;
-    if (length >= 8 && status_text.SubString(length - 8, length) == ".service") unit = 1;
-    if (length >= 7 && status_text.SubString(length - 7, length) == ".target") unit = 1;
-    if (length >= 6 && status_text.SubString(length - 6, length) == ".mount") unit = 1;
-    if (length >= 7 && status_text.SubString(length - 7, length) == ".device") unit = 1;
+    # A status without whitespace is a unit or internal token (systemd sends
+    # bare names such as console-setup.service). Never show it raw; free-form
+    # recovery text always contains spaces and is shown as written.
+    unit = 1;
     for (index = 0; index < length; index++) {
         char = status_text.CharAt(index);
         if (char == " " || char == "\n" || char == "\t") unit = 0;
