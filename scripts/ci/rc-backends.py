@@ -24,21 +24,23 @@ def audio_from_window(ident, original):
         wid=xdo("search","--sync","--onlyvisible","--pid",str(window.pid)).splitlines()[0]
         xdo("windowactivate","--sync",wid)
         time.sleep(1.5)
+        # F6 is the application's own shortcut between navigation and page controls.
+        xdo("key","F6")
         for _ in range(35):
-            xdo("key","Tab","Right")
+            xdo("key","Right")
             time.sleep(.55)
             live=call("audio","status")["outputs"]
             if any(d["id"]==ident and d["volume"]!=original for d in live):
                 print("RC_AUDIO_GUI_WRITE",flush=True)
                 return
+            xdo("key","Tab")
         raise AssertionError("No volume change through the real Control Center slider")
     finally:
         window.terminate()
         window.wait(timeout=5)
 
 
-def check():
-    assert Path("/run/live/medium/kokage-review/rc-review").exists()
+def check_audio():
     audio=call("audio","status")["outputs"]
     assert audio
     row=next((d for d in audio if d["default"]),audio[0])
@@ -58,6 +60,9 @@ def check():
         call("audio","set-volume",ident,min(row["volume"],100))
         call("audio","mute",ident,"on" if row["muted"] else "off")
     print("RC_AUDIO_ROUNDTRIP",flush=True)
+
+
+def check_input():
     input_state=call("input","status")
     delay=input_state["keyboard"]["delay"]
     try:
@@ -69,6 +74,9 @@ def check():
             call("input","set","touchpad.tap=true",fail={"UNSUPPORTED"})
     finally: call("input","set",f"keyboard.delay={delay}")
     print("RC_INPUT_ROUNDTRIP",flush=True)
+
+
+def check_capture_guard():
     print("RC_CAPTURE_GUARD_BEGIN",flush=True)
     env=dict(os.environ,QT_QPA_PLATFORM="offscreen")
     with tempfile.TemporaryDirectory() as capture:
@@ -76,6 +84,9 @@ def check():
                                capture_output=True,text=True,timeout=12,env=env)
         assert guarded.returncode==0 and "system actions refused" in guarded.stderr,guarded.stderr[-200:]
     print("RC_CAPTURE_GUARD_PASS",flush=True)
+
+
+def check_power():
     state=call("power","status")
     for key,value in (("idle_off_s",120),("idle_suspend_s",1800),("power_button","ask")):
         try:
@@ -84,6 +95,9 @@ def check():
             call("power","set",f"{key}=bogus",fail={"DENIED"})
         finally: call("power","set",f"{key}={state[key]}")
     print("RC_POWER_ROUNDTRIP",flush=True)
+
+
+def check_display():
     state=call("display","status")
     if not state["brightness"]:
         call("display","brightness","48",fail={"UNSUPPORTED"})
@@ -99,12 +113,41 @@ def check():
     while current()!=original and time.monotonic()<deadline: time.sleep(.5)
     assert current()==original,"real XRandR automatic recovery failed"
     print("RC_DISPLAY_AUTOREVERT",flush=True)
+
+
+def check_desktop_services():
     assert call("network","status")["wired"]
+    wifi=call("network","status")["wifi"]
+    assert isinstance(wifi["enabled"],bool) and isinstance(wifi["networks"],list)
     apps=call("default-apps","status")
     assert apps["web"]=="firefox-esr.desktop",apps["web"]
     call("default-apps","set","text","nonexistent-kokage-ci.desktop",fail={"UNSUPPORTED"})
     assert call("default-apps","status")==apps
+    # These two installed desktop entries both declare text/plain. Keep the
+    # preference reversible in the disposable live user's actual XDG session.
+    original = apps["text"]
+    assert original and Path("/usr/share/applications", original).is_file(), original
+    alternate = "org.kde.kwrite.desktop" if original == "kokage-notes.desktop" else "kokage-notes.desktop"
+    try:
+        call("default-apps","set","text",alternate)
+        assert call("default-apps","status")["text"] == alternate
+    finally:
+        call("default-apps","set","text",original)
+    assert call("default-apps","status")==apps
     assert call("updates","status")["dpkg_interrupted"] is False
+
+
+def check():
+    assert Path("/run/live/medium/kokage-review/rc-review").is_file()
+    failed = []
+    for case in (check_audio, check_input, check_power, check_display, check_desktop_services, check_capture_guard):
+        try:
+            case()
+        except Exception as error:
+            print("RC_FAILED", case.__name__, repr(error), flush=True)
+            failed.append(case.__name__)
+    if failed:
+        raise SystemExit("RC backend failures: " + ", ".join(failed))
     print("RC_BACKENDS_PASS",flush=True)
 
 if __name__=="__main__": check()

@@ -142,7 +142,7 @@ def main():
         expected = "KOKAGE_RC_PASS" if scale == "1" else "KOKAGE_RC_GUI_ONLY"
         pages = {"control-" + page for page in ("audio", "display", "power", "input")}
         visible = set()
-        pattern = r"^KOKAGE_GEOM (\\S+) window=(\\d+),(\\d+),(\\d+),(\\d+) dock=(\\d+),(\\d+),(\\d+),(\\d+)"
+        pattern = r"^KOKAGE_GEOM (\S+) window=(\d+),(\d+),(\d+),(\d+) dock=(\d+),(\d+),(\d+),(\d+)"
         for match in re.finditer(pattern, transcript, re.MULTILINE):
             x, y, width, height, dx, dy, dw, dh = map(int, match.groups()[1:])
             fits = width > 0 and height > 0 and x + width <= 1920 and y + height <= 1200
