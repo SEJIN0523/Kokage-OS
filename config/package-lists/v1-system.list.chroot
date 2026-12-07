@@ -3,3 +3,7 @@
 pkexec
 lxqt-policykit
 os-prober
+# Triple boot: boot-order inspection, shared data file systems
+efibootmgr
+exfatprogs
+btrfs-progs
