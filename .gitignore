@@ -8,3 +8,9 @@ __pycache__/
 *.qcow2
 *.vdi
 *.vmdk
+
+# Local native builds
+native/kokage-control/kokage-control
+native/kokage-control/check-kit
+native/kokage-control/*.o
+native/kokage-control/*.a

@@ -1,5 +1,9 @@
 // Second consumer of the public kit. No Control Center backend or session bus.
 #include "widgets.h"
+#include "kit.h"
+#include <QLayout>
+#include <QPainter>
+#include <QImage>
 #include <QApplication>
 #include <QLabel>
 #include <QDebug>
@@ -36,6 +40,48 @@ int main(int argc, char **argv) {
     if (nav.currentRow() != 0 || nav.item(0)->text() != "System") return 4;
     std::unique_ptr<QFrame> frame(KokageUi::card("CPU", "AMD"));
     if (frame->accessibleName() != "CPU" || frame->findChildren<QLabel *>().size() != 2) return 5;
-    qInfo() << "Qt" << qVersion() << "active/disabled/custom palettes, compact navigation, and card passed";
+    // Kit: every design icon parses and paints; colors follow the palette mode.
+    for (const auto *name : {"info", "refresh", "wifi", "battery", "lock", "chevron-down", "check"}) {
+        if (!KokageUi::hasIcon(name)) return 6;
+        QImage image(24, 24, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        KokageUi::paintIcon(painter, name, QRectF(0, 0, 24, 24), Qt::black);
+        painter.end();
+        bool inked = false;
+        for (int y = 0; y < 24 && !inked; ++y)
+            for (int x = 0; x < 24 && !inked; ++x) inked = qAlpha(image.pixel(x, y)) > 0;
+        if (!inked) return 7;
+    }
+    QWidget light, dark;
+    QPalette lp = stock, dp = stock;
+    KokageUi::Tokens::lightPalette(lp);
+    KokageUi::Tokens::darkPalette(dp);
+    light.setPalette(lp);
+    dark.setPalette(dp);
+    if (KokageUi::isDark(&light) || !KokageUi::isDark(&dark)) return 8;
+    if (KokageUi::colors(&dark).surface != KokageUi::Tokens::darkColors.surface) return 9;
+    // Navigation keeps one tab stop and exposes labels to assistive technology.
+    KokageUi::NavSidebar side;
+    side.addSection("System");
+    const int first = side.addItem("info", "Info", "System information");
+    const int second = side.addItem("wifi", "Network");
+    side.setCurrentIndex(second);
+    if (first != 0 || side.currentIndex() != 1 || side.label(0) != "Info") return 10;
+    side.setCompact(true);
+    if (side.width() != KokageUi::Tokens::sidebarCollapsed) return 11;
+    // Controls: segmented emits only on user change; sizes follow tokens.
+    KokageUi::Segmented scale({"100%", "150%"});
+    int changed = -1;
+    scale.onChanged = [&changed](int index) { changed = index; };
+    scale.setCurrentIndex(1);
+    if (changed != -1 || scale.currentIndex() != 1) return 12;
+    KokageUi::Button primary("Apply", KokageUi::Button::Variant::Primary);
+    if (primary.sizeHint().height() != KokageUi::Tokens::controlHeight) return 13;
+    KokageUi::Card group("Display");
+    group.addRow(new KokageUi::SettingRow("Resolution", {}, new KokageUi::Switch));
+    group.addRow(new KokageUi::SettingRow("Scale", "Applies after login"));
+    if (group.accessibleName() != "Display") return 14;
+    qInfo() << "Qt" << qVersion() << "palettes, navigation, card, icons, kit controls passed";
     return 0;
 }

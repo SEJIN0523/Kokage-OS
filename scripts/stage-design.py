@@ -63,6 +63,8 @@ def install(root):
     mark = DESIGN / "logo/kokage-mark-on-dark.svg"
     copy(mark, azure / "logo.svg")
     copy(DESIGN / "logo/kokage-app-tile-navy.svg", azure / "avatar-placeholder.svg")
+    # Product tile for Kokage's own apps (Control Center system page, about boxes).
+    copy(DESIGN / "logo/kokage-app-tile-navy.svg", azure / "app-tile.svg")
     greeter = share / "lightdm/lightdm-gtk-greeter.conf.d/50-kokage-azure.conf"
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(greeter, encoding="utf-8")

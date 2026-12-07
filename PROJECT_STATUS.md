@@ -1,5 +1,13 @@
 # Project status
 
+## GUI 구현 — Claude Code 전담 (2026-12-07, `feat/claude-gui`)
+
+역할 변경: 실제 GUI 구현과 시각 품질은 Claude Code가 맡는다. PR #10 `7cfab2b`에서 분기한 독립 브랜치이며 PR #10과 검증된 ISO는 건드리지 않는다. PR #14(v4) 디자인을 함께 반영했다.
+
+- **Kokage UI Kit 확장 — IMPLEMENTED**: 토큰에서 의미 색 · 반경 · 크기를 생성(`generate-ui-header.py`), 시안의 선 아이콘 60종을 경로 데이터로 생성(`generate-ui-icons.py`). `kit.h`에 단추 · 스위치 · 분할 단추 · 드롭다운 · 슬라이더 · 탭 · 진행 · 태그 · 알림 · 카드 · 설정 줄 · 통계 · 속성 목록 · 상태 화면 · 권한 · 사이드바 · 페이지 머리 · 페이지를 추가했다. moc · QtSvg · 상주 서비스 없음.
+- **Control Center 재구성 — IMPLEMENTED**: v4 정보 구조 12페이지(시스템 정보·진단 탭, 시스템 모드, 배터리·전원, 네트워크·Bluetooth, 디스플레이·배율, 소리, 입력 장치, 내 컴퓨터, 개인화, 기본 앱, 계정, 업데이트). 기존 수집기 · `kokage-profile` · `kokage-azure` · UDisks2 동작과 안전 검사를 그대로 사용한다. 새 동작: 배율 선택이 기존 `kokage-azure --scale`을 호출, 업데이트 수를 `apt list --upgradable`(읽기 전용)로 표시, 계정 페이지의 암호 변경은 QTerminal의 `passwd`(PAM)를 연다. 창은 작업 영역(스트럿 제외) 안에 맞춰 연다. 폭 760 미만이면 사이드바가 아이콘만 남는다.
+- **검증**: 로컬 Qt 6.8.2(offscreen) 빌드 · 키트 검사 PASS, 예시 데이터로 라이트/다크 × 1230×694 · 912×530 · 700×520 전 페이지 캡처를 시안과 비교했다. **실제 LXQt/KWin 세션 · VM · 실기기 실행은 NOT TESTED** — Codex 통합 검증 대상.
+
 ## 디자인 v2 Preview 검증 결과
 
 `3582e99` ISO(1,946,484,736 bytes) SHA-256 `60084d576f1c262c3e162c9df81488aaa425c34f80d37f803a080b4308473397`. v1의 설치기·커널·패키지를 재사용하고 Live initrd의 글꼴 설정을 갱신했다. BIOS Dark 1×, UEFI Light 2× 설치와 그래픽 로그인, 오답 거부·정상 인증, 유휴 잠금·절전 왕복, 양쪽 13개 앱 기능, 서명된 APT 갱신·설치·실행·제거 검사를 통과했다. 실제 QMP 화면과 CPU·메모리 원본은 [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)에 있다. Light 2×에서는 도크가 설정 창 아래쪽과 일부 겹쳐 시각 검토 대상으로 남아 있다. 실기기·최종 디자인 승인 대기.

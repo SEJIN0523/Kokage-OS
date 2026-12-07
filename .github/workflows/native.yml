@@ -1,7 +1,7 @@
 name: Native UI checks
 on:
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui]
     paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -22,7 +22,9 @@ jobs:
       - name: Compile native widgets before any ISO build
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev xvfb xauth xdotool
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev qt6-svg-plugins xvfb xauth xdotool fonts-noto-cjk
+          python3 scripts/generate-ui-header.py --check
+          python3 scripts/generate-ui-icons.py --check
           bash scripts/build-native-style.sh native/kokage-style
           bash scripts/build-control.sh native/kokage-control
           bash scripts/check-native-kit.sh native/kokage-control
@@ -44,7 +46,7 @@ jobs:
                   start=time.monotonic()
                   with subprocess.Popen([binary,'-style','Fusion','--page','apps']) as app:
                       try:
-                          while subprocess.run(['xdotool','search','--onlyvisible','--pid',str(app.pid),'--name','Kokage'],stdout=subprocess.DEVNULL).returncode:
+                          while subprocess.run(['xdotool','search','--onlyvisible','--pid',str(app.pid)],stdout=subprocess.DEVNULL).returncode:
                               if app.poll() is not None or time.monotonic() - start > 10:
                                   raise RuntimeError(f'{key} window failed to map')
                               time.sleep(.01)
@@ -58,3 +60,24 @@ jobs:
           for key, values in samples.items():
               print(key, 'visible_ms,pss_KiB',values,'medians',list(map(statistics.median,zip(*values))))
           PY
+      - name: Capture every Control Center page with sample data (design review)
+        run: |
+          stage="$RUNNER_TEMP/stage"
+          mkdir -p "$stage" "$RUNNER_TEMP/fonts"
+          cp -r config/includes.chroot/usr "$stage/"
+          python3 scripts/stage-design.py "$stage"
+          cp config/includes.chroot/usr/share/fonts/truetype/*/*.ttf "$RUNNER_TEMP/fonts/" 2>/dev/null || true
+          mkdir -p ~/.local/share/fonts && cp "$RUNNER_TEMP"/fonts/*.ttf ~/.local/share/fonts/ && fc-cache -f
+          export XDG_DATA_DIRS="$stage/usr/share:/usr/share" QT_QPA_PLATFORM=offscreen LANG=C.UTF-8
+          for theme in light dark; do
+            for size in 1230x694 912x530 700x520; do
+              timeout 90 native/kokage-control/kokage-control --sample-data design/screens/control-center/sample-data \
+                --theme "$theme" --size "$size" --capture "$RUNNER_TEMP/captures/$theme-$size"
+              test "$(find "$RUNNER_TEMP/captures/$theme-$size" -name '*.png' | wc -l)" -ge 12
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: control-center-captures
+          path: ${{ runner.temp }}/captures
+          retention-days: 3

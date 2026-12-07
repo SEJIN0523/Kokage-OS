@@ -1,5 +1,10 @@
 # Development log
 
+## GUI 구현 1단계 — UI Kit와 Control Center (Claude Code)
+
+PR #10 `7cfab2b`에서 `feat/claude-gui`를 만들고 PR #14 디자인을 적용했다. 작업 환경에 Qt 개발 패키지가 없고 패키지 설치가 막혀 있어 Qt 6.8.2 qtbase · qtsvg를 소스에서 직접 빌드(offscreen, `/opt/qt6`)해 실제 위젯을 그려 확인했다. Debian 13의 Qt와 같은 버전이다.
+UI Kit는 컴포넌트를 스스로 그리도록 바꿨다(스타일 플러그인과 무관하게 시안과 같은 모습). Control Center는 외부 도구 실행 단추 목록에서 시안의 카드 · 설정 줄 · 통계 · 상태 화면 구조로 재작성했고, 외부 도구는 각 페이지의 해당 줄 또는 머리 동작으로 남겼다. 시안과 캡처를 같은 크기로 겹쳐 머리 여백 · 카드 간격 · 속성 행 간격 · 반응형 배율 카드를 맞췄다.
+
 ## v2 Preview 설치 및 인증 검증 완료
 
 기존 703b815 ISO를 재사용해 3582e99 이미지를 만들었다. Qt 6.8.2에서 정적 UI Kit를 별도 소비자로 연결하고 팔레트·카드·사이드바를 확인했다. ScreenGrab은 공개된 저장 옵션으로 임시 디렉터리에 실제 PNG를 생성하고, 게스트가 APT 결과를 보내기 전에 VM이 종료되지 않도록 증거 수집 순서를 수정했다. [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)의 여섯 작업이 통과했다. 같은 ISO로 확인했으며 빌드 도구는 이후 greeter만 변경할 때 실제 initrd 입력을 비교한다.

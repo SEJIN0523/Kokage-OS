@@ -23,6 +23,30 @@ def generate(tokens):
         for key in path:
             value = value[key]
         lines.append(f"inline constexpr int {name} = {int(value)};")
+    for name, value in tokens["radius"].items():
+        if name != "pill":
+            lines.append(f"inline constexpr int radius{name[0].upper()}{name[1:]} = {int(value)};")
+    for name, value in tokens["line"].items():
+        lines.append(f"inline constexpr int line{name[0].upper()}{name[1:]} = {int(value)};")
+    for name, path in {"controlSmall": ("control", "sm"), "controlLarge": ("control", "lg"),
+                       "rowCompact": ("row", "compact"), "rowTwoLine": ("row", "twoLine"),
+                       "iconInline": ("icon", "inline"), "iconToolbar": ("icon", "toolbar"),
+                       "iconLarge": ("icon", "listLarge"), "iconEmpty": ("icon", "emptyState"),
+                       "sidebarMin": ("sidebar", "min"), "contentMaxWidth": ("contentMaxWidth",),
+                       "dialogDefault": ("dialog", "default")}.items():
+        value = tokens["size"]
+        for key in path:
+            value = value[key]
+        lines.append(f"inline constexpr int {name} = {int(value)};")
+    lines.append(f"inline constexpr int motionMs = {int(tokens['motion']['durationMs'])};")
+    hexadecimal = __import__("re").compile("#[0-9A-Fa-f]{6}")
+    names = [k for k, v in tokens["modes"]["light"]["color"].items()
+             if all(isinstance(m["color"].get(k), str) and hexadecimal.fullmatch(m["color"][k]) for m in tokens["modes"].values())]
+    lines.append("// Semantic colors per mode, as 0xAARRGGBB. Same names as kokage-ui-tokens.json.")
+    lines.append("struct Colors { " + " ".join(f"unsigned {n};" for n in names) + " };")
+    for mode, data in tokens["modes"].items():
+        values = ", ".join("0xFF" + data["color"][n].lstrip("#").upper() + "u" for n in names)
+        lines.append(f"inline constexpr Colors {mode}Colors = {{{values}}};")
     lines.append("struct TextRole { double points; int weight; };")
     for name, role in tokens["type"]["roles"].items():
         lines.append(f"inline constexpr TextRole {name} = {{{role['pt']}, {role['weight']}}};")

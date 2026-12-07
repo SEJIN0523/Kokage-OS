@@ -78,3 +78,21 @@ PR #10(`d5df18a`)의 `native/kokage-control` 페이지 id 11개를 기준으로,
 
 영역 선택 중에만 화면을 어둡게 덮는다(검정 45%). 블러 · 반투명 금지 원칙의 유일한 예외이며, 선택 영역을 보이게 하는 기능상 필요 때문이다.
 캡처가 끝나면 알림(저장 위치 + [폴더 열기] [열기])으로 결과를 알린다.
+
+## 6. 실제 구현 (Claude Code, `feat/claude-gui`)
+
+| 페이지 | 구현 | 데이터 · 동작 | 남은 백엔드 (Codex) |
+|---|---|---|---|
+| 시스템 정보 · 진단 | IMPLEMENTED — 탭, 머리 카드, 통계 4개, 하드웨어 속성, 진단 상태 태그 | `control-data.py hardware/updates`, `QStorageInfo`, `apt list --upgradable` | 진단 항목별 구조화 상태 |
+| 시스템 모드 | IMPLEMENTED — 모드 카드 4개, 추천 알림, 복원 | `kokage-profile status/set/restore` | — |
+| 배터리 · 전원 | IMPLEMENTED — 충전량 · 건강 · 절전 도구 | 수집기 배터리 절, `lxqt-config-powermanagement` | 절전 값 읽기/쓰기 |
+| 네트워크 · Bluetooth | IMPLEMENTED — 장치별 상태 태그, 미지원 상태 | 수집기 `network`, `nm-connection-editor`, `blueman-manager` | 목록 · 연결 백엔드 |
+| 디스플레이 · 배율 | IMPLEMENTED — 화면 배치 그림, 해상도(읽기), 배율 선택 + 작업 공간 계산 | `QScreen`, `kokage-azure --scale` | 해상도 변경 · 되돌리기 타이머 · 밝기 |
+| 소리 · 입력 장치 | IMPLEMENTED — 도구 연결 | `pavucontrol-qt`, `lxqt-config-input`, `fcitx5-config-qt` | 장치 목록 · 음량 |
+| 내 컴퓨터 | IMPLEMENTED — 볼륨 카드, 사용량, 마운트 · 해제 · 안전 제거 (PR #10 안전 검사 유지) | 수집기 `storage`, `udisksctl` | — |
+| 개인화 | IMPLEMENTED — 색 모드 타일(Light/Dark) | `kokage-azure light/dark` | — |
+| 기본 앱 | IMPLEMENTED — 앱 목록 · 열기 | 기존 목록 | 기본 앱 지정(xdg-mime) |
+| 계정 | IMPLEMENTED — 내 계정, 암호 바꾸기(PAM 터미널) | `getpwuid`, `~/.face`, `passwd` | 사용자 추가 · 자동 로그인 (보안 검토) |
+| 업데이트 | IMPLEMENTED — 업데이트 수, 복구 상태, 설치 도구 | `apt list --upgradable`, 수집기 `updates`, `synaptic-pkexec` | 마지막 확인 시각 |
+
+캡처: `kokage-control --sample-data sample-data --theme light|dark --size WxH --capture <폴더>` (예시 데이터는 [`sample-data/`](sample-data/README.md)).

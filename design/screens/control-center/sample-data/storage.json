@@ -1,0 +1,51 @@
+{
+ "volumes": [
+  {
+   "device": "/dev/nvme0n1p2",
+   "kind": "part",
+   "size": 511000000000.0,
+   "filesystem": "ext4",
+   "mounts": [
+    "/"
+   ],
+   "available": 219000000000.0,
+   "total": 475000000000.0,
+   "removable": false,
+   "readonly": false,
+   "transport": "nvme",
+   "model": "",
+   "system": true
+  },
+  {
+   "device": "/dev/sda1",
+   "kind": "part",
+   "size": 64000000000.0,
+   "filesystem": "exfat",
+   "mounts": [
+    "/media/user/USB"
+   ],
+   "available": 40000000000.0,
+   "total": 64000000000.0,
+   "removable": true,
+   "readonly": false,
+   "transport": "usb",
+   "model": "USB Flash",
+   "system": false
+  },
+  {
+   "device": "/dev/sda",
+   "kind": "disk",
+   "size": 64000000000.0,
+   "filesystem": "파일시스템 없음",
+   "mounts": [],
+   "available": null,
+   "total": null,
+   "removable": true,
+   "readonly": false,
+   "transport": "usb",
+   "model": "USB Flash",
+   "system": false
+  }
+ ],
+ "note": "예시 데이터"
+}

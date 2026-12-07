@@ -1,4 +1,12 @@
 # Known issues
+
+## GUI 구현 1단계에서 확인한 제약
+
+- 캡처는 offscreen 플랫폼 + Fusion 기반이다. 실제 세션의 Kokage 스타일(Breeze 기반) 스크롤바 · 드롭다운 목록 · 대화상자, KWin 제목줄, 스트럿을 반영한 창 크기는 아직 실행 확인 전이다(NOT TESTED).
+- 디스플레이: 해상도 · 새로 고침 빈도는 읽기 전용(QScreen)이며 변경은 `lxqt-config-monitor`에 맡긴다. 175% 배율은 `kokage-azure`가 지원하지 않아 선택지에서 뺐다. 배율은 다시 로그인해야 적용된다.
+- 소리 · 입력 장치 · 밝기 · 절전 값은 아직 Kokage 화면에서 직접 바꾸지 못하고 각 LXQt/PipeWire 도구를 연다(시안의 슬라이더 · 스위치는 백엔드 연결 후).
+- 계정 페이지의 사용자 추가 · 자동 로그인은 보안 검토 전이라 '지원하지 않음' 상태로 표시한다.
+- `apt list --upgradable`은 마지막으로 받은 목록 기준이다(목록 새로 고침은 하지 않는다).
 ## 디자인 v2 구현 시 확인한 제약
 
 - Debian의 `fonts-pretendard` 파일 목록은 정적 OTF 9종이다. 현재 ISO는 OFL 고지와 해시를 보존한 Pretendard Variable 및 JetBrains Mono 원본을 사용한다. [Debian 패키지 파일](https://packages.debian.org/trixie/all/fonts-pretendard/filelist)
