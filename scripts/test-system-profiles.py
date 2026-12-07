@@ -15,6 +15,10 @@ with tempfile.TemporaryDirectory() as folder:
     (supply/'BAT0/type').write_text('Battery')
     (supply/'BAT0/status').write_text('Discharging')
     assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
+    (supply/'BAT0/scope').write_text('Device')
+    assert module.power_source(supply)=={'battery_detected':False,'source':'unknown'}
+    (supply/'BAT0/scope').write_text('System')
+    assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
     (supply/'BAT0/status').write_text('Full')
     (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
     assert module.power_source(supply)['source']=='ac'

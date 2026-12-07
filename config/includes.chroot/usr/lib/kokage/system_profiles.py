@@ -101,6 +101,7 @@ def power_source(root=Path('/sys/class/power_supply')):
         try:
             kind=(folder/'type').read_text().strip()
             if kind=='Battery':
+                if (folder/'scope').exists() and (folder/'scope').read_text().strip()=='Device':continue
                 battery=True
                 discharging=discharging or (folder/'status').read_text().strip()=='Discharging'
             elif (folder/'online').exists():

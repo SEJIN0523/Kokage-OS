@@ -5,7 +5,11 @@ kokage_power_config="${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/lxqt-powermanagement
 if [ ! -e "$kokage_power_config" ] && [ -d /sys/class/power_supply ]; then
     kokage_mobile=false
     for kokage_supply in /sys/class/power_supply/*/type; do
-        if [ -r "$kokage_supply" ] && grep -qx Battery "$kokage_supply"; then kokage_mobile=true; fi
+        if [ -r "$kokage_supply" ] && grep -qx Battery "$kokage_supply"; then
+            # A Bluetooth mouse/keyboard battery does not make a desktop mobile.
+            if grep -qsx Device "${kokage_supply%/type}/scope"; then continue; fi
+            kokage_mobile=true
+        fi
     done
     if grep -qs 'Lid Switch' /proc/bus/input/devices; then kokage_mobile=true; fi
     if [ "$kokage_mobile" = false ]; then

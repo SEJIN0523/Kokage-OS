@@ -23,6 +23,11 @@ test "$before" = "$(sha256sum "$config")"
 rm -- "$config"
 mkdir "$fixture/power/BAT0"
 echo Battery > "$fixture/power/BAT0/type"
+echo Device > "$fixture/power/BAT0/scope"
+run_session
+grep -qx 'enableBatteryWatcher=false' "$config"
+rm -- "$config"
+echo System > "$fixture/power/BAT0/scope"
 run_session
 test ! -e "$config"
 rm -- "$fixture/power/BAT0/type"
