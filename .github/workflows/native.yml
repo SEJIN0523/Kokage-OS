@@ -22,7 +22,7 @@ jobs:
       - name: Compile native widgets before any ISO build
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev qt6-svg-plugins xvfb xauth xdotool fonts-noto-cjk
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 xvfb xauth xdotool fonts-noto-cjk
           python3 scripts/generate-ui-header.py --check
           python3 scripts/generate-ui-icons.py --check
           bash scripts/build-native-style.sh native/kokage-style
