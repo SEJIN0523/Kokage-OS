@@ -1,7 +1,7 @@
 name: Native UI checks
 on:
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish]
     paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:

@@ -14,7 +14,10 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
     config=home/'.config'
     files=[config/p for p in ('kdeglobals','plasmarc','kwinrc','kscreenlockerrc','gtk-3.0/settings.ini',
                               'qterminal.org/qterminal.ini','featherpad/fp.conf','kokage/azure.json',
-                              'pcmanfm-qt/lxqt/settings.conf')]
+                              'pcmanfm-qt/lxqt/settings.conf','breezerc')]
+    previous=json.loads(files[7].read_text()) if files[7].exists() else {}
+    compatibility_scale=scale if scale is not None else previous.get('scale',1)
+    if compatibility_scale not in (1,2):compatibility_scale=1
     # The upstream wallpaper tool updates this file. Back up existing layouts
     # for exact restore while preserving all panel settings during application.
     applets=config/'plasma-org.kde.plasma.desktop-appletsrc'
@@ -41,11 +44,16 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
                               'fixed':'JetBrains Mono,10,-1,5,50,0,0,0,0,0'})
     changes['KDE'].update({'widgetStyle':'Breeze','SingleClick':'false','LookAndFeelPackage':'org.kokage.azure.desktop'})
     changes['Icons']={'Theme':icon}
-    changes['WM']={'activeFont':'Pretendard Variable,10,-1,5,50,0,0,0,0,0',
-                   'inactiveFont':'Pretendard Variable,10,-1,5,50,0,0,0,0,0'}
+    # X11 compatibility scaling uses QT_SCALE_FACTOR for application surfaces;
+    # KWin's decoration text is in X11 pixels, so scale only this font there.
+    title_font=f'Pretendard Variable,{11*compatibility_scale},-1,5,63,0,0,0,0,0'
+    changes['WM']={'activeFont':title_font,'inactiveFont':title_font}
     ini(files[0],changes)
     ini(files[1],{'Theme':{'name':name}})
     ini(files[2],{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze'}})
+    if defaults or not files[9].exists():
+        ini(files[9],{'Common':{'ShadowSize':'1','ShadowStrength':'110','OutlineCloseButton':'false'},
+                      'Windeco':{'ButtonSize':'4','TitleAlignment':'2'}})
     wallpaper=f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
     ini(files[3],{'Greeter':{'Theme':'org.kde.breeze.desktop','WallpaperPlugin':'org.kde.image'},
                   'Greeter][Wallpaper][org.kde.image][General':{'Image':'file://'+wallpaper}})
@@ -76,7 +84,6 @@ def apply(variant,home,defaults,scale,share,ini,atomic):
     if scale is not None:
         # Explicit compatibility option only. Native display settings are preferred.
         atomic(files[-1],f'export QT_SCALE_FACTOR={scale}\nexport GDK_SCALE={scale}\n')
-    previous=json.loads(files[7].read_text()) if files[7].exists() else {}
     atomic(files[7],json.dumps({'variant':variant,'scale':scale if scale is not None else previous.get('scale',1),
                                'engine':'Plasma/Breeze/GTK3; on-demand static settings'}))
     try:

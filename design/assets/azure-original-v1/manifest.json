@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "REVIEW CANDIDATE — not applied to ISO",
+  "status": "DEVELOPMENT CANDIDATE — comparison presented before integration; final design approval pending",
   "reference": "design/reference/reference-light.jpg selected original; reference-dark.jpg companion",
   "rule": "Final supplied SVG bytes take priority. Never regenerate or recolour a supplied final asset.",
   "files": {

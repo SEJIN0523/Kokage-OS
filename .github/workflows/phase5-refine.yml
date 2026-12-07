@@ -1,7 +1,7 @@
 name: Refine existing Phase 5 image
 on:
   push:
-    branches: [feat/phase4a-azure-alpha, feat/essentials-daily-preview, feat/plasma-product-polish]
+    branches: [feat/phase4a-azure-alpha, feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish]
     paths: [.ci/phase5-refine-request.json]
   workflow_dispatch:
 permissions:
