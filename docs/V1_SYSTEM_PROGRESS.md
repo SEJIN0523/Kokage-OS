@@ -81,9 +81,21 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 알려진 흔들림: UEFI 2× 기능 묶음이 3번 중 2번 실패(설정 장면 1번, 파일 충돌 대화상자 뒤 포커스 1번), 같은 ISO로 다시 돌리면 PASS. 원인 조사는 남은 일.
 
+## 최종 설치용 ISO · 온라인 업데이트 (2026-12-08)
+
+| 항목 | 결과 |
+|---|---|
+| 최종 ISO | 커밋 `eeef330`, [빌드 47933683781](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47933683781) 아티팩트 `kokage-iso-eeef330…`(2026-12-14 22:40 UTC 만료). SHA-256 `ff0dfa5c096eaeed70b6e36aba682f8a2a9a58678e7c248b358f6a310aa6c7ea` |
+| 설치 회귀 | [47937430050](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47937430050) 같은 ISO로 BIOS 다크 1× · UEFI 라이트 2× **둘 다 전체 PASS**(설치 · 부팅 · 로그인 · 잠금 · 13개 기능 · 서명 APT · v1 시스템 점검) |
+| 저장소 | `https://sejin0523.github.io/Kokage-OS/apt` — `kokage-desktop 1.0.0` 서명 게시, 공개 키 지문 `51DDB186A4C8B8BD640F70CC1D46B2E2E7E5FD1B`. 게시 직후 Debian 13 컨테이너가 실제 주소에서 서명 확인 · 후보 1.0.0 확인(PASS) |
+| 버전 간 업데이트 | [47936953595](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47936953595) Debian 13 컨테이너, 실제 APT: 1.0.0 설치 → 변조 목록 거부 → 1.0.1 표시 · 변경 내역 → 설치 → 이전 버전 보관 → 되돌리기 → 같은 버전 재게시 거부 **PASS** |
+| UEFI 흔들림 | 원인 2가지(대화상자 뒤 포커스 없음, 합성 타자 순서 뒤바뀜) — 시험 보완 후 PASS. 실기기 확인은 KNOWN_ISSUES |
+
+설치본만 Kokage 저장소를 켠다(설치 마무리 단계 `installer_apt.add_kokage_repo`). 빌드 중과 Live 세션은 쓰지 않는다. 새 버전 내보내기: `docs/RELEASE_KO.md`.
+
 ## 다음 작업
 
-1. UEFI 2× 포커스 흔들림 원인 조사(충돌 대화상자 닫은 뒤 활성 창 없음)
+1. 실기기 설치(`docs/INSTALL_TRIPLE_BOOT_KO.md`)와 결과 기록 → 그 뒤 main 병합 검토
 2. `feat/gui-v1-final`에 새 커밋이 생기면 이 브랜치로 합침(GUI 세션 작업 보존)
 3. 최종 후보: 전체 빌드 + BIOS/UEFI 설치 회귀 + 실제 세션 화면(gui-review) → SHA-256 · 문서
 4. 사용자 승인 대기: Kokage 자체 APT 저장소(공개 호스팅 · 서명 키), main 병합, 실기기 설치

@@ -1,5 +1,9 @@
 # Project status
 
+## v1.0 최종 설치용 ISO (2026-12-08, `feat/v1-system` eeef330)
+
+SHA-256 `ff0dfa5c096eaeed70b6e36aba682f8a2a9a58678e7c248b358f6a310aa6c7ea`. BIOS 1× · UEFI 2× 설치 회귀 전체 PASS(47937430050). 서명된 Kokage APT 저장소(GitHub Pages)에 `kokage-desktop 1.0.0` 게시, 실제 버전 간 업데이트 · 되돌리기 PASS(47936953595). 실기기 NOT TESTED, main 병합은 실기기 검증 뒤.
+
 ## v1.0 시스템 · 통합 (2026-12-08, `feat/v1-system`, Claude)
 
 GUI v1 final(e95dde2) 위에 오른쪽 Alt 한/영, APT 기반 온라인 업데이트(`kokage-update`: 확인 · 설치 · 되돌리기 · 알림), 작업 표시줄 설정 백엔드, Live USB 부팅 메뉴 · 설치 후 GRUB의 Windows/Hiyori 항목, 충전 보호(`kokage-battery`), Wi-Fi 목록 · 암호 연결을 더했다. 후보 ISO e7c9450 SHA-256 `2cc811e898ea028fb0b60a3ee929f1b63280b399ee177eb5c00fc27d2094d083` — BIOS 1×와 UEFI 2× 설치 회귀 PASS, 실제 설치본에서 v1 시스템 점검 PASS. 실기기 NOT TESTED. 상세 · 다음 작업: `docs/V1_SYSTEM_PROGRESS.md`, 설치: `docs/INSTALL_TRIPLE_BOOT_KO.md`.
