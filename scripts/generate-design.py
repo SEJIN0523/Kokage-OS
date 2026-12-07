@@ -118,11 +118,15 @@ Notification QPushButton {{padding:5px 10px;min-height:22px;}}
     css=css_path.read_text()
     css+=f"""
 /* Authentication card: same tokens, no authentication code changes. */
-#login_window {{background-color:{p['surface']};border:1px solid {p['border']};border-radius:12px;padding:16px;}}
+#login_window {{background-color:{p['surface']};border:1px solid {p['border']};border-radius:14px;padding:8px;}}
 #content_frame,#buttonbox_frame,#user_image_border {{background:transparent;border:0;box-shadow:none;}}
-#user_image_border {{background-image:-gtk-scaled(url("/usr/share/kokage/azure/logo-login-1x.svg"),url("/usr/share/kokage/azure/logo-login-2x.svg"));background-size:80px 80px;background-repeat:no-repeat;background-position:center;}}
-#login_window entry {{min-width:220px;min-height:24px;padding:8px 12px;}}
-#login_button {{background:{p['selection']};color:{p['text']};font-weight:600;padding:8px 20px;}}
+#user_image_border {{background-image:url("/usr/share/kokage/azure/logo-{variant}.svg");background-size:72px 48px;background-repeat:no-repeat;background-position:center;}}
+#login_window entry {{min-width:216px;min-height:18px;padding:7px 12px;margin:3px 0;border-radius:8px;}}
+#login_window combobox button {{min-height:18px;padding:7px 12px;border-radius:8px;}}
+#login_button {{background:{p['selection']};color:{p['text']};font-weight:600;padding:7px 22px;min-height:20px;border-radius:8px;}}
+#cancel_button {{background:transparent;color:{p['muted']};border-color:transparent;box-shadow:none;padding:7px 14px;}}
+#cancel_button:hover {{background:{p['selection']};border-color:{p['border']};}}
+#cancel_button:focus {{border-color:{p['focus']};}}
 #panel_window {{background:{p['surface']};color:{p['muted']};border-bottom:1px solid {p['border']};}}
 """
     css_path.write_text(css,encoding='utf-8',newline='\n')
@@ -193,3 +197,8 @@ write(package+'contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js',(ROOT/'d
 write(package+'contents/defaults','[kdeglobals][KDE]\nwidgetStyle=Breeze\n[kdeglobals][General]\nColorScheme=KokageAzureDark\n[kdeglobals][Icons]\nTheme=Kokage-Azure-Dark\n[plasmarc][Theme]\nname=KokageAzureDark\n')
 write(package+'LICENSE.txt','LicenseRef-Kokage-Assets: original Kokage metadata, layout and colour assets.\nPublic redistribution terms remain pending project-owner review.\nUpstream Breeze components are supplied by Debian under their existing notices.\n')
 print('Generated token-based wind/canopy candidates, semantic icons and reusable native colour schemes')
+
+# Final or candidate source artwork is always copied verbatim after legacy
+# generation. No SVG reconstruction, recolouring or optimization occurs here.
+import runpy
+runpy.run_path(str(ROOT/'scripts/apply-product-assets.py'))

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "source": "User attachments, 2026-12-07",
+  "priority": "Light selected original; Dark companion reference. Pretendard and Firefox ESR override illustrative font/browser marks.",
+  "files": {
+    "reference-light.jpg": {
+      "sha256": "956b5e03c4c8fe59c17c545c1df638d2c1e14213fbe73661ef01cb71ff66f7ec",
+      "bytes": 73312,
+      "width": 1280,
+      "height": 960,
+      "format": "JPEG",
+      "attachment_filename": "13923.png",
+      "note": "Uploaded .png extension contains JPEG bytes; saved .jpg without re-encoding.",
+      "role": "selected original"
+    },
+    "reference-dark.jpg": {
+      "sha256": "47268eeb88397456675c0df3bef881ab583ae2969f09a91791a0e7f59dddf858",
+      "bytes": 95497,
+      "width": 1280,
+      "height": 960,
+      "format": "JPEG",
+      "attachment_filename": "13924.png",
+      "note": "Uploaded .png extension contains JPEG bytes; saved .jpg without re-encoding.",
+      "role": "companion reference"
+    }
+  }
+}

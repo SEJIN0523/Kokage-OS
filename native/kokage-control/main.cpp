@@ -29,29 +29,35 @@ class Control final : public QMainWindow {
         // reserve the accent for the selected mode, focus and progress.
         const auto edge=p.color(QPalette::Window).lightness()<128?QStringLiteral("#2B3B54"):QStringLiteral("#D7E3F0");
         const auto accent=p.color(QPalette::Highlight).name();
+        const bool dark=p.color(QPalette::Window).lightness()<128;
         setStyleSheet(QStringLiteral(
             "QWidget#settingsRoot { background:%1; }"
             "QFrame[role=card], QPushButton[role=mode] { background:%2; border:1px solid %3; border-radius:10px; }"
             "QPushButton[role=mode]:hover { border-color:%4; }"
-            "QPushButton[role=mode]:checked { border:2px solid %4; }"
+            "QPushButton[role=mode]:checked { background:%6; border:2px solid %4; }"
+            "QLabel[role=modeBadge] { color:%4; font-weight:600; padding:2px 6px; border:1px solid %3; border-radius:5px; }"
+            "QLabel[role=caption] { color:%8; }"
             "QListWidget#settingsNav { background:transparent; border:0; }"
             "QListWidget#settingsNav::item { padding:7px; border-radius:7px; }"
             "QListWidget#settingsNav::item:selected { background:%4; color:%5; }"
-            "QListWidget#settingsNav QScrollBar:vertical { background:%1; width:8px; margin:2px 0; }"
-            "QListWidget#settingsNav QScrollBar::handle:vertical { background:%3; min-height:24px; border-radius:4px; }"
-            "QListWidget#settingsNav QScrollBar::add-line:vertical, QListWidget#settingsNav QScrollBar::sub-line:vertical { height:0; }"
-            "QListWidget#settingsNav QScrollBar::add-page:vertical, QListWidget#settingsNav QScrollBar::sub-page:vertical { background:transparent; }"
+            "QScrollBar:vertical { background:%1; width:7px; margin:0; border:0; }"
+            "QScrollBar::handle:vertical { background:%7; min-height:28px; border-radius:3px; }"
+            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { background:transparent; border:0; width:0; height:0; }"
+            "QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical { image:none; background:transparent; border:0; width:0; height:0; }"
+            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:transparent; border:0; }"
+            "QAbstractScrollArea::corner { background:%1; border:0; }"
             "QLabel[role=muted] { color:%3; } QProgressBar { max-height:7px; border:0; border-radius:3px; }"
             "QProgressBar::chunk { background:%4; border-radius:3px; }")
-            .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name()));
+            .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name(),
+                 dark?"#253D60":"#DCEBFA",dark?"#52647C":"#91A5BC",dark?"#A8B9D1":"#52647C"));
     }
     QFrame *card(const QString &title,const QString &value,const QString &icon=QString()) {
         auto *frame=new QFrame;frame->setProperty("role","card");
-        auto *box=new QVBoxLayout(frame);box->setContentsMargins(14,12,14,12);box->setSpacing(7);
+        auto *box=new QVBoxLayout(frame);box->setContentsMargins(16,12,16,12);box->setSpacing(8);
         auto *row=new QHBoxLayout;
         if(!icon.isEmpty()) {auto *image=new QLabel;image->setPixmap(QIcon::fromTheme(icon).pixmap(22,22));row->addWidget(image);}
-        auto *caption=label(title);row->addWidget(caption,1);box->addLayout(row);
-        auto *body=label(value);auto f=body->font();f.setPointSizeF(11);f.setBold(true);body->setFont(f);box->addWidget(body);
+        auto *caption=label(title);caption->setProperty("role","caption");row->addWidget(caption,1);box->addLayout(row);
+        auto *body=label(value);auto f=body->font();f.setPointSizeF(11);f.setWeight(QFont::DemiBold);body->setFont(f);box->addWidget(body);
         return frame;
     }
     QLabel *label(const QString &text, QWidget *parent=nullptr) {
@@ -113,6 +119,8 @@ class Control final : public QMainWindow {
             for(auto *button:profileButtons) {
                 button->setEnabled(supported && !data["pending_recovery"].toBool());
                 button->setChecked(button->property("mode").toString()==data["mode"].toString());
+                button->findChild<QLabel *>("currentState")->setVisible(button->isChecked());
+                button->findChild<QLabel *>("recommendedState")->setVisible(button->property("mode").toString()==data["recommendation"].toString());
             }
             if(restoreProfile)restoreProfile->setEnabled(supported && (data["can_restore"].toBool() || data["pending_recovery"].toBool()));
         }
@@ -126,8 +134,9 @@ class Control final : public QMainWindow {
             const auto selectedLabel=definitions[mode].toObject()["label"].toString(mode);
             const auto recommended=data["recommendation"].toString();
             const auto recommendedLabel=definitions[recommended].toObject()["label"].toString(recommended);
-            auto *summary=card("현재 선택 · "+selectedLabel,"권장: "+recommendedLabel,"preferences-system-performance");
+            auto *summary=card("기기에 맞는 추천","추천 · "+recommendedLabel,"preferences-system-performance");
             auto *l=qobject_cast<QVBoxLayout *>(summary->layout());
+            l->addWidget(label("현재 사용 · "+selectedLabel+"  |  추천은 자동으로 적용되지 않습니다."));
             l->addWidget(label(data["recommendation_reason"].toString("자동 적용하지 않습니다. 사용자의 선택을 유지합니다.")));
             if(data["pending_recovery"].toBool())l->addWidget(label("이전 적용이 중단됐습니다. 저장된 설정을 먼저 복원하세요."));
             box->addWidget(summary);
@@ -226,8 +235,8 @@ public:
         setWindowTitle("Kokage 설정");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
         const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
         resize(qMax(640,qMin(1000,available.width())),qMax(440,qMin(710,available.height())));
-        auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(20);
-        auto *left=new QVBoxLayout;auto *brand=label("Kokage 설정");auto font=brand->font();font.setPointSizeF(16);font.setBold(true);brand->setFont(font);left->addWidget(brand);left->addSpacing(16);
+        auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(16);
+        auto *left=new QVBoxLayout;auto *brand=label("Kokage 설정");auto font=brand->font();font.setPointSizeF(15);font.setWeight(QFont::DemiBold);brand->setFont(font);left->addWidget(brand);left->addSpacing(16);
         nav=new QListWidget;nav->setObjectName("settingsNav");nav->setFixedWidth(180);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(4);nav->setIconSize(QSize(20,20));
         nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);nav->setTextElideMode(Qt::ElideRight);left->addWidget(nav,1);outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
@@ -238,7 +247,7 @@ public:
             auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),navigationTitle,nav);item->setToolTip(titles[i]);item->setSizeHint(QSize(170,38));
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
-            auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(17);f.setBold(true);heading->setFont(f);layout->addWidget(heading);
+            auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(15);f.setWeight(QFont::DemiBold);heading->setFont(f);layout->addWidget(heading);
             if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network" || ids[i]=="profiles") {
                 auto *refreshButton=new QPushButton("새로 고침 / 수집 취소");layout->addWidget(refreshButton);
                 connect(refreshButton,&QPushButton::clicked,this,[=,this]{refresh(ids[i]);});
@@ -282,11 +291,16 @@ public:
         int modeIndex=0;
         for(const auto &mode:modes) {
             auto *button=new QPushButton;button->setProperty("role","mode");button->setProperty("mode",mode[0]);button->setCheckable(true);exclusive->addButton(button);
-            button->setAccessibleName(mode[1]);button->setToolTip(mode[2]);button->setMinimumHeight(104);
-            auto *content=new QVBoxLayout(button);content->setContentsMargins(14,12,14,12);
-            auto *name=label(mode[1]);auto font=name->font();font.setBold(true);font.setPointSizeF(12);name->setFont(font);
+            button->setAccessibleName(mode[1]);button->setToolTip(mode[2]);button->setMinimumHeight(112);
+            auto *content=new QVBoxLayout(button);content->setContentsMargins(16,12,16,12);content->setSpacing(6);
+            auto *name=label(mode[1]);auto font=name->font();font.setWeight(QFont::DemiBold);font.setPointSizeF(11.5);name->setFont(font);
             auto *description=label(mode[2]);for(auto *text:{name,description})text->setAttribute(Qt::WA_TransparentForMouseEvents);
             content->addWidget(name);content->addWidget(description);content->addStretch();
+            auto *states=new QWidget;states->setMinimumHeight(20);auto *stateRow=new QHBoxLayout(states);stateRow->setContentsMargins(0,0,0,0);stateRow->setSpacing(6);
+            for(const auto &state:QList<QPair<QString,QString>>{{"currentState","✓ 사용 중"},{"recommendedState","기기 추천"}}) {
+                auto *badge=new QLabel(state.second);badge->setObjectName(state.first);badge->setProperty("role","modeBadge");badge->setAttribute(Qt::WA_TransparentForMouseEvents);badge->hide();stateRow->addWidget(badge);
+            }
+            stateRow->addStretch();states->setAttribute(Qt::WA_TransparentForMouseEvents);content->addWidget(states);
             button->setEnabled(false);profileButtons.append(button);grid->addWidget(button,modeIndex/2,modeIndex%2);++modeIndex;
             connect(button,&QPushButton::clicked,this,[this,mode]{
                 if(currentProfile==mode[0])return;

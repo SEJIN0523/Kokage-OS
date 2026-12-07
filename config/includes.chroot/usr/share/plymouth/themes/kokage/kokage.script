@@ -7,7 +7,7 @@ logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
 logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 24);
 status.sprite = Sprite();
 fun update_status(text) {
-    status.image = Image.Text(text, 0.66, 0.73, 0.82, 1);
+    status.image = Image.Text(text, 0.66, 0.73, 0.82, 1, "Pretendard Variable 12");
     status.sprite.SetImage(status.image);
     status.sprite.SetX(Window.GetWidth() / 2 - status.image.GetWidth() / 2);
     status.sprite.SetY(Window.GetHeight() / 2 + 56);
@@ -15,14 +15,17 @@ fun update_status(text) {
 fun service_status(status) {
     # Only classify a bare systemd unit name. Preserve free-form error/recovery
     # text and all explicit display messages, questions and password prompts.
-    length = status.Length();
+    if (status == NULL) { update_status(""); return; }
+    # Native String methods are supplied by String(), not the raw callback value.
+    status_text = String(status);
+    length = status_text.Length();
     unit = 0;
-    if (length >= 8 && status.SubString(length - 8, length) == ".service") unit = 1;
-    if (length >= 7 && status.SubString(length - 7, length) == ".target") unit = 1;
-    if (length >= 6 && status.SubString(length - 6, length) == ".mount") unit = 1;
-    if (length >= 7 && status.SubString(length - 7, length) == ".device") unit = 1;
+    if (length >= 8 && status_text.SubString(length - 8, length) == ".service") unit = 1;
+    if (length >= 7 && status_text.SubString(length - 7, length) == ".target") unit = 1;
+    if (length >= 6 && status_text.SubString(length - 6, length) == ".mount") unit = 1;
+    if (length >= 7 && status_text.SubString(length - 7, length) == ".device") unit = 1;
     for (index = 0; index < length; index++) {
-        char = status.SubString(index, index + 1);
+        char = status_text.CharAt(index);
         if (char == " " || char == "\n" || char == "\t") unit = 0;
     }
     if (status == "plymouth-poweroff.service" || status == "shutdown" || status == "poweroff") update_status("안전하게 종료하는 중");
