@@ -62,18 +62,20 @@ def main():
                         "-map", str(work / "grub.cfg"), "/boot/grub/grub.cfg"],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         serial = work / "serial.log"
+        scenes_log = work / "scenes.log"
         qmp_path = work / "qmp.sock"
         kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
         command = ["qemu-system-x86_64", "-accel", "kvm" if kvm else "tcg,thread=multi", "-m", "4096", "-smp", "2",
                    "-display", "none", "-monitor", "none", "-no-reboot", "-nic", "user,model=virtio-net-pci",
                    "-vga", "virtio", "-audiodev", "none,id=audio0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=audio0",
-                   "-serial", f"file:{serial}", "-qmp", f"unix:{qmp_path},server=on,wait=off", "-boot", "d", "-cdrom", str(test_iso)]
+                   "-serial", f"file:{serial}", "-serial", f"file:{scenes_log}", "-qmp", f"unix:{qmp_path},server=on,wait=off", "-boot", "d", "-cdrom", str(test_iso)]
         if kvm:
             command += ["-cpu", "host"]
         seen = []
         start = time.monotonic()
         qmp = None
         boot_frames = 0
+        periodic = 0
         shutdown_frames = None
         with (out / "qemu.log").open("w") as errors:
             process = subprocess.Popen(command, stdout=errors, stderr=subprocess.STDOUT)
@@ -84,8 +86,13 @@ def main():
                             qmp = QMP(qmp_path)
                         except OSError:
                             qmp = None
-                    text = serial.read_text(errors="replace") if serial.exists() else ""
+                    text = (serial.read_text(errors="replace") if serial.exists() else "") + \
+                        (scenes_log.read_text(errors="replace") if scenes_log.exists() else "")
                     elapsed = time.monotonic() - start
+                    if qmp and not seen and elapsed > 120 + 120 * periodic:
+                        # No markers yet: show what the session looks like.
+                        qmp.screenshot(out / f"{args.tag}-wait-{periodic}.png")
+                        periodic += 1
                     if qmp and not seen and boot_frames < 8 and elapsed > 4 + boot_frames * 3:
                         target = out / f"{args.tag}-boot-{boot_frames}.png"
                         qmp.screenshot(target)
@@ -111,6 +118,10 @@ def main():
                 if process.poll() is None:
                     process.kill()
                 process.wait()
+        if scenes_log.exists():
+            shutil.copyfile(scenes_log, out / "scenes.log")
+            for line in scenes_log.read_text(errors="replace").splitlines()[-60:]:
+                print("SCENES", line[:300])
         if serial.exists():
             shutil.copyfile(serial, out / "serial.log")
             lines = serial.read_text(errors="replace").splitlines()

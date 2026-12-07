@@ -9,6 +9,8 @@ cp -a "$bundle"/. /run/kokage-review/
 chmod 1777 /run/kokage-review
 touch /run/kokage-review/serial
 chmod 0666 /run/kokage-review/serial
+# Second serial port: the session user writes scene markers here directly.
+chmod 0666 /dev/ttyS1 2>/dev/null || echo "KOKAGE_SETUP no ttyS1"
 # /run is noexec: helper binaries from the existing CI fixture live in /opt.
 cp -a "$bundle/tools" "$bundle/xrandr" /opt/kokage-review/
 chmod 0755 /opt/kokage-review/xrandr /opt/kokage-review/tools/*

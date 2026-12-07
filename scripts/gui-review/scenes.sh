@@ -4,11 +4,11 @@
 # Read-only except for the session it runs in (disposable live image).
 set -u
 review=/run/kokage-review
-# Mirror every message to the serial forwarder so the host log shows failures.
-exec >> "$review/serial" 2>&1
+# Markers and messages go to the CI-only second serial port (host reads it).
+if [ -w /dev/ttyS1 ]; then exec >> /dev/ttyS1 2>&1; else exec >> "$review/serial" 2>&1; fi
 echo "KOKAGE_LOG scenes started as $(id -un) on ${DISPLAY:-?}"
 tool() { env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool "$@"; }
-mark() { printf 'KOKAGE_SCENE %s\n' "$1" >> "$review/serial"; sleep "${2:-3}"; }
+mark() { printf 'KOKAGE_SCENE %s\n' "$1"; sleep "${2:-3}"; }
 settle() { sleep "${1:-3}"; }
 for _ in $(seq 1 90); do
     pgrep -x kwin_x11 >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null && break
@@ -54,6 +54,8 @@ settle 4; mark lock 2
 tool type --delay 60 'wrong'; tool key Return; settle 2; mark lock-error 2
 tool type --delay 60 'live'; tool key Return; settle 3
 mark after-unlock 2
-printf 'KOKAGE_SCENE shutdown\n' >> "$review/serial"
+# Greeter on its own VT; this session keeps running in the background.
+dm-tool switch-to-greeter 2>/dev/null && { settle 6; mark greeter 3; }
+printf 'KOKAGE_SCENE shutdown\n'
 sleep 1
 systemctl poweroff
