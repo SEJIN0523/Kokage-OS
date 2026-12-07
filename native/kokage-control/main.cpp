@@ -1071,20 +1071,25 @@ class Control final : public QMainWindow {
     }
 
     QString azureVariant() const {
+        // No explicit choice yet: the session picked a scale from the panel's
+        // physical DPI (56kokage-kwin), so show the effective one.
         QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
-        if (file.open(QIODevice::ReadOnly)) {
+        if (QFile::exists(QDir::homePath() + QStringLiteral("/.config/kokage/xft-dpi")) && file.open(QIODevice::ReadOnly)) {
             const auto variant = QJsonDocument::fromJson(file.readAll()).object()["variant"].toString();
             if (variant == "light" || variant == "dark") return variant;
         }
         return isDark(this) ? QStringLiteral("dark") : QStringLiteral("light");
     }
     double azureScale() const {
+        // No explicit choice yet: the session picked a scale from the panel's
+        // physical DPI (56kokage-kwin), so show the effective one.
         QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
-        if (file.open(QIODevice::ReadOnly)) {
+        if (QFile::exists(QDir::homePath() + QStringLiteral("/.config/kokage/xft-dpi")) && file.open(QIODevice::ReadOnly)) {
             const double scale = QJsonDocument::fromJson(file.readAll()).object()["scale"].toDouble(0);
             if (scale > 0) return scale;
         }
-        return QGuiApplication::primaryScreen() ? qRound(QGuiApplication::primaryScreen()->logicalDotsPerInch() / 96.0 * 4) / 4.0 : 1;
+        auto *screen = QGuiApplication::primaryScreen();
+        return screen ? qRound(screen->logicalDotsPerInch() / 96.0 * screen->devicePixelRatio() * 4) / 4.0 : 1;
     }
     void updateWorkArea(double scale) {
         auto *screen = QGuiApplication::primaryScreen();

@@ -19,6 +19,27 @@ if [ -f /usr/share/kokage/kwin-session ]; then
                 ;;
         esac
         unset kokage_dpi
+    elif [ ! -e "$kokage_dpi_file" ] && [ -z "${QT_SCALE_FACTOR:-}" ] && command -v xrandr >/dev/null 2>&1 &&
+         ! grep -Eq '^[[:space:]]*QT_(SCREEN_)?SCALE_FACTOR(S)?[[:space:]]*=' "${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/session.conf" 2>/dev/null; then
+        # No scale chosen yet: follow the built-in panel's physical density
+        # (EDID millimetres), like Windows' recommended scale. 15.3" 1920x1200
+        # is about 148 dpi -> 150%. A choice in Kokage settings replaces this.
+        kokage_dpi=$(xrandr --query 2>/dev/null | awk '
+            / connected/ && match($0, /[0-9]+x[0-9]+\+/) && match($0, /[0-9]+mm x [0-9]+mm/) {
+                split(substr($0, RSTART, RLENGTH), mm, "mm x ");
+                for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, px, "x"); break }
+                if (mm[1] > 0) { d = px[1] * 25.4 / mm[1]; if (d >= 80 && d <= 400) { print d; exit } }
+            }')
+        case "${kokage_dpi%.*}" in
+            ''|*[!0-9]*) kokage_dpi= ;;
+            *) if [ "${kokage_dpi%.*}" -ge 200 ]; then kokage_dpi=192
+               elif [ "${kokage_dpi%.*}" -ge 168 ]; then kokage_dpi=168
+               elif [ "${kokage_dpi%.*}" -ge 138 ]; then kokage_dpi=144
+               elif [ "${kokage_dpi%.*}" -ge 118 ]; then kokage_dpi=120
+               else kokage_dpi=; fi ;;
+        esac
+        if [ -n "$kokage_dpi" ]; then printf 'Xft.dpi: %s\n' "$kokage_dpi" | xrdb -merge; fi
+        unset kokage_dpi
     fi
     unset kokage_dpi_file
 fi
