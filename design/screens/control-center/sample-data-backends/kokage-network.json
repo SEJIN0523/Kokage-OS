@@ -1,0 +1,6 @@
+{"wifi": {"enabled": true, "hardware_blocked": false, "networks": [
+  {"ssid": "Home_5G", "active": true, "signal": 82, "secure": true, "saved": true},
+  {"ssid": "Home_2.4G", "active": false, "signal": 64, "secure": true, "saved": true},
+  {"ssid": "Cafe Guest", "active": false, "signal": 41, "secure": false, "saved": false},
+  {"ssid": "Office", "active": false, "signal": 28, "secure": true, "saved": false}]},
+ "wired": [{"state": "unavailable"}]}

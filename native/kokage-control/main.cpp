@@ -375,7 +375,9 @@ class Control final : public QMainWindow {
     // existing LXQt/PipeWire tool row, labelled as such.
     const QHash<QString, QString> backendPrograms{{"display", "kokage-display"}, {"audio", "kokage-audio"},
                                                   {"input", "kokage-input"}, {"power", "kokage-power"},
-                                                  {"appearance", "kokage-taskbar"}, {"updates", "kokage-update"}};
+                                                  {"appearance", "kokage-taskbar"}, {"updates", "kokage-update"},
+                                                  // v1 system slots inside existing pages (BACKENDS.md §5)
+                                                  {"battery", "kokage-battery"}, {"wifi", "kokage-network"}};
     QHash<QString, Area *> backendAreas;
     Segmented *modeChoice = nullptr;
     QLabel *currentTheme = nullptr;
@@ -419,7 +421,8 @@ class Control final : public QMainWindow {
         if (!available(program)) row->setDescription(QStringLiteral("이 기기에 %1이(가) 설치되어 있지 않습니다.").arg(program));
         return row;
     }
-    void asyncCommand(const QString &program, const QStringList &args, std::function<void(bool, QString)> done) {
+    void asyncCommand(const QString &program, const QStringList &args, std::function<void(bool, QString)> done,
+                      const QByteArray &input = {}) {
         if (!guard(program + QLatin1Char(' ') + args.join(QLatin1Char(' ')))) {
             QTimer::singleShot(0, this, [done] { done(false, QStringLiteral("예시 데이터 모드에서는 시스템을 바꾸지 않습니다.")); });
             return;
@@ -444,6 +447,8 @@ class Control final : public QMainWindow {
         });
         timer->start(program == "kokage-azure" ? 40000 : 120000);
         process->start(program, args);
+        // Secrets (Wi-Fi passwords) go through standard input, never the command line.
+        if (!input.isEmpty()) { process->write(input); process->closeWriteChannel(); }
     }
 
     // ------------------------------------------------------------ storage (logic preserved from PR #10)
@@ -862,6 +867,9 @@ class Control final : public QMainWindow {
             }
             collect(id, QStringLiteral("cmd:") + backendPrograms.value(id), [this, id](QJsonObject data) { renderBackend(id, data); });
         }
+        // Extra backend slots that live inside another page (BACKENDS.md §5).
+        if (id == "power") refresh("battery");
+        if (id == "network") refresh("wifi");
     }
 
     // ------------------------------------------------------------ backend slots
@@ -1121,7 +1129,105 @@ class Control final : public QMainWindow {
             card->addRow(new SettingRow(QStringLiteral("덮개를 닫으면"), {}, choice({{"suspend", "절전"}, {"lock", "잠금만"}, {"nothing", "아무것도 안 함"}}, data["lid"].toString(), setKey("lid"))));
             card->addRow(new SettingRow(QStringLiteral("전원 단추를 누르면"), {}, choice({{"ask", "물어보기"}, {"suspend", "절전"}, {"poweroff", "끄기"}}, data["power_button"].toString(), setKey("power_button"))));
             area->box->addWidget(card);
+        } else if (id == "battery") {
+            renderBatteryCare(area, data);
+        } else if (id == "wifi") {
+            renderWifi(area, data);
         }
+    }
+    // Battery charge protection (kokage-battery): only what the firmware offers.
+    void renderBatteryCare(Area *area, const QJsonObject &data) {
+        auto *card = new Card(QStringLiteral("배터리 보호"), QStringLiteral("충전 한도"));
+        if (!data["supported"].toBool()) {
+            card->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("이 기기에서는 충전 한도를 바꿀 수 없습니다"),
+                                                  data["note"].toString(), true));
+            area->box->addWidget(card);
+            return;
+        }
+        card->addRow(new SettingRow(QStringLiteral("배터리 보호"), QStringLiteral("늘 전원에 꽂아 쓰는 노트북의 배터리 수명을 늘립니다"),
+                                    liveSwitch(data["protect"].toBool(), [this](bool on) {
+                                        backendSet("battery", {"set", on ? QStringLiteral("protect=on") : QStringLiteral("protect=off")},
+                                                   on ? QStringLiteral("배터리 보호를 켰습니다") : QStringLiteral("배터리 보호를 껐습니다")); })));
+        if (data["method"].toString() == "threshold") {
+            QList<QPair<QString, QString>> limits;
+            for (const auto &value : data["limits"].toArray()) limits.append({QString::number(value.toInt()), QStringLiteral("%1%").arg(value.toInt())});
+            card->addRow(new SettingRow(QStringLiteral("충전 멈춤"), QStringLiteral("이 충전량에 닿으면 충전을 멈춥니다"),
+                                        choice(limits, QString::number(data["limit"].toInt(100)), [this](QString v) {
+                                            backendSet("battery", {"set", QStringLiteral("limit=") + v}, QStringLiteral("충전 한도를 바꿨습니다")); })));
+        }
+        card->body()->addWidget(note(data["note"].toString()));
+        area->box->addWidget(card);
+    }
+    // Wi-Fi list (kokage-network). The password goes to the backend through standard input only.
+    void renderWifi(Area *area, const QJsonObject &data) {
+        const auto wifi = data["wifi"].toObject();
+        auto *card = new Card(QStringLiteral("Wi-Fi"));
+        if (wifi["hardware_blocked"].toBool()) {
+            card->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("무선 스위치가 꺼져 있습니다"),
+                                                  QStringLiteral("비행기 모드 키(Fn)나 기기의 무선 스위치를 확인하세요."), true));
+            area->box->addWidget(card);
+            return;
+        }
+        const bool enabled = wifi["enabled"].toBool();
+        card->addRow(new SettingRow(QStringLiteral("Wi-Fi 사용"), {}, liveSwitch(enabled, [this](bool on) {
+            backendSet("wifi", {"radio", on ? QStringLiteral("on") : QStringLiteral("off")}, on ? QStringLiteral("Wi-Fi를 켰습니다") : QStringLiteral("Wi-Fi를 껐습니다")); })));
+        if (enabled) {
+            const auto networks = wifi["networks"].toArray();
+            if (networks.isEmpty()) card->body()->addWidget(note(QStringLiteral("주변에서 찾은 네트워크가 없습니다. '다시 검색'을 눌러 보세요.")));
+            int shown = 0;
+            for (const auto &value : networks) {
+                if (++shown > 12) break;
+                const auto net = value.toObject();
+                const QString ssid = net["ssid"].toString();
+                const bool active = net["active"].toBool(), secure = net["secure"].toBool(), saved = net["saved"].toBool();
+                QStringList facts{QStringLiteral("신호 %1%").arg(net["signal"].toInt()), secure ? QStringLiteral("암호") : QStringLiteral("열린 네트워크")};
+                if (active) facts.prepend(QStringLiteral("연결됨"));
+                else if (saved) facts << QStringLiteral("저장됨");
+                auto *buttons = new QWidget;
+                auto *row = new QHBoxLayout(buttons);
+                row->setContentsMargins(0, 0, 0, 0);
+                row->setSpacing(8);
+                if (saved && !active) {
+                    auto *forget = new Button(QStringLiteral("삭제"), Variant::Subtle, {});
+                    connect(forget, &QPushButton::clicked, this, [this, ssid] {
+                        if (guard(QStringLiteral("kokage-network forget")) &&
+                            ask(this, DialogKind::Destructive, QStringLiteral("'%1'을(를) 지울까요?").arg(ssid),
+                                QStringLiteral("저장된 암호도 함께 지웁니다."), QStringLiteral("삭제")))
+                            backendSet("wifi", {"forget", ssid}, QStringLiteral("저장된 네트워크를 지웠습니다"));
+                    });
+                    row->addWidget(forget);
+                }
+                auto *action = new Button(active ? QStringLiteral("연결 끊기") : QStringLiteral("연결"), active ? Variant::Secondary : Variant::Primary, {});
+                connect(action, &QPushButton::clicked, this, [this, ssid, active, secure, saved] {
+                    if (active) backendSet("wifi", {"disconnect"}, QStringLiteral("연결을 끊었습니다"));
+                    else if (!secure || saved) backendSet("wifi", {"connect", ssid}, QStringLiteral("'%1'에 연결했습니다").arg(ssid));
+                    else connectWithPassword(ssid);
+                });
+                row->addWidget(action);
+                card->addRow(new SettingRow(ssid, facts.join(QStringLiteral(" · ")), buttons));
+            }
+            auto *head = new QHBoxLayout;
+            auto *rescan = new Button(QStringLiteral("다시 검색"), Variant::Secondary, QStringLiteral("refresh"));
+            connect(rescan, &QPushButton::clicked, this, [this] { backendSet("wifi", {"scan"}, QStringLiteral("주변 네트워크를 다시 찾았습니다")); });
+            head->addWidget(rescan);
+            head->addStretch();
+            card->body()->addLayout(head);
+        }
+        area->box->addWidget(card);
+    }
+    void connectWithPassword(const QString &ssid) {
+        if (!guard(QStringLiteral("kokage-network connect"))) return;
+        bool accepted = false;
+        const QString password = QInputDialog::getText(this, QStringLiteral("'%1'에 연결").arg(ssid), QStringLiteral("Wi-Fi 암호"),
+                                                       QLineEdit::Password, {}, &accepted);
+        if (!accepted || password.isEmpty()) return;
+        showMessage(Tone::Neutral, QStringLiteral("'%1'에 연결하는 중…").arg(ssid));
+        asyncCommand(backendPrograms.value("wifi"), {"connect", ssid, "--password-stdin"}, [this, ssid](bool ok, QString output) {
+            const auto data = QJsonDocument::fromJson(output.toUtf8()).object();
+            if (ok) showMessage(Tone::Success, QStringLiteral("'%1'에 연결했습니다").arg(ssid));
+            else showMessage(Tone::Danger, QStringLiteral("연결하지 못했습니다"), data["error"].toString(QStringLiteral("암호를 확인하세요.")));
+            refresh("wifi");
+        }, password.toUtf8() + '\n');
     }
     void countUpdates() {
         auto report = [this](int count, const QString &state) {
@@ -1265,6 +1371,7 @@ class Control final : public QMainWindow {
     void buildPower() {
         auto *page = addPage("power", "battery", "배터리 · 전원", "배터리 · 전원", {}, nullptr, true);
         addArea("power", page->content());
+        addBackendArea("battery", page->content());
         addBackendArea("power", page->content());
         auto *sleep = new Card(backendAvailable("power") ? QStringLiteral("LXQt 전원 관리") : QStringLiteral("절전 · 잠금"));
         sleep->addRow(fallbackRow("power", QStringLiteral("자동 잠금 · 절전 · 덮개 닫기"), QStringLiteral("화면 끄기 · 절전까지의 시간 · 전원 단추 동작"),
@@ -1275,6 +1382,7 @@ class Control final : public QMainWindow {
 
     void buildNetwork() {
         auto *page = addPage("network", "wifi", "네트워크", "네트워크 · Bluetooth", {}, nullptr, true);
+        addBackendArea("wifi", page->content());
         addArea("network", page->content());
         page->finish();
     }
