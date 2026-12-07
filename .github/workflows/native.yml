@@ -17,11 +17,42 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
       - run: bash scripts/check-source.sh
       - name: Compile native widgets before any ISO build
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev xvfb xauth
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev xvfb xauth xdotool
           bash scripts/build-native-style.sh native/kokage-style
           bash scripts/build-control.sh native/kokage-control
           QT_QPA_PLATFORM=offscreen timeout 2 native/kokage-control/kokage-control --help
+      - name: Compare Control Center before and after on one X11 display
+        run: |
+          baseline="$RUNNER_TEMP/control-before"
+          mkdir -p "$baseline" "$RUNNER_TEMP/share/kokage/design"
+          cp design/tokens/kokage-tokens.json "$RUNNER_TEMP/share/kokage/design/"
+          git show f707dc7fa1f1b2ae2d2b26c3ba327879715dd687:native/kokage-control/main.cpp > "$baseline/main.cpp"
+          git show f707dc7fa1f1b2ae2d2b26c3ba327879715dd687:scripts/build-control.sh > "$baseline/build.sh"
+          bash "$baseline/build.sh" "$baseline"
+          export XDG_DATA_DIRS="$RUNNER_TEMP/share:/usr/local/share:/usr/share"
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 - "$baseline/kokage-control" native/kokage-control/kokage-control <<'PY'
+          import json, pathlib, statistics, subprocess, sys, time
+          colors=json.loads(pathlib.Path('design/tokens/kokage-tokens.json').read_bytes())['themes']['azure']['dark']
+          samples={key:[] for key in ('before','after')}
+          for order in (('before','after'),('after','before'),('before','after')):
+              for key in order:
+                  binary=dict(zip(samples,sys.argv[1:]))[key]
+                  start=time.monotonic()
+                  with subprocess.Popen([binary,'-style','Fusion','-bg',colors['window'],'--page','apps']) as app:
+                      try:
+                          subprocess.run(['xdotool','search','--sync','--onlyvisible','--pid',str(app.pid),'--name','Kokage'],timeout=10,check=True,stdout=subprocess.DEVNULL)
+                          elapsed=(time.monotonic()-start)*1000
+                          time.sleep(.5)
+                          rows=pathlib.Path(f'/proc/{app.pid}/smaps_rollup').read_text().splitlines()
+                          pss=next(int(r.split()[1]) for r in rows if r.startswith('Pss:'))
+                          samples[key].append([round(elapsed,2),pss])
+                      finally:
+                          app.terminate()
+          for key, values in samples.items():
+              print(key, 'visible_ms,pss_KiB',values,'medians',list(map(statistics.median,zip(*values))))
+          PY

@@ -1,5 +1,18 @@
 # Kokage OS — AI 개발 운영 규칙
 
+## 현재 적용 정책 · PR #10과 디자인 시스템 v1
+
+Debian 13 Stable, AMD/Intel x86-64, LXQt + KWin X11, Firefox ESR을 기준으로 개발한다. Files, Control Center, Essentials, System Profiles와 검증된 ISO를 보존한다. Plasma Workspace와 Openbox 전용 테마는 기본 세션에서 제외한다. Hiyori OS는 라이선스와 호환성을 확인한 읽기 전용 참고 자료다.
+
+Claude와 사용자가 디자인을 결정한다. Codex는 [PR #11](https://github.com/SEJIN0523/Kokage-OS/pull/11)의 `design/tokens/kokage-tokens.json`과 그로부터 생성된 SVG·테마를 연결하고 검증한다. 이전 Azure 시안·로고·폰트 규격은 비교 이력이다. 원본을 직접 편집하지 않는다. 구현 제약은 해당 구성 요소와 이유를 기록해 디자인 검토에 전달한다. 블러, 반투명, 그림자는 기본 효과에서 제외한다.
+
+Kokage UI Kit는 C++/Qt 6 Widgets 공통 라이브러리다. Control Center에서 쓰는 기능부터 분리하고, Qt 팔레트·스타일·레이아웃·아이콘 테마와 기본 접근성, 키보드 탐색, HiDPI, 다국어 기능을 활용한다. 하드웨어·저장장치·인증·전원 동작은 개별 앱과 기존 시스템이 담당한다. QML은 필요성이 확인된 화면에서만 사용한다. 신규 렌더러와 상주 서비스는 도입하지 않는다.
+
+Claude의 후속 규격에 따라 선택 컨트롤, 사이드바·탭, 카드·목록·표·트리, 진행률·그래프, 대화상자·알림, 로딩·빈 상태·미지원 상태를 실제 수요에 맞춰 확장한다. 이후 Files, System Monitor, Battery, Software Manager에서 순차 재사용한다. 앱 실행 시간과 PSS를 같은 조건에서 비교하고 사용자 설정 복원, 잠금·절전·PAM 회귀를 검증한다. 실기기 측정 전 배터리 절감 효과를 확정하지 않는다.
+
+최종 디자인은 Claude와 사용자가 검토한다. 안정 main 병합과 공개 Release에는 별도 승인이 필요하다. 아래의 날짜별 과거 방침과 충돌하면 이 절이 우선한다.
+
+
 ## 필수 원칙
 - 작업 시작 시 이 문서, KOKAGE_MASTER_PLAN.md, PROJECT_STATUS.md, DEVELOPMENT_LOG.md, BENCHMARKS.md, KNOWN_ISSUES.md를 읽는다. 없는 문서는 초기화한다.
 - Kokage OS는 독립 프로젝트다. Hiyori OS 및 다른 저장소를 수정하지 않는다.
@@ -51,7 +64,7 @@ PR8/3abaece 및47725023673 BIOS/UEFI 성공을 새 기능 기준선으로 채택
 
 Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757ffd303fd03의 README/현황/이력/장식·아이콘·테마·패널·진단·전원 소스를 확인했다. 명시적 라이선스가 없어 코드/자산을 복사하지 않고 구현 원리만 참고한다. Fedora/Plasma 위젯·전원 쓰기 정책을 가져오지 않는다. Azure 원본/Pretendard/Firefox ESR 및 기존 성공·실패 증거를 보존한다. main/Release/실기기 파티션 변경은 승인 전 보류다.
 
-## 최우선 디자인 운영 지시 — Claude 전담 / 자산 동결
+## 이전 운영 이력 — PR #11 제출 전 자산 동결
 
 사용자가 디자인을 Claude 전담으로 정하고 최종 로고 개념을 **“해 속의 그늘”**로 확정했다. 로고 SVG·색/글꼴 값·테마는 design/에 추후 제공된다. 해당 값으로 교체하는 **별도 사용자 요청 전까지** 로고·아이콘·색·글꼴 값을 새로 제작하거나 변경하지 않는다. 현재 다른 시안의 임시 자산은 삭제/재해석하지 않고 현 상태로 보존하되 새 위치·제품 화면으로 확대 적용하거나 최종안으로 홍보하지 않는다. 이름만 보고 로고를 임의 제작하지 않는다.
 

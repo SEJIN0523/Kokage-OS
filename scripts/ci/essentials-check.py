@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 import zipfile
 import urllib.parse
 import zlib
@@ -184,7 +185,8 @@ def files():
     copied = target / original.name
     wait(copied.exists)
     assert hashlib.sha256(copied.read_bytes()).hexdigest()==digest and original.exists()
-    key('ctrl+a');key('ctrl+x');navigate(str(moved));key('ctrl+v')
+    wait(lambda:copy_selected(copied))
+    key('ctrl+x');navigate(str(moved));key('ctrl+v')
     destination = moved / original.name
     wait(lambda: destination.exists() and not copied.exists())
     xdo('windowactivate','--sync',window)
@@ -323,7 +325,7 @@ def terminal():
     key('ctrl+shift+t');paste("printf 'second' > "+str(second),'ctrl+shift+v');key('Return');wait(second.exists)
     assert first.read_text()=='first' and second.read_text()=='second'
     scene('terminal-tabs');key('ctrl+shift+w');close()
-    return {'command_execution_tabs':'PASS','font':'JetBrains Mono configured; screenshot for glyphs'}
+    return {'command_execution_tabs':'PASS','font':'session preference; glyphs in captured terminal'}
 
 
 def browser():
@@ -450,6 +452,7 @@ def software():
         windows=mapped('synaptic')
         if not windows:break
         xdo('windowactivate','--sync',next(iter(windows)));close()
+    wait(lambda:not mapped('synaptic'))
     return {'authenticated_existing_gui':'PASS','fresh_polkit_password_challenge':'PASS' if challenge else 'NOT TESTED; existing authorization reused','backend_install_remove':'separate root fixture APT_RESULT after this GUI closes'}
 
 
@@ -563,7 +566,7 @@ for name,check in checks:
         RESULT['checks'][name]={'status':'PASS','details':check()}
     except Exception as error:
         scene(name+'-failure')
-        RESULT['checks'][name]={'status':'FAIL','error':type(error).__name__+': '+str(error)[:240]}
+        RESULT['checks'][name]={'status':'FAIL','error':type(error).__name__+': '+str(error)[:240], 'frames':[frame.lineno for frame in traceback.extract_tb(error.__traceback__)]}
         # Close an error dialog or app normally before the independent next test.
         try:
             RESULT['checks'][name]['active_title']=xdo('getwindowname',xdo('getactivewindow'))[:160]

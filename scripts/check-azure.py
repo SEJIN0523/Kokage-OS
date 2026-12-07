@@ -123,14 +123,21 @@ with tempfile.TemporaryDirectory() as temporary, patch.dict('os.environ',{'DISPL
 print('PASS: Plasma theme restores exact settings; panels, manual effects and mandatory lock policy preserved')
 
 with tempfile.TemporaryDirectory() as temporary:
-    home=Path(temporary);ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
+    import shutil
+    import runpy
+    fixture=Path(temporary)/'root'
+    shutil.copytree(root/'usr/share/kokage/azure',fixture/'usr/share/kokage/azure')
+    shutil.copytree(root/'usr/share/lightdm',fixture/'usr/share/lightdm')
+    runpy.run_path(str(root.parents[1]/'scripts/stage-design.py'))['install'](fixture)
+    azure.SHARE=fixture/'usr/share/kokage/azure'
+    home=Path(temporary)/'home';ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
     ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme></openbox_config>')
     kwin=home/'.config/kwinrc';kwin.write_text('[Plugins]\nslideEnabled=false\n',newline='\n')
     original=kwin.read_bytes()
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('light',home,scale=2,backend='kwin')
         assert not (home/'.config/plasma-workspace').exists()
-        assert 'Pretendard Variable,22,' in (home/'.config/kdeglobals').read_text()
+        assert 'Noto Sans CJK KR,22,' in (home/'.config/kdeglobals').read_text()
         assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
         # KWin legitimately updates its volatile GL probe during theme changes.
         kwin.write_bytes(kwin.read_bytes()+b'[Compositing]\nLastFailureTimestamp=1234\n')
@@ -146,10 +153,7 @@ with tempfile.TemporaryDirectory() as temporary:
         except RuntimeError:pass
         else:raise AssertionError('theme restore erased later user preference')
         assert kwin.read_bytes()==later
-print('PASS: LXQt/KWin colours, no Plasma session, exact restore with current GL probe and later preference protection')
-
-with tempfile.TemporaryDirectory() as temporary:
-    home=Path(temporary)
+    home=Path(temporary)/'fresh-home'
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('dark',home,defaults=True,backend='kwin')
     assert (home/'.config/kwinrc').is_file()

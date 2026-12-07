@@ -8,11 +8,17 @@ mapping={
  'lxqt-config-session':'kokage-session','lxqt-config-notificationd':'kokage-notifications',
  'lxqt-config-powermanagement':'kokage-power','fcitx5-config-qt':'kokage-keyboard','featherpad':'accessories-text-editor','kwrite':'accessories-text-editor',
  'lximage-qt':'image-x-generic','qpdfview':'application-pdf','lxqt-archiver':'package-x-generic','qalculate-qt':'accessories-calculator','screengrab':'camera-photo','mpv':'video-player','blueman-manager':'bluetooth','synaptic-pkexec':'package-x-generic'}
+if Path('/usr/share/kokage/kwin-session').exists():
+    mapping.update({'lxqt-config-input': 'input-keyboard', 'lxqt-config-globalkeyshortcuts': 'input-keyboard',
+                    'lxqt-config-locale': 'preferences-desktop-locale', 'lxqt-config-session': 'preferences-system',
+                    'lxqt-config-notificationd': 'preferences-desktop-notification', 'lximage-qt': 'lximage-qt',
+                    'lxqt-config-brightness': 'video-display', 'fcitx5-config-qt': 'input-keyboard',
+                    'lxqt-config-powermanagement': 'preferences-system-power-management'})
 for path in Path('/usr/share/applications').glob('*.desktop'):
     text=path.read_text(encoding='utf-8')
     command=next((line[5:].split()[0] for line in text.splitlines() if line.startswith('Exec=')), '')
     icon=mapping.get(command)
-    if path.name=='kokage-diagnostics.desktop': icon='kokage-diagnostics'
+    if path.name=='kokage-diagnostics.desktop': icon='utilities-system-monitor'
     if icon:
         lines=[f'Icon={icon}' if line.startswith('Icon=') else line for line in text.splitlines()]
         path.write_text('\n'.join(lines)+'\n',encoding='utf-8')

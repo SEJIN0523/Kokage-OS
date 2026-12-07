@@ -51,8 +51,17 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         marker = home / '.config/kokage/azure.json'
         previous = json.loads(marker.read_text()) if marker.exists() else {}
         scale = previous.get('scale', 2 if os.environ.get('QT_SCALE_FACTOR') == '2' else 1)
-    palette = json.loads((SHARE / 'palettes.json').read_text(encoding='utf-8'))[variant]
     name = 'Kokage-Azure-' + variant.title()
+    official = SHARE.parent / 'design/kokage-tokens.json'
+    tokens = json.loads(official.read_bytes()) if kwin else {}
+    ui_font = tokens['type']['ui']['family'] if kwin else 'Pretendard Variable'
+    mono_font = tokens['type']['mono']['family'] if kwin else 'JetBrains Mono'
+    icons = name if kwin else 'Kokage-Azure'
+    if kwin:
+        colors = tokens['themes']['azure'][variant]
+        palette = dict(colors, desktop_text=colors['text'], desktop_shadow=colors['wall'])
+    else:
+        palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
     config = home / '.config'
     files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
                                         'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json',
@@ -80,44 +89,52 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                 shutil.copyfile(path, backup / str(index))
                 os.chmod(backup / str(index), 0o600)
         atomic(backup / 'manifest.json', json.dumps(manifest))
-    ini(files[0], {'General': {'theme': name, 'icon_theme': 'Kokage-Azure', 'palette_override': 'true',
+    ini(files[0], {'General': {'theme': name.lower() if kwin else name, 'icon_theme': icons, 'palette_override': 'true',
                               'single_click_activate': 'false'},
                    'Screensaver': {'lock_command':'/usr/bin/kokage-lock'},
-                   'Qt': {'style': 'Kokage', 'font': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"'},
+                   'Qt': {'style': 'Kokage', 'font': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"'},
                    'Palette': {'window_color': palette['window'], 'base_color': palette['surface'],
                                'window_text_color': palette['text'], 'text_color': palette['text'],
-                               'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
+                               'highlight_color': palette.get('accent', palette['selection']), 'highlighted_text_color': palette.get('onAccent', palette['text']),
                                'link_color': palette['link'], 'link_visited_color': palette['link'],
                                'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}})
-    ini(files[1], {'General': {'panels': 'panel1,panel2'},
-        'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
-            'position':'Top','desktop':0,'panelSize':32,'iconSize':18,'width':100,'width-percent':'true','reserve-space':'true'},
-        'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
-            'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
-        'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':'/usr/share/kokage/azure/logo.svg',
-            'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/kokage-files.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/kokage-control.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
-        'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/kokage-files.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/kokage-control.desktop'},
-        'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
-        'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
-        'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
-        'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
-        'showdesktop':{'type':'showdesktop','alignment':'Right'}})
-    # Include installed Essentials in the same existing panel/menu. No new app shell.
-    browser=Path('/usr/share/applications/firefox-esr.desktop')
-    notes=Path('/usr/share/applications/kokage-notes.desktop')
-    if browser.exists() and notes.exists():
-        ini(files[1], {'fancymenu': {'favorites\\size':6,
-            'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
-            'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
-    # Resolve upstream desktop IDs instead of adding duplicate app launchers.
-    extra=[]
-    for executable in ('qalculate-qt','screengrab'):
-        for desktop in Path('/usr/share/applications').glob('*.desktop'):
-            command=next((line[5:].split()[0] for line in desktop.read_text(encoding='utf-8').splitlines() if line.startswith('Exec=')), '')
-            if Path(command).name==executable:
-                extra.append(desktop);break
-    if len(extra)==2 and browser.exists() and notes.exists():
-        ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
+    if defaults or not files[1].exists() or not kwin:
+        ini(files[1], {'General': {'panels': 'panel1,panel2'},
+            'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
+                'position':'Top','desktop':0,'panelSize':tokens['panel']['height'] if kwin else 32,'iconSize':tokens['panel']['trayIcon'] if kwin else 18,'width':100,'width-percent':'true','reserve-space':'true'},
+            'panel2': {'plugins':'fancymenu,quicklaunch,taskbar','position':'Bottom','desktop':0,
+                'panelSize':52,'iconSize':32,'width':1,'width-percent':'false','alignment':'Center','reserve-space':'true'},
+            'fancymenu': {'type':'fancymenu','ownIcon':'true','icon':f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg' if kwin else '/usr/share/kokage/azure/logo.svg',
+                'showText':'false','filterClear':'true','categoriesAtRight':'true','buttonsAtTop':'false','favorites\\size':4,'favorites\\1\\desktopFile':'/usr/share/applications/kokage-files.desktop','favorites\\2\\desktopFile':'/usr/share/applications/qterminal.desktop','favorites\\3\\desktopFile':'/usr/share/applications/kokage-control.desktop','favorites\\4\\desktopFile':'/usr/share/applications/kokage-diagnostics.desktop'},
+            'quicklaunch': {'type':'quicklaunch','alignment':'Left','apps\\size':3,'apps\\1\\desktop':'/usr/share/applications/kokage-files.desktop','apps\\2\\desktop':'/usr/share/applications/qterminal.desktop','apps\\3\\desktop':'/usr/share/applications/kokage-control.desktop'},
+            'taskbar': {'type':'taskbar','buttonWidth':48,'buttonStyle':'Icon','groupingEnabled':'true'},
+            'desktopswitch': {'type':'desktopswitch'}, 'spacer':{'type':'spacer','expand':'true'},
+            'statusnotifier':{'type':'statusnotifier','alignment':'Right'},'tray':{'type':'tray','alignment':'Right'},
+            'volume':{'type':'volume','device':0},'worldclock':{'type':'worldclock','alignment':'Right'},
+            'showdesktop':{'type':'showdesktop','alignment':'Right'}})
+        # Include installed Essentials in the same existing panel/menu. No new app shell.
+        browser=Path('/usr/share/applications/firefox-esr.desktop')
+        notes=Path('/usr/share/applications/kokage-notes.desktop')
+        if browser.exists() and notes.exists():
+            ini(files[1], {'fancymenu': {'favorites\\size':6,
+                'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
+                'quicklaunch': {'apps\\size':5,'apps\\4\\desktop':str(browser),'apps\\5\\desktop':str(notes)}})
+        # Resolve upstream desktop IDs instead of adding duplicate app launchers.
+        extra=[]
+        for executable in ('qalculate-qt','screengrab'):
+            for desktop in Path('/usr/share/applications').glob('*.desktop'):
+                command=next((line[5:].split()[0] for line in desktop.read_text(encoding='utf-8').splitlines() if line.startswith('Exec=')), '')
+                if Path(command).name==executable:
+                    extra.append(desktop);break
+        if len(extra)==2 and browser.exists() and notes.exists():
+            ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
+    else:
+        panel = configparser.ConfigParser(interpolation=None, strict=False)
+        panel.read(files[1], encoding='utf-8')
+        previous_icon = panel.get('fancymenu', 'icon', fallback='')
+        if previous_icon in ('/usr/share/kokage/azure/logo.svg', *(
+                f'/usr/share/icons/Kokage-Azure-{v}/24x24/apps/start-here-kokage.svg' for v in ('Dark', 'Light'))):
+            ini(files[1], {'fancymenu': {'icon': f'/usr/share/icons/{name}/24x24/apps/start-here-kokage.svg'}})
     if not kwin:
         ET.register_namespace('', namespace)
         theme = tree.getroot().find(f'{{{namespace}}}theme')
@@ -136,7 +153,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
-                              'DesktopFont': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"',
+                              'DesktopFont': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"',
                               'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
         ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
@@ -145,17 +162,17 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},
                        'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
-    ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': 'Kokage-Azure',
-                               'gtk-font-name': 'Pretendard Variable 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
+    ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
+                               'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
                                'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': 'JetBrains Mono', 'fontSize': 10}})
+    ini(files[5], {'General': {'colorScheme': 'KokageAzure'+variant.title(), 'fontFamily': mono_font, 'fontSize': 10}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
         ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     if kwin:
         from azure_kwin import apply as apply_kwin
-        apply_kwin(config, variant, scale, defaults, SHARE, ini)
+        apply_kwin(config, variant, scale, defaults, SHARE, ini, ui_font, mono_font)
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:

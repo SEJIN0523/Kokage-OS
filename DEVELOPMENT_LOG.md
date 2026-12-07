@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-12-07 · LXQt/KWin 및 디자인 v1 통합
+
+PR #11 d103acb의 원본 토큰과 SVG를 PR #10에 도입했다. 정적 Qt Widgets 라이브러리의 첫 소비자는 Control Center다. 세부 컴포넌트는 후속 디자인 명세와 실제 화면 검토를 거친다.
+기존 빌드 47733866710(3335a8c)의 LXQt 세션 2.1.1-1, KWin 6.3.6-1+deb13u1, BIOS/UEFI Live 화면 검증 통과. 설치 회귀 작업은 둘 다 실패했다. BIOS에서 디스크 부팅·그래픽 로그인·잘못된 암호 거부·정상 인증은 통과했으나 자동 잠금과 파일·캡처·APT 검사가 실패했다. 원본 ISO와 로그는 비교용으로 보존한다.
+
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
 47681170905: APT 수정으로 첫 baseline의 signed package 준비와 정상 poweroff가 완료됐다. 이후 종료된 QMP socket의 buffered close가 BrokenPipeError를 던지는 호스트 정리 오류로 중단됐다. 종료 후 촬영을 요청하지 않고 close의 정상 연결 종료를 안전하게 처리하도록 수정했으며 Linux Unix socket 회귀를 경량 검사로 분리한다. UART 완전 프레임 검사는 Windows PASS, 실제 Unix socket 검사는 Linux에서만 수행한다. 일반 제품 installer_apt가 존재하는 새 ISO에서는 CI sources 덮어쓰기를 생략하여 최종 설치 기본값을 실제로 검증한다(구 ISO만 검증된 기존 fixture 보정 사용).

@@ -81,6 +81,7 @@ else
     chroot "$sdk" dpkg-query -W > "$out/style-builder-packages.tsv"
     cp "$sdk/tmp/kokage-style/libkokage.so" "$root/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/"
     mkdir -p "$sdk/tmp/kokage-control"
+    cp -a native/kokage-ui "$sdk/tmp/"
     cp native/kokage-control/main.cpp "$sdk/tmp/kokage-control/"
     cp scripts/build-control.sh "$sdk/tmp/kokage-control/build.sh"
     chroot "$sdk" /bin/bash /tmp/kokage-control/build.sh /tmp/kokage-control
@@ -95,7 +96,9 @@ else
     [[ $(realpath "$sdk") == "$scratch/sdk" ]]
     rm -rf -- "$sdk"
 fi
+python3 scripts/stage-design.py "$root"
 for variant in light dark; do
+    rsvg-convert -w 1920 -h 1200 "$root/usr/share/kokage/azure/lock-$variant.svg" -o "$root/usr/share/kokage/azure/lock-$variant.png"
     rsvg-convert -w 3840 -h 2400 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"
 done
 chroot "$root" /bin/sh -s < config/hooks/live/0400-kokage-tools.hook.chroot
@@ -103,7 +106,7 @@ if [ -f "$root/usr/share/kokage/plasma-session" ]; then
     chroot "$root" python3 /usr/lib/kokage/refresh-breeze-display.py --require > "$out/breeze-display.json"
 fi
 boot_ui=false
-if ! git diff --quiet "$base" HEAD -- config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/kokage/azure/logo.svg config/includes.chroot/etc/initramfs-tools/hooks; then
+if ! git diff --quiet "$base" HEAD -- design/logo scripts/stage-design.py config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/kokage/azure/logo.svg config/includes.chroot/etc/initramfs-tools/hooks; then
     boot_ui=true
     rsvg-convert -w 96 -h 96 "$root/usr/share/kokage/azure/logo.svg" -o "$root/usr/share/plymouth/themes/kokage/logo.png"
     mapfile -t kernels < <(find "$root/lib/modules" -mindepth 1 -maxdepth 1 -type d -printf '%f\n')

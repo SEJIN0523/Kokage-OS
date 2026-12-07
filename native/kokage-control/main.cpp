@@ -1,5 +1,9 @@
 // On-demand Qt 6 settings hub. Authentication and file operations stay upstream.
 #include <QtWidgets>
+#include "widgets.h"
+
+using KokageUi::card;
+using KokageUi::label;
 #include <QProcess>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,48 +26,6 @@ class Control final : public QMainWindow {
     QLabel *message;
     int changing=0;
     QString currentProfile;
-    void appearance() {
-        const auto p=qApp->palette();
-        const auto bg=p.color(QPalette::Window).name(),surface=p.color(QPalette::Base).name();
-        // Breeze's Mid role can be accent blue. Cards use Azure neutral edges;
-        // reserve the accent for the selected mode, focus and progress.
-        const auto edge=p.color(QPalette::Window).lightness()<128?QStringLiteral("#2B3B54"):QStringLiteral("#D7E3F0");
-        const auto accent=p.color(QPalette::Highlight).name();
-        const bool dark=p.color(QPalette::Window).lightness()<128;
-        setStyleSheet(QStringLiteral(
-            "QWidget#settingsRoot { background:%1; }"
-            "QFrame[role=card], QPushButton[role=mode] { background:%2; border:1px solid %3; border-radius:10px; }"
-            "QPushButton[role=mode]:hover { border-color:%4; }"
-            "QPushButton[role=mode]:checked { background:%6; border:2px solid %4; }"
-            "QLabel[role=modeBadge] { color:%4; font-weight:600; padding:2px 6px; border:1px solid %3; border-radius:5px; }"
-            "QLabel[role=caption] { color:%8; }"
-            "QListWidget#settingsNav { background:transparent; border:0; }"
-            "QListWidget#settingsNav::item { padding:7px; border-radius:7px; }"
-            "QListWidget#settingsNav::item:selected { background:%4; color:%5; }"
-            "QScrollBar:vertical { background:%1; width:7px; margin:0; border:0; }"
-            "QScrollBar::handle:vertical { background:%7; min-height:28px; border-radius:3px; }"
-            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { background:transparent; border:0; width:0; height:0; }"
-            "QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical { image:none; background:transparent; border:0; width:0; height:0; }"
-            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:transparent; border:0; }"
-            "QAbstractScrollArea::corner { background:%1; border:0; }"
-            "QLabel[role=muted] { color:%3; } QProgressBar { max-height:7px; border:0; border-radius:3px; }"
-            "QProgressBar::chunk { background:%4; border-radius:3px; }")
-            .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name(),
-                 dark?"#253D60":"#DCEBFA",dark?"#52647C":"#91A5BC",dark?"#A8B9D1":"#52647C"));
-    }
-    QFrame *card(const QString &title,const QString &value,const QString &icon=QString()) {
-        auto *frame=new QFrame;frame->setProperty("role","card");
-        auto *box=new QVBoxLayout(frame);box->setContentsMargins(16,12,16,12);box->setSpacing(8);
-        auto *row=new QHBoxLayout;
-        if(!icon.isEmpty()) {auto *image=new QLabel;image->setPixmap(QIcon::fromTheme(icon).pixmap(22,22));row->addWidget(image);}
-        auto *caption=label(title);caption->setProperty("role","caption");row->addWidget(caption,1);box->addLayout(row);
-        auto *body=label(value);auto f=body->font();f.setPointSizeF(11);f.setWeight(QFont::DemiBold);body->setFont(f);box->addWidget(body);
-        return frame;
-    }
-    QLabel *label(const QString &text, QWidget *parent=nullptr) {
-        auto *l=new QLabel(text,parent); l->setTextFormat(Qt::PlainText);
-        l->setWordWrap(true); l->setTextInteractionFlags(Qt::TextSelectableByMouse); return l;
-    }
     void launch(const QString &program, const QStringList &args={}) {
         // Re-evaluate the stock hardware condition after an adapter hotplug.
         if(program=="blueman-manager" || (program=="systemsettings" && args.contains("kcm_bluetooth")))
@@ -172,7 +134,7 @@ class Control final : public QMainWindow {
             const auto v=value.toObject();const auto mounts=v["mounts"].toArray();
             const bool isUsb=v["removable"].toBool() || v["transport"].toString()=="usb";
             auto title=(isUsb ? QStringLiteral("외장 / USB · ") : QStringLiteral("내부 저장장치 · "))+v["device"].toString();
-            auto *card=this->card(title,sizeText(v["size"].toDouble(-1)),isUsb?"drive-removable-media-usb":"drive-harddisk");auto *l=qobject_cast<QVBoxLayout *>(card->layout());
+            auto *card=KokageUi::card(title,sizeText(v["size"].toDouble(-1)),isUsb?"drive-removable-media-usb":"drive-harddisk");auto *l=qobject_cast<QVBoxLayout *>(card->layout());
             l->addWidget(label(v["model"].toString()+"  "+sizeText(v["size"].toDouble(-1))+" · "+v["filesystem"].toString()+(v["readonly"].toBool()?" · 읽기 전용":"")));
             if(v["available"].isDouble()) {
                 l->addWidget(label("남은 용량 "+sizeText(v["available"].toDouble())+" / "+sizeText(v["total"].toDouble())));
@@ -220,7 +182,7 @@ class Control final : public QMainWindow {
 protected:
     void changeEvent(QEvent *event) override {
         QMainWindow::changeEvent(event);
-        if(event->type()==QEvent::ApplicationPaletteChange && centralWidget())appearance();
+        if(event->type()==QEvent::ApplicationPaletteChange && centralWidget())KokageUi::applyAppearance(*this);
     }
     void closeEvent(QCloseEvent *event) override {
         if(changing>0) {
@@ -241,7 +203,7 @@ public:
         nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);nav->setTextElideMode(Qt::ElideRight);left->addWidget(nav,1);outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
         const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","시스템 모드","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
-        const QStringList icons={"computer","network-wireless","video-display","audio-volume-high","preferences-desktop-theme","preferences-system-performance","kokage-diagnostics","battery","drive-harddisk","system-software-update","applications-other"};
+        const QStringList icons={"computer","network-wireless","video-display","audio-volume-high","preferences-desktop-theme","preferences-system-performance","utilities-system-monitor","battery","drive-harddisk","system-software-update","applications-other"};
         for(int i=0;i<ids.size();++i) {
             const auto navigationTitle=ids[i]=="network"?QStringLiteral("네트워크"):ids[i]=="display"?QStringLiteral("디스플레이"):titles[i];
             auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),navigationTitle,nav);item->setToolTip(titles[i]);item->setSizeHint(QSize(170,38));
@@ -339,7 +301,7 @@ public:
         message=new QLabel;message->setTextFormat(Qt::PlainText);message->setWordWrap(true);statusBar()->addWidget(message,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int row){if(row>=0){pages->setCurrentIndex(row);refresh(ids[row]);}});
         nav->setCurrentRow(qMax(0,ids.indexOf(initial)));
-        appearance();
+        KokageUi::applyAppearance(*this);
     }
     ~Control() override {for(auto *p:findChildren<QProcess *>()){p->blockSignals(true);p->kill();p->waitForFinished(1000);}}
 };

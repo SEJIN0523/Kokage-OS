@@ -24,8 +24,8 @@ PY
 trap finish EXIT
 timeout 60 apt-get -o APT::Update::Error-Mode=any update
 stage=1
-timeout 45 apt-get --yes --no-install-recommends install hello
-hello | grep -q 'Hello, world!'
+timeout 45 apt-get -o DPkg::Lock::Timeout=25 --yes --no-install-recommends install hello
+LC_ALL=C hello | grep -Fxq 'Hello, world!'
 stage=2
 timeout 30 apt-get --yes remove hello
 stage=3

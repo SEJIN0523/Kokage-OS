@@ -23,6 +23,7 @@ dpkg-query -W > /out/builder-packages.tsv
 lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
 chmod 0755 config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
+python3 scripts/stage-design.py config/includes.chroot
 for variant in light dark; do
     rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
     rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/kokage/azure/lock-$variant.svg" -o "config/includes.chroot/usr/share/kokage/azure/lock-$variant.png"
@@ -34,7 +35,7 @@ read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
 g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
-for sheet in design/*comparison.svg; do rsvg-convert "$sheet" -o "/out/$(basename "${sheet%.svg}").png"; done
+rsvg-convert design/preview/overview.svg -o /out/design-reference.png
 mkdir -p config/includes.chroot/usr/share/nm-tray
 /usr/lib/qt6/bin/lrelease translations/nm-tray_ko.ts -qm config/includes.chroot/usr/share/nm-tray/nm-tray_ko.qm
 bash scripts/build-control.sh native/kokage-control

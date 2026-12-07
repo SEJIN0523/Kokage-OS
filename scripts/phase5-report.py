@@ -44,6 +44,10 @@ for folder in sorted(root.glob('phase5-visual-*')):
         inp=d.get('input',{})
         gtk=d.get('extended',{}).get('gtk',{})
         expected='#0b1020' if theme=='dark' else '#f3f7fc'
+        if profile=='candidate':
+            tokens=json.loads((Path(__file__).resolve().parents[1]/'design/tokens/kokage-tokens.json').read_bytes())
+            colors=tokens['themes']['azure'][theme]
+            expected=colors['window'].lower()
         valid=(d.get('settings_scene')=='PASS' and d['status']=='PASS' and d.get('network_audio')=='PASS' and
                inp.get('input_matches') and inp.get('font_korean') and
                inp.get('logo_rendered') and inp.get('svg_supported') and gtk.get('logo_rendered') and
@@ -67,7 +71,7 @@ for folder in sorted(root.glob('phase5-visual-*')):
                 factor=int(scale)
                 with Image.open(menu).convert('RGB') as im:
                     strip=im.crop((screen_width//2-50*factor,4*factor,screen_width//2+50*factor,28*factor))
-                    surface=(17,25,42) if theme=='dark' else (255,255,255)
+                    surface=bytes.fromhex(colors['bar'][1:])
                     pixels=list(strip.getdata())
                     clear=sum(max(abs(a-b) for a,b in zip(pixel,surface))<=3 for pixel in pixels)/len(pixels)
                     valid=valid and clear>=.98

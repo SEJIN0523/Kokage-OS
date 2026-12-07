@@ -14,6 +14,9 @@ options=set(re.findall(r'\{"([a-z0-9-]+)",',source))
 share=root/'config/includes.chroot/usr/share/kokage/azure'
 with tempfile.TemporaryDirectory() as directory:
     home=Path(directory);marker=home/'.config/kokage/azure.json';marker.parent.mkdir(parents=True)
+    import shutil
+    share=home/'usr/share/kokage/azure';(share.parent/'design').mkdir(parents=True)
+    shutil.copyfile(root/'design/tokens/kokage-tokens.json',share.parent/'design/kokage-tokens.json')
     for variant in ('light','dark'):
         marker.write_text(json.dumps({'variant':variant}))
         args=locker.arguments(home,share)

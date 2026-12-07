@@ -1,5 +1,10 @@
 # Project status
 
+## 2026-12-07 · LXQt/KWin 및 디자인 v1 통합
+
+PR #11 d103acb의 원본 토큰과 SVG를 PR #10에 도입했다. 정적 Qt Widgets 라이브러리의 첫 소비자는 Control Center다. 세부 컴포넌트는 후속 디자인 명세와 실제 화면 검토를 거친다.
+기존 빌드 47733866710(3335a8c)의 LXQt 세션 2.1.1-1, KWin 6.3.6-1+deb13u1, BIOS/UEFI Live 화면 검증 통과. 설치 회귀 작업은 둘 다 실패했다. BIOS에서 디스크 부팅·그래픽 로그인·잘못된 암호 거부·정상 인증은 통과했으나 자동 잠금과 파일·캡처·APT 검사가 실패했다. 원본 ISO와 로그는 비교용으로 보존한다.
+
 현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 최소 Plasma+KWin을 채택하고 추가 DE 비교를 종료했다. 검증된 Preview를 보존하며 제품 UI와 System Profiles를 개선한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
 
 현재 기본 편집기: 한글 시작 UTF16 BOM의 실제 자동 판별 결함으로 새 후보는 Debian KWrite/KTextEditor를 선택했다. 자체 포크 대신 표준 업데이트를 따르며 사용자 메뉴에 편집기 하나만 노출한다. 소스/네이티브 컴파일 PASS(82896bc), 47698073169 BIOS/UEFI에서 실제 UTF8·한글 시작 UTF16 내용 저장·미저장 취소 PASS. BOM 유지 강화 검사는 후속이다. 기존 6b 이미지 대비 패키지 순증 4개/33.38MiB Installed-Size이며 별도 편집기 포크·서비스는 없다. 기존 FeatherPad ISO/source는 보존한다.

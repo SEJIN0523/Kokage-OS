@@ -227,7 +227,7 @@ for _attempt in $(seq 1 360); do
             fi
             if [ "$rejected" = true ] && ! locker_running; then
                 session_unlocked
-                if [ "$plasma" = true ]; then touch "$dir/arm-idle-requested"; fi
+                if [ "$plasma" = true ] || [ -f /usr/share/kokage/kwin-session ]; then touch "$dir/arm-idle-requested"; fi
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
                 # The host now shortens the actual desktop idle policy in this VM.
                 for _auto in $(seq 1 40); do

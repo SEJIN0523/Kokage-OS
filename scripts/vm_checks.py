@@ -195,7 +195,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         qmp.key("esc")
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
-                        scene_light=input_data.get('window_color')=='#f3f7fc'
+                        window_rgb=bytes.fromhex(input_data['window_color'].lstrip('#'))
+                        scene_light=sum(window_rgb)>3*128
                         if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text and 'KOKAGE_KWIN_LXQT_SESSION' not in text:
                             apps_ok=True
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
@@ -316,7 +317,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             if lock_passed:
                                 auto_passed=False
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
-                                if 'KOKAGE_PLASMA_SESSION' not in text:
+                                if not any(marker in text for marker in ('KOKAGE_PLASMA_SESSION', 'KOKAGE_KWIN_LXQT_SESSION')):
                                     qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
                                 while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
