@@ -1,6 +1,6 @@
 # Project status
 
-현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 검증된 Preview를 보존하며 동일 기반의 그래픽 환경 비교와 System Profiles 통합을 진행한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
+현재 목표: 다양한 시스템용 올라운드 데스크톱 OS. 자원 절대 제한·특정 노트북·무컴포지터/DE 고정 정책을 해제했다. 최소 Plasma+KWin을 채택하고 추가 DE 비교를 종료했다. 검증된 Preview를 보존하며 제품 UI와 System Profiles를 개선한다. 상세 정책은 AGENTS.md와 마스터 계획의 최신 절을 따른다.
 
 현재 기본 편집기: 한글 시작 UTF16 BOM의 실제 자동 판별 결함으로 새 후보는 Debian KWrite/KTextEditor를 선택했다. 자체 포크 대신 표준 업데이트를 따르며 사용자 메뉴에 편집기 하나만 노출한다. 소스/네이티브 컴파일 PASS(82896bc), 47698073169 BIOS/UEFI에서 실제 UTF8·한글 시작 UTF16 내용 저장·미저장 취소 PASS. BOM 유지 강화 검사는 후속이다. 기존 6b 이미지 대비 패키지 순증 4개/33.38MiB Installed-Size이며 별도 편집기 포크·서비스는 없다. 기존 FeatherPad ISO/source는 보존한다.
 
@@ -65,3 +65,7 @@ e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxq
 
 
 2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.
+
+## PR8 제품 개선 검증 중
+
+4b06eff 재사용 조립 [47718743818](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47718743818) PASS. 카드형 Control Center·단일 Files desktop ID·선택적 Lite 메뉴 중계기 절감을 구현했다. 원본 b435 대비 1161패키지 및 커널/initrd/설치기 유지, 실제 root의 native ELF 런타임 검사와 CI 설정/계정 배제 PASS. ISO 1,977,810,944bytes, SHA256 `defaa14f7f1f59ad59322147b763da304c5d14a08f140398fa388590403f12d3`. 실제 UI·Lite 자원 효과·새 이미지 인증 회귀는 아직 NOT TESTED이며 기존 ISO를 그대로 재사용하는 두 설치/두 동일 조건 비교 잡에서 확인한다. main 병합/Release 없음.

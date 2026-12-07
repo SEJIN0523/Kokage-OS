@@ -216,3 +216,7 @@ System Profiles의 사용자 제어 인터페이스와 on-demand 도구를 구�
 Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으로 한다. ARM·독립 벤치마크 프로그램은 제외한다. PR7 및 b435/LXQt 성공 ISO를 보존한 별도 브랜치에서 카드형 설정·네 모드 UI, native pcmanfm desktop ID 기반 도크 그룹화, 파일 도구 모음/여백, CPU/GPU/RAM/배터리/가속 감지와 추천을 구현한다. Lite는 미사용 GTK 전역 메뉴 중계기만 사용자 범위에서 중지/복원하며 기존 전역 메뉴와 사용자 서비스 재정의를 존중한다. 필수 인증·입력기·전원·포털 서비스와 하드웨어 정책은 유지한다. 로컬 후속 설정 보존·롤백·Lite 전환/복귀·전역 메뉴 보존 fixture PASS. 실제 UI/자원 효과는 아직 NOT TESTED다. 먼저 native 컴파일을 확인한 후 기존 ISO/동일 패키지 런타임에 ABI 검사를 거친 ELF만 재사용 조립한다.
 
 - Native47718348767 PASS. 새 Control Center는 카드형 하드웨어/배터리/저장장치·아이콘 사이드바·2×2 모드 카드와 축약 상태를 제공한다. 파일 런처는 upstream desktop ID를 유지하고 안전 wrapper로 실행하며 기존 도크 ID만 백업 후 이전한다. Lite의 실제 자원 효과는 기존 CI 기능 루프에서 같은 세션의 Balanced/Lite를 각각 안정화10초+5표본으로 비교한다. 별도 벤치마크 앱은 만들지 않는다. 재사용 조립은 원본 패키지 manifest 동일성을 강제하고 새 두 native ELF만 격리 SDK에서 컴파일한 뒤 실제 배포 root의 ldd -r ABI 검사를 통과해야 한다. 이미지의 인증·커널·설치기는 유지한다.
+
+## 2026-12-07 PR8 제품 마감 재사용 조립
+
+57cb160 카드형 설정/Files identity/Lite 선택 서비스 변경과 4b06eff 재사용 SDK 빌드를 보존했다. Native 47718348767 및 refine47718743818 PASS. SDK에서만 개발 의존성을 설치했고 결과 root의 패키지 manifest는 b435와 byte-identical이며 native ldd -r도 PASS. 제품 1,977,810,944bytes. 전체 ISO 재빌드 없이 동일 이미지를 BIOS/UEFI 설치·실제 PAM·절전·앱과 Dark1x/Light2x의 기존 Plasma 대비 비교에 사용한다. 디자인 및 자원 효과는 실제 결과 전까지 NOT TESTED.
