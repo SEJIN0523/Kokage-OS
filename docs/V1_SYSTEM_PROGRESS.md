@@ -70,8 +70,11 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 | 실행 | 커밋 | 내용 | 결과 |
 |---|---|---|---|
-| [essentials 47878303464](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878303464) | 9d6f86a | 시스템 계층 전체 빌드 + BIOS/UEFI 설치 회귀 | 진행 중 |
-| [native 47878707726](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878707726) | (GUI 슬롯) | Control Center 빌드 · 예시 모드 격리 | 진행 중 |
+| [essentials 47878303464](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878303464) | 9d6f86a | 시스템 계층 빌드 | FAIL — shellcheck SC2018/2019(`35_kokage_other_efi`), 수정 |
+| [native 47878902663](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878902663) | e7c9450 | Control Center 빌드 · 예시 모드 격리(새 슬롯 포함, 실행 0건) | PASS (첫 시도는 Ubuntu 미러 내려받기 멈춤으로 취소 → 재실행) |
+| [essentials 47878907557](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878907557) | e7c9450 | 전체 빌드 + 설치 회귀 | 빌드 PASS(13분). BIOS 다크 1× **전체 PASS**. UEFI 라이트 2×: 설치 · 부팅 · 로그인 · 잠금 · 네트워크 · 소리 PASS, 설정 장면 · 기능 묶음 FAIL |
+| [essentials 47885358056](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47885358056) | 같은 ISO 재사용 | UEFI만 다시 | 설정 장면 PASS(앞의 실패는 재현 안 됨). **v1 시스템 점검 `KOKAGE_V1_SYSTEM_PASS`**(실제 설치본: Polkit 3종 · 패키지 · 알림 타이머 · 배터리 재적용 · apt-daily · GRUB 35 항목 · 이름 · `kokage-update`/`kokage-battery` 상태 · 한/영). 기능 묶음 중 파일 작업 FAIL(충돌 대화상자를 Esc로 닫은 뒤 활성 창 없음 → 다음 키 입력이 갈 곳 없음). 나머지 기능 · 서명 APT PASS |
+| essentials 47917359035 | 같은 ISO | UEFI 파일 장면 사진 확인 | 진행 중 |
 
 ## 다음 작업
 
