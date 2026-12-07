@@ -25,7 +25,10 @@ class Control final : public QMainWindow {
     void appearance() {
         const auto p=qApp->palette();
         const auto bg=p.color(QPalette::Window).name(),surface=p.color(QPalette::Base).name();
-        const auto edge=p.color(QPalette::Mid).name(),accent=p.color(QPalette::Highlight).name();
+        // Breeze's Mid role can be accent blue. Cards use Azure neutral edges;
+        // reserve the accent for the selected mode, focus and progress.
+        const auto edge=p.color(QPalette::Window).lightness()<128?QStringLiteral("#2B3B54"):QStringLiteral("#D7E3F0");
+        const auto accent=p.color(QPalette::Highlight).name();
         setStyleSheet(QStringLiteral(
             "QWidget#settingsRoot { background:%1; }"
             "QFrame[role=card], QPushButton[role=mode] { background:%2; border:1px solid %3; border-radius:10px; }"
@@ -34,6 +37,10 @@ class Control final : public QMainWindow {
             "QListWidget#settingsNav { background:transparent; border:0; }"
             "QListWidget#settingsNav::item { padding:7px; border-radius:7px; }"
             "QListWidget#settingsNav::item:selected { background:%4; color:%5; }"
+            "QListWidget#settingsNav QScrollBar:vertical { background:%1; width:8px; margin:2px 0; }"
+            "QListWidget#settingsNav QScrollBar::handle:vertical { background:%3; min-height:24px; border-radius:4px; }"
+            "QListWidget#settingsNav QScrollBar::add-line:vertical, QListWidget#settingsNav QScrollBar::sub-line:vertical { height:0; }"
+            "QListWidget#settingsNav QScrollBar::add-page:vertical, QListWidget#settingsNav QScrollBar::sub-page:vertical { background:transparent; }"
             "QLabel[role=muted] { color:%3; } QProgressBar { max-height:7px; border:0; border-radius:3px; }"
             "QProgressBar::chunk { background:%4; border-radius:3px; }")
             .arg(bg,surface,edge,accent,p.color(QPalette::HighlightedText).name()));
@@ -128,7 +135,8 @@ class Control final : public QMainWindow {
         for(const auto &sectionValue:data["sections"].toArray()) {
             const auto section=sectionValue.toObject(); auto title=section["title"].toString();
             if(id=="system" && title!="시스템") continue;
-            if(id=="power" && title=="시스템") continue;
+            if(id=="power" && title!="배터리") continue;
+            if(id=="hardware" && title=="배터리") continue;
             auto *group=new QWidget;auto *grid=new QGridLayout(group);grid->setContentsMargins(0,0,0,0);grid->setSpacing(12);
             auto *heading=label(title);auto f=heading->font();f.setBold(true);heading->setFont(f);grid->addWidget(heading,0,0,1,2);
             int index=0;
@@ -216,12 +224,14 @@ public:
         resize(qMax(640,qMin(1000,available.width())),qMax(440,qMin(710,available.height())));
         auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);outer->setContentsMargins(16,16,16,16);outer->setSpacing(20);
         auto *left=new QVBoxLayout;auto *brand=label("Kokage 설정");auto font=brand->font();font.setPointSizeF(16);font.setBold(true);brand->setFont(font);left->addWidget(brand);left->addSpacing(16);
-        nav=new QListWidget;nav->setObjectName("settingsNav");nav->setFixedWidth(180);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(4);nav->setIconSize(QSize(20,20));left->addWidget(nav,1);outer->addLayout(left);
+        nav=new QListWidget;nav->setObjectName("settingsNav");nav->setFixedWidth(180);nav->setFrameShape(QFrame::NoFrame);nav->setSpacing(4);nav->setIconSize(QSize(20,20));
+        nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);nav->setTextElideMode(Qt::ElideRight);left->addWidget(nav,1);outer->addLayout(left);
         pages=new QStackedWidget;outer->addWidget(pages,1);
         const QStringList titles={"시스템 정보","네트워크 · Bluetooth","디스플레이 · 밝기","오디오 · 입력","개인화","시스템 모드","하드웨어 진단","배터리 · 전원","내 컴퓨터","업데이트 · 복구","기본 앱"};
         const QStringList icons={"computer","network-wireless","video-display","audio-volume-high","preferences-desktop-theme","preferences-system-performance","kokage-diagnostics","battery","drive-harddisk","system-software-update","applications-other"};
         for(int i=0;i<ids.size();++i) {
-            auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),titles[i],nav);item->setSizeHint(QSize(170,38));
+            const auto navigationTitle=ids[i]=="network"?QStringLiteral("네트워크"):ids[i]=="display"?QStringLiteral("디스플레이"):titles[i];
+            auto *item=new QListWidgetItem(QIcon::fromTheme(icons[i]),navigationTitle,nav);item->setToolTip(titles[i]);item->setSizeHint(QSize(170,38));
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
             auto *heading=label(titles[i]);auto f=heading->font();f.setPointSizeF(17);f.setBold(true);heading->setFont(f);layout->addWidget(heading);

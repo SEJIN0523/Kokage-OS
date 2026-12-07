@@ -220,3 +220,5 @@ Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으
 ## 2026-12-07 PR8 제품 마감 재사용 조립
 
 57cb160 카드형 설정/Files identity/Lite 선택 서비스 변경과 4b06eff 재사용 SDK 빌드를 보존했다. Native 47718348767 및 refine47718743818 PASS. SDK에서만 개발 의존성을 설치했고 결과 root의 패키지 manifest는 b435와 byte-identical이며 native ldd -r도 PASS. 제품 1,977,810,944bytes. 전체 ISO 재빌드 없이 동일 이미지를 BIOS/UEFI 설치·실제 PAM·절전·앱과 Dark1x/Light2x의 기존 Plasma 대비 비교에 사용한다. 디자인 및 자원 효과는 실제 결과 전까지 NOT TESTED.
+
+- 47719520739 Dark1x/Light2x 기존/후보 Live 비교 두 잡 PASS. 실제 Files 창 실행 중 도크 파일 아이콘 하나임을 확인했다. 실제 Light2x Control에서 투명 사이드바 스크롤 영역의 검은 배경/가로 스크롤, 일반 카드의 과한 파란 테두리를 발견해 수정한다. 중립 Azure 테두리, 명시적 사이드바 세로 트랙과 가로 스크롤 제거/짧은 탐색 이름, 배터리 페이지의 CPU/GPU 진단 분리, 사용자 화면의 ARM 개발 보류 문구 제거만 적용한다. 인증·프로필 백엔드·파일 작업 로직과 패키지는 변경하지 않는다. 설치/인증/프로필 효과는 현재 실행 완료 후 원본 그대로 기록한다.

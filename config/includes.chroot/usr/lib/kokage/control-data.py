@@ -24,7 +24,7 @@ def hardware():
     snap = report['snapshot']
     memory = snap['memory']
     rows = [('운영체제', 'Kokage OS · Debian 13 Stable'), ('커널', report['kernel']),
-            ('지원 아키텍처', 'AMD / Intel x86-64 · ARM 지원 보류'),
+            ('지원 아키텍처', 'AMD / Intel x86-64'),
             ('제조사 / 모델', text(report['dmi']['sys_vendor']) + ' / ' + text(report['dmi']['product_name'])),
             ('CPU', report['cpu_identity'].get('model name', '정보 없음')),
             ('메모리', f"{memory['MemTotal_kib']/1024/1024:.2f} GiB" if 'MemTotal_kib' in memory else '정보 없음'),
