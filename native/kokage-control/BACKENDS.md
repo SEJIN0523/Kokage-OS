@@ -1,0 +1,46 @@
+# Control Center 백엔드 연결 규격 (Codex용)
+
+GUI는 `feat/claude-gui`에 구현되어 있다. 아래 표의 **연결 안 됨** 항목은 지금 해당 LXQt · PipeWire · NetworkManager 도구를 여는 줄로 대신하며, 화면에 그 사실을 적어 둔다. 백엔드가 생기면 GUI 쪽은 해당 줄을 실제 컨트롤(`Dropdown`, `Slider`, `Switch`, `Segmented`)로 바꾼다.
+
+## 1. 공통 약속
+
+- **명령 하나 = JSON 객체 하나**를 표준 출력에 쓴다. 성공은 종료 코드 0.
+- 실패는 0이 아닌 종료 코드 + `{"error": "사용자에게 보일 한 문장", "code": "UNSUPPORTED|PERMISSION|DENIED|BUSY|FAILED", "detail": "원문(선택)"}`.
+  GUI는 `code`로 상태를 고른다: `UNSUPPORTED` → 지원 안 됨(`StateView::Unsupported`), `PERMISSION` → 잠금 해제 줄(`PermissionGate`), `DENIED` → "바꾸지 않았습니다"(위험 알림), `BUSY` → 다시 시도, `FAILED` → 오류 + '자세히'.
+- **읽기 명령은 root 없이** 동작하고 시스템을 바꾸지 않는다. 쓰기 명령은 인자를 검증하고, 권한이 필요하면 Polkit(`pkexec` 또는 D-Bus)으로만 올린다. 비밀번호를 GUI가 받지 않는다.
+- 쓰기 명령은 `--dry-run`을 지원한다(바꿀 내용을 JSON으로 출력하고 끝). GUI의 예시 데이터 · 캡처 모드는 어떤 명령도 실행하지 않는다(`guard()`, CI `--sandbox-check`).
+- 시간 제한: 읽기 12초, 쓰기 120초(테마 40초). 수집은 페이지를 열거나 새로 고칠 때만 — 상주 감시 없음.
+- 사용자 문구는 한국어, MAC · IP · 시리얼은 출력하지 않는다.
+
+## 2. 페이지별 상태와 필요한 인터페이스
+
+| 페이지 · 항목 | 지금 | 상태 | 필요한 인터페이스 |
+|---|---|---|---|
+| 시스템 정보 | `control-data.py hardware` | 연결됨 | — |
+| 진단 상태 태그 | `control-data.py updates`(서비스 · dpkg) | 연결됨 | `kokage-diagnostics --json`: `{"checks":[{"id","title","status":"OK|WARN|UNSUPPORTED|FAIL","detail"}]}` |
+| 시스템 모드 | `kokage-profile status/set/restore` | 연결됨 | — |
+| 배터리 | 수집기 배터리 절 | 연결됨 | — |
+| 절전 · 덮개 · 전원 단추 | `lxqt-config-powermanagement` 열기 | 연결 안 됨 | `kokage-power status` → `{"idle_dim_s","idle_off_s","idle_suspend_s","lid":"suspend|lock|nothing","power_button":"ask|poweroff|suspend","hibernate":"supported|unsupported"}` (lxqt-powermanagement 설정 파일 읽기), `kokage-power set KEY=VALUE…` |
+| 네트워크 목록 | `control-data.py network`(nmcli 장치 요약) | 읽기만 | `nmcli -t` 기반 `kokage-network status` → `{"wifi":{"enabled","hardware_blocked","networks":[{"ssid","signal","secure","active"}]},"wired":[…]}`. 연결 · 비밀번호는 NetworkManager 에이전트가 처리 — GUI는 `nmcli device wifi connect` 호출만 |
+| Bluetooth | 어댑터 유무, `blueman-manager` | 읽기만 | `kokage-bluetooth status` → `{"powered","blocked","devices":[{"name","paired","connected","kind"}]}`, `power on|off` |
+| 해상도 · 새로 고침 · 방향 | QScreen 읽기, `lxqt-config-monitor` | 읽기만 | `kokage-display status` → `{"outputs":[{"name","primary","modes":[{"w","h","hz","preferred"}],"current":{"w","h","hz","rotation"}}]}`, `kokage-display set OUTPUT WxH@HZ [ROTATION]`, `kokage-display revert`. GUI가 15초 되돌리기 대화상자를 띄운다(기본 포커스 '되돌리기') |
+| 화면 배율 | `kokage-azure VARIANT --scale S` | 연결됨 | 175%가 필요하면 `kokage-azure`의 `--scale` 선택지에 1.75 추가 |
+| 밝기 | `lxqt-config-brightness` 열기 | 연결 안 됨 | `kokage-display brightness [0-100]` (logind `SetBrightness`, root 불필요), 출력 `{"device","percent","writable"}` |
+| 소리 | `pavucontrol-qt` 열기 | 연결 안 됨 | `kokage-audio status` (wpctl) → `{"outputs":[{"id","name","volume","muted","default"}],"inputs":[…]}`, `set-volume ID 0-150`, `mute ID on|off`, `default ID` |
+| 키보드 · 마우스 · 터치패드 | `lxqt-config-input` 열기 | 연결 안 됨 | `kokage-input status` → `{"keyboard":{"delay","rate"},"pointer":{"speed","left_handed"},"touchpad":{"present","tap","natural_scroll"}}`, `set KEY=VALUE` (LXQt 설정 + 즉시 적용) |
+| 한국어 입력 | `fcitx5-config-qt` 열기 | 도구 | 전환 키 표시만 필요하면 `fcitx5` 설정 파일 읽기 |
+| 내 컴퓨터 | `control-data.py storage`, `udisksctl` | 연결됨 | — |
+| 색 모드 | `kokage-azure light|dark` | 연결됨 | — |
+| 기본 앱 | 앱 열기 목록 | 연결 안 됨 | `kokage-default-apps status` → `{"web","mail","files","text","image","pdf","video"}`(xdg-mime), `set ROLE DESKTOP_ID` |
+| 계정 — 내 정보 · 암호 | `getpwuid`, QTerminal `passwd` | 연결됨 | 사진: `~/.face` 복사(사용자 권한) |
+| 계정 — 사용자 추가 · 자동 로그인 | 지원 안 됨으로 표시 | 보안 검토 대기 | `kokage-accounts` (Polkit), LightDM `autologin-user` — **보안 검토 후** |
+| 업데이트 수 | `apt list --upgradable` (읽기) | 연결됨 | 마지막 목록 갱신 시각: `kokage-updates status` → `{"upgradable","security","lists_age_s","dpkg_interrupted"}`, `refresh`(Polkit) |
+
+## 3. GUI 쪽 연결 지점
+
+`native/kokage-control/main.cpp`
+
+- 수집기 경로: `collect(id, which, done)` — `which`가 `control-data.py`의 인자. 새 명령은 여기에 분기를 추가한다.
+- 쓰기: `asyncCommand(program, args, done)` — `guard()`가 예시 모드를 막는다. 성공/실패 문구는 `showMessage(Tone, 제목, 본문)`.
+- 페이지 빌더: `buildDisplay()`, `buildSound()`, `buildInput()`, `buildPower()` 등. 각 '열기' 줄(`toolRow`)이 교체 대상이다.
+- 예시 데이터: `design/screens/control-center/sample-data/<which>.json`. 새 백엔드마다 같은 형식의 예시 파일을 추가하면 CI 캡처와 `--sandbox-check`가 자동으로 그 페이지를 덮는다.

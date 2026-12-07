@@ -1,6 +1,8 @@
 #!/bin/sh
 # live-config hook for the CI-only GUI review image. Never part of the product.
-set -eu
+set -u
+exec > /dev/ttyS0 2>&1 || true
+echo "KOKAGE_SETUP start"
 bundle=/run/live/medium/kokage-review
 mkdir -p /run/kokage-review /opt/kokage-review
 cp -a "$bundle"/. /run/kokage-review/
@@ -14,7 +16,7 @@ variant=$(cat "$bundle/ui-theme")
 scale=$(cat "$bundle/ui-scale")
 case "$variant" in light|dark) ;; *) exit 1 ;; esac
 case "$scale" in 1|2) ;; *) exit 1 ;; esac
-runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale"
+runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale" || echo "KOKAGE_SETUP theme failed"
 cat > /etc/systemd/system/kokage-review-serial.service <<'UNIT'
 [Unit]
 Description=CI-only scene markers to the serial console
@@ -24,4 +26,5 @@ RuntimeMaxSec=1200
 UNIT
 cp "$bundle/kokage-review.desktop" /etc/xdg/autostart/
 systemctl daemon-reload
-systemctl start --no-block kokage-review-serial.service
+systemctl start --no-block kokage-review-serial.service || echo "KOKAGE_SETUP serial service failed"
+echo "KOKAGE_SETUP done"

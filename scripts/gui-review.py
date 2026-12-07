@@ -113,6 +113,11 @@ def main():
                 process.wait()
         if serial.exists():
             shutil.copyfile(serial, out / "serial.log")
+            lines = serial.read_text(errors="replace").splitlines()
+            interesting = [line for line in lines if re.search(r"KOKAGE_|kokage|review|Failed|failed|error", line)]
+            print(f"serial: {len(lines)} lines after {time.monotonic() - start:.0f}s")
+            for line in interesting[-80:] + ["--- tail ---"] + lines[-25:]:
+                print("SERIAL", line[:300])
     for path in sorted(out.glob(f"{args.tag}-*.png")):
         emit(path.stem, path)
     print(f"scenes: {' '.join(seen) or 'none'}")

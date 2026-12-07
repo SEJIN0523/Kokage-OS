@@ -3,8 +3,10 @@
 # the serial console; the host takes a QMP screenshot for every marker.
 # Read-only except for the session it runs in (disposable live image).
 set -u
-exec >> /run/kokage-review/scenes.log 2>&1
 review=/run/kokage-review
+# Mirror every message to the serial forwarder so the host log shows failures.
+exec >> "$review/serial" 2>&1
+echo "KOKAGE_LOG scenes started as $(id -un) on ${DISPLAY:-?}"
 tool() { env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool "$@"; }
 mark() { printf 'KOKAGE_SCENE %s\n' "$1" >> "$review/serial"; sleep "${2:-3}"; }
 settle() { sleep "${1:-3}"; }
