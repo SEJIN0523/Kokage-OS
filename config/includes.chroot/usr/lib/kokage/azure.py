@@ -89,15 +89,23 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                 shutil.copyfile(path, backup / str(index))
                 os.chmod(backup / str(index), 0o600)
         atomic(backup / 'manifest.json', json.dumps(manifest))
-    ini(files[0], {'General': {'theme': name.lower() if kwin else name, 'icon_theme': icons, 'palette_override': 'true',
-                              'single_click_activate': 'false'},
-                   'Screensaver': {'lock_command':'/usr/bin/kokage-lock'},
-                   'Qt': {'style': 'Kokage', 'font': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"'},
-                   'Palette': {'window_color': palette['window'], 'base_color': palette['surface'],
-                               'window_text_color': palette['text'], 'text_color': palette['text'],
-                               'highlight_color': palette.get('accent', palette['selection']), 'highlighted_text_color': palette.get('onAccent', palette['text']),
-                               'link_color': palette['link'], 'link_visited_color': palette['link'],
-                               'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}})
+    palette_values = {'window_color': palette['window'], 'base_color': palette['surface'],
+                      'window_text_color': palette['text'], 'text_color': palette['text'],
+                      'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
+                      'link_color': palette['link'], 'link_visited_color': palette['link'],
+                      'tooltip_base_color': palette['surface'], 'tooltip_text_color': palette['text']}
+    if kwin:
+        official_palette = configparser.ConfigParser()
+        with (SHARE.parent.parent / 'lxqt/palettes' / (name + '.conf')).open(encoding='utf-8') as stream:
+            official_palette.read_file(stream)
+        palette_values.update(official_palette['Palette'])
+    general = {'theme': name.lower() if kwin else name, 'icon_theme': icons, 'palette_override': 'true'}
+    options = {'General': general, 'Qt': {'style': 'Kokage', 'font': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"'},
+               'Palette': palette_values}
+    if defaults or not files[0].exists() or not kwin:
+        general['single_click_activate'] = 'false'
+        options['Screensaver'] = {'lock_command': '/usr/bin/kokage-lock'}
+    ini(files[0], options)
     if defaults or not files[1].exists() or not kwin:
         ini(files[1], {'General': {'panels': 'panel1,panel2'},
             'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
@@ -152,9 +160,12 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                     item.text = value
         atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
+    first_desktop = defaults or not files[3].exists() or not kwin
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': f'"{ui_font},9.75,-1,5,50,0,0,0,0,0"',
-                              'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow'], 'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
+                              'FgColor': palette['desktop_text'], 'ShadowColor': palette['desktop_shadow']}})
+    if first_desktop:
+        ini(files[3], {'Desktop': {'ShowHome': 'false', 'ShowTrash': 'false', 'ShowComputer': 'false', 'ShowMounts': 'false'}})
     if defaults:
         ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'true','ShowTabClose':'true','PathBarButtons':'false','LastWindowWidth':900,'LastWindowHeight':560,'SplitterPos':172},
                        'FolderView': {'BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20},

@@ -130,6 +130,18 @@ with tempfile.TemporaryDirectory() as temporary:
     shutil.copytree(root/'usr/share/lightdm',fixture/'usr/share/lightdm')
     runpy.run_path(str(root.parents[1]/'scripts/stage-design.py'))['install'](fixture)
     azure.SHARE=fixture/'usr/share/kokage/azure'
+    sources=root.parents[1]
+    staged=fixture/'usr/share'
+    for variant in ('Light','Dark'):
+        name='Kokage-Azure-'+variant
+        for source_dir,installed_dir in (
+            (sources/'themes/icons'/name,staged/'icons'/name),
+            (sources/'themes/lxqt'/name.lower(),staged/'lxqt/themes'/name.lower())):
+            for source in source_dir.rglob('*'):
+                if source.is_file():assert source.read_bytes()==(installed_dir/source.relative_to(source_dir)).read_bytes()
+    assert not list(staged.rglob('openbox-3/themerc'))
+    assert (azure.SHARE/'logo.svg').read_bytes()==(sources/'design/logo/kokage-mark-on-dark.svg').read_bytes()
+
     home=Path(temporary)/'home';ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
     ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme></openbox_config>')
     kwin=home/'.config/kwinrc';kwin.write_text('[Plugins]\nslideEnabled=false\n',newline='\n')
@@ -156,6 +168,16 @@ with tempfile.TemporaryDirectory() as temporary:
     home=Path(temporary)/'fresh-home'
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('dark',home,defaults=True,backend='kwin')
+    user_panel=home/'.config/lxqt/panel.conf'
+    azure.ini(user_panel,{'panel1':{'position':'Left'},'quicklaunch':{'custom':'keep'}})
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('light',home,backend='kwin')
+    settings=configparser.ConfigParser(interpolation=None);settings.read(home/'.config/lxqt/lxqt.conf',encoding='utf-8')
+    assert settings['General']['theme']=='kokage-azure-light'
+    assert settings['General']['icon_theme']=='Kokage-Azure-Light'
+    official=configparser.ConfigParser();official.read(staged/'lxqt/palettes/Kokage-Azure-Light.conf',encoding='utf-8')
+    assert all(settings['Palette'][key]==value for key,value in official['Palette'].items())
+    assert 'custom=keep' in user_panel.read_text() and 'position=Left' in user_panel.read_text()
     assert (home/'.config/kwinrc').is_file()
     for option in ('blurEnabled=false','translucencyEnabled=false','fadingpopupsEnabled=false'):
         assert option in (home/'.config/kwinrc').read_text()

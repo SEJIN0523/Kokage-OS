@@ -1,4 +1,7 @@
 # Benchmarks
+## 2026-12-07 · Control Center의 첫 UI Kit 적용
+
+[Native UI checks 47738435937](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47738435937)에서 f707dc7과 703b815를 같은 Ubuntu 24.04 러너·Qt 6.4 Fusion·1280×800 Xvfb에서 번갈아 세 번 실행했다. 기본 앱 페이지가 보인 후 0.5초 시점의 프로세스 PSS 중앙값은 29,060 → 27,372 KiB(−1.65 MiB)였다. 창 감지 중앙값은 565.69 → 565.65 ms였다. xdotool의 관측 주기가 포함되므로 이 차이로 속도 개선을 판정할 수 없다. 이 측정은 기본 Qt 팔레트를 사용한 앱 단독 결과다. 설치된 Debian 세션·실기기 소비전력은 별도 검증 대상이다.
 
 목표값을 실측으로 기록하지 않는다. 아래는 GitHub 표준 Ubuntu 24.04 러너의 빌드/VM 검증 결과이며 실제 노트북 성능·전력 결과가 아니다.
 

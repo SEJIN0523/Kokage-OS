@@ -1,5 +1,7 @@
 # Phase 5A / 5B 디자인 시스템 — 검토 후보 01
 
+이 문서는 PR #11 이전 디자인의 이력이다. 현재 제품은 [공식 디자인 시스템](../design/README.md)과 [토큰](../design/tokens/kokage-tokens.json)을 사용한다. 아래 생성기는 이력 재현에만 사용한다.
+
 상태: IMPLEMENTED / 기능 VM 검증 진행 / 디자인 총괄 승인 NOT TESTED. Phase 6 보류.
 기존 Azure 화면의 기능 검증과 디자인 불합격을 분리한다. 새 후보를 완성·승인으로 과장하지 않는다.
 
