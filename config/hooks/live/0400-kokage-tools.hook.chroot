@@ -30,8 +30,12 @@ for path in Path('/usr/share/applications').glob('*.desktop'):
     command=next((line[5:].split()[0] for line in text.splitlines() if line.startswith('Exec=')), '')
     if Path(command).name=='screengrab' and 'NoDisplay=true' not in text:
         path.write_text(text.replace('[Desktop Entry]\n','[Desktop Entry]\nNoDisplay=true\n',1),encoding='utf-8')
-keys=Path('/etc/xdg/lxqt/globalkeyshortcuts.conf')
-if keys.exists():
+# lxqt-globalkeysd reads every XDG config dir (LXQt adds /usr/share); edit the
+# shipped defaults wherever the package placed them as a regular file.
+keys=next((candidate for candidate in (Path('/etc/xdg/lxqt/globalkeyshortcuts.conf'), Path('/usr/share/lxqt/globalkeyshortcuts.conf'))
+           if candidate.is_file()), None)
+print('global shortcuts:', keys, sorted(str(p) for p in Path('/etc/xdg/lxqt').glob('global*')))
+if keys:
     import configparser
     text=keys.read_text(encoding='utf-8')
     text=re.sub(r'^Exec=screengrab.*$', 'Exec=kokage-capture', text, flags=re.M)
