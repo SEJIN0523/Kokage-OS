@@ -103,7 +103,7 @@ osd.button.unpressed.text.color: #15171C
 osd.button.focused.bg: flat solid
 osd.button.focused.bg.color: #E4F3FD
 osd.button.focused.text.color: #15171C
-osd.button.focused.box.color: #5195E1
+osd.button.focused.box.color: #2F6DB8
 osd.button.pressed.bg: flat solid
 osd.button.pressed.bg.color: #E4F3FD
 osd.button.pressed.text.color: #15171C
