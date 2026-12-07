@@ -36,9 +36,24 @@
 - 생성기(`design/tools/*.py`)는 표준 라이브러리만 쓴다. `build_ui.py`는 Pillow가 있으면 Pretendard로 글자 폭을 재고, 없으면 근사값을 쓴다(시안 배치만 조금 달라짐).
 - 제안: CI 경량 검사에 `python3 design/tools/build_assets.py --check` 추가.
 
+## v3 (PR #13) — 셸 · 아이콘 · GRUB · 복구
+
+| 항목 | Codex 확인 |
+|---|---|
+| 트레이 아이콘 이름 | nm-tray · lxqt-powermanagement · lxqt-panel 볼륨 · blueman · fcitx5가 요청하는 실제 이름. 빠진 이름은 별칭 추가 요청 |
+| lxqt-powermanagement | '테마 아이콘' 사용 설정 권장(내장 그림 대신) |
+| 폴더 · 파일 아이콘 | PR #10의 임시 places/mimetypes 세트를 이 세트로 교체. 16px(선) / 32px 이상(채움) 디렉터리 범위가 PCManFM-Qt 목록 · 아이콘 보기에서 의도대로 고르는지 |
+| fancymenu | QSS 객체 이름, 아래 줄 사용자 · 전원 단추 가능 여부, 설정 페이지 검색 노출 |
+| lxqt-notificationd | QSS 선택자로 critical 왼쪽 막대 표현 가능 여부(불가하면 아이콘 · 제목 색만), 미확인 목록 화면 구조 |
+| Fcitx5 | `theme.conf` 키 대조, SVG 이미지 로딩(librsvg pixbuf 로더), `UseDarkTheme`로 모드 따라가기 |
+| GRUB | `src/*.svg` → PNG 변환, JetBrains Mono `.pf2` 3종 생성, `GRUB_THEME` · `GRUB_GFXMODE=auto`, ISO EFI 메뉴 적용, isolinux 색 |
+| 복구 화면 | KWin 응답 없음 대화상자 문구(번역) · 업데이트 중단 감지 조건 · 배터리 위험 동작(최대 절전 지원 여부) |
+| 글자 로고 | 윤곽선 SVG라 글꼴 의존 없음. 설치 프로그램 · 정보 화면 · 웹에 사용 |
+
+생성기 실행에는 글꼴 원본 파일이 필요하다(`build_shell.py`, `outline.py` 머리말). 저장소에는 글꼴 파일을 넣지 않는다.
+
 ## 이번에 하지 않은 것 (다음 디자인 작업)
 
-- 트레이 상태 아이콘 전체 세트, 폴더 · 파일 형식 아이콘 정리(PR #10의 아이콘 세트와 합치기)
-- Fcitx5 후보 창 테마, 알림(lxqt-notificationd) 상세, 런처(fancymenu) 화면
-- 글자 로고 윤곽선 SVG(M PLUS Rounded 1c 원본 필요)
-- GRUB 메뉴 테마
+- 앱별 브랜드 아이콘 이외의 나머지 앱 아이콘(계산기 · PDF 뷰어 · 압축 · 캡처 등) 정리
+- Control Center 나머지 페이지(디스플레이 · 네트워크 · 소리 · 입력 · 계정 · 업데이트) 상세
+- 로그아웃 · 전원 선택 화면(lxqt-leave), 화면 캡처 도구 모양

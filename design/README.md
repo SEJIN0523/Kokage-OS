@@ -8,7 +8,10 @@
 | 이 문서 | 원칙, 로고, 색, 아이콘 |
 | [`components/README.md`](components/README.md) | **공통 컴포넌트 30종 규격**과 상태별 예시, 화면별 재사용 표 |
 | [`screens/`](screens/) | 대표 화면 5종 (Control Center, 파일, 시스템 모니터, 배터리, 소프트웨어) × 라이트/다크 |
-| [`system/README.md`](system/README.md) | 로그인 · 잠금 · Plymouth 부팅/종료 · 설치 화면 |
+| [`system/README.md`](system/README.md) | 로그인 · 잠금 · Plymouth 부팅/종료 · 설치 · **GRUB · 오류/복구** 화면 |
+| [`shell/README.md`](shell/README.md) | 트레이 상태 아이콘 · 앱 런처 · 알림 · 입력기(Fcitx5) |
+| [`icons/sheets/`](icons/sheets/) | 아이콘 검수 시트 — 상태 120여 개, 폴더 · 파일 형식 · 장치 |
+| [`logo/wordmark/`](logo/wordmark/sheet.svg) | 글자 로고 · 로고 조합 (윤곽선) |
 | [`UI_KIT.md`](UI_KIT.md) | Qt 6 Widgets 공통 UI Kit 구현 안내 (Codex) |
 | [`TYPOGRAPHY.md`](TYPOGRAPHY.md) | 글꼴 런타임 적용 · 라이선스 |
 | [`I18N_HIDPI.md`](I18N_HIDPI.md) | 다국어 · HiDPI |
@@ -63,7 +66,7 @@
 - 둘레 여백은 물방울 지름(로고 크기의 32%) 이상.
 - 24px 이하에서는 반드시 `small` 변형을 쓴다. 기본형은 물방울이 뭉개진다.
 - 회전 · 늘이기 · 테두리 추가 · 그림자 금지. 물방울만 따로 떼어 쓰지 않는다.
-- 글자와 함께: 간격은 로고 크기의 30%. 라틴은 소문자 `kokage`(M PLUS Rounded 1c ExtraBold), 한글은 `코카게 OS`(OS만 Medium, 물빛). 글자 로고 SVG는 글꼴을 윤곽선으로 바꿔야 해서 아직 만들지 않았다(아래 남은 일).
+- 글자와 함께: 간격은 로고 크기의 30%. 라틴은 소문자 `kokage`(M PLUS Rounded 1c ExtraBold), 한글은 `코카게 OS`(Noto Sans KR ExtraBold, OS만 Medium · 물빛). 윤곽선 SVG는 `logo/wordmark/`.
 
 ## 색
 
@@ -126,8 +129,10 @@ UI는 **Pretendard Variable**, 고정폭은 **JetBrains Mono**, 한자 · 가나
 ## 재생성
 
 ```sh
-python3 design/tools/build_ui.py              # 컴포넌트 시트 · 대표 화면 · 시스템 화면 · 규격 문서
-python3 design/tools/build_assets.py          # 로고 · 테마 파일 · 대비 보고서
+python3 design/tools/build_assets.py          # 1. 로고 · 테마 파일 · 대비 보고서
+python3 design/tools/build_icons.py           # 2. 아이콘 테마(앱 외 상태 · 장소 · 파일 형식 · 장치)와 index.theme
+python3 design/tools/build_ui.py              # 3. 컴포넌트 시트 · 대표 화면 · 시스템 화면 · 규격 문서
+KOKAGE_FONT_DIR=~/kokage-fonts python3 design/tools/build_shell.py  # 4. 셸 · GRUB · 복구 · 글자 로고(글꼴 파일 필요)
 python3 design/tools/build_assets.py --png    # + build/design/에 PNG (rsvg-convert 필요, 커밋 안 함)
 python3 design/tools/build_assets.py --check  # 대비 기준만 검사
 ```
