@@ -344,6 +344,15 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 if auto_passed:suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
                                 if suspend_passed:qmp.screenshot(output/f'resume-unlocked-{prefix}.png')
                             passed=passed and lock_passed and auto_passed and suspend_passed
+                            if suspend_passed and 'functional' in locals() and functional.get('checks'):
+                                # The disposable guest's signed update/install/remove is still
+                                # independent of login and PAM; keep the VM alive for its result.
+                                deadline = time.monotonic() + 140
+                                while time.monotonic() < deadline and process.poll() is None:
+                                    current = log.read_text(errors='replace')
+                                    if 'KOKAGE_APT_RESULT ' in current or 'KOKAGE_CI_FAIL' in current:
+                                        break
+                                    time.sleep(.5)
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
                                 deadline=time.monotonic()+30
                                 requested=None

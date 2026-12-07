@@ -1,4 +1,9 @@
 # Benchmarks
+
+## 2026-12-07 · Qt UI Kit v2 실행 비용
+
+동일한 Ubuntu 24.04 Xvfb·Fusion·기본 앱 페이지를 두 빌드에서 각각 3회 열었다. 703b815 → 3582e99의 창 표시 중앙값은 72.08 → 71.54 ms, 표시 0.5초 뒤 PSS 중앙값은 27,215 → 27,183 KiB였다. 창 관측 간격은 약 10 ms로, 이번 차이로 실행 속도 개선을 판단하기 어렵다. 정적 라이브러리의 독립 사용 예에서도 Light/Dark, 비활성 색, 사용자 팔레트 복원, 축소 사이드바와 카드 접근성을 확인했다. [원시 실행 로그](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47740822040)
+
 ## 2026-12-07 · Control Center의 첫 UI Kit 적용
 
 [Native UI checks 47738435937](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47738435937)에서 f707dc7과 703b815를 같은 Ubuntu 24.04 러너·Qt 6.4 Fusion·1280×800 Xvfb에서 번갈아 세 번 실행했다. 기본 앱 페이지가 보인 후 0.5초 시점의 프로세스 PSS 중앙값은 29,060 → 27,372 KiB(−1.65 MiB)였다. 창 감지 중앙값은 565.69 → 565.65 ms였다. xdotool의 관측 주기가 포함되므로 이 차이로 속도 개선을 판정할 수 없다. 이 측정은 기본 Qt 팔레트를 사용한 앱 단독 결과다. 설치된 Debian 세션·실기기 소비전력은 별도 검증 대상이다.

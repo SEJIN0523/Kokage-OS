@@ -1,5 +1,11 @@
 # Known issues
-## 디자인 v1 통합 검토
+## 디자인 v2 구현 시 확인한 제약
+
+- Debian의 `fonts-pretendard` 파일 목록은 정적 OTF 9종이다. 현재 ISO는 OFL 고지와 해시를 보존한 Pretendard Variable 및 JetBrains Mono 원본을 사용한다. [Debian 패키지 파일](https://packages.debian.org/trixie/all/fonts-pretendard/filelist)
+- KWin 6.3.6은 장식 글꼴을 Qt의 `QFontDatabase::TitleFont`로 요청한다. LXQt 플랫폼 플러그인 2.1은 SystemFont와 FixedFont를 직접 처리하고 나머지는 Qt에 위임한다. 따라서 kdeglobals에 10.5pt를 기록한 것만으로 제목 글꼴의 실측을 확정할 수 없다. Breeze 6.3.5에 있는 ShadowSize와 ButtonSize는 사용하며 지원되는 모서리 반경 키는 찾지 못했다. [KWin](https://github.com/KDE/kwin/blob/v6.3.6/src/decorations/settings.cpp) · [LXQt](https://github.com/lxqt/lxqt-qtplugin/blob/2.1.0/src/lxqtplatformtheme.cpp) · [Breeze](https://github.com/KDE/breeze/blob/v6.3.5/kdecoration/breezesettingsdata.kcfg)
+- X11 배율은 세션 전체에 적용된다. 1.25×·1.5× 외부 모니터 조합, 실기기 전력, 실제 패널의 글자 크기와 최종 시각 승인은 별도 검토 항목이다. 설치 화면 SVG는 검토 시안이며 Debian Installer의 인증·디스크 동작은 기존 설치기가 처리한다.
+
+## 디자인 v1 통합 검토 이력
 
 - d103acb 소형 로고의 접선 좌표 한 곳이 환경별 Python 재생성 시 46.97/46.98로 반올림된다. 배포 입력은 PR에 등록된 SVG 원본이며, 복사 바이트 일치를 검사한다.
 - PR #11은 LXQt와 KWin의 정적 테마 및 색 구성까지 정의한다. Control Center의 공통 컴포넌트 상세, GTK 전용 스킨과 Plymouth 전용 글꼴 최적화는 디자인 검토 범위에 남아 있다. GTK는 배포판 기본 위젯에 공식 색을 연결한다. 부팅 환경에서는 기존에 initrd에 준비한 한글 대체 글꼴을 사용한다.

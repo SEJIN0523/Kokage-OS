@@ -139,6 +139,7 @@ mkdir -p "$dir/denied"
 chmod 0700 "$dir/denied"
 settings_seen=false
 lock_wait=0
+apt_pid=
 functional_seen=false
 functional_scene=
 if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
@@ -157,7 +158,7 @@ for _attempt in $(seq 1 360); do
     fi
     if [ "$functional_seen" = false ] && [ -f "$dir/functional-result.json" ]; then
         printf 'KOKAGE_FUNCTION_RESULT %s\n' "$(base64 -w0 "$dir/functional-result.json")" > /dev/ttyS0
-        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & fi
+        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & apt_pid=$!; fi
         functional_seen=true
     fi
     for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
@@ -268,6 +269,7 @@ for _attempt in $(seq 1 360); do
                 else
                     echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0
                 fi
+                if [ -n "$apt_pid" ]; then wait "$apt_pid" || true; fi
                 if [ -f "$dir/shutdown-proof" ]; then
                     sleep 3
                     echo KOKAGE_POWEROFF_REQUESTED > /dev/ttyS0

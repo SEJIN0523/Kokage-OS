@@ -99,7 +99,7 @@ def scene(name):
         RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
     except (OSError,ValueError,subprocess.SubprocessError):pass
     (ROOT / 'functional-scene').write_text(name.replace('_', '-'))
-    time.sleep(2.5)  # Evidence time only; never part of a product startup path.
+    time.sleep(1.6)  # Guest observer polls each second, host QMP every 250 ms.
 
 
 def close():
@@ -373,14 +373,22 @@ def calculator_capture():
     calculated=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
     assert calculated=='14', calculated
     scene('calculator-result');close()
-    window=start(['screengrab'],'screengrab')
-    # Initial capture hides/re-shows the main window: refocus its preview.
-    time.sleep(3);xdo('windowactivate','--sync',window)
-    path=BASE/'user-screenshot.png'
-    dialog_after(lambda:key('ctrl+s'),'screengrab')
-    key('ctrl+a');paste(str(path));key('Return')
-    wait(path.exists)
-    wait(lambda:path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
+    # Exercise ScreenGrab's own capture and PNG writer in an isolated profile.
+    # The Qt file chooser may open on a sidebar without focusing the filename.
+    config_dir = BASE/'capture-config'
+    prefs = config_dir/'screengrab/screengrab.conf'
+    prefs.parent.mkdir(parents=True)
+    prefs.write_text(f'[Base]\ndefDir={BASE}\ndefFilename=user-screenshot\ndefImgFormat=png\n'
+                     'insDateTimeInFilename=false\nautoSave=true\nautoSaveFirst=true\n')
+    start(['env', 'XDG_CONFIG_HOME='+str(config_dir), 'screengrab', '--fullscreen'], 'screengrab')
+    def saved_capture():
+        for image in BASE.glob('user-screenshot*.png'):
+            with image.open('rb') as stream:
+                if stream.read(8) == b'\x89PNG\r\n\x1a\n':
+                    return image
+        return None
+    wait(saved_capture)
+    path = saved_capture()
     scene('capture-saved');close()
     return {'calculator_expression':'PASS: 2+3*4 = 14, copied actual application result','capture_save_png':'PASS','bytes':path.stat().st_size}
 
