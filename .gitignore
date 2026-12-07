@@ -14,3 +14,5 @@ native/kokage-control/kokage-control
 native/kokage-control/check-kit
 native/kokage-control/*.o
 native/kokage-control/*.a
+native/kokage-style/kokage.moc
+native/kokage-style/libkokage.so
