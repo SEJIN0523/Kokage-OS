@@ -38,6 +38,16 @@ def install(root):
         copy(wall, share / "backgrounds/kokage-azure" / ("azure-" + variant + ".svg"))
         copy(wall, azure / ("lock-" + variant + ".svg"))
         colors = tokens["themes"]["azure"][variant]
+        terminal = share / "qtermwidget6/color-schemes" / ("KokageAzure" + variant.title() + ".colorscheme")
+        if terminal.exists():
+            settings = configparser.ConfigParser()
+            settings.optionxform = str
+            settings.read(terminal, encoding="utf-8")
+            for role, token in (("Foreground", "text"), ("Background", "window"), ("Color0", "window"),
+                                ("Color7", "text"), ("Color0Intense", "window"), ("Color7Intense", "text")):
+                settings[role]["Color"] = ",".join(str(n) for n in bytes.fromhex(colors[token][1:]))
+            with terminal.open("w", encoding="utf-8") as stream:
+                settings.write(stream, space_around_delimiters=False)
         # PR11 has no GTK skin. Retain GTK's controls and map semantic roles.
         css = share / "themes" / name / "gtk-3.0/gtk.css"
         css.parent.mkdir(parents=True, exist_ok=True)

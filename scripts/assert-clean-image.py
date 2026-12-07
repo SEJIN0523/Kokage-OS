@@ -30,7 +30,7 @@ if (root/'usr/share/kokage/plasma-session').exists():
 if (root/'usr/share/kokage/kwin-session').exists():
     duplicates=installed & {'plasma-desktop','plasma-workspace','plasma-nm','plasma-pa','powerdevil','openbox','light-locker'}
     errors += ['Unwanted workspace/second desktop: '+name for name in sorted(duplicates)]
-    if not {'lxqt-session','lxqt-panel','kwin-x11','lightdm','i3lock','xss-lock','upower'}<=installed:
+    if not {'lxqt-session','lxqt-panel','kwin-x11','kglobalacceld','lightdm','i3lock','xss-lock','upower'}<=installed:
         errors.append('Missing LXQt/KWin/login/lock package')
     if not (root/'usr/libexec/kokage/i3lock-color').is_file():errors.append('Missing pinned i3lock-color')
 if (root/'usr/bin/kokage-notes').exists():

@@ -114,8 +114,18 @@ def close():
 def dialog_after(action,klass):
     before=mapped(klass)
     action()
-    wait(lambda:bool(mapped(klass)-before))
-    dialog=next(iter(mapped(klass)-before))
+    def new_dialog():
+        active=xdo('getactivewindow')
+        if active in mapped(klass)-before:
+            return active
+        # The LXQt file picker can be managed by a different client.
+        if klass=='screengrab' and active not in before:
+            title=xdo('getwindowname',active).casefold()
+            if '저장' in title or 'save' in title:
+                return active
+        return None
+    wait(new_dialog)
+    dialog=new_dialog()
     xdo('windowactivate','--sync',dialog)
     wait(lambda:xdo('getactivewindow')==dialog)
     return dialog
@@ -451,7 +461,14 @@ def software():
     for _ in range(3):
         windows=mapped('synaptic')
         if not windows:break
-        xdo('windowactivate','--sync',next(iter(windows)));close()
+        active=xdo('getactivewindow')
+        if active not in windows:
+            xdo('windowactivate','--sync',next(iter(windows)))
+        title=xdo('getwindowname',xdo('getactivewindow'))
+        if title in ('간단한 소개','Quick Introduction'):
+            key('Return')
+        else:
+            key('ctrl+q')
     wait(lambda:not mapped('synaptic'))
     return {'authenticated_existing_gui':'PASS','fresh_polkit_password_challenge':'PASS' if challenge else 'NOT TESTED; existing authorization reused','backend_install_remove':'separate root fixture APT_RESULT after this GUI closes'}
 

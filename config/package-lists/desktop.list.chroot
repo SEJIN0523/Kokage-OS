@@ -2,6 +2,8 @@
 # Explicit X11/LXQt baseline; APT recommends remain disabled.
 lxqt-core
 kwin-x11
+# KWin X11 registers window shortcuts through its D-Bus activated backend.
+kglobalacceld
 kwin-style-breeze
 kde-style-breeze
 libkf6config-bin
