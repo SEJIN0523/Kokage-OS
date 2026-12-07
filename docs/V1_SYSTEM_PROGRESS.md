@@ -13,12 +13,12 @@ main 병합 · 공개 배포 · 실제 디스크 변경은 사용자 승인 전 
 |---|---|---|---|---|
 | 6 | 오른쪽 Alt 한/영 | P0 | IMPLEMENTED · 단위 검사 PASS | `etc/skel/.config/fcitx5/config`, `test-v1-system.py` |
 | 12 | 온라인 업데이트 (`kokage-update`) | P0 | IMPLEMENTED · 단위 검사 PASS · VM NOT TESTED | 아래 절 |
-| 1 | 작업 표시줄 설정 백엔드 (`kokage-taskbar`) | P0 | 다음 | BACKENDS.md 3절 |
-| 11 | USB 부팅 메뉴 | P0 | 대기 | |
-| 14 | 트리플 부팅 설치 가이드 | P0 | 대기 | |
-| 9 | Lenovo 충전 보호 | P1 | 대기 | |
-| 10 | Wi-Fi 설정 | P1 | 대기 | 기존 `kokage-network` 읽기 |
-| 13 | 통합 · 회귀 · ISO | P0 | 대기 | gui-v1-final 합친 뒤 |
+| 1 | 작업 표시줄 설정 백엔드 (`kokage-taskbar`) | P0 | IMPLEMENTED · 단위 검사 PASS | 첫 패널만 줄 단위 수정, 고정 앱 그대로, lxqt-panel만 재시작 |
+| 11 | USB 부팅 메뉴 · 설치 후 부팅 메뉴 | P0 | IMPLEMENTED · 단위 검사 PASS | `0210-kokage-boot-menu.hook.binary`, `etc/grub.d/35_kokage_other_efi`, `60-kokage-multiboot.cfg` |
+| 14 | 트리플 부팅 설치 가이드 | P0 | 문서 완료 · 실기기 NOT TESTED | `docs/INSTALL_TRIPLE_BOOT_KO.md` |
+| 9 | 충전 보호 (`kokage-battery`) | P1 | IMPLEMENTED · 단위 검사 PASS · GUI 스위치 | Lenovo 보존 모드 · 충전 한도, 부팅 재적용 |
+| 10 | Wi-Fi (`kokage-network` 확장 + 설정 목록) | P1 | IMPLEMENTED · 단위 검사 PASS · GUI 목록 | 암호는 표준 입력으로만 |
+| 13 | 통합 · 회귀 · ISO | P0 | 진행 중 | 아래 "빌드 기록" |
 
 GUI 세션 담당(참고): 1 작업 표시줄 모양, 2 크기 · 아이콘, 3 테마, 4 실시간 전환, 5 배율(첫 로그인 기본값), 7 캡처, 8 화면 분할.
 해상도 · 주사율 변경과 15초 되돌리기는 Codex의 `kokage-display set/revert`가 이미 있다(RC에서 PASS).
@@ -54,10 +54,28 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 검증: `scripts/test-v1-system.py`(가짜 apt-get으로 계획 · 진행률 · 이전 버전 보관 · 설치 순서 · 설정 파일 유지 · 되돌리기 1회 · 실패 기록 · Polkit 고정 인수). 실제 VM 설치 · 실제 Debian 업데이트는 NOT TESTED.
 
+## USB 부팅 메뉴 · 설치 후 부팅 메뉴
+
+- Live USB(BIOS ISOLINUX · UEFI GRUB): "Live system (amd64)" → **Kokage OS - Try without installing**, 안전 그래픽 항목, "Start installer" → **Install Kokage OS**. 10초 대기(이전 3초 — 설치 항목을 고르기 전에 넘어감). GRUB 글꼴이 ASCII만 있어 영어 이름.
+- 설치된 GRUB: `GRUB_DISABLE_OS_PROBER=false` + `os-prober`(Windows), `35_kokage_other_efi`가 다른 디스크 ESP의 `EFI/<이름>/shimx64.efi`를 찾아 "Hiyori OS / Fedora (other disk)" 체인로드 항목. 자기 ESP · Microsoft · BOOT · 이상한 이름은 건너뜀. 대기 5초.
+- 이름: `/etc/kokage-release` "Kokage OS 1.0 (Debian 13) — LXQt + KWin", ISO 볼륨 `KOKAGE_1_0`.
+
+## 충전 보호 · Wi-Fi
+
+- `kokage-battery`: Lenovo `ideapad_acpi/conservation_mode`(약 80%, 기종에 따라 60%, 단계 선택 불가) 또는 `charge_control_end_threshold`(60/80/90/100). Polkit `org.kokage.battery`(활성 사용자 암호 없음) → `battery-helper`가 값 검사 후 기록, `/etc/kokage/battery.conf`에 저장, 일회성 `kokage-battery-restore.service`가 부팅 때 다시 적용. 지원 안 하면 "지원 안 함"만 보임.
+- `kokage-network`: SSID 중복 제거, `saved` 표시, `scan`, `connect SSID --password-stdin`(암호는 0600 임시 파일 → `nmcli --passwd-file`, 명령줄 노출 없음, 끝나면 삭제), `disconnect`, `forget`.
+- Control Center: 배터리 · 전원 페이지에 "배터리 보호" 카드, 네트워크 페이지에 Wi-Fi 목록(연결 · 끊기 · 삭제 · 암호 대화상자). 슬롯 추가 방식은 BACKENDS.md 5절.
+
+## 빌드 기록
+
+| 실행 | 커밋 | 내용 | 결과 |
+|---|---|---|---|
+| [essentials 47878303464](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878303464) | 9d6f86a | 시스템 계층 전체 빌드 + BIOS/UEFI 설치 회귀 | 진행 중 |
+| [native 47878707726](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47878707726) | (GUI 슬롯) | Control Center 빌드 · 예시 모드 격리 | 진행 중 |
+
 ## 다음 작업
 
-1. `kokage-taskbar` 백엔드 + 단위 검사
-2. USB 부팅 메뉴(Live 메뉴 한국어 · 이름 · 실기기에서 불필요한 직렬 콘솔) 점검
-3. 트리플 부팅 설치 가이드(`docs/INSTALL_TRIPLE_BOOT_KO.md`)
-4. 충전 보호(`ideapad_acpi` conservation_mode, Polkit) · Wi-Fi 백엔드 보강
-5. gui-v1-final 최신과 합친 뒤 전체 ISO 빌드 → 설치 회귀(기존 iso.yml/검증 워크플로 재사용)
+1. 빌드 · 회귀 결과 확인, 실패 원인 수정
+2. `feat/gui-v1-final`에 새 커밋이 생기면 이 브랜치로 합침(GUI 세션 작업 보존)
+3. 최종 후보: 전체 빌드 + BIOS/UEFI 설치 회귀 + 실제 세션 화면(gui-review) → SHA-256 · 문서
+4. 사용자 승인 대기: Kokage 자체 APT 저장소(공개 호스팅 · 서명 키), main 병합, 실기기 설치
