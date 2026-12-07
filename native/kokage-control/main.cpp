@@ -929,7 +929,9 @@ class Control final : public QMainWindow {
             const QSize pixels = primary->geometry().size() * primary->devicePixelRatio();
             auto *r1 = new SettingRow(QStringLiteral("해상도"), {}, value(QStringLiteral("%1 × %2").arg(pixels.width()).arg(pixels.height())));
             auto *r2 = new SettingRow(QStringLiteral("새로 고침 빈도"), {}, value(QStringLiteral("%1 Hz").arg(qRound(primary->refreshRate()))));
-            auto *r3 = new SettingRow(QStringLiteral("배율 (Xft.dpi)"), {}, value(QStringLiteral("%1%").arg(qRound(primary->logicalDotsPerInch() / 96.0 * 100))));
+            // Effective scale: Xft.dpi (logical DPI) times any Qt device pixel ratio.
+            const double effective = primary->logicalDotsPerInch() / 96.0 * primary->devicePixelRatio();
+            auto *r3 = new SettingRow(QStringLiteral("현재 배율"), {}, value(QStringLiteral("%1%").arg(qRound(effective * 100))));
             r1->setDivider(true);
             r2->setDivider(true);
             for (auto *r : {r1, r2, r3}) props->addWidget(r);
