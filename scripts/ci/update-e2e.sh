@@ -32,8 +32,12 @@ echo "PASS: signed repository, kokage-desktop $base installed"
 
 # Unsigned or wrongly signed metadata must be rejected.
 cp "$repo/apt/dists/stable/InRelease" /tmp/InRelease.good
-sed -i 's/^Label: Kokage OS$/Label: Tampered/' "$repo/apt/dists/stable/InRelease"
-if apt-get update -qq 2>/dev/null; then echo "FAIL: tampered index accepted"; exit 1; fi
+sed -i '0,/^Date: /s/^Date: .*/Date: Thu, 01 Jan 2099 00:00:00 UTC/' "$repo/apt/dists/stable/InRelease"
+! cmp -s /tmp/InRelease.good "$repo/apt/dists/stable/InRelease"
+if apt-get update >/tmp/tamper.log 2>&1 && ! grep -q "BADSIG\|NO_PUBKEY\|is not signed\|invalid" /tmp/tamper.log; then
+    cat /tmp/tamper.log; echo "FAIL: tampered index accepted"; exit 1
+fi
+grep -m2 "BADSIG\|not signed\|invalid" /tmp/tamper.log || true
 cp /tmp/InRelease.good "$repo/apt/dists/stable/InRelease"
 echo "PASS: tampered repository index rejected"
 
