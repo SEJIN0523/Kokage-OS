@@ -177,7 +177,7 @@ class Control final : public QMainWindow {
             if(error==QProcess::FailedToStart){pending.remove(id);render(id,{{"error","정보 수집기를 실행할 수 없습니다."}});process->deleteLater();}
         });
         if(id=="profiles")process->start("kokage-profile",{"status"});
-        else process->start("python3",{"/usr/lib/kokage/control-data.py",id=="storage"?"storage":id=="network"?"network":"hardware"});
+        else process->start("python3",{"/usr/lib/kokage/control-data.py",(id=="storage" || id=="network" || id=="updates") ? id : QStringLiteral("hardware")});
         timer->start(12000);
     }
 protected:
@@ -189,9 +189,20 @@ protected:
             brand->setVisible(!compact);
         }
     }
+    void updateWordmark() {
+        if (!brand) return;
+        const auto variant = palette().color(QPalette::Window).lightness() > 128 ? "light" : "dark";
+        QIcon mark(QStringLiteral("/usr/share/kokage/azure/wordmark-%1.svg").arg(variant));
+        const auto image = mark.pixmap(QSize(142, 27), devicePixelRatioF());
+        if (!image.isNull()) brand->setPixmap(image);
+        else brand->setText(tr("Kokage 설정"));
+    }
     void changeEvent(QEvent *event) override {
         QMainWindow::changeEvent(event);
-        if(event->type()==QEvent::ApplicationPaletteChange && centralWidget())KokageUi::applyAppearance(*this);
+        if(event->type()==QEvent::ApplicationPaletteChange && centralWidget()) {
+            KokageUi::applyAppearance(*this);
+            updateWordmark();
+        }
     }
     void closeEvent(QCloseEvent *event) override {
         if(changing>0) {
@@ -203,15 +214,17 @@ protected:
 public:
     explicit Control(const QString &initial) {
         const bool plasma=QFileInfo::exists("/usr/share/kokage/plasma-session");
-        setWindowTitle("Kokage 설정");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(640,440);
+        setWindowTitle("Kokage 설정");setWindowIcon(QIcon::fromTheme("preferences-system"));setMinimumSize(360,240);
         const auto available=QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(48,48);
-        resize(qMax(640,qMin(1000,available.width())),qMax(440,qMin(710,available.height())));
+        resize(qBound(360,available.width(),1000),qBound(240,available.height(),710));
         auto *central=new QWidget;central->setObjectName("settingsRoot");setCentralWidget(central);auto *outer=new QHBoxLayout(central);const int margin = KokageUi::Tokens::pageMargin;
         outer->setContentsMargins(margin, margin, margin, margin);
         outer->setSpacing(KokageUi::Tokens::sectionGap);
         auto *left = new QVBoxLayout;
         brand = label("Kokage 설정");
         KokageUi::setTextRole(*brand, KokageUi::Tokens::pageTitle);
+        brand->setAccessibleName(tr("Kokage 설정"));
+        updateWordmark();
         left->addWidget(brand);
         nav = new KokageUi::Sidebar;
         left->addWidget(nav, 1);
@@ -225,7 +238,7 @@ public:
             auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
             auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,0,12,12);layout->setSpacing(14);
             auto *heading=label(titles[i]);KokageUi::setTextRole(*heading, KokageUi::Tokens::pageTitle);layout->addWidget(heading);
-            if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network" || ids[i]=="profiles") {
+            if(ids[i]=="system" || ids[i]=="hardware" || ids[i]=="power" || ids[i]=="storage" || ids[i]=="network" || ids[i]=="profiles" || ids[i]=="updates") {
                 auto *refreshButton=new QPushButton("새로 고침 / 수집 취소");layout->addWidget(refreshButton);
                 connect(refreshButton,&QPushButton::clicked,this,[=,this]{refresh(ids[i]);});
                 dataAreas[ids[i]]=new QWidget;layout->addWidget(dataAreas[ids[i]]);

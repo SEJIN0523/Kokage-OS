@@ -22,6 +22,43 @@
 #include <QMenu>
 #include <QProcess>
 #include <QAction>
+#include <xcb/xcb.h>
+#include <cstdlib>
+#include <cstring>
+
+// EWMH struts use physical root-window pixels. Qt geometry uses logical units.
+static void reserveDock(QWidget *dock) {
+    auto *native = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    if (!native || QGuiApplication::screens().size() != 1) return;
+    auto *connection = native->connection();
+    const auto window = static_cast<xcb_window_t>(dock->winId());
+    auto *size = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, window), nullptr);
+    if (!size) return;
+    const auto root = size->root;
+    const unsigned width = size->width;
+    std::free(size);
+    auto *position = xcb_translate_coordinates_reply(connection,
+        xcb_translate_coordinates(connection, window, root, 0, 0), nullptr);
+    auto *desktop = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, root), nullptr);
+    if (position && desktop && position->dst_x >= 0 && position->dst_y >= 0 && position->dst_y < desktop->height) {
+        const uint32_t start = position->dst_x;
+        const uint32_t strut[12] = {0, 0, 0, uint32_t(desktop->height - position->dst_y),
+                                    0, 0, 0, 0, 0, 0, start, start + width - 1};
+        for (const auto *name : {"_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"}) {
+            auto *atom = xcb_intern_atom_reply(connection,
+                xcb_intern_atom(connection, false, std::strlen(name), name), nullptr);
+            if (atom) {
+                xcb_change_property(connection, XCB_PROP_MODE_REPLACE, window, atom->atom,
+                    XCB_ATOM_CARDINAL, 32, std::strcmp(name, "_NET_WM_STRUT") == 0 ? 4 : 12, strut);
+                std::free(atom);
+            }
+        }
+        xcb_flush(connection);
+    }
+    std::free(position);
+    std::free(desktop);
+}
+
 
 static QStyle *kokageBaseStyle() {
     QStyle *style=QStyleFactory::create(qEnvironmentVariable("KOKAGE_STYLE_BASE")=="Breeze"?"Breeze":"Fusion");
@@ -147,10 +184,13 @@ public:
                     auto geometry=w->geometry();
                     geometry.setWidth(desired);
                     geometry.moveLeft(screen.x()+(screen.width()-desired)/2);
-                    geometry.moveTop(screen.bottom()-geometry.height()-10+1);
+                    // LXQt owns the vertical position and the corresponding KWin work-area reservation.
                     // LXQt setPanelGeometry uses setFixedSize; geometry alone stays clamped.
                     if (w->minimumWidth()!=desired || w->maximumWidth()!=desired) w->setFixedWidth(desired);
                     if (w->geometry()!=geometry) w->setGeometry(geometry);
+                    if (settings.value("panel2/reserve-space",true).toBool()
+                        && settings.value("panel2/position").toString().compare("Bottom", Qt::CaseInsensitive)==0
+                        && !settings.value("panel2/hidable",false).toBool()) reserveDock(w);
                 }
                 QPainterPath path;
                 path.addRoundedRect(QRectF(w->rect()),12,12);

@@ -136,6 +136,7 @@ with tempfile.TemporaryDirectory() as temporary:
         name='Kokage-Azure-'+variant
         for source_dir,installed_dir in (
             (sources/'themes/icons'/name,staged/'icons'/name),
+            (sources/'themes/fcitx5'/name,staged/'fcitx5/themes'/name),
             (sources/'themes/lxqt'/name.lower(),staged/'lxqt/themes'/name.lower())):
             for source in source_dir.rglob('*'):
                 if source.is_file():assert source.read_bytes()==(installed_dir/source.relative_to(source_dir)).read_bytes()
@@ -170,6 +171,13 @@ with tempfile.TemporaryDirectory() as temporary:
     home=Path(temporary)/'fresh-home'
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('dark',home,defaults=True,backend='kwin')
+    fcitx = home/'.config/fcitx5/conf/classicui.conf'
+    assert 'Theme=Kokage-Azure-Dark' in fcitx.read_text()
+    fcitx.write_text('Theme=MyTheme\n[Other]\nValue=keep\n')
+    for factor in (1, 1.25, 1.5, 2):
+        azure.apply('light', home, scale=factor, backend='kwin')
+        assert int((home/'.config/kokage/xft-dpi').read_text()) == round(96 * factor)
+        assert fcitx.read_text() == 'Theme=MyTheme\n[Other]\nValue=keep\n'
     user_panel=home/'.config/lxqt/panel.conf'
     azure.ini(user_panel,{'panel1':{'position':'Left'},'quicklaunch':{'custom':'keep'}})
     with patch.dict('os.environ',{'DISPLAY':''}):

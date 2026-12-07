@@ -29,7 +29,7 @@ if [ -f "$bundle/cold-theme" ] || { [ -f /usr/share/kokage/design/kokage-ui-toke
     variant=$(cat "$bundle/ui-theme")
     scale=$(cat "$bundle/ui-scale")
     case "$variant" in light|dark) ;; *) exit 1 ;; esac
-    case "$scale" in 1|2) ;; *) exit 1 ;; esac
+    case "$scale" in 1|1.25|1.5|2) ;; *) exit 1 ;; esac
     runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale"
 fi
 systemctl daemon-reload

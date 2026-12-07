@@ -128,6 +128,16 @@ def storage():
     return {'volumes': result, 'note': '마운트와 안전 제거는 UDisks2/Polkit를 사용합니다. 루트·홈·시스템 볼륨은 이 화면에서 해제하지 않습니다. 느린 장치는 취소할 수 있습니다.'}
 
 
+def recovery():
+    rows = []
+    for title, args, empty in (
+            ("시스템 서비스", ["systemctl", "--failed", "--no-legend", "--plain", "--no-pager"], "실패한 서비스 없음"),
+            ("패키지 상태", ["dpkg", "--audit"], "미완료 패키지 없음")):
+        result = subprocess.run(args, capture_output=True, text=True, timeout=4)
+        rows.append((title, (result.stdout.strip() or empty) if result.returncode == 0 else "상태 조회 실패"))
+    return {"sections": [{"title": "복구 상태 확인", "rows": rows}]}
+
+
 def network():
     result = subprocess.run(['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE', 'device'],
                             capture_output=True, text=True, timeout=6)
@@ -139,7 +149,7 @@ def network():
 
 if __name__ == '__main__':
     try:
-        value = {'hardware': hardware, 'storage': storage, 'network': network}[sys.argv[1]]()
+        value = {'hardware': hardware, 'storage': storage, 'network': network, 'updates': recovery}[sys.argv[1]]()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         value = {'error': '정보를 읽을 수 없습니다. 장치 연결과 지원 상태를 확인하세요.', 'reason': type(error).__name__}
     print(json.dumps(value, ensure_ascii=False))

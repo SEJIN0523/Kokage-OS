@@ -41,7 +41,31 @@ def ini(path, updates):
     atomic(path, stream.getvalue())
 
 
+def fcitx_theme(path, name):
+    """Return updated root options; a hand-picked theme takes precedence."""
+    content = path.read_text(encoding="utf-8") if path.exists() else ""
+    lines = content.splitlines(keepends=True)
+    end = next((i for i, line in enumerate(lines) if line.lstrip().startswith("[")), len(lines))
+    managed = {}
+    for index, line in enumerate(lines[:end]):
+        key, separator, value = line.partition("=")
+        if separator and key.strip() in ("Theme", "DarkTheme"):
+            if value.strip() not in ("default", "default-dark", "Kokage-Azure-Light", "Kokage-Azure-Dark"):
+                return None
+            managed[key.strip()] = index
+    additions = []
+    for key in ("Theme", "DarkTheme"):
+        setting = f"{key}={name}\n"
+        if key in managed:
+            lines[managed[key]] = setting
+        else:
+            additions.append(setting)
+    return "".join(additions + lines)
+
+
 def apply(variant, home, defaults=False, scale=None, backend=None):
+    if scale in (1.25, 1.5) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
+        raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
     if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
         from azure_plasma import apply as apply_plasma
         return apply_plasma(variant,home,defaults,scale,SHARE,ini,atomic)
@@ -70,6 +94,11 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         files.append(config / ('kokage/xft-dpi' if kwin else 'lxqt/session.conf'))
     if kwin:
         files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
+    if kwin:
+        classicui = config / "fcitx5/conf/classicui.conf"
+        theme_settings = fcitx_theme(classicui, name)
+        if theme_settings is not None:
+            files.append(classicui)
     active_files=[path for index,path in enumerate(files) if not (kwin and index==2)]
     if not kwin:
         theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
@@ -186,6 +215,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
             ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
     if kwin:
         from azure_kwin import apply as apply_kwin
+        if theme_settings is not None:
+            atomic(classicui, theme_settings)
         apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'])
     atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
@@ -236,9 +267,11 @@ def restore(home):
 def main():
     parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
     parser.add_argument('variant', choices=('light', 'dark', 'restore'))
-    parser.add_argument('--scale', type=int, choices=(1, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
+    parser.add_argument('--scale', type=float, choices=(1, 1.25, 1.5, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.scale is not None and args.scale.is_integer():
+        args.scale = int(args.scale)
     if args.install_defaults and os.geteuid() != 0:
         parser.error('builder defaults require root')
     home = Path('/etc/skel') if args.install_defaults else Path.home()

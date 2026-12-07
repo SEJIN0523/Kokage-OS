@@ -8,7 +8,7 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools sbsigntool file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
+    mtools dosfstools squashfs-tools sbsigntool file python3 librsvg2-bin libxcb1-dev g++ pkg-config qt6-base-dev qt6-l10n-tools
 # Check explicit app names against the signed Debian index before live-build.
 for package_list in config/package-lists/*.list.chroot; do
     while IFS= read -r package; do
@@ -24,6 +24,22 @@ lb --version > /out/live-build-version.txt
 chmod +x auto/config config/hooks/live/*
 chmod 0755 config/includes.installer/usr/lib/finish-install.d/20kokage-apt-sources
 python3 scripts/stage-design.py config/includes.chroot
+# Keep Claude's sources intact. GRUB consumes PNG slices and Latin PF2 fonts.
+grub_theme=config/includes.chroot/boot/grub/themes/kokage
+mkdir -p "$grub_theme" config/includes.binary/boot/grub/themes/kokage
+sed -e 's/18%+128+40%+16/58%+144/' -e 's/18%+128+40%+32/58%+160/' \
+    -e '/^terminal-box:/d' themes/grub/kokage/theme.txt > "$grub_theme/theme.txt"
+for source in themes/grub/kokage/src/*.svg; do
+    name=$(basename "$source" .svg)
+    rsvg-convert "$source" -o "$grub_theme/$name.png"
+done
+for spec in Regular:14 Regular:16 Bold:16; do
+    face=${spec%:*}
+    size=${spec#*:}
+    grub-mkfont --range=0x20-0x7e,0xb7-0xb7 -s "$size" -o "$grub_theme/$face-$size.pf2" \
+        "config/includes.chroot/usr/share/fonts/truetype/kokage/JetBrainsMono-$face.ttf"
+done
+cp -a "$grub_theme/." config/includes.binary/boot/grub/themes/kokage/
 for variant in light dark; do
     rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"
     rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/kokage/azure/lock-$variant.svg" -o "config/includes.chroot/usr/share/kokage/azure/lock-$variant.png"
@@ -31,7 +47,7 @@ done
 # Compiler lives only in the outer builder, never the target rootfs.
 mkdir -p config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles
 /usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
-read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets xcb)"
 g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}"
 mkdir -p config/includes.chroot/usr/share/plymouth/themes/kokage
 rsvg-convert -w 96 -h 96 config/includes.chroot/usr/share/kokage/azure/logo.svg -o config/includes.chroot/usr/share/plymouth/themes/kokage/logo.png
@@ -52,6 +68,15 @@ cp chroot/etc/apt/sources.list /out/apt-sources.list
 chroot chroot dpkg-query -W 'linux-image-*' > /out/kernel-packages.tsv
 chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > /out/package-sizes.tsv
 chroot chroot dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${Depends}\t\${Pre-Depends}\t\${Recommends}\t\${db:Status-Status}\n" | awk -F '\t' '$7=="installed"{print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6}' > /out/package-dependencies.tsv
+# Inspect the shipped kernel and firmware, independently of emulated hardware.
+kernel=$(basename "$(find chroot/lib/modules/ -mindepth 1 -maxdepth 1 -type d -print -quit)")
+for module in amdgpu i915 xe iwlwifi btusb snd_hda_intel snd_sof_pci_intel_tgl nvme; do
+    chroot chroot modinfo -k "$kernel" -F filename "$module"
+done > /out/hardware-modules.txt
+for driver in radeonsi iris; do
+    test -e "chroot/usr/lib/x86_64-linux-gnu/dri/${driver}_dri.so"
+done
+find chroot/usr/lib/firmware -type f -printf '%P\n' | sort > /out/firmware-files.txt
 du -sb chroot > /out/rootfs-size.txt
 du -sb binary/live/filesystem.squashfs > /out/squashfs-size.txt
 stat -c '%s' /out/kokage-amd64.iso > /out/iso-size-bytes.txt

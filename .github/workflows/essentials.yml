@@ -60,7 +60,7 @@ jobs:
           profiles=[p for p in profiles if firmware=='both' or p['firmware']==firmware]
           visual=data.get('visual_profiles',[{'theme':'dark','scale':1},{'theme':'light','scale':2}])
           assert isinstance(visual,list) and 1<=len(visual)<=4
-          assert all(isinstance(p,dict) and set(p)=={'theme','scale'} and p['theme'] in ('light','dark') and type(p['scale']) is int and p['scale'] in (1,2) for p in visual)
+          assert all(isinstance(p,dict) and set(p)=={'theme','scale'} and p['theme'] in ('light','dark') and type(p['scale']) in (int,float) and p['scale'] in (1,1.25,1.5,2) for p in visual)
           assert len({(p['theme'],p['scale']) for p in visual})==len(visual)
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               print('scope='+data.get('scope','all'),file=out)
@@ -216,31 +216,20 @@ jobs:
           path: artifacts/candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-703b815d597234d9efdd2b421e0bf0388305ff81
-          run-id: 47738435842
-          github-token: ${{ github.token }}
-          path: artifacts/baseline
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
           name: kokage-fixture-${{ needs.build.outputs.commit }}
           run-id: ${{ needs.build.outputs.run_id }}
           github-token: ${{ github.token }}
           path: artifacts/ci-bundle
-      - name: Compare cold desktops at identical scale resolution and VM resources
+      - name: Verify candidate cold desktop at the requested session scale
         run: |
           echo '${{ needs.build.outputs.sha256 }}  artifacts/candidate/kokage-amd64.iso' | sha256sum --check -
-          echo 'acbd47654600bceae0885761a0031ace8ced4468cbf4f0c3c1cdc1ee6a011f7f  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
           echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale
           touch artifacts/ci-bundle/cold-theme
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3-pil dosfstools
-          result=0
-          for profile in baseline candidate; do
-            if ! bash scripts/run-vm-check.sh scripts/desktop-smoke.py "artifacts/$profile/kokage-amd64.iso" --memory-mib 4096 --firmware uefi --output "$(pwd)/artifacts/visual/$profile"; then result=1; fi
-          done
-          exit "$result"
+          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/candidate/kokage-amd64.iso --memory-mib 4096 --firmware uefi --output "$(pwd)/artifacts/visual/candidate"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

@@ -30,6 +30,8 @@ def install(root):
             if not (icons / old.relative_to(share / "icons" / name)).exists():
                 old.unlink()
         shutil.copytree(icons, share / "icons" / name, dirs_exist_ok=True)
+        shutil.copytree(THEMES / "fcitx5" / name, share / "fcitx5/themes" / name, dirs_exist_ok=True)
+        copy(DESIGN / "logo/wordmark" / f"kokage-lockup-{variant}.svg", azure / f"wordmark-{variant}.svg")
         lxqt = THEMES / "lxqt" / name.lower()
         shutil.copytree(lxqt, share / "lxqt/themes" / lxqt.name, dirs_exist_ok=True)
         copy(THEMES / "lxqt/palettes" / (name + ".conf"), share / "lxqt/palettes" / (name + ".conf"))
