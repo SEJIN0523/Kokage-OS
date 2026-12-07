@@ -57,5 +57,23 @@ def configure(root=Path('/')):
     return 'CONFIGURED: official signed Debian stable, updates and security repositories'
 
 
+def add_kokage_repo(root=Path('/')):
+    """Enable the signed Kokage component repository on a fresh installation."""
+    source=root/'usr/share/kokage/defaults/kokage.sources'
+    keyring=root/'usr/share/keyrings/kokage-archive-keyring.gpg'
+    target=root/'etc/apt/sources.list.d/kokage.sources'
+    if not (root/'etc/kokage-release').is_file() or not source.is_file():
+        return 'NOT APPLICABLE: development image without the Kokage repository'
+    if not keyring.is_file():
+        raise RuntimeError('Kokage repository keyring missing')
+    if target.exists():
+        return 'PRESERVED: Kokage repository already configured'
+    target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_bytes(source.read_bytes())
+    target.chmod(0o644)
+    return 'CONFIGURED: signed Kokage component repository'
+
+
 if __name__=='__main__':
     print(configure())
+    print(add_kokage_repo())

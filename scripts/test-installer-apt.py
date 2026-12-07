@@ -49,4 +49,16 @@ with tempfile.TemporaryDirectory() as folder:
     (root/'etc/apt/sources.list.d/kokage.sources').write_bytes(kokage)
     assert module.configure(root).startswith('CONFIGURED'),'kokage repo must not block Debian defaults'
     assert (root/'etc/apt/sources.list.d/kokage.sources').read_bytes()==kokage,'kokage repo kept'
-print('PASS: signed installer defaults; selected/multiline mirrors preserved; disabled and source-only entries handled; repeat safe; Kokage repo kept beside Debian defaults')
+    # Fresh installation enables the Kokage repository only when the image carries it.
+    assert module.add_kokage_repo(root).startswith('NOT APPLICABLE')
+    (root/'etc/apt/sources.list.d/kokage.sources').unlink()
+    (root/'usr/share/kokage/defaults/kokage.sources').write_bytes(kokage)
+    try:
+        module.add_kokage_repo(root); raise AssertionError('missing keyring must fail')
+    except RuntimeError:
+        pass
+    (root/'usr/share/keyrings/kokage-archive-keyring.gpg').write_bytes(b'fixture key')
+    assert module.add_kokage_repo(root).startswith('CONFIGURED')
+    assert (root/'etc/apt/sources.list.d/kokage.sources').read_bytes()==kokage
+    assert module.add_kokage_repo(root).startswith('PRESERVED')
+print('PASS: signed installer defaults; selected/multiline mirrors preserved; disabled and source-only entries handled; repeat safe; Kokage repo kept beside Debian defaults and enabled on fresh installs')

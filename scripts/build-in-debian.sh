@@ -64,9 +64,11 @@ chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,blue
 # Kokage's own files become kokage-desktop_<version>.deb so installed systems update through
 # the signed Kokage APT repository. The public key is committed; the private key never enters the build.
 if [ -f config/kokage-apt/kokage-archive-keyring.asc ]; then
-    mkdir -p config/includes.chroot/usr/share/keyrings config/includes.chroot/etc/apt/sources.list.d
+    # The source is enabled only on the installed system (finish-install → installer_apt.py):
+    # during this build the repository may not be published yet, and the live session never updates.
+    mkdir -p config/includes.chroot/usr/share/keyrings config/includes.chroot/usr/share/kokage/defaults
     gpg --batch --yes --dearmor -o config/includes.chroot/usr/share/keyrings/kokage-archive-keyring.gpg config/kokage-apt/kokage-archive-keyring.asc
-    install -m0644 config/kokage-apt/kokage.sources config/includes.chroot/etc/apt/sources.list.d/kokage.sources
+    install -m0644 config/kokage-apt/kokage.sources config/includes.chroot/usr/share/kokage/defaults/kokage.sources
     echo enabled > /out/kokage-apt-source.txt
 else
     echo 'disabled (no public key committed)' > /out/kokage-apt-source.txt
