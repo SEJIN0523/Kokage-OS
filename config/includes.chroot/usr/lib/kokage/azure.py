@@ -146,7 +146,9 @@ def taskbar_layout(name, tokens, pinned=()):
                    'reserve-space': 'true', 'hidable': 'false', 'visible-margin': 'true',
                    'animation-duration': 0, 'show-delay': 0, 'lockPanel': 'false'},
         'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
-                      'icon': f'/usr/share/icons/Kokage-Azure-{name.rsplit("-", 1)[1]}/24x24/apps/start-here-kokage.svg',
+                      # One brand mark for every theme: a theme switch never rewrites
+                      # panel.conf (LXQt plugins reload when it changes on disk).
+                      'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg',
                       'showText': 'false', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
         'quicklaunch': {'type': 'quicklaunch', 'alignment': 'Left', 'apps\\size': len(pinned)},
         # Icon-only buttons with one button per application. Pinned applications
@@ -307,9 +309,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
         panel = configparser.ConfigParser(interpolation=None, strict=False)
         panel.read(files[1], encoding='utf-8')
         previous_icon = panel.get('fancymenu', 'icon', fallback='')
-        if previous_icon in ('/usr/share/kokage/azure/logo.svg', *(
-                f'/usr/share/icons/Kokage-Azure-{v}/24x24/apps/start-here-kokage.svg' for v in ('Dark', 'Light'))):
-            ini(files[1], {'fancymenu': {'icon': f'/usr/share/icons/Kokage-Azure-{variant.title()}/24x24/apps/start-here-kokage.svg'}})
+        if previous_icon in ('/usr/share/kokage/azure/logo.svg', '/usr/share/icons/Kokage-Azure-Dark/24x24/apps/start-here-kokage.svg'):
+            ini(files[1], {'fancymenu': {'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg'}})
     if not kwin:
         ET.register_namespace('', namespace)
         theme = tree.getroot().find(f'{{{namespace}}}theme')

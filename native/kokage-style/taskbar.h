@@ -108,8 +108,11 @@ protected:
         auto *button = qobject_cast<QToolButton *>(object);
         if (!button) return false;
         if (isTaskGroup(button)) {
-            if (event->type() == QEvent::Show && button->property("kokagePinned").toBool())
-                QTimer::singleShot(0, button, [button] { if (button->property("kokagePinned").toBool()) button->hide(); });
+            if (event->type() == QEvent::Show) {
+                if (button->property("kokagePinned").toBool())
+                    QTimer::singleShot(0, button, [button] { if (button->property("kokagePinned").toBool()) button->hide(); });
+                schedule();
+            }
             if (event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildRemoved) schedule();
             return false;
         }
@@ -158,7 +161,25 @@ private:
         }
         return nullptr;
     }
+    // Re-scan the panel itself: widgets created while the style was being
+    // replaced (theme change, panel restyle) may never have been registered.
+    void rescan() {
+        for (auto *top : QApplication::topLevelWidgets()) {
+            if (!top->objectName().startsWith(QLatin1String("LXQtPanel"))) continue;
+            for (auto *button : top->findChildren<QToolButton *>()) {
+                if (isLauncher(button) && !launchers.contains(button)) { launchers << button; button->installEventFilter(this); }
+                else if (isTaskGroup(button) && !groups.contains(button)) {
+                    groups << button;
+                    button->installEventFilter(this);
+                    connect(button, &QAbstractButton::toggled, this, [this] { schedule(); });
+                    for (auto *popup : button->findChildren<QWidget *>())
+                        if (popup->inherits("LXQtGroupPopup")) popup->installEventFilter(this);
+                }
+            }
+        }
+    }
     void refresh() {
+        rescan();
         launchers.removeAll(nullptr);
         groups.removeAll(nullptr);
         QSet<QToolButton *> pinned;
