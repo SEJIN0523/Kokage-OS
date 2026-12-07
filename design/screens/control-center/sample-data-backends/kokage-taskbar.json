@@ -1,0 +1,4 @@
+{"position": "bottom", "size": "medium", "icon_size": 28, "spacing": "normal", "autohide": false,
+ "pinned": ["/usr/share/applications/kokage-files.desktop", "/usr/share/applications/firefox-esr.desktop",
+            "/usr/share/applications/qterminal.desktop", "/usr/share/applications/kokage-notes.desktop",
+            "/usr/share/applications/kokage-control.desktop"]}

@@ -13,6 +13,7 @@
 #include "x11.h"
 
 #include <QApplication>
+#include <cstdio>
 #include <QClipboard>
 #include <QCommandLineParser>
 #include <QDateTime>
@@ -616,7 +617,7 @@ int main(int argc, char **argv) {
     QApplication::setDesktopFileName(QStringLiteral("kokage-capture"));
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Kokage 화면 캡처"));
-    parser.addHelpOption();
+    const QCommandLineOption helpOption = parser.addHelpOption();
     QCommandLineOption modeOption(QStringLiteral("mode"), QStringLiteral("region | window | full | active"), QStringLiteral("mode"), QStringLiteral("region"));
     QCommandLineOption delayOption(QStringLiteral("delay"), QStringLiteral("초 단위 지연"), QStringLiteral("seconds"), QStringLiteral("0"));
     QCommandLineOption editorOption(QStringLiteral("editor"), QStringLiteral("편집 창부터 엽니다"));
@@ -624,7 +625,15 @@ int main(int argc, char **argv) {
     QCommandLineOption renderOption(QStringLiteral("render"), QStringLiteral("예시 모드 화면을 PNG로 그리고 끝냅니다(검토용)"), QStringLiteral("file"));
     QCommandLineOption toolOption(QStringLiteral("render-edits"), QStringLiteral("검토용 표시 몇 개를 그립니다"));
     parser.addOptions({modeOption, delayOption, editorOption, sampleOption, renderOption, toolOption});
-    parser.process(app);
+    // parse() + normal return instead of process(): no exit() from inside Qt.
+    if (!parser.parse(QCoreApplication::arguments())) {
+        fprintf(stderr, "%s\n", qPrintable(parser.errorText()));
+        return 2;
+    }
+    if (parser.isSet(helpOption)) {
+        printf("%s", qPrintable(parser.helpText()));
+        return 0;
+    }
     sampleImage = parser.value(sampleOption);
     const QString modeName = parser.value(modeOption);
     const Mode mode = modeName == QLatin1String("window") ? Mode::Window : modeName == QLatin1String("full") ? Mode::Full : Mode::Region;

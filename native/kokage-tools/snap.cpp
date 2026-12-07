@@ -14,6 +14,7 @@
 #include "x11.h"
 
 #include <QApplication>
+#include <cstdio>
 #include <QCommandLineParser>
 #include <QCursor>
 #include <QHBoxLayout>
@@ -178,12 +179,20 @@ int main(int argc, char **argv) {
     QApplication::setDesktopFileName(QStringLiteral("kokage-snap"));
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Kokage 화면 분할"));
-    parser.addHelpOption();
+    const QCommandLineOption helpOption = parser.addHelpOption();
     QCommandLineOption sampleOption(QStringLiteral("sample"), QStringLiteral("창을 옮기지 않는 예시 모드"));
     QCommandLineOption applyOption(QStringLiteral("apply"), QStringLiteral("레이아웃:칸 (예: 0:0)"), QStringLiteral("layout:zone"));
     parser.addOption(sampleOption);
     parser.addOption(applyOption);
-    parser.process(app);
+    // parse() + normal return instead of process(): no exit() from inside Qt.
+    if (!parser.parse(QCoreApplication::arguments())) {
+        fprintf(stderr, "%s\n", qPrintable(parser.errorText()));
+        return 2;
+    }
+    if (parser.isSet(helpOption)) {
+        printf("%s", qPrintable(parser.helpText()));
+        return 0;
+    }
     const bool sample = parser.isSet(sampleOption);
     xcb_window_t target = 0;
     if (!sample) {

@@ -2,6 +2,8 @@
 // Authentication, storage, power and package operations stay with the existing
 // system tools (UDisks2/Polkit, kokage-profile, kokage-azure, APT front ends).
 // Collectors run only when a page is shown or refreshed; nothing polls.
+#include <QSettings>
+#include <QStandardPaths>
 #include <QtWidgets>
 #include "kit.h"
 #include "widgets.h"
@@ -256,7 +258,8 @@ class Control final : public QMainWindow {
     // shows real controls only when the command exists; otherwise only the
     // existing LXQt/PipeWire tool row, labelled as such.
     const QHash<QString, QString> backendPrograms{{"display", "kokage-display"}, {"audio", "kokage-audio"},
-                                                  {"input", "kokage-input"}, {"power", "kokage-power"}};
+                                                  {"input", "kokage-input"}, {"power", "kokage-power"},
+                                                  {"appearance", "kokage-taskbar"}};
     QHash<QString, Area *> backendAreas;
     // Sample-data and capture runs are read-only previews: every command that
     // could change the system (or launch a tool) is refused before it starts.
@@ -888,6 +891,17 @@ class Control final : public QMainWindow {
                     backendSet(id, {"set", QStringLiteral("touchpad.natural_scroll=%1").arg(on ? "true" : "false")}, QStringLiteral("스크롤 방향을 바꿨습니다")); })));
             }
             area->box->addWidget(touch);
+        } else if (id == "appearance") {
+            auto *card = new Card(QStringLiteral("작업 표시줄"), QStringLiteral("바꾸면 작업 표시줄만 다시 그립니다"));
+            auto setKey = [this, id](const QString &key) { return [this, id, key](QString v) { backendSet(id, {"set", key + QLatin1Char('=') + v}, QStringLiteral("작업 표시줄을 바꿨습니다")); }; };
+            card->addRow(new SettingRow(QStringLiteral("위치"), {}, choice({{"bottom", "아래"}, {"top", "위"}, {"left", "왼쪽"}, {"right", "오른쪽"}}, data["position"].toString("bottom"), setKey("position"))));
+            card->addRow(new SettingRow(QStringLiteral("크기"), QStringLiteral("작업 표시줄 높이"), choice({{"small", "작게 (40px)"}, {"medium", "보통 (48px)"}, {"large", "크게 (56px)"}}, data["size"].toString("medium"), setKey("size"))));
+            card->addRow(new SettingRow(QStringLiteral("앱 아이콘"), {}, choice({{"24", "24px"}, {"28", "28px"}, {"32", "32px"}}, QString::number(data["icon_size"].toInt(28)), setKey("icon_size"))));
+            card->addRow(new SettingRow(QStringLiteral("아이콘 간격"), {}, choice({{"compact", "좁게"}, {"normal", "보통"}, {"wide", "넓게"}}, data["spacing"].toString("normal"), setKey("spacing"))));
+            card->addRow(new SettingRow(QStringLiteral("자동 숨김"), QStringLiteral("창이 작업 표시줄에 닿으면 숨깁니다"), liveSwitch(data["autohide"].toBool(), [this, id](bool on) {
+                backendSet(id, {"set", QStringLiteral("autohide=%1").arg(on ? "true" : "false")}, on ? QStringLiteral("자동 숨김을 켰습니다") : QStringLiteral("자동 숨김을 껐습니다")); })));
+            card->addRow(new SettingRow(QStringLiteral("고정 앱"), QStringLiteral("%1개 · 아이콘을 오른쪽 클릭해 고정 해제").arg(data["pinned"].toArray().size()), new QWidget));
+            area->box->addWidget(card);
         } else if (id == "power") {
             auto *card = new Card(QStringLiteral("절전 · 잠금"));
             const QList<QPair<QString, QString>> minutes{{"60", "1분"}, {"120", "2분"}, {"300", "5분"}, {"600", "10분"}, {"900", "15분"}, {"1800", "30분"}, {"0", "안 함"}};
@@ -1241,7 +1255,26 @@ class Control final : public QMainWindow {
         connect(scale, &QPushButton::clicked, this, [this] { nav->setCurrentIndex(ids.indexOf("display")); pages->setCurrentIndex(ids.indexOf("display")); });
         more->addRow(new SettingRow(QStringLiteral("화면 배율"), QStringLiteral("디스플레이 페이지로 옮겼습니다"), scale));
         page->content()->addWidget(more);
-        page->content()->addWidget(note(QStringLiteral("로그인 화면은 시스템 기본 Azure Dark를 사용합니다. OLED의 전력 효과는 실제 노트북에서 따로 측정해야 합니다.")));
+        // Taskbar: real controls only through kokage-taskbar (BACKENDS.md §3).
+        // Without it, the current layout is shown read-only, labelled as such.
+        addBackendArea("appearance", page->content());
+        if (!backendAvailable("appearance")) {
+            auto *bar = new Card(QStringLiteral("작업 표시줄"), QStringLiteral("현재 설정 (읽기 전용)"));
+            QSettings panel(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/lxqt/panel.conf"), QSettings::IniFormat);
+            const QString first = panel.value(QStringLiteral("General/panels")).toString().section(QLatin1Char(','), 0, 0).trimmed();
+            const QString position = panel.value(first + QStringLiteral("/position"), QStringLiteral("Bottom")).toString();
+            const int pinned = panel.value(QStringLiteral("quicklaunch/apps/size"), 0).toInt();
+            auto *facts = new PropertyList;
+            facts->addRow(QStringLiteral("위치"), position.compare(QLatin1String("Top"), Qt::CaseInsensitive) == 0 ? QStringLiteral("위") : QStringLiteral("아래"));
+            facts->addRow(QStringLiteral("높이 · 아이콘"), QStringLiteral("%1px · %2px").arg(panel.value(first + QStringLiteral("/panelSize"), 48).toInt())
+                                                                          .arg(panel.value(first + QStringLiteral("/iconSize"), 28).toInt()));
+            facts->addRow(QStringLiteral("자동 숨김"), panel.value(first + QStringLiteral("/hidable"), false).toBool() ? QStringLiteral("켜짐") : QStringLiteral("꺼짐"));
+            facts->addRow(QStringLiteral("고정 앱"), QStringLiteral("%1개 · 아이콘을 오른쪽 클릭해 고정 해제").arg(pinned));
+            bar->body()->addWidget(facts);
+            bar->body()->addWidget(note(QStringLiteral("크기 · 위치 · 자동 숨김 · 아이콘 크기와 간격의 직접 조절은 아직 연결되지 않았습니다. 지금은 작업 표시줄을 오른쪽 클릭 → ‘패널 설정’에서 바꿀 수 있습니다.")));
+            page->content()->addWidget(bar);
+        }
+        page->content()->addWidget(note(QStringLiteral("색 모드는 열린 Kokage·LXQt 앱에 바로 적용됩니다. Firefox 같은 GTK 앱과 QTerminal의 글자 색은 다시 열면 바뀝니다. OLED의 전력 효과는 실제 노트북에서 따로 측정해야 합니다.")));
         page->finish();
     }
 
@@ -1252,9 +1285,10 @@ class Control final : public QMainWindow {
                                          {"사진 · LXImage-Qt", "lximage-qt", "image"}, {"PDF · qpdfview", "qpdfview", "file"},
                                          {"압축 · LXQt Archiver", "lxqt-archiver", "package"}, {"터미널 · QTerminal", "qterminal", "terminal"},
                                          {"웹 · Firefox ESR", "firefox-esr", "globe"}, {"계산기 · Qalculate!", "qalculate-qt", "grid"},
-                                         {"화면 캡처 · ScreenGrab", "screengrab", "image"}, {"동영상 · mpv", "mpv", "video"}};
+                                         {"화면 캡처 · Kokage 캡처", "kokage-capture", "camera"}, {"동영상 · mpv", "mpv", "video"}};
         for (const auto &app : apps) {
-            const QStringList args = app[1] == "mpv" ? QStringList{"--player-operation-mode=pseudo-gui"} : QStringList{};
+            const QStringList args = app[1] == "mpv" ? QStringList{"--player-operation-mode=pseudo-gui"}
+                                   : app[1] == "kokage-capture" ? QStringList{"--editor"} : QStringList{};
             auto *row = new SettingRow(app[0], app[1], tool(QStringLiteral("열기"), app[1], args, Variant::Secondary, {}));
             if (!available(app[1])) row->setDescription(QStringLiteral("설치되지 않음"));
             card->addRow(row);

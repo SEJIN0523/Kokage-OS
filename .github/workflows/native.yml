@@ -38,13 +38,13 @@ jobs:
           mkdir -p "$stub"
           for command in kokage-azure kokage-profile udisksctl nm-connection-editor blueman-manager lxqt-config-monitor \
               lxqt-config-brightness pavucontrol-qt lxqt-config-input fcitx5-config-qt lxqt-config-appearance \
-              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files firefox-esr mpv systemctl apt passwd; do
+              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files kokage-capture firefox-esr mpv systemctl apt passwd; do
             printf '#!/bin/sh\necho "$0 $*" >> %s/EXECUTED\n' "$stub" > "$stub/$command"
             chmod +x "$stub/$command"
           done
           PATH="$stub:$PATH" QT_QPA_PLATFORM=offscreen timeout 60 native/kokage-control/kokage-control \
             --sample-data design/screens/control-center/sample-data --sandbox-check
-          for command in kokage-display kokage-audio kokage-input kokage-power; do cp "$stub/kokage-azure" "$stub/$command"; done
+          for command in kokage-display kokage-audio kokage-input kokage-power kokage-taskbar; do cp "$stub/kokage-azure" "$stub/$command"; done
           PATH="$stub:$PATH" QT_QPA_PLATFORM=offscreen timeout 60 native/kokage-control/kokage-control \
             --sample-data design/screens/control-center/sample-data-backends --sandbox-check
           test ! -e "$stub/EXECUTED"
