@@ -236,3 +236,9 @@ Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으
 사용자 승인 PR8/3abaece 기능 기준선을 보존한 feat/personal-preview-finish 브랜치에서 진행한다. 첨부 Light/Dark 원본은 JPEG 인코딩의 원본 바이트로 design/reference에 보존하고 해시 검사했다. 기존 도식 SVG/둥근 사각형 검은 선 아이콘은 불합격으로 분리했다. 원본 로고 실루엣·색면 폴더·짙은 터미널·기어·사진·음악 SVG를 제작해 원본 확대/16·24·32·48px/Light·Dark 비교 시트를 제품 적용 전에 제출했다(80beae6). 검토안은 원본 SVG 바이트를 그대로 복사하는 후처리로 개발 후보에 반영하며 최종 디자인 승인은 별도다. 이전 타일 앱 아이콘은 런타임에서 제거하고 나머지 시스템 아이콘은 기존 Breeze를 상속한다. Firefox ESR/Pretendard 유지.
 
 Control Center의 명확한 사용 중/기기 추천 배지·선택 배경, 글자/간격·스크롤바, 표준 Breeze 작은 그림자/큰 버튼·제목 글꼴, 도크 간격 및 FrameSvg 활성 표시를 구현했다. LightDM 입력창·로고 종횡비·버튼 여백을 정리했다. 잠금은 stock QML의 clockShadow 표시 속성 네 개만 수정하고 PAM/인증/타이머/세션 코드는 유지한다. APT 업데이트 시 인식된 동일 표시 블록에만 재적용하고 알 수 없는 새 버전은 Debian 원본을 유지한다. 표시 외 바이트 보존·중복 적용·미지원 버전 fallback fixture PASS. Plymouth 일반 상태의 String 메서드 호출을 수정했고 실제 부팅/한국어 표시 검증은 후속이다. 디자인·보안 VM 검증 이전 상태는 IMPLEMENTED이며 native 컴파일부터 확인한다.
+
+## 사용자 지시에 따른 Plasma 안전 보존 / LXQt+KWin 전환
+
+Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. 원본 보존 fd1718f·SVG 비교80beae6·UI/자산dad3bbd와 이후 initrd 글꼴/부팅 UI 재사용 조립 지원 코드를 현재 Plasma 브랜치에 모두 보존한다. 후자의 initrd 변경은 소스만 작성됐고 Linux 빌드/VM 검증은 아직 NOT TESTED이며 새 Plasma ISO를 실행하지 않는다. 검증된3abaece ISO/태그·PR8 성공 및 원본 디자인 자산/이전 LXQt source·ISO는 그대로 유지한다.
+
+최신 사용자 선택은 Debian13 LXQt+KWin+GPU 컴포지팅이다. 별도 브랜치에서 검증된 e6fb37c LXQt 패키지/세션/잠금 구성을 출발점으로 사용하고 최신 Files/Control/System Profiles/기본 앱·원본 기반 SVG를 결합한다. Plasma Workspace/중복 DE를 탑재하지 않는다. 본격 하드웨어 전력 정책과 추가 경량화는 실기기 평가 이후다. 권장 idle RAM600~800MiB는 절대 제한이 아니다. 기존 인증/PAM 및 사용자 데이터 보호, main/Release/실기기 파티션 변경 보류를 유지한다.

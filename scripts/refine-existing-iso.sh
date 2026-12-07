@@ -4,9 +4,10 @@ set -euo pipefail
 repo=$(pwd)
 base=${KOKAGE_BASE_COMMIT:?}
 [[ $base =~ ^[0-9a-f]{40}$ && ${KOKAGE_BASE_HASH:?} =~ ^[0-9a-f]{64}$ && ${KOKAGE_BASE_RUN:?} =~ ^[0-9]+$ ]]
-# This path reuses all packages, boot files and installer. Rebuild only native style/assets.
+# Reuse packages/kernel/installer. Rebuild native code only when changed, and
+# explicitly refresh the Live initrd only for the reviewed boot UI/font assets.
 git merge-base --is-ancestor "$base" HEAD
-git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.installer config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0100-kokage.hook.chroot config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c
+git diff --exit-code "$base" HEAD -- auto config/package-lists config/includes.installer config/includes.chroot/usr/share/plymouth config/includes.chroot/etc/default/grub.d config/hooks/live/0100-kokage.hook.chroot config/hooks/live/0450-kokage-boot.hook.chroot scripts/ci-build.sh scripts/ci/gui-probe.cpp scripts/ci/gtk-probe.c ':(exclude)config/includes.chroot/usr/share/plymouth/themes/kokage/kokage.script'
 # Permit only explicit wallpaper raster-size refinements in the full recipe.
 # Every other builder change still requires a full build rather than silent reuse.
 python3 - <<'PY'
@@ -39,6 +40,13 @@ trap cleanup EXIT
 mount -o loop,ro "$repo/artifacts/base/kokage-amd64.iso" "$point"
 unsquashfs -s "$point/live/filesystem.squashfs" > "$out/base-squashfs.txt"
 unsquashfs -d "$root" "$point/live/filesystem.squashfs"
+# Copy overlays cannot remove retired assets. Prune only explicitly deleted
+# generated SVGs inside the three icon themes, never arbitrary rootfs files.
+while IFS= read -r -d '' retired; do
+    [[ $retired =~ ^config/includes.chroot/usr/share/icons/Kokage-Azure(-Light|-Dark)?/scalable/(apps|places|devices|mimetypes)/[A-Za-z0-9_.-]+\.svg$ ]]
+    rm -f -- "$root/${retired#config/includes.chroot/}"
+    printf '%s\n' "$retired" >> "$out/retired-icon-assets.txt"
+done < <(git diff --name-only -z --diff-filter=D "$base" HEAD -- config/includes.chroot)
 cp -a config/includes.chroot/. "$root/"
 if git diff --quiet "$base" HEAD -- native scripts/build-native-style.sh scripts/build-control.sh; then
     if [[ -f artifacts/base-build/style-builder-packages.tsv ]]; then
@@ -91,6 +99,33 @@ for variant in light dark; do
     rsvg-convert -w 3840 -h 2400 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"
 done
 chroot "$root" /bin/sh -s < config/hooks/live/0400-kokage-tools.hook.chroot
+chroot "$root" python3 /usr/lib/kokage/refresh-breeze-display.py --require > "$out/breeze-display.json"
+boot_ui=false
+if ! git diff --quiet "$base" HEAD -- config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/kokage/azure/logo.svg config/includes.chroot/etc/initramfs-tools/hooks; then
+    boot_ui=true
+    rsvg-convert -w 96 -h 96 "$root/usr/share/kokage/azure/logo.svg" -o "$root/usr/share/plymouth/themes/kokage/logo.png"
+    mapfile -t kernels < <(find "$root/lib/modules" -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
+    [[ ${#kernels[@]} == 1 && ${kernels[0]} == *amd64 ]]
+    chmod 0755 "$root/etc/initramfs-tools/hooks/kokage-fonts"
+    mount -t proc proc "$root/proc"
+    mount --rbind /sys "$root/sys"; mount --make-rslave "$root/sys"
+    mount --rbind /dev "$root/dev"; mount --make-rslave "$root/dev"
+    mode=-c
+    if [[ -f "$root/boot/initrd.img-${kernels[0]}" ]]; then mode=-u; fi
+    # Generic Live image: never autodetect the runner's swap as a resume device.
+    resume_config="$root/etc/initramfs-tools/conf.d/zzzz-kokage-build-resume"
+    [[ ! -e $resume_config ]]
+    mkdir -p "$(dirname "$resume_config")"
+    printf 'RESUME=none\n' > "$resume_config"
+    chroot "$root" /usr/bin/env HOME=/root RESUME=none update-initramfs "$mode" -k "${kernels[0]}" > "$out/initrd-refresh.log" 2>&1
+    rm -f -- "$resume_config"
+    cp "$root/boot/initrd.img-${kernels[0]}" "$scratch/initrd.img"
+    chroot "$root" lsinitramfs "/boot/initrd.img-${kernels[0]}" > "$out/initrd-contents.txt"
+    grep -q 'fonts/truetype/kokage/PretendardVariable.ttf' "$out/initrd-contents.txt"
+    grep -q 'plymouth/themes/kokage/kokage.script' "$out/initrd-contents.txt"
+    while IFS= read -r target; do umount "$target"; done < <(findmnt --raw --noheadings --output TARGET | awk -v base="$root/" 'index($0,base)==1' | sort -r)
+    printf 'boot_ui=refreshed\nkernel=%s\ninstaller=unchanged\nresume_build_autodetection=disabled\n' "${kernels[0]}" > "$out/boot-ui.txt"
+fi
 python3 scripts/assert-clean-image.py "$root" > "$out/iso-safety.json"
 chroot "$root" dpkg-query -W -f="\${Package}\t\${Version}\t\${Installed-Size}\t\${db:Status-Status}\n" | awk -F '\t' '$4=="installed"{print $1 "\t" $2 "\t" $3}' > "$out/package-sizes.tsv"
 cmp artifacts/base-build/package-sizes.tsv "$out/package-sizes.tsv"
@@ -103,6 +138,10 @@ block=$(awk '/^Block size /{print $3}' "$out/base-squashfs.txt")
 mksquashfs "$root" "$scratch/filesystem.squashfs" -noappend -comp "$compression" -b "$block" -processors 2
 maps=(-map "$scratch/filesystem.squashfs" /live/filesystem.squashfs)
 replacements=(live/filesystem.squashfs "$scratch/filesystem.squashfs")
+if [[ $boot_ui == true ]]; then
+    maps+=(-map "$scratch/initrd.img" /live/initrd.img)
+    replacements+=(live/initrd.img "$scratch/initrd.img")
+fi
 if [[ -f "$point/live/filesystem.size" ]]; then
     cut -f1 "$out/rootfs-size.txt" > "$scratch/filesystem.size"
     maps+=(-map "$scratch/filesystem.size" /live/filesystem.size)

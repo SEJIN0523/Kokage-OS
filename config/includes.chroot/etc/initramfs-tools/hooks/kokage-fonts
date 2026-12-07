@@ -1,0 +1,16 @@
+#!/bin/sh
+# Korean boot text uses the same installed font, with no network or daemon.
+set -eu
+case "${1:-}" in prereqs) exit 0 ;; esac
+# shellcheck source=/dev/null
+. /usr/share/initramfs-tools/hook-functions
+for kokage_font_asset in \
+    /usr/share/fonts/truetype/kokage/PretendardVariable.ttf \
+    /usr/share/fonts/truetype/kokage/JetBrainsMono-Regular.ttf \
+    /etc/fonts/fonts.conf \
+    /etc/fonts/conf.d/60-kokage-fonts.conf \
+    /etc/fonts/conf.d/65-kokage-korean.conf; do
+    if [ -r "$kokage_font_asset" ]; then
+        copy_file config "$kokage_font_asset" || test -e "$DESTDIR$kokage_font_asset"
+    fi
+done
