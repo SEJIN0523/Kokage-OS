@@ -75,6 +75,39 @@ if len(sys.argv)==3 and sys.argv[1]=='--wait-window':
     raise SystemExit(0 if ready else 1)
 
 
+# A notification can disappear between enumerating clients and reading WM_CLASS.
+class XError(c.Structure):
+    _fields_ = [("type", c.c_int), ("display", ptr), ("resource", ulong), ("serial", ulong),
+                ("code", c.c_ubyte), ("request", c.c_ubyte), ("minor", c.c_ubyte)]
+
+ErrorHandler = c.CFUNCTYPE(c.c_int, ptr, c.POINTER(XError))
+@ErrorHandler
+def xerror(connection, event):
+    if event.contents.code != 3:  # BadWindow is the expected close race.
+        print(f"X11 request {event.contents.request}: error {event.contents.code}", file=sys.stderr)
+    return 0
+
+x.XSetErrorHandler.argtypes = [ErrorHandler]
+x.XSetErrorHandler(xerror)
+x.XGetClassHint.argtypes = [ptr, ulong, c.c_void_p]
+class ClassHint(c.Structure):
+    _fields_ = [("instance", ptr), ("name", ptr)]
+
+def app_windows(app):
+    result = set()
+    for window in windows():
+        hint = ClassHint()
+        if x.XGetClassHint(display, window, c.byref(hint)):
+            try:
+                if any(field and c.string_at(field).decode(errors="replace").lower() == app
+                       for field in (hint.name, hint.instance)):
+                    result.add(window)
+            finally:
+                if hint.name: x.XFree(hint.name)
+                if hint.instance: x.XFree(hint.instance)
+    return result
+
+
 class Message(c.Structure):
     _fields_ = [('type', c.c_int), ('serial', ulong), ('send_event', c.c_int), ('display', ptr),
                 ('window', ulong), ('message_type', ulong), ('format', c.c_int), ('data', c.c_long * 5)]
@@ -92,12 +125,12 @@ try:
     for app, command in commands:
         values = []
         for _ in range(3):
-            before = windows()
+            before = app_windows(app)
             start = time.monotonic()
             process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             new = set()
             while time.monotonic() - start < 15:
-                new = windows() - before
+                new = app_windows(app) - before
                 if new:
                     break
                 time.sleep(0.01)
@@ -117,7 +150,7 @@ try:
                 process.terminate()
                 process.wait(timeout=3)
             time.sleep(1)
-            if windows() - before:
+            if app_windows(app) - before:
                 raise RuntimeError(f'{app}: window did not close normally')
         results[app] = {'managed_window_ms': values, 'median_ms': statistics.median(values),
                         'scope': 'first observed + 2 warm launches; caches not dropped; not content-render time'}
