@@ -1,0 +1,71 @@
+name: RC backend and session cost
+on:
+  push:
+    branches: [feat/personal-v1-rc]
+    paths: [.ci/rc-review.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light]
+        scale: [1, 1.5]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: image
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess
+          data=json.loads(pathlib.Path('.ci/rc-review.json').read_text())
+          run,commit=data['run'],data['commit']
+          assert isinstance(run,int) and run>0 and re.fullmatch('[0-9a-f]{40}',commit)
+          subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],check=True)
+          subprocess.run(['git','diff','--exit-code',commit,'HEAD','--','auto','config','native','themes','design','scripts/build-in-debian.sh','scripts/build-power-package.sh','scripts/packaging'],check=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'run={run}\ncommit={commit}',file=out)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ steps.image.outputs.commit }}
+          run-id: ${{ steps.image.outputs.run }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-fixture-${{ steps.image.outputs.commit }}
+          run-id: ${{ steps.image.outputs.run }}
+          github-token: ${{ github.token }}
+          path: artifacts/fixture
+      - name: Prepare CI-only review bundle
+        run: |
+          (cd artifacts && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check -)
+          echo "ISO SHA256SUMS:"; cat artifacts/SHA256SUMS; ls -l artifacts/kokage-amd64.iso
+          bundle=artifacts/bundle
+          mkdir -p "$bundle"
+          touch "$bundle/rc-review"
+          cp scripts/ci/rc-backends.py "$bundle/"
+          cp scripts/gui-review/* scripts/ci/panel-geometry.py "$bundle/"
+          cp -a artifacts/fixture/tools artifacts/fixture/xrandr "$bundle/"
+          echo '${{ matrix.theme }}' > "$bundle/ui-theme"
+          echo '${{ matrix.scale }}' > "$bundle/ui-scale"
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils xorriso python3-pil
+      - name: Screenshot every surface in the real session
+        run: |
+          cd scripts
+          if [[ -c /dev/kvm ]]; then sudo chmod 0666 /dev/kvm; fi
+          python3 gui-review.py ../artifacts/kokage-amd64.iso --bundle ../artifacts/bundle \
+            --output "$RUNNER_TEMP/review" --tag 'rc-${{ matrix.theme }}-${{ matrix.scale }}x'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rc-${{ matrix.theme }}-${{ matrix.scale }}x
+          path: ${{ runner.temp }}/review
+          retention-days: 3

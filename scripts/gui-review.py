@@ -136,6 +136,11 @@ def main():
     for path in sorted(out.glob(f"{args.tag}-*.png")):
         emit(path.stem, path)
     print(f"scenes: {' '.join(seen) or 'none'}")
+    if (args.bundle / "rc-review").exists():
+        transcript=(out / "scenes.log").read_text(errors="replace")
+        expected="KOKAGE_RC_PASS" if (args.bundle/"ui-scale").read_text().strip()=="1" else "KOKAGE_RC_GUI_ONLY"
+        passed=expected in transcript and all("control-"+page in seen for page in ("audio","display","power","input"))
+        raise SystemExit(0 if passed else 1)
     raise SystemExit(0 if len(seen) >= 5 else 1)
 
 
