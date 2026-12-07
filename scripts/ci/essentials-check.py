@@ -149,9 +149,18 @@ def navigate(path):
     key('ctrl+a')
     # Preserve file-copy MIME clipboard while editing the ASCII test path.
     assert str(path).isascii()
-    xdo('type','--clearmodifiers','--delay','25',str(path))
+    xdo('type','--clearmodifiers','--delay','40',str(path))
     key('Return')
     time.sleep(.6)
+    # UEFI 2x (2026-12-08): synthetic typing was once delivered out of order through
+    # the input method ("/tmp" became "/mtp") and the file manager showed "오류"
+    # (no such folder). Close that dialog and type the path once more.
+    active=active_window()
+    if active and xdo('getwindowname',active)=='오류':
+        key('Return');time.sleep(.3)
+        key('ctrl+l');key('ctrl+a')
+        xdo('type','--clearmodifiers','--delay','60',str(path))
+        key('Return');time.sleep(.6)
 
 
 def notes():

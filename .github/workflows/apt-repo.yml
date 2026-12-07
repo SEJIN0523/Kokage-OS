@@ -139,3 +139,23 @@ jobs:
           git -c user.name="Kokage OS" -c user.email="noreply@users.noreply.github.com" commit --quiet -m "apt: publish $(ls ../debs | tr '\n' ' ')" || { echo "변경 없음"; exit 0; }
           git push --quiet origin gh-pages
           echo "게시 완료: https://sejin0523.github.io/Kokage-OS/apt"
+      - name: Verify the live repository like an installed system (signature, version)
+        env:
+          VERSION_FILE: debs
+        run: |
+          want=$(dpkg-deb -f debs/kokage-desktop_*_amd64.deb Version)
+          for i in $(seq 1 30); do
+            if curl -fsS https://sejin0523.github.io/Kokage-OS/apt/dists/stable/InRelease | grep -q "kokage-desktop\|SHA256"; then
+              curl -fsS https://sejin0523.github.io/Kokage-OS/apt/dists/stable/main/binary-amd64/Packages | grep -q "^Version: $want$" && break
+            fi
+            sleep 20
+          done
+          docker run --rm -v "$PWD/src:/src:ro" debian:trixie bash -c "
+            set -e
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends gnupg ca-certificates >/dev/null
+            gpg --dearmor -o /usr/share/keyrings/kokage-archive-keyring.gpg /src/config/kokage-apt/kokage-archive-keyring.asc
+            cp /src/config/kokage-apt/kokage.sources /etc/apt/sources.list.d/kokage.sources
+            apt-get update 2>&1 | grep -i 'sejin0523' 
+            apt-cache policy kokage-desktop | tee /tmp/policy
+            grep -q 'Candidate: $want' /tmp/policy
+            echo KOKAGE_LIVE_REPO_PASS"

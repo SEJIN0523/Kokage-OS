@@ -106,7 +106,7 @@ jobs:
             artifacts/*.iso
             artifacts/SHA256SUMS
           compression-level: 0
-          retention-days: 1
+          retention-days: 7
       - name: Preserve CI-only fixture
         if: inputs.reuse_run_id == '' && steps.request.outputs.reuse_run_id == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
