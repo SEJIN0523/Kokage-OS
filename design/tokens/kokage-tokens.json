@@ -1,0 +1,108 @@
+{
+  "$schema_note": "Kokage OS 디자인 토큰 — 색/글꼴/간격/로고 작도의 단일 원본. design/tools/build_assets.py가 이 파일로 logo/, themes/ 산출물과 대비 보고서를 만든다. 값을 고칠 때는 이 파일만 고치고 스크립트를 다시 실행한다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "source": "Claude 디자인 캔버스 '코카게 OS 디자인 시안' — 보드 '로고 · 색', '아이콘', '테마 5가지', '바탕화면 다크/라이트', '1번 다듬기 — 해 속의 그늘'(로고 확정안: 다듬은 안)",
+
+  "brand": {
+    "blue":       { "hex": "#5195E1", "ko": "코카게 블루", "use": "로고, 넓은 면, 진행 막대, 어두운 바탕의 강조. 흰 바탕의 작은 글자에는 쓰지 않는다(3.1:1)." },
+    "blueStrong": { "hex": "#2F6DB8", "ko": "진한 블루",   "use": "밝은 바탕의 글자, 링크, 채움 단추(흰 글자)." },
+    "navy":       { "hex": "#1C2747", "ko": "남색",        "use": "그늘, 제목, 다크 면, 기본 앱 타일." },
+    "night":      { "hex": "#0C1222", "ko": "밤",          "use": "다크 바탕." },
+    "sky":        { "hex": "#A8D8F6", "ko": "물빛",        "use": "로고 그라데이션 끝, 다크의 글자 강조, 어두운 패널의 작은 로고." },
+    "skyPale":    { "hex": "#E4F3FD", "ko": "옅은 물빛",   "use": "라이트 선택 줄, 안내 상자, 라이트 앱 타일." },
+    "ribbon":     { "hex": "#15171C", "ko": "리본 검정",   "use": "라이트 본문 글자." },
+    "flower":     { "hex": "#FBFCFE", "ko": "흰 꽃",       "use": "라이트 바탕, 하이라이트." }
+  },
+
+  "logo": {
+    "name": "해 속의 그늘 — 다듬은 안",
+    "viewBox": "0 0 100 100",
+    "construction": "해(원) 안에서 물방울 모양 그늘을 evenodd로 비운다. 물방울 = 원 하나 + 꼭짓점에서 그은 접선 두 개.",
+    "sun":       { "cx": 50, "cy": 50, "r": 40 },
+    "drop":      { "cx": 50, "cy": 55, "r": 16, "apexY": 21, "centroidY": 50.8 },
+    "small":     { "use": "16~24px", "sun": { "cx": 50, "cy": 50, "r": 47 }, "drop": { "cx": 50, "cy": 56, "r": 19, "apexY": 16 } },
+    "rings": "위 · 아래 · 옆 테두리 두께 비율 1 : 1.7 : 2.2",
+    "fills": {
+      "onLight": "#5195E1",
+      "onDark": { "gradient": ["#5195E1", "#A8D8F6"], "direction": "위 → 아래" },
+      "onDarkSmall": "#A8D8F6",
+      "onBlue": "#FFFFFF",
+      "onSky": "#2F6DB8",
+      "mono": "#1C2747"
+    },
+    "appTiles": {
+      "navy": { "background": ["#1C2747", "#0C1222"], "angle": 160, "mark": "onDark", "use": "기본(다크 우선)" },
+      "blue": { "background": ["#6AA6EA", "#3F82D2"], "angle": 160, "mark": "#FFFFFF", "use": "설치 USB · 웹" },
+      "sky":  { "background": ["#E4F3FD"], "mark": "#2F6DB8", "use": "라이트 테마" },
+      "radiusRatio": 0.276,
+      "markRatio": 0.658
+    },
+    "clearSpace": "로고 둘레 여백은 물방울 지름(로고 크기의 32%) 이상",
+    "lockup": { "gap": "로고 크기의 30%", "latin": "kokage (M PLUS Rounded 1c ExtraBold, 소문자)", "korean": "코카게 OS (Noto Sans KR ExtraBold + OS는 Medium, 물빛)" }
+  },
+
+  "type": {
+    "ui": { "family": "Noto Sans CJK KR", "fallback": ["Noto Sans KR", "Pretendard", "sans-serif"], "note": "Debian fonts-noto-cjk에 이미 포함. Pretendard(OFL)는 공식 패키지/라이선스 확인 후 선택." },
+    "display": { "family": "M PLUS Rounded 1c", "weights": [700, 800], "note": "로고 글자 · 큰 제목 전용. OS에 기본 탑재하지 않고 필요한 곳은 윤곽선(path)으로 넣는다. OFL." },
+    "mono": { "family": "Noto Sans Mono CJK KR" },
+    "scale": { "caption": 11, "small": 12, "body": 13, "bodyLarge": 14, "title": 20, "display": 34, "clock": 48 },
+    "weights": { "regular": 400, "medium": 500, "bold": 700 }
+  },
+
+  "space": { "unit": 4, "steps": [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32] },
+  "radius": { "control": 7, "button": 8, "window": 12, "card": 16, "tile": 24 },
+  "line":   { "width": 1, "accentBar": 3, "underline": 2 },
+  "panel":  { "position": "Top", "height": 34, "chipHeight": 26, "trayIcon": 16 },
+  "icon":   { "grid": 24, "stroke": 1.8, "trayStroke": 2, "cap": "round", "join": "round", "rule": "아이콘마다 강조색은 한 부분만" },
+  "motion": { "durationMs": 120, "easing": "ease-out", "rule": "블러 · 그림자 · 반투명 금지. 1px 테두리와 명도 차이로 구분." },
+
+  "themes": {
+    "azure": {
+      "name": "Kokage Azure",
+      "ko": "코카게",
+      "default": true,
+      "note": "기본 테마 · 공식 색과 남색",
+      "light": {
+        "wall": "#EAF3FC", "window": "#F4F8FD", "surface": "#FFFFFF", "field": "#F4F8FD", "bar": "#FBFCFE", "chip": "#E4F3FD",
+        "border": "#DCE5F1", "line": "#EDF2F8", "text": "#15171C", "textSub": "#55637A", "disabled": "#8D9AB0",
+        "selection": "#E4F3FD", "accent": "#2F6DB8", "accentDeco": "#5195E1", "onAccent": "#FFFFFF", "link": "#2F6DB8", "linkVisited": "#55637A",
+        "focus": "#5195E1", "track": "#DCE5F1", "knob": "#FFFFFF",
+        "success": "#1E7A4C", "warning": "#8A5A00", "danger": "#B3261E",
+        "iconBase": "#1C2747", "iconAccent": "#2F6DB8", "tile": "#FFFFFF", "tileBorder": "#DCE5F1",
+        "note": "#DDF0FC", "noteBorder": "#B9DDF4", "noteText": "#0F2230",
+        "logo": "#5195E1", "logoSmall": "#5195E1"
+      },
+      "dark": {
+        "wall": "#0A1020", "window": "#0C1222", "surface": "#131B2F", "field": "#0B1224", "bar": "#0D1428", "chip": "#16203A",
+        "border": "#263354", "line": "#1A2440", "text": "#E8EEF8", "textSub": "#9FB0CC", "disabled": "#5B6B88",
+        "selection": "#1A2A4D", "accent": "#5195E1", "accentDeco": "#5195E1", "onAccent": "#0C1222", "link": "#82B9F4", "linkVisited": "#9FB0CC",
+        "focus": "#82B9F4", "track": "#263354", "knob": "#FFFFFF",
+        "success": "#6FD39B", "warning": "#F2C14E", "danger": "#FF8A80",
+        "iconBase": "#C9D6EA", "iconAccent": "#5195E1", "tile": "#151E35", "tileBorder": "#263354",
+        "note": "#14274A", "noteBorder": "#25407A", "noteText": "#DCE8F8",
+        "logo": "gradient", "logoSmall": "#A8D8F6"
+      }
+    },
+    "droplet": {
+      "name": "Kokage Droplet", "ko": "물방울", "note": "머리카락 끝의 하늘색 · 맑고 가벼움",
+      "light": { "window": "#EEF8FE", "surface": "#FFFFFF", "border": "#CFE8F7", "line": "#E5F3FC", "text": "#0F2230", "textSub": "#4E6B7E", "selection": "#DDF0FC", "accent": "#1A72A8", "onAccent": "#FFFFFF", "track": "#CFE8F7" },
+      "dark":  { "window": "#08151E", "surface": "#0F2230", "border": "#1E3A4D", "line": "#14293A", "text": "#E6F4FC", "textSub": "#9CC0D6", "selection": "#173447", "accent": "#A8D8F6", "onAccent": "#08151E", "track": "#1E3A4D" }
+    },
+    "deep-night": {
+      "name": "Kokage Deep Night", "ko": "깊은 밤", "note": "남색 하나로 차분하게 · 다크는 거의 검정이라 OLED에 가장 유리",
+      "light": { "window": "#F2F4F8", "surface": "#FFFFFF", "border": "#D9DEE8", "line": "#ECEFF4", "text": "#141A2B", "textSub": "#56627A", "selection": "#E3E8F2", "accent": "#1C2747", "onAccent": "#FFFFFF", "track": "#D9DEE8" },
+      "dark":  { "window": "#05070D", "surface": "#0B0F1A", "border": "#1B2233", "line": "#121828", "text": "#DCE3EF", "textSub": "#8C9AB3", "selection": "#161D30", "accent": "#8BA9CF", "onAccent": "#05070D", "track": "#1B2233" }
+    },
+    "white-flower": {
+      "name": "Kokage White Flower", "ko": "흰 꽃", "note": "무채색 · 색은 거의 없이",
+      "light": { "window": "#FBFCFE", "surface": "#FFFFFF", "border": "#E3E6EB", "line": "#F0F2F5", "text": "#1A1C20", "textSub": "#5D646E", "selection": "#EEF0F3", "accent": "#3D4654", "onAccent": "#FFFFFF", "track": "#E3E6EB" },
+      "dark":  { "window": "#121316", "surface": "#1A1C20", "border": "#2C2F35", "line": "#222429", "text": "#ECEEF1", "textSub": "#9CA2AB", "selection": "#26292F", "accent": "#C9CED6", "onAccent": "#121316", "track": "#2C2F35" }
+    },
+    "ribbon": {
+      "name": "Kokage Ribbon", "ko": "리본", "note": "고대비 · 굵은 선 (접근성)",
+      "light": { "window": "#FFFFFF", "surface": "#FFFFFF", "border": "#15171C", "line": "#15171C", "text": "#15171C", "textSub": "#3A3F47", "selection": "#E4F3FD", "accent": "#15171C", "onAccent": "#FFFFFF", "track": "#C9CED6" },
+      "dark":  { "window": "#000000", "surface": "#000000", "border": "#E8EEF8", "line": "#3A3F47", "text": "#FFFFFF", "textSub": "#C9D6EA", "selection": "#102445", "accent": "#5195E1", "onAccent": "#000000", "track": "#3A3F47" }
+    }
+  }
+}

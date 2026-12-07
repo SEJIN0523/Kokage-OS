@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=Kokage-Azure-Light
+Comment=Kokage Azure Light application icons (24px grid, 1.8 stroke)
+Inherits=breeze,hicolor
+Directories=24x24/apps,scalable/apps
+
+[24x24/apps]
+Size=24
+MinSize=16
+MaxSize=31
+Context=Applications
+Type=Scalable
+
+[scalable/apps]
+Size=96
+MinSize=32
+MaxSize=512
+Context=Applications
+Type=Scalable
