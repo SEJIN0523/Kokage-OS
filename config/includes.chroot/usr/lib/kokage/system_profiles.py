@@ -12,9 +12,9 @@ import subprocess
 import tempfile
 
 MODES = {
-    'balanced': {'label':'Balanced · 균형', 'animation':1.0, 'popups':True,
+    'balanced': {'label':'Balanced · 균형', 'animation':1.0, 'popups':False,
                  'description':'기본 모드. 자연스러운 효과와 반응속도의 균형을 유지합니다.'},
-    'performance': {'label':'Performance · 빠른 반응', 'animation':0.5, 'popups':True,
+    'performance': {'label':'Performance · 빠른 반응', 'animation':0.5, 'popups':False,
                     'description':'애니메이션을 짧게 합니다. 하드웨어 성능 정책은 자동 변경하지 않습니다.'},
     'eco': {'label':'Eco · 에너지 효율', 'animation':0.5, 'popups':False,
             'description':'움직임·합성 효과를 절제합니다. 실제 에너지 효과는 기기별 측정이 필요합니다.'},
@@ -256,7 +256,7 @@ class Profiles:
         try:
             self.run(['kwriteconfig6','--file',str(self.config/'kdeglobals'),'--group','KDE',
                       '--key','AnimationDurationFactor',str(definition['animation'])])
-            for key,value in {'blurEnabled':False,'contrastEnabled':False,
+            for key,value in {'blurEnabled':False,'contrastEnabled':False,'translucencyEnabled':False,
                               'fadingpopupsEnabled':definition['popups'],
                               'slidingpopupsEnabled':definition['popups']}.items():
                 self.run(['kwriteconfig6','--file',str(self.config/'kwinrc'),'--group','Plugins','--key',key,

@@ -131,7 +131,7 @@ with tempfile.TemporaryDirectory() as temporary:
         azure.apply('light',home,scale=2,backend='kwin')
         assert not (home/'.config/plasma-workspace').exists()
         assert 'Pretendard Variable,22,' in (home/'.config/kdeglobals').read_text()
-        assert 'ShadowStrength=110' in (home/'.config/breezerc').read_text()
+        assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
         # KWin legitimately updates its volatile GL probe during theme changes.
         kwin.write_bytes(kwin.read_bytes()+b'[Compositing]\nLastFailureTimestamp=1234\n')
         azure.restore(home)
@@ -153,5 +153,8 @@ with tempfile.TemporaryDirectory() as temporary:
     with patch.dict('os.environ',{'DISPLAY':''}):
         azure.apply('dark',home,defaults=True,backend='kwin')
     assert (home/'.config/kwinrc').is_file()
+    for option in ('blurEnabled=false','translucencyEnabled=false','fadingpopupsEnabled=false'):
+        assert option in (home/'.config/kwinrc').read_text()
+    assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
     assert not (home/'.config/openbox').exists()
 print('PASS: fresh LXQt/KWin home has no Openbox package or XML dependency')

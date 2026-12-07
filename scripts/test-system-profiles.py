@@ -44,6 +44,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
     assert not (config/'kwinrc').exists()
     assert json.loads((p.state/'current.json').read_text())['mode']=='balanced'
+    # A mode switch must not re-enable effects during the design freeze.
+    blocked={'blurEnabled','contrastEnabled','translucencyEnabled','fadingpopupsEnabled','slidingpopupsEnabled'}
+    for mode in module.MODES:
+        commands.clear();p.apply(mode)
+        writes=[args for args in commands if args[0]=='kwriteconfig6' and '--key' in args and args[args.index('--key')+1] in blocked]
+        assert {args[args.index('--key')+1] for args in writes}==blocked
+        assert all(args[-1]=='false' for args in writes)
+        p.restore()
     # A different settings app can change the same config file after apply.
     # Explicit restore must preserve that user's later edit and the backup.
     p.apply('eco')

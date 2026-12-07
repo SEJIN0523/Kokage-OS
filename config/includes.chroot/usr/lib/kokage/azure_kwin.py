@@ -13,8 +13,8 @@ def apply(config, variant, scale, defaults, share, ini):
     ini(config/'kdeglobals',values)
     ini(config/'kwinrc',{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze'}})
     if defaults:
-        ini(config/'kwinrc',{'Plugins':{'blurEnabled':'false','contrastEnabled':'false'},
+        ini(config/'kwinrc',{'Plugins':{'blurEnabled':'false','contrastEnabled':'false','translucencyEnabled':'false','fadingpopupsEnabled':'false','slidingpopupsEnabled':'false'},
             'Desktops':{'Number':'4'},'Compositing':{'Enabled':'true'}})
     if defaults or not (config/'breezerc').exists():
-        ini(config/'breezerc',{'Common':{'ShadowSize':'1','ShadowStrength':'110','OutlineCloseButton':'false'},
+        ini(config/'breezerc',{'Common':{'ShadowSize':'0','ShadowStrength':'110','OutlineCloseButton':'false'},
             'Windeco':{'ButtonSize':'4','TitleAlignment':'2'}})
