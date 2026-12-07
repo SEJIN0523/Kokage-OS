@@ -99,7 +99,9 @@ for variant in light dark; do
     rsvg-convert -w 3840 -h 2400 "$root/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "$root/usr/share/backgrounds/kokage-azure/azure-$variant.png"
 done
 chroot "$root" /bin/sh -s < config/hooks/live/0400-kokage-tools.hook.chroot
-chroot "$root" python3 /usr/lib/kokage/refresh-breeze-display.py --require > "$out/breeze-display.json"
+if [ -f "$root/usr/share/kokage/plasma-session" ]; then
+    chroot "$root" python3 /usr/lib/kokage/refresh-breeze-display.py --require > "$out/breeze-display.json"
+fi
 boot_ui=false
 if ! git diff --quiet "$base" HEAD -- config/includes.chroot/usr/share/plymouth config/includes.chroot/usr/share/kokage/azure/logo.svg config/includes.chroot/etc/initramfs-tools/hooks; then
     boot_ui=true

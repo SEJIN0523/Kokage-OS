@@ -40,6 +40,7 @@ jobs:
       run_id: ${{ steps.identity.outputs.run_id }}
       sha256: ${{ steps.identity.outputs.sha256 }}
       regression_matrix: ${{ steps.request.outputs.regression_matrix }}
+      visual_matrix: ${{ steps.request.outputs.visual_matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -57,9 +58,14 @@ jobs:
           assert firmware in ('both','bios','uefi')
           profiles=[{'firmware':'bios','theme':'dark','scale':1},{'firmware':'uefi','theme':'light','scale':2}]
           profiles=[p for p in profiles if firmware=='both' or p['firmware']==firmware]
+          visual=data.get('visual_profiles',[{'theme':'dark','scale':1},{'theme':'light','scale':2}])
+          assert isinstance(visual,list) and 1<=len(visual)<=4
+          assert all(isinstance(p,dict) and set(p)=={'theme','scale'} and p['theme'] in ('light','dark') and type(p['scale']) is int and p['scale'] in (1,2) for p in visual)
+          assert len({(p['theme'],p['scale']) for p in visual})==len(visual)
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               print('scope='+data.get('scope','all'),file=out)
               print('regression_matrix='+json.dumps({'include':profiles}),file=out)
+              print('visual_matrix='+json.dumps({'include':visual}),file=out)
               for key in ('reuse_run_id','reuse_commit','reuse_sha256'):
                   value=str(data.get(key,''))
                   assert not value or re.fullmatch('[0-9]+' if key=='reuse_run_id' else '[0-9a-f]{40}' if key=='reuse_commit' else '[0-9a-f]{64}',value)
@@ -197,10 +203,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {theme: dark, scale: 1}
-          - {theme: light, scale: 2}
+      matrix: ${{ fromJSON(needs.build.outputs.visual_matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

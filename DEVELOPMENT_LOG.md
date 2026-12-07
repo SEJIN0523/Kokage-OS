@@ -248,3 +248,5 @@ Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. �
 - LXQt+KWin 첫 Native47733477456 PASS. Openbox 없는 새 홈에서도 테마 적용/복원, KWin GL probe 현재 값 보존 및 후속 사용자 설정 보호 fixture PASS. Plasma Workspace 재유입/중복 잠금 배제 이미지 검사를 추가했다. 기존 진단/Control에 on-demand GL·VA-API 디코드 API, zram 가상 크기와 실제 RAM 비용, NPU 장치 인식/추론 미검증 구분을 추가했다. 전원/압축 정책을 쓰지 않으며 새 상주 프로세스가 없다. 기존 서명 검증을 유지하고 SDK에서만 PE 서명을 목록화한다. 실제 Secure Boot 펌웨어 검증은 별도다.
 
 - 패키지와 DE가 바뀌므로 재사용 조립의 패키지 동일성 조건에 맞지 않는다. 이 변경 배치에 한해 표준 Ubuntu 러너에서 전체 ISO를 한 번 빌드하고, 같은 이미지로 BIOS/UEFI 설치·13개 기능·실제 인증/자동 잠금/S3와 승인 PR8 ISO 대비 동일 조건 화면/자원을 확인한다. 아직 실행 전이며 결과를 성공으로 선기록하지 않는다.
+
+- Preview USB/설치·업데이트·복구 안내와 i3lock-color 보안 유지보수 경로를 작성했다. 일반 ISO의 CI 계정/자동 파티션 설정 배제 및 실제 Secure Boot 신뢰 체인 미검증을 구분한다. 향후 자산/UI 수정에는 기존 재사용 조립을 사용할 수 있도록 Plasma 표시 보정만 세션 조건으로 분리했다. 이미 확인한 화면을 반복하지 않도록 기존 Actions의 Light/Dark·배율 조합 선택만 추가했다. 새 진단 프레임워크나 추가 실행은 생성하지 않았다.

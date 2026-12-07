@@ -47,6 +47,8 @@ sudo apt upgrade
 
 커널·펌웨어 업데이트 후 재부팅하고 입력·네트워크·오디오·잠금·절전 복귀를 확인한다. Debian APT가 관리하는 프로그램과 별도로, 포함된 고정 버전 i3lock-color의 유지보수 경로는 저장소의 locker 출처·검증 기록을 따른다. 커스텀 빌드가 자동으로 Debian 보안 패치를 받는다고 가정하지 않는다. 기존 Debian `i3lock`과 PAM 정책은 보존하며 전환 검증 없이 잠금 소유자를 바꾸지 않는다.
 
+유지보수 기준은 [고정 소스/해시](../native/locker-source.json), 포함된 BSD-3-Clause 고지와 [업스트림 보안 안내](../native/i3lock-color/SECURITY.md)다. Debian i3lock과 i3lock-color의 보안 공지를 함께 검토해 인증 관련 수정을 추적한다. 갱신 시 소스·라이선스·해시를 고정하고 PIE/RELRO/스택 보호 빌드 및 stock PAM 무변경·잘못된 암호/정상 암호·자동 잠금·절전 복귀를 다시 확인한다. 유지보수나 호환성에 문제가 생기면 Debian i3lock으로의 전환을 검증할 수 있으나, 인증 기능을 끄는 방식은 사용하지 않는다.
+
 ## 복구
 
 새 커널 이후 문제가 생기면 GRUB 고급 옵션에 남아 있는 이전 커널을 선택한다. 이전 커널은 새 커널 확인 전에 제거하지 않는다. Live USB로 자료를 먼저 보관할 수 있다. 필요하면 Debian 설치기의 [복구 모드](https://www.debian.org/releases/trixie/amd64/ch08s06.en.html)를 사용하되 대상 root/EFI 파티션과 UEFI·BIOS 방식을 확인한 뒤 수리한다. 다른 디스크의 GRUB을 임의로 덮어쓰는 범용 명령은 이 안내에서 제공하지 않는다.
