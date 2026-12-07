@@ -1,1 +1,1 @@
-{"scope":"all","firmware":"both","revision":"plasma-card-ui-canonical-files-lite-resource-verification","reuse_run_id":"47718743818","reuse_commit":"4b06effdf2edcbddb234f959f337ff19d3cedabb","reuse_sha256":"defaa14f7f1f59ad59322147b763da304c5d14a08f140398fa388590403f12d3"}
+{"scope":"installed","firmware":"bios","revision":"capture-existing-lite-restore-mismatch-without-changing-product","reuse_run_id":"47718743818","reuse_commit":"4b06effdf2edcbddb234f959f337ff19d3cedabb","reuse_sha256":"defaa14f7f1f59ad59322147b763da304c5d14a08f140398fa388590403f12d3"}
