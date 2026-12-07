@@ -1,5 +1,19 @@
 # Benchmarks
 
+## GUI v1 후보 대 기본 ISO — 실제 LXQt + KWin 세션 유휴 비용 (2026-12-07)
+
+[Actions 47818057691](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47818057691), QEMU · 1920×1200 · 100% · 같은 장면. 기본 = `7cfab2b` ISO, 후보 = `edf1044`로 다듬은 ISO. 로그인 후 20초 뒤 30초 측정, 세션 사용자 프로세스 기준.
+
+| 측정 | 기본 | 후보 |
+|---|---|---|
+| CPU 사용 (30초) | 0‰ | 0‰ |
+| 사용 메모리 | 661.7 MiB | 640.8 MiB |
+| 세션 PSS 합 | 349.5 MiB | 334.6 MiB |
+| 세션 프로세스 수 | 22 | 22 |
+| Control Center 표시 / PSS | 516 ms / 22.8 MiB | 530 ms / 17.7 MiB |
+
+앞선 실행(47814643865)도 같은 경향이었다(세션 PSS 361.8 → 334.1 MiB). 새 상주 프로세스 없음. VM 값이며 실기기 · 전력 결과가 아니다. 배율별 창 · 도크 위치는 `docs/HANDOFF_GUI_V1.md` 3절.
+
 ## Control Center GUI 재구성 — 같은 러너 짝 비교 (2026-12-07)
 
 [Actions 47777915238](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47777915238), Ubuntu 24.04 표준 러너, Qt 6.4.2, Xvfb 1280×800, `--page apps`, `-style Fusion`, before = `703b815` 기준 바이너리, after = `76ad795`. 실행 순서를 바꿔 3회씩.

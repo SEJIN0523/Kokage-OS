@@ -1,5 +1,9 @@
 # Project status
 
+## GUI v1 마감 — 개인 실사용 후보 (2026-12-07)
+
+GUI 기능 확장을 동결했다. 인계 문서: `docs/HANDOFF_GUI_V1.md`. KWrite 라이트/다크 연동, 1920×1200 4개 배율 검증(겹침 없음), Control Center 백엔드 슬롯(가짜 컨트롤 없음), 기본 앱 시각 결함, Plymouth 메시지 보존, 기본 ISO 대비 비용 비교를 마쳤다. 다음: Codex 백엔드 4종 · 실기기 검증. main 병합 · 공개 Release 보류.
+
 ## GUI 구현 2단계 — 스타일 통일과 실제 세션 확인 (2026-12-07, `feat/claude-gui`)
 
 - **Kokage Qt 스타일 = UI Kit 그리기 — IMPLEMENTED**: LXQt + KWin 세션의 모든 Qt 앱(PCManFM-Qt, LXQt 도구, KWrite, QTerminal 등) 표준 컨트롤을 UI Kit 그리기 함수로 그린다. 사용자 정의 팔레트도 같은 역할로 옮긴다.
