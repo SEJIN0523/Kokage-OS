@@ -127,6 +127,7 @@ jobs:
       - name: Prepare CI-only review bundle
         run: |
           (cd artifacts && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check -)
+          echo "ISO SHA256SUMS:"; cat artifacts/SHA256SUMS; ls -l artifacts/kokage-amd64.iso
           bundle=artifacts/bundle
           mkdir -p "$bundle"
           cp scripts/gui-review/* scripts/ci/panel-geometry.py "$bundle/"
@@ -147,3 +148,24 @@ jobs:
           name: gui-review-${{ matrix.image }}-${{ matrix.theme }}-${{ matrix.scale }}x
           path: ${{ runner.temp }}/review
           retention-days: 3
+  candidate:
+    # Keeps the reviewed GUI v1 candidate ISO for the Codex hand-off (7 days).
+    needs: [refine, review]
+    if: needs.refine.outputs.iso_run_id != github.run_id
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-iso-${{ needs.refine.outputs.iso_commit }}
+          run-id: ${{ needs.refine.outputs.iso_run_id }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - run: |
+          cd candidate && grep 'kokage-amd64.iso' SHA256SUMS | sha256sum --check - && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kokage-gui-v1-candidate-${{ needs.refine.outputs.iso_commit }}
+          path: candidate
+          retention-days: 7
+          compression-level: 0
