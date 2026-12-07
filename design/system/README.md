@@ -36,7 +36,7 @@ i3lock-color 인수로 그대로 옮길 수 있는 값이다(현재 `lock-screen
 | 안내 | "암호를 입력하여 잠금 해제" 14px textSub | `--greeter-text` |
 | 아래 정보 | 배터리 % · 입력기 | i3lock-color로 넣기 어려우면 생략(배경 그림에 넣지 않음 — 값이 바뀜) |
 
-자물쇠 아이콘은 i3lock-color가 그릴 수 없으므로 실제 구현에서는 빠진다(시안의 참고 요소). 빨간 PR #10 값 `#CD877C`는 danger 토큰으로 바꾼다.
+시계 · 날짜에는 그림자를 넣지 않는다(PR #10 KNOWN_ISSUES "Light 잠금 시계의 강한 그림자") — 대비는 배경 그림의 밝기로 확보한다. 자물쇠 아이콘은 i3lock-color가 그릴 수 없으므로 실제 구현에서는 빠진다(시안의 참고 요소). 빨간 PR #10 값 `#CD877C`는 danger 토큰으로 바꾼다.
 
 ## 3. Plymouth 부팅 · 종료 — `plymouth.svg`, `plymouth-boot-1280x800.svg`
 
@@ -47,6 +47,25 @@ i3lock-color 인수로 그대로 옮길 수 있는 값이다(현재 `lock-screen
 - 디스크 암호: 안내 문구(text) + 280×40 입력 상자(surface, 1px focus 테두리, 반경 8) + 점(•) 개수. 상자는 미리 그린 PNG를 스프라이트로.
 - 실패: 제목 "시스템을 시작하지 못했습니다" + 안내 한 줄. 복구 경로(Esc, GRUB 복구 모드)는 그대로.
 - 글꼴 · initramfs 크기 결정은 `../TYPOGRAPHY.md` 3절.
+
+### 부팅 문구 — 서비스 이름 대신 쓰는 말 (PR #10 KNOWN_ISSUES: 실제 부팅 프레임에 내부 서비스명 노출)
+
+Plymouth 스크립트는 systemd가 보내는 상태 문자열을 그대로 보여 주지 않는다. 아래 표에 맞는 것만 바꿔 보여 주고, 나머지는 기본 문구로 묶는다.
+원문은 Esc(자세히) 화면에서만 보인다.
+
+| 상태 문자열에 들어 있으면 | 보여 줄 문구 |
+|---|---|
+| `systemd-fsck`, `fsck` | 저장장치를 확인하는 중 |
+| `cryptsetup`, `systemd-cryptsetup` | 디스크 암호화를 해제하는 중 |
+| `NetworkManager`, `wpa_supplicant` | (표시하지 않음 — 부팅을 기다리게 하지 않는 서비스) |
+| `systemd-udev`, `udev` | 장치를 준비하는 중 |
+| `plymouth-quit`, `lightdm`, `display-manager` | (표시하지 않음 — 곧 로그인 화면) |
+| 종료 단계 `shutdown.target`, `umount` | 안전하게 종료하는 중 |
+| 다시 시작 `reboot.target` | 다시 시작하는 중 |
+| 그 밖의 모든 것 | 시스템을 준비하는 중 · Esc: 자세히 |
+
+문구는 1초 이상 같은 것을 유지하고(깜빡임 방지), 3초 안에 끝나는 단계는 아예 바꾸지 않는다.
+
 
 ## 4. 설치 화면 — `installer-*.svg`, `d-i-banner.svg`
 

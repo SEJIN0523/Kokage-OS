@@ -397,6 +397,10 @@ class Kit:
         knob = c["knob"]
         if state == "disabled":
             track, knob = c["border"], c["surfaceSunken"]
+            if on:  # 켜진 채 잠김: 강조색을 흐리게 — 켬 상태가 읽히도록
+                out_dis = rect(x, y, tw_, th, c["accent"], None, th / 2, extra=' fill-opacity="0.45"')
+                kx = x + tw_ - 18
+                return (out_dis + f'<circle cx="{kx + 8}" cy="{y + 10}" r="8" fill="{c["knob"]}" fill-opacity="0.8"/>'), tw_, th
         out = [rect(x, y, tw_, th, track, None, th / 2)]
         kx = x + (tw_ - 18 if on else 2)
         if state == "busy":
@@ -743,7 +747,8 @@ class Kit:
             if s:
                 out.append(text(lx, ry + 27, s, "small", c["textSub"]))
             if callable(trail):
-                out.append(trail(x + w - 12, ry + h / 2))
+                r = trail(x + w - 12, ry + h / 2)
+                out.append(r[0] if isinstance(r, tuple) else r)
             elif trail:
                 out.append(text(x + w - 12, ry + (h - 20) / 2, trail, "body", c["textSub"], anchor="end"))
             if i < len(rows) - 1 and i != selected and i + 1 != selected:
