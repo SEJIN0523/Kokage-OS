@@ -147,3 +147,11 @@ with tempfile.TemporaryDirectory() as temporary:
         else:raise AssertionError('theme restore erased later user preference')
         assert kwin.read_bytes()==later
 print('PASS: LXQt/KWin colours, no Plasma session, exact restore with current GL probe and later preference protection')
+
+with tempfile.TemporaryDirectory() as temporary:
+    home=Path(temporary)
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('dark',home,defaults=True,backend='kwin')
+    assert (home/'.config/kwinrc').is_file()
+    assert not (home/'.config/openbox').exists()
+print('PASS: fresh LXQt/KWin home has no Openbox package or XML dependency')

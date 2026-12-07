@@ -213,8 +213,8 @@ jobs:
           path: artifacts/candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: kokage-iso-b4358627d2a63bf16d19ee8dc6e65614ccbd328c
-          run-id: 47705059746
+          name: kokage-iso-3abaece01d9132498cc793f6ef69e5b2ccff4cd8
+          run-id: 47724018200
           github-token: ${{ github.token }}
           path: artifacts/baseline
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -226,7 +226,7 @@ jobs:
       - name: Compare cold desktops at identical scale resolution and VM resources
         run: |
           echo '${{ needs.build.outputs.sha256 }}  artifacts/candidate/kokage-amd64.iso' | sha256sum --check -
-          echo 'e78a9856c8ee261f5cce62411134c1a5ab2b8c68fe75c071c59a54ea38254908  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
+          echo '29ebc1fe4e370e445a6989448d63843906383f82c8988976040ef3271d0e69d1  artifacts/baseline/kokage-amd64.iso' | sha256sum --check -
           cp scripts/ci/*.sh scripts/ci/*.py scripts/ci/*.service scripts/ci/*.desktop artifacts/ci-bundle/
           echo '${{ matrix.theme }}' > artifacts/ci-bundle/ui-theme
           echo '${{ matrix.scale }}' > artifacts/ci-bundle/ui-scale

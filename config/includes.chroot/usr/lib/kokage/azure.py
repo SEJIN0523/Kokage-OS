@@ -61,17 +61,19 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         files.append(config / 'lxqt/session.conf')
     if kwin:
         files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
-    theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
-    tree = ET.parse(theme_source)
-    namespace = 'http://openbox.org/3.4/rc'
-    if tree.getroot().find(f'{{{namespace}}}theme') is None:
-        raise RuntimeError('Openbox theme section missing; no settings changed')
+    active_files=[path for index,path in enumerate(files) if not (kwin and index==2)]
+    if not kwin:
+        theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
+        tree = ET.parse(theme_source)
+        namespace = 'http://openbox.org/3.4/rc'
+        if tree.getroot().find(f'{{{namespace}}}theme') is None:
+            raise RuntimeError('Openbox theme section missing; no settings changed')
     backup = None
     if not defaults:
         backup = home / '.local/state/kokage/azure-backup' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
         backup.mkdir(parents=True, mode=0o700)
         manifest = {}
-        for index, path in enumerate(files):
+        for index, path in enumerate(active_files):
             relative = str(path.relative_to(home))
             manifest[relative] = str(index) if path.exists() else None
             if path.exists():
@@ -116,21 +118,22 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                 extra.append(desktop);break
     if len(extra)==2 and browser.exists() and notes.exists():
         ini(files[1], {'fancymenu':{'favorites\\size':8,'favorites\\7\\desktopFile':str(extra[0]),'favorites\\8\\desktopFile':str(extra[1])}})
-    ET.register_namespace('', namespace)
-    theme = tree.getroot().find(f'{{{namespace}}}theme')
-    if theme is None:
-        raise RuntimeError('Openbox theme section missing; original config backup retained')
-    for key, value in (('name', name + ('-HiDPI' if scale == 2 else '')), ('titleLayout', 'LIMC')):
-        item = theme.find(f'{{{namespace}}}{key}')
-        if item is None:
-            item = ET.SubElement(theme, f'{{{namespace}}}{key}')
-        item.text = value
-    for font in theme.findall(f'{{{namespace}}}font'):
-        for key, value in (('name', 'Pretendard Variable'), ('size', str(10*scale))):
-            item = font.find(f'{{{namespace}}}{key}')
-            if item is not None:
-                item.text = value
-    atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
+    if not kwin:
+        ET.register_namespace('', namespace)
+        theme = tree.getroot().find(f'{{{namespace}}}theme')
+        if theme is None:
+            raise RuntimeError('Openbox theme section missing; original config backup retained')
+        for key, value in (('name', name + ('-HiDPI' if scale == 2 else '')), ('titleLayout', 'LIMC')):
+            item = theme.find(f'{{{namespace}}}{key}')
+            if item is None:
+                item = ET.SubElement(theme, f'{{{namespace}}}{key}')
+            item.text = value
+        for font in theme.findall(f'{{{namespace}}}font'):
+            for key, value in (('name', 'Pretendard Variable'), ('size', str(10*scale))):
+                item = font.find(f'{{{namespace}}}{key}')
+                if item is not None:
+                    item.text = value
+        atomic(files[2], ET.tostring(tree.getroot(), encoding='unicode'))
     wallpaper = f'/usr/share/backgrounds/kokage-azure/azure-{variant}.png'
     ini(files[3], {'Desktop': {'WallpaperMode': 'zoom', 'Wallpaper': wallpaper, 'BgColor': palette['window'],
                               'DesktopFont': '"Pretendard Variable,9.75,-1,5,50,0,0,0,0,0"',
@@ -157,7 +160,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
-        for index, path in enumerate(files):
+        for index, path in enumerate(active_files):
             shutil.copyfile(path, backup / (str(index)+'.applied'))
     if not defaults and os.environ.get('DISPLAY'):
         for command in ((['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure']),

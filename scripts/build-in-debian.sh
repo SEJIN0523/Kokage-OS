@@ -8,7 +8,7 @@ apt-get update
 apt-get install --yes --no-install-recommends \
     live-build debootstrap debian-archive-keyring ca-certificates \
     xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-    mtools dosfstools squashfs-tools file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
+    mtools dosfstools squashfs-tools sbsigntool file python3 librsvg2-bin g++ pkg-config qt6-base-dev qt6-l10n-tools
 # Check explicit app names against the signed Debian index before live-build.
 for package_list in config/package-lists/*.list.chroot; do
     while IFS= read -r package; do
@@ -65,6 +65,7 @@ grep -q UEFI /out/boot-catalog.txt
 test -s binary/install/vmlinuz
 test -s binary/install/initrd.gz
 python3 scripts/assert-clean-image.py chroot > /out/iso-safety.json
+python3 scripts/audit-boot-signatures.py binary > /out/secure-boot.json
 test ! -e binary/preseed.cfg
 test ! -e binary/kokage-ci
 # Compiler and test program belong only to the disposable builder / CI artifact.

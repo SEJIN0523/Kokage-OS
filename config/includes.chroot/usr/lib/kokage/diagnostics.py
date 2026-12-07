@@ -8,6 +8,8 @@ from pathlib import Path
 import platform
 import re
 import statistics
+import shutil
+import subprocess
 import time
 
 
@@ -174,6 +176,52 @@ def delta(before, after):
     return result
 
 
+def runtime_graphics(reader):
+    """Bounded, on-demand upstream queries. No screenshots, policies or raw logs."""
+    result={'opengl':{'status':'NOT_AVAILABLE'},'vaapi':{'status':'NOT_AVAILABLE'},
+            'scope':'API capabilities only; real video playback/power requires a hardware test'}
+    if reader.root != Path('/') or not os.environ.get('DISPLAY'):
+        return result
+    for key,args in (('opengl',['glxinfo','-B']),('vaapi',['vainfo'])):
+        if not shutil.which(args[0]):continue
+        try:
+            proc=subprocess.run(args,capture_output=True,text=True,timeout=4,env={**os.environ,'LC_ALL':'C'})
+            if proc.returncode:
+                result[key]={'status':'QUERY_FAILED','reason':'upstream query failed; no automatic elevation'};continue
+            if key=='opengl':
+                lines=[line.strip() for line in proc.stdout.splitlines() if line.strip().startswith(('direct rendering:','OpenGL vendor string:','OpenGL renderer string:','Accelerated:'))]
+                software=any(word in proc.stdout.lower() for word in ('llvmpipe','softpipe','swrast'))
+                result[key]={'status':'AVAILABLE','acceleration':'SOFTWARE' if software else 'HARDWARE_REPORTED',
+                             'summary':lines,'validation':'renderer report, not an energy benchmark'}
+            else:
+                # Decode entrypoints only; a codec profile alone may be encode-only.
+                profiles=sorted(set(re.findall(r'(VAProfile[A-Za-z0-9_]+)\s*:\s*VAEntrypointVLD',proc.stdout)))
+                result[key]={'status':'AVAILABLE' if profiles else 'NO_DECODE_PROFILES','decode_profiles':profiles,
+                             'validation':'driver advertises decoding; real playback NOT TESTED'}
+        except subprocess.TimeoutExpired:result[key]={'status':'TIMED_OUT'}
+        except (OSError,UnicodeError):result[key]={'status':'READ_ERROR'}
+    return result
+
+
+def compressed_memory(reader):
+    devices=[]
+    swaps=reader.read('/proc/swaps')
+    active={Path(line.split()[0]).name for line in swaps.get('value','').splitlines()[1:] if line.split() and re.fullmatch(r'/dev/zram\d+',line.split()[0])}
+    for path in reader.glob('/sys/block/zram[0-9]*'):
+        if not re.fullmatch(r'zram\d+',path.name):continue
+        base='/'+str(path.relative_to(reader.root))
+        attrs=reader.attributes(base,('disksize','comp_algorithm','mm_stat'))
+        fields=attrs['mm_stat'].get('value','').split()
+        numeric=[int(value) for value in fields] if fields and all(value.isdigit() for value in fields) else []
+        used=numeric[2] if len(numeric)>=3 else None
+        devices.append({'device':path.name,'active_swap':path.name in active,'attributes':attrs,
+                        'original_bytes':numeric[0] if numeric else None,'memory_used_bytes':used,
+                        'effective_ratio':numeric[0]/used if used and numeric else None})
+    return {'status':'AVAILABLE' if devices else 'NOT_AVAILABLE','devices':devices,
+            'swappiness':reader.read('/proc/sys/vm/swappiness'),
+            'policy':'observed only; no swap size/compressor/swappiness changes'}
+
+
 def collect(reader, seconds=0, interval=5):
     first = snapshot(reader)
     dmi = reader.attributes('/sys/class/dmi/id', ('sys_vendor', 'product_name', 'product_version', 'bios_vendor', 'bios_version', 'bios_date'))
@@ -200,6 +248,9 @@ def collect(reader, seconds=0, interval=5):
               'privacy': 'allowlist; no hostname, username, serial, UUID, MAC, network addresses, kernel command line or raw journals',
               'policy': 'READ ONLY; no EPP/ASPM/boost/suspend/charge-limit writes, automatic root elevation, daemon or network requests',
               'cpu_identity': identity, 'nvme': nvme,
+              'graphics_runtime':runtime_graphics(reader),'compressed_memory':compressed_memory(reader),
+              'npu':{'status':'DETECTED_NOT_VALIDATED' if reader.glob('/dev/accel/accel[0-9]*') else 'NOT_AVAILABLE',
+                     'note':'device node is not a successful inference test; no runtime/model installed'},
               'units': {'cpufreq': 'kHz', 'cpu_idle_time': 'microseconds', 'battery_energy': 'microWh raw / Wh converted', 'battery_power': 'microW raw / W converted'},
               'kernel': platform.release() if reader.root == Path('/') else 'FIXTURE', 'dmi': dmi,
               'firmware': {'validation': 'NOT_TESTED: version detection is not a firmware update/security audit'},
@@ -241,6 +292,9 @@ def markdown(report, include_json=True):
               'BIOS: ' + shown(report['dmi']['bios_version']),
               'AMD pstate: ' + shown(report['amd_pstate_status']),
               'Platform profile: ' + shown(report['platform_profile']),
+              'GL/영상 API: ' + json.dumps(report['graphics_runtime'],ensure_ascii=False),
+              '압축 메모리: ' + json.dumps(report['compressed_memory'],ensure_ascii=False),
+              'NPU: ' + report['npu']['status'] + ' (장치 인식과 추론 성공은 별도)',
               '절전 광고 상태: ' + shown(report['sleep']['mem_sleep']), '',
               '| 기능 | 상태 |', '|---|---|']
     lines += [f"| {name} | {value['status']} |" for name, value in report['snapshot']['capabilities'].items()]

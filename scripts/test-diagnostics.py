@@ -48,3 +48,18 @@ with tempfile.TemporaryDirectory() as temporary:
     last['power_supplies'][0]['attributes']['status']['value'] = 'Charging'
     assert diagnostics.delta(first, last)['battery']['supply-0']['status'] == 'NOT_AVAILABLE'
 print('PASS: micro-unit conversions, discharge interval, missing/zero, permission, privacy allowlist and no sysfs writes')
+
+with tempfile.TemporaryDirectory() as temporary:
+    root=Path(temporary);zram=root/'sys/block/zram0';zram.mkdir(parents=True)
+    for name,value in {'mm_stat':'4096 1024 2048 0 0 0 0','disksize':'1048576','comp_algorithm':'lzo [zstd]'}.items():(zram/name).write_text(value)
+    (root/'proc').mkdir();(root/'proc/swaps').write_text('Filename Type Size Used Priority\n/dev/zram0 partition 1024 4 100\n/dev/private-volume partition 100 0 -1\n')
+    (root/'dev/accel').mkdir(parents=True);(root/'dev/accel/accel0').touch()
+    before={p:p.read_bytes() for p in root.rglob('*') if p.is_file()}
+    report=diagnostics.collect(diagnostics.Reader(root))
+    device=report['compressed_memory']['devices'][0]
+    assert device['active_swap'] and device['effective_ratio']==2 and device['memory_used_bytes']==2048
+    assert report['npu']['status']=='DETECTED_NOT_VALIDATED'
+    assert report['graphics_runtime']['opengl']['status']=='NOT_AVAILABLE'
+    assert 'private-volume' not in json.dumps(report)
+    assert before=={p:p.read_bytes() for p in root.rglob('*') if p.is_file()}
+print('PASS: zram real memory versus virtual size, inactive/missing API, NPU detection not inference, no policy writes')

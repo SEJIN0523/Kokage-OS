@@ -244,3 +244,7 @@ Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. �
 최신 사용자 선택은 Debian13 LXQt+KWin+GPU 컴포지팅이다. 별도 브랜치에서 검증된 e6fb37c LXQt 패키지/세션/잠금 구성을 출발점으로 사용하고 최신 Files/Control/System Profiles/기본 앱·원본 기반 SVG를 결합한다. Plasma Workspace/중복 DE를 탑재하지 않는다. 본격 하드웨어 전력 정책과 추가 경량화는 실기기 평가 이후다. 권장 idle RAM600~800MiB는 절대 제한이 아니다. 기존 인증/PAM 및 사용자 데이터 보호, main/Release/실기기 파티션 변경 보류를 유지한다.
 
 - Hiyori db4f726 읽기 전용 검토: SVG stroke의 bounding box 초과가 Aurorae 조각 경계를 어긋나게 하는 실제 캡처 이력, 단일 팔레트/별칭 구조, 창 회피 도크·배터리 유무에 따른 표시·관리 패널 범위 구분을 확인했다. 라이선스 미명시로 소스/그림을 복제하지 않는다. Debian native Breeze 장식으로 동일 SVG 경계 위험을 피하고 작은 그림자/큰 버튼을 적용한다. 현재 전환은 IMPLEMENTED, Linux 빌드/VM은 NOT TESTED.
+
+- LXQt+KWin 첫 Native47733477456 PASS. Openbox 없는 새 홈에서도 테마 적용/복원, KWin GL probe 현재 값 보존 및 후속 사용자 설정 보호 fixture PASS. Plasma Workspace 재유입/중복 잠금 배제 이미지 검사를 추가했다. 기존 진단/Control에 on-demand GL·VA-API 디코드 API, zram 가상 크기와 실제 RAM 비용, NPU 장치 인식/추론 미검증 구분을 추가했다. 전원/압축 정책을 쓰지 않으며 새 상주 프로세스가 없다. 기존 서명 검증을 유지하고 SDK에서만 PE 서명을 목록화한다. 실제 Secure Boot 펌웨어 검증은 별도다.
+
+- 패키지와 DE가 바뀌므로 재사용 조립의 패키지 동일성 조건에 맞지 않는다. 이 변경 배치에 한해 표준 Ubuntu 러너에서 전체 ISO를 한 번 빌드하고, 같은 이미지로 BIOS/UEFI 설치·13개 기능·실제 인증/자동 잠금/S3와 승인 PR8 ISO 대비 동일 조건 화면/자원을 확인한다. 아직 실행 전이며 결과를 성공으로 선기록하지 않는다.

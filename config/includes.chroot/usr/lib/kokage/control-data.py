@@ -47,7 +47,19 @@ def hardware():
     for item in snap['gpu']:
         power += [('GPU ' + item['device'], item['driver']),
                   ('GPU 전원 상태', text(item['attributes']['power/runtime_status']))]
+    gl=report['graphics_runtime']['opengl'];video=report['graphics_runtime']['vaapi']
+    power += [('그래픽 합성 / 가속',gl.get('acceleration',gl['status'])),
+              ('OpenGL 장치',' / '.join(gl.get('summary',[])) or '정보 없음 / 미지원'),
+              ('영상 디코딩 API',', '.join(video.get('decode_profiles',[])) or video['status']),
+              ('NPU', '장치 감지 · 실제 추론 미검증' if report['npu']['status']=='DETECTED_NOT_VALIDATED' else '장치 정보 없음 / 미지원')]
     sections.append({'title': '전원 · GPU', 'rows': power})
+    compressed=report['compressed_memory'];compression=[]
+    for item in compressed['devices']:
+        used=item['memory_used_bytes'];ratio=item['effective_ratio']
+        compression.append((item['device'],('swap 사용 중' if item['active_swap'] else 'swap 비활성')+
+            (f' · 실제 RAM {used/1024/1024:.1f} MiB' if used is not None else ' · 사용량 정보 없음')+
+            (f' · 실효 압축 {ratio:.2f}:1' if ratio is not None else '')))
+    sections.append({'title':'압축 메모리 · 기존 정책 유지','rows':compression or [('zram','비활성 / 정보 없음 · 자동 활성화하지 않음')]})
     batteries = []
     for item in snap['power_supplies']:
         if 'battery' not in item:
