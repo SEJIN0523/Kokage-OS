@@ -47,7 +47,19 @@ def hardware():
     for item in snap['gpu']:
         power += [('GPU ' + item['device'], item['driver']),
                   ('GPU 전원 상태', text(item['attributes']['power/runtime_status']))]
+    gl=report['graphics_runtime']['opengl'];video=report['graphics_runtime']['vaapi']
+    power += [('그래픽 합성 / 가속',gl.get('acceleration',gl['status'])),
+              ('OpenGL 장치',' / '.join(gl.get('summary',[])) or '정보 없음 / 미지원'),
+              ('영상 디코딩 API',', '.join(video.get('decode_profiles',[])) or video['status']),
+              ('NPU', '장치 감지 · 실제 추론 미검증' if report['npu']['status']=='DETECTED_NOT_VALIDATED' else '장치 정보 없음 / 미지원')]
     sections.append({'title': '전원 · GPU', 'rows': power})
+    compressed=report['compressed_memory'];compression=[]
+    for item in compressed['devices']:
+        used=item['memory_used_bytes'];ratio=item['effective_ratio']
+        compression.append((item['device'],('swap 사용 중' if item['active_swap'] else 'swap 비활성')+
+            (f' · 실제 RAM {used/1024/1024:.1f} MiB' if used is not None else ' · 사용량 정보 없음')+
+            (f' · 실효 압축 {ratio:.2f}:1' if ratio is not None else '')))
+    sections.append({'title':'압축 메모리 · 기존 정책 유지','rows':compression or [('zram','비활성 / 정보 없음 · 자동 활성화하지 않음')]})
     batteries = []
     for item in snap['power_supplies']:
         if 'battery' not in item:
@@ -116,6 +128,16 @@ def storage():
     return {'volumes': result, 'note': '마운트와 안전 제거는 UDisks2/Polkit를 사용합니다. 루트·홈·시스템 볼륨은 이 화면에서 해제하지 않습니다. 느린 장치는 취소할 수 있습니다.'}
 
 
+def recovery():
+    rows = []
+    for title, args, empty in (
+            ("시스템 서비스", ["systemctl", "--failed", "--no-legend", "--plain", "--no-pager"], "실패한 서비스 없음"),
+            ("패키지 상태", ["dpkg", "--audit"], "미완료 패키지 없음")):
+        result = subprocess.run(args, capture_output=True, text=True, timeout=4)
+        rows.append((title, (result.stdout.strip() or empty) if result.returncode == 0 else "상태 조회 실패"))
+    return {"sections": [{"title": "복구 상태 확인", "rows": rows}]}
+
+
 def network():
     result = subprocess.run(['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE', 'device'],
                             capture_output=True, text=True, timeout=6)
@@ -127,7 +149,7 @@ def network():
 
 if __name__ == '__main__':
     try:
-        value = {'hardware': hardware, 'storage': storage, 'network': network}[sys.argv[1]]()
+        value = {'hardware': hardware, 'storage': storage, 'network': network, 'updates': recovery}[sys.argv[1]]()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         value = {'error': '정보를 읽을 수 없습니다. 장치 연결과 지원 상태를 확인하세요.', 'reason': type(error).__name__}
     print(json.dumps(value, ensure_ascii=False))

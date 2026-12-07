@@ -2,7 +2,7 @@
 Name=Kokage Azure
 Comment=Original scalable accents with Breeze fallback
 Inherits=breeze,hicolor
-Directories=scalable/places,scalable/apps,scalable/devices
+Directories=scalable/places,scalable/apps,scalable/devices,scalable/mimetypes
 
 [scalable/places]
 Size=48
@@ -24,3 +24,10 @@ MinSize=16
 MaxSize=512
 Type=Scalable
 Context=Devices
+
+[scalable/mimetypes]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=MimeTypes

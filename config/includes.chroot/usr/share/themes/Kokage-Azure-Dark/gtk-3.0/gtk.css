@@ -30,9 +30,13 @@ progressbar progress { background: #5195E1; }
 separator { background: #3B4F68; min-width: 1px; min-height: 1px; }
 
 /* Authentication card: same tokens, no authentication code changes. */
-#login_window {background-color:#141D30;border:1px solid #3B4F68;border-radius:12px;padding:16px;}
+#login_window {background-color:#141D30;border:1px solid #3B4F68;border-radius:14px;padding:8px;}
 #content_frame,#buttonbox_frame,#user_image_border {background:transparent;border:0;box-shadow:none;}
-#user_image_border {background-image:-gtk-scaled(url("/usr/share/kokage/azure/logo-login-1x.svg"),url("/usr/share/kokage/azure/logo-login-2x.svg"));background-size:80px 80px;background-repeat:no-repeat;background-position:center;}
-#login_window entry {min-width:220px;min-height:24px;padding:8px 12px;}
-#login_button {background:#253D60;color:#EAF2FC;font-weight:600;padding:8px 20px;}
+#user_image_border {background-image:url("/usr/share/kokage/azure/logo-dark.svg");background-size:72px 48px;background-repeat:no-repeat;background-position:center;}
+#login_window entry {min-width:216px;min-height:18px;padding:7px 12px;margin:3px 0;border-radius:8px;}
+#login_window combobox button {min-height:18px;padding:7px 12px;border-radius:8px;}
+#login_button {background:#253D60;color:#EAF2FC;font-weight:600;padding:7px 22px;min-height:20px;border-radius:8px;}
+#cancel_button {background:transparent;color:#A8B9D1;border-color:transparent;box-shadow:none;padding:7px 14px;}
+#cancel_button:hover {background:#253D60;border-color:#3B4F68;}
+#cancel_button:focus {border-color:#82B9F4;}
 #panel_window {background:#141D30;color:#A8B9D1;border-bottom:1px solid #3B4F68;}

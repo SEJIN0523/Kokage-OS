@@ -15,6 +15,10 @@ with tempfile.TemporaryDirectory() as folder:
     (supply/'BAT0/type').write_text('Battery')
     (supply/'BAT0/status').write_text('Discharging')
     assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
+    (supply/'BAT0/scope').write_text('Device')
+    assert module.power_source(supply)=={'battery_detected':False,'source':'unknown'}
+    (supply/'BAT0/scope').write_text('System')
+    assert module.power_source(supply)=={'battery_detected':True,'source':'battery'}
     (supply/'BAT0/status').write_text('Full')
     (supply/'AC').mkdir();(supply/'AC/type').write_text('Mains');(supply/'AC/online').write_text('1')
     assert module.power_source(supply)['source']=='ac'
@@ -44,6 +48,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert (config/'kdeglobals').read_text(encoding='utf-8')==original
     assert not (config/'kwinrc').exists()
     assert json.loads((p.state/'current.json').read_text())['mode']=='balanced'
+    # A mode switch must not re-enable effects during the design freeze.
+    blocked={'blurEnabled','contrastEnabled','translucencyEnabled','fadingpopupsEnabled','slidingpopupsEnabled'}
+    for mode in module.MODES:
+        commands.clear();p.apply(mode)
+        writes=[args for args in commands if args[0]=='kwriteconfig6' and '--key' in args and args[args.index('--key')+1] in blocked]
+        assert {args[args.index('--key')+1] for args in writes}==blocked
+        assert all(args[-1]=='false' for args in writes)
+        p.restore()
     # A different settings app can change the same config file after apply.
     # Explicit restore must preserve that user's later edit and the backup.
     p.apply('eco')

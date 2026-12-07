@@ -27,6 +27,12 @@ if (root/'usr/share/kokage/plasma-session').exists():
     alias=(root/'usr/share/applications/kokage-files.desktop').read_text()
     if 'Exec=kokage-files %U' not in native or 'NoDisplay=false' not in native or 'NoDisplay=true' not in alias:
         errors.append('File-manager desktop identity or single menu entry is inconsistent')
+if (root/'usr/share/kokage/kwin-session').exists():
+    duplicates=installed & {'plasma-desktop','plasma-workspace','plasma-nm','plasma-pa','powerdevil','openbox','light-locker'}
+    errors += ['Unwanted workspace/second desktop: '+name for name in sorted(duplicates)]
+    if not {'lxqt-session','lxqt-panel','kwin-x11','kglobalacceld','lightdm','i3lock','xss-lock','upower'}<=installed:
+        errors.append('Missing LXQt/KWin/login/lock package')
+    if not (root/'usr/libexec/kokage/i3lock-color').is_file():errors.append('Missing pinned i3lock-color')
 if (root/'usr/bin/kokage-notes').exists():
     if 'kwrite' not in installed or 'featherpad' in installed:
         errors.append('Missing selected editor or duplicate FeatherPad')

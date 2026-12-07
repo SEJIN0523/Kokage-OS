@@ -1,0 +1,91 @@
+"""Install Claude's source assets verbatim into a disposable Debian build tree."""
+import argparse
+import configparser
+import json
+from pathlib import Path
+import shutil
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+THEMES = ROOT / "themes"
+DESIGN = ROOT / "design"
+
+
+def install(root):
+    share = root / "usr/share"
+    azure = share / "kokage/azure"
+    def copy(source, target):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+    source = DESIGN / "tokens/kokage-tokens.json"
+    copy(source, share / "kokage/design/kokage-tokens.json")
+    copy(DESIGN / "tokens/kokage-ui-tokens.json", share / "kokage/design/kokage-ui-tokens.json")
+    tokens = json.loads(source.read_bytes())
+    for variant in ("light", "dark"):
+        name = "Kokage-Azure-" + variant.title()
+        icons = THEMES / "icons" / name
+        # Remove retired aliases only inside the disposable image's app theme.
+        for old in (share / "icons" / name / "scalable/apps").glob("*.svg"):
+            if not (icons / old.relative_to(share / "icons" / name)).exists():
+                old.unlink()
+        shutil.copytree(icons, share / "icons" / name, dirs_exist_ok=True)
+        shutil.copytree(THEMES / "fcitx5" / name, share / "fcitx5/themes" / name, dirs_exist_ok=True)
+        copy(DESIGN / "logo/wordmark" / f"kokage-lockup-{variant}.svg", azure / f"wordmark-{variant}.svg")
+        lxqt = THEMES / "lxqt" / name.lower()
+        shutil.copytree(lxqt, share / "lxqt/themes" / lxqt.name, dirs_exist_ok=True)
+        copy(THEMES / "lxqt/palettes" / (name + ".conf"), share / "lxqt/palettes" / (name + ".conf"))
+        scheme = "KokageAzure" + variant.title() + ".colors"
+        copy(THEMES / "kwin" / scheme, share / "color-schemes" / scheme)
+        wall = THEMES / "wallpapers" / ("kokage-dapple-" + variant + ".svg")
+        copy(wall, share / "backgrounds/kokage-azure" / ("azure-" + variant + ".svg"))
+        copy(wall, azure / ("lock-" + variant + ".svg"))
+        colors = tokens["themes"]["azure"][variant]
+        terminal = share / "qtermwidget6/color-schemes" / ("KokageAzure" + variant.title() + ".colorscheme")
+        if terminal.exists():
+            settings = configparser.ConfigParser()
+            settings.optionxform = str
+            settings.read(terminal, encoding="utf-8")
+            for role, token in (("Foreground", "text"), ("Background", "window"), ("Color0", "window"),
+                                ("Color7", "text"), ("Color0Intense", "window"), ("Color7Intense", "text")):
+                settings[role]["Color"] = ",".join(str(n) for n in bytes.fromhex(colors[token][1:]))
+            with terminal.open("w", encoding="utf-8") as stream:
+                settings.write(stream, space_around_delimiters=False)
+        # PR11 has no GTK skin. Retain GTK's controls and map semantic roles.
+        css = share / "themes" / name / "gtk-3.0/gtk.css"
+        css.parent.mkdir(parents=True, exist_ok=True)
+        base = "gtk-contained-dark.css" if variant == "dark" else "gtk-contained.css"
+        css.write_text(f'@import url("resource:///org/gtk/libgtk/theme/Adwaita/{base}");\n'
+                       f"window.background {{ background-color: {colors['window']}; color: {colors['text']}; }}\n"
+                       f"entry {{ background-color: {colors['field']}; color: {colors['text']}; }}\n"
+                       f"selection {{ background-color: {colors['accent']}; color: {colors['onAccent']}; }}\n",
+                       encoding="utf-8")
+    mark = DESIGN / "logo/kokage-mark-on-dark.svg"
+    copy(mark, azure / "logo.svg")
+    copy(DESIGN / "logo/kokage-app-tile-navy.svg", azure / "avatar-placeholder.svg")
+    greeter = share / "lightdm/lightdm-gtk-greeter.conf.d/50-kokage-azure.conf"
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read(greeter, encoding="utf-8")
+    cfg["greeter"]["font-name"] = tokens["type"]["ui"]["family"] + " " + str(tokens["type"]["roles"]["body"]["pt"])
+    cfg["greeter"]["indicators"] = "~session;~a11y;~layout;~spacer;~clock;~power"
+    cfg["greeter"]["icon-theme-name"] = "Kokage-Azure-Dark"
+    with greeter.open("w", encoding="utf-8") as stream:
+        cfg.write(stream, space_around_delimiters=False)
+    fonts = ET.Element("fontconfig")
+    for generic, role in (("sans-serif", "ui"), ("monospace", "mono")):
+        alias = ET.SubElement(fonts, "alias")
+        ET.SubElement(alias, "family").text = generic
+        prefer = ET.SubElement(alias, "prefer")
+        ET.SubElement(prefer, "family").text = tokens["type"][role]["family"]
+    target = root / "etc/fonts/conf.d/60-kokage-fonts.conf"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(fonts).write(target, encoding="utf-8", xml_declaration=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    args = parser.parse_args()
+    if not (args.root / "usr/share/kokage/kwin-session").is_file():
+        parser.error("LXQt + KWin build tree required")
+    install(args.root)

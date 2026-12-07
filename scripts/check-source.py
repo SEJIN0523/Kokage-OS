@@ -1,16 +1,25 @@
 """Cross-platform source hygiene and CI boundary checks; no Linux build needed."""
 import pathlib
+import hashlib
+import json
 import re
 import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 errors = []
+references=json.loads((root/'design/reference/originals.json').read_text(encoding='utf-8'))['files'] if (root/'design/reference/originals.json').exists() else {}
+reference_paths={'design/reference/'+name for name in references}
 tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
 for name in filter(None, tracked):
     path = root / name
     data = path.read_bytes()
-    if path.suffix.lower() not in {".ttf", ".otf"} and (data.startswith(b"\xef\xbb\xbf") or b"\r\n" in data):
+    if name in reference_paths:
+        expected=references[path.name]
+        magic=b'\xff\xd8' if expected['format']=='JPEG' else b'\x89PNG\r\n\x1a\n'
+        if not data.startswith(magic) or hashlib.sha256(data).hexdigest()!=expected['sha256']:
+            errors.append(f'{name}: user original bytes must match reference manifest')
+    elif path.suffix.lower() not in {".ttf", ".otf"} and (data.startswith(b"\xef\xbb\xbf") or b"\r\n" in data):
         errors.append(f"{name}: use UTF-8 without BOM and LF")
     if path.suffix.lower() in {".iso", ".img", ".qcow2", ".vdi", ".vmdk"}:
         errors.append(f"{name}: build images must not be tracked")

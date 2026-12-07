@@ -1,5 +1,18 @@
 # Development log
 
+## v2 Preview 설치 및 인증 검증 완료
+
+기존 703b815 ISO를 재사용해 3582e99 이미지를 만들었다. Qt 6.8.2에서 정적 UI Kit를 별도 소비자로 연결하고 팔레트·카드·사이드바를 확인했다. ScreenGrab은 공개된 저장 옵션으로 임시 디렉터리에 실제 PNG를 생성하고, 게스트가 APT 결과를 보내기 전에 VM이 종료되지 않도록 증거 수집 순서를 수정했다. [Actions 47742101441](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47742101441)의 여섯 작업이 통과했다. 같은 ISO로 확인했으며 빌드 도구는 이후 greeter만 변경할 때 실제 initrd 입력을 비교한다.
+
+## 디자인 시스템 v2 통합
+
+PR #10에서 디자인 원본 PR #11 `d103acbf7ec9e57ef62eebda72fe2c91d66bda59`와 PR #12 `f87fe4b12b52515a2b1817728ed296c37c46d947`를 사용한다. 앱용 토큰으로 Qt 팔레트와 공통 치수를 생성한다. Control Center가 정보 카드, 반응형 사이드바, 제목 체계 및 F6 영역 이동을 사용한다. Debian 패키지의 정적 Pretendard와 중복되지 않도록 기존 OFL Variable 원본을 유지한다. 비교 기준은 703b815 ISO다.
+
+## 2026-12-07 · LXQt/KWin 및 디자인 v1 통합
+
+PR #11 d103acb의 원본 토큰과 SVG를 PR #10에 도입했다. 정적 Qt Widgets 라이브러리의 첫 소비자는 Control Center다. 세부 컴포넌트는 후속 디자인 명세와 실제 화면 검토를 거친다.
+기존 빌드 47733866710(3335a8c)의 LXQt 세션 2.1.1-1, KWin 6.3.6-1+deb13u1, BIOS/UEFI Live 화면 검증 통과. 설치 회귀 작업은 둘 다 실패했다. BIOS에서 디스크 부팅·그래픽 로그인·잘못된 암호 거부·정상 인증은 통과했으나 자동 잠금과 파일·캡처·APT 검사가 실패했다. 원본 ISO와 로그는 비교용으로 보존한다.
+
 ## 2026-12-07 — 올라운드 그래픽 구성 비교 구현
 
 47681170905: APT 수정으로 첫 baseline의 signed package 준비와 정상 poweroff가 완료됐다. 이후 종료된 QMP socket의 buffered close가 BrokenPipeError를 던지는 호스트 정리 오류로 중단됐다. 종료 후 촬영을 요청하지 않고 close의 정상 연결 종료를 안전하게 처리하도록 수정했으며 Linux Unix socket 회귀를 경량 검사로 분리한다. UART 완전 프레임 검사는 Windows PASS, 실제 Unix socket 검사는 Linux에서만 수행한다. 일반 제품 installer_apt가 존재하는 새 ISO에서는 CI sources 덮어쓰기를 생략하여 최종 설치 기본값을 실제로 검증한다(구 ISO만 검증된 기존 fixture 보정 사용).
@@ -230,3 +243,27 @@ Plasma/KWin을 고정 기준선으로 채택하고 AMD/Intel x86-64를 대상으
 - UI 수정 재사용 조립47721531036 및 실제 Dark1x/Light2x 비교47722726088 전체 PASS. 큰 검은 사이드바 스크롤 배경/가로 스크롤 해소와 중립 카드 테두리를 실제 원본으로 확인했다. 같은 잡의 기본 PSS 차이 Dark+0.27MiB/Light2x+11.21MiB, 서비스15/28 동일. KWin 런타임 기록 복원 수정/표시 문구를 포함한3abaece 재사용 조립47724018200 PASS. 다음은 그 정확한 ISO로 BIOS/UEFI 설치만 검사해 모드 복원·동일 세션 Lite 비용과 기존 인증·절전·앱을 확인한다. 이미 통과한 Live/시각 비교·전체 패키지 빌드는 반복하지 않는다.
 
 - 최종47725023673 BIOS/UEFI 두 잡 모두 PASS. KWin 런타임 기록 오인 수정 후 네 모드/정확한 사용자 선호 복원·후속 사용자 변경 거부와 실제 선택 서비스 중지/복귀, 기존13개 기능/서명 APT 및 PAM·자동 잠금·실제 S3/화면/재인증 통과. 실제 Light/Dark 카드·스토리지·배터리 페이지와 단일 Files 도크, 로그인/잠금/부팅 원본을 검토·보존했다. Lite 사용자 PSS 순차이 -7.51MiB(BIOS)/-12.20MiB(UEFI), 사용자 서비스28→27. 전체 RAM 차이는 +0.22/-1.50MiB라 큰 RAM/전력 개선을 주장하지 않는다. 패키지·커널·설치기 유지, 최종 ISO 로컬SHA 일치. 실제 부팅 프레임에서 일부 내부 서비스명은 남아 있으므로 브랜드 마감 전체를 완료로 승인하지 않는다. main/Release/실기기 변경 없음.
+
+## 개인용 Preview 디자인 마감 / PR9
+
+사용자 승인 PR8/3abaece 기능 기준선을 보존한 feat/personal-preview-finish 브랜치에서 진행한다. 첨부 Light/Dark 원본은 JPEG 인코딩의 원본 바이트로 design/reference에 보존하고 해시 검사했다. 기존 도식 SVG/둥근 사각형 검은 선 아이콘은 불합격으로 분리했다. 원본 로고 실루엣·색면 폴더·짙은 터미널·기어·사진·음악 SVG를 제작해 원본 확대/16·24·32·48px/Light·Dark 비교 시트를 제품 적용 전에 제출했다(80beae6). 검토안은 원본 SVG 바이트를 그대로 복사하는 후처리로 개발 후보에 반영하며 최종 디자인 승인은 별도다. 이전 타일 앱 아이콘은 런타임에서 제거하고 나머지 시스템 아이콘은 기존 Breeze를 상속한다. Firefox ESR/Pretendard 유지.
+
+Control Center의 명확한 사용 중/기기 추천 배지·선택 배경, 글자/간격·스크롤바, 표준 Breeze 작은 그림자/큰 버튼·제목 글꼴, 도크 간격 및 FrameSvg 활성 표시를 구현했다. LightDM 입력창·로고 종횡비·버튼 여백을 정리했다. 잠금은 stock QML의 clockShadow 표시 속성 네 개만 수정하고 PAM/인증/타이머/세션 코드는 유지한다. APT 업데이트 시 인식된 동일 표시 블록에만 재적용하고 알 수 없는 새 버전은 Debian 원본을 유지한다. 표시 외 바이트 보존·중복 적용·미지원 버전 fallback fixture PASS. Plymouth 일반 상태의 String 메서드 호출을 수정했고 실제 부팅/한국어 표시 검증은 후속이다. 디자인·보안 VM 검증 이전 상태는 IMPLEMENTED이며 native 컴파일부터 확인한다.
+
+## 사용자 지시에 따른 Plasma 안전 보존 / LXQt+KWin 전환
+
+Plasma 마감 후보 dad3bbd의 Native47731477392 및 Source47731482035 PASS. 원본 보존 fd1718f·SVG 비교80beae6·UI/자산dad3bbd와 이후 initrd 글꼴/부팅 UI 재사용 조립 지원 코드를 현재 Plasma 브랜치에 모두 보존한다. 후자의 initrd 변경은 소스만 작성됐고 Linux 빌드/VM 검증은 아직 NOT TESTED이며 새 Plasma ISO를 실행하지 않는다. 검증된3abaece ISO/태그·PR8 성공 및 원본 디자인 자산/이전 LXQt source·ISO는 그대로 유지한다.
+
+최신 사용자 선택은 Debian13 LXQt+KWin+GPU 컴포지팅이다. 별도 브랜치에서 검증된 e6fb37c LXQt 패키지/세션/잠금 구성을 출발점으로 사용하고 최신 Files/Control/System Profiles/기본 앱·원본 기반 SVG를 결합한다. Plasma Workspace/중복 DE를 탑재하지 않는다. 본격 하드웨어 전력 정책과 추가 경량화는 실기기 평가 이후다. 권장 idle RAM600~800MiB는 절대 제한이 아니다. 기존 인증/PAM 및 사용자 데이터 보호, main/Release/실기기 파티션 변경 보류를 유지한다.
+
+- Hiyori db4f726 읽기 전용 검토: SVG stroke의 bounding box 초과가 Aurorae 조각 경계를 어긋나게 하는 실제 캡처 이력, 단일 팔레트/별칭 구조, 창 회피 도크·배터리 유무에 따른 표시·관리 패널 범위 구분을 확인했다. 라이선스 미명시로 소스/그림을 복제하지 않는다. Debian native Breeze 장식으로 동일 SVG 경계 위험을 피하고 작은 그림자/큰 버튼을 적용한다. 현재 전환은 IMPLEMENTED, Linux 빌드/VM은 NOT TESTED.
+
+- LXQt+KWin 첫 Native47733477456 PASS. Openbox 없는 새 홈에서도 테마 적용/복원, KWin GL probe 현재 값 보존 및 후속 사용자 설정 보호 fixture PASS. Plasma Workspace 재유입/중복 잠금 배제 이미지 검사를 추가했다. 기존 진단/Control에 on-demand GL·VA-API 디코드 API, zram 가상 크기와 실제 RAM 비용, NPU 장치 인식/추론 미검증 구분을 추가했다. 전원/압축 정책을 쓰지 않으며 새 상주 프로세스가 없다. 기존 서명 검증을 유지하고 SDK에서만 PE 서명을 목록화한다. 실제 Secure Boot 펌웨어 검증은 별도다.
+
+- 패키지와 DE가 바뀌므로 재사용 조립의 패키지 동일성 조건에 맞지 않는다. 이 변경 배치에 한해 표준 Ubuntu 러너에서 전체 ISO를 한 번 빌드하고, 같은 이미지로 BIOS/UEFI 설치·13개 기능·실제 인증/자동 잠금/S3와 승인 PR8 ISO 대비 동일 조건 화면/자원을 확인한다. 아직 실행 전이며 결과를 성공으로 선기록하지 않는다.
+
+- Preview USB/설치·업데이트·복구 안내와 i3lock-color 보안 유지보수 경로를 작성했다. 일반 ISO의 CI 계정/자동 파티션 설정 배제 및 실제 Secure Boot 신뢰 체인 미검증을 구분한다. 향후 자산/UI 수정에는 기존 재사용 조립을 사용할 수 있도록 Plasma 표시 보정만 세션 조건으로 분리했다. 이미 확인한 화면을 반복하지 않도록 기존 Actions의 Light/Dark·배율 조합 선택만 추가했다. 새 진단 프레임워크나 추가 실행은 생성하지 않았다.
+
+- 최신 디자인 지시 반영: Claude 전담/“해 속의 그늘”, 로고·아이콘·색·글꼴 자산 동결 및 별도 교체 요청 대기. 추가 Light1x/Dark2x 디자인 비교 요청은 제출하지 않는다. 이미 실행 중이던47733866710/source3335a8c는 지시 이전의 임시 디자인·작은 그림자를 포함한 기준선이므로 원본 기능 검증/비교 이력으로만 보존하며 최종 디자인이나 새 정책 반영 ISO로 승인하지 않는다. 기존 자산 파일은 변경하지 않고 KWin 새 기본값/모드에서 blur/translucency/popup fade/shadow를 끄는 설정만 수정했다. 새 ISO 빌드를 이 지시만으로 실행하지 않는다.
+
+- Hiyori의 데스크톱 배터리 표시 사례를 기존 하드웨어 감지에 반영했다. scope=Device인 무선 마우스/키보드 배터리를 노트북 배터리로 보지 않도록 첫 로그인 기본값과 모드 추천을 수정했다. scope=System/미노출 배터리와 기존 사용자 설정은 보존한다. 합성 fixture PASS, Linux Shell fixture는 Source 검사에서 확인한다. 디자인 자산·전원 쓰기 정책 변경과 ISO 재실행은 없다.

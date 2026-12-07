@@ -52,6 +52,9 @@ int main(int argc, char **argv) {
                          {"qt_style", app.style()->objectName()},
                          {"svg_supported", QImageReader::supportedImageFormats().contains("svg")},
                          {"logo_rendered", !QIcon("/usr/share/kokage/azure/logo.svg").pixmap(32,32).isNull()},
+                         {"icon_theme", QIcon::themeName()},
+                         {"folder_rendered", !QIcon::fromTheme("folder").pixmap(48,48).isNull()},
+                         {"pdf_rendered", !QIcon::fromTheme("application-pdf").pixmap(48,48).isNull()},
                          {"scale", window.devicePixelRatioF()}};
         QFile out("/run/kokage-ci/input-result.json");
         out.open(QIODevice::WriteOnly);

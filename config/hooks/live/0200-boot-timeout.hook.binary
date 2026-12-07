@@ -6,3 +6,16 @@ test -f isolinux/isolinux.cfg
 test -f boot/grub/config.cfg
 sed -i 's/^timeout .*/timeout 30/' isolinux/isolinux.cfg
 printf '\nset timeout=3\n' >> boot/grub/config.cfg
+
+if [ -f boot/grub/themes/kokage/theme.txt ]; then
+    cat >> boot/grub/config.cfg <<'GRUB'
+if loadfont /boot/grub/themes/kokage/Regular-16.pf2; then
+    loadfont /boot/grub/themes/kokage/Bold-16.pf2
+    loadfont /boot/grub/themes/kokage/Regular-14.pf2
+    if terminal_output gfxterm; then
+        set theme=/boot/grub/themes/kokage/theme.txt
+        export theme
+    fi
+fi
+GRUB
+fi

@@ -50,7 +50,16 @@ for variant in ('Light', 'Dark'):
 for path in root.rglob('*.svg'):
     ET.parse(path)
     text = path.read_text(encoding='utf-8')
-    assert '<script' not in text and 'href="http' not in text and '<image' not in text
+    assert '<script' not in text and 'href="http' not in text
+    if '<image' in text:
+        import base64
+        assert path.name in ('lock-light.svg','lock-dark.svg')
+        images=list(ET.fromstring(text).iter('{http://www.w3.org/2000/svg}image'))
+        assert len(images)==1
+        uri=images[0].attrib['href'];assert uri.startswith('data:image/svg+xml;base64,')
+        original=root.parents[1]/'design/assets/azure-original-v1'/('logo-'+path.stem.split('-')[1]+'.svg')
+        assert base64.b64decode(uri.split(',',1)[1],validate=True)==original.read_bytes()
+sys.path.insert(0,str(root/'usr/lib/kokage'))
 spec = importlib.util.spec_from_file_location('azure', root / 'usr/lib/kokage/azure.py')
 azure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(azure)
@@ -112,3 +121,76 @@ with tempfile.TemporaryDirectory() as temporary, patch.dict('os.environ',{'DISPL
     azure.restore(home)
     for relative,data in original.items():assert (home/relative).read_bytes()==data
 print('PASS: Plasma theme restores exact settings; panels, manual effects and mandatory lock policy preserved')
+
+with tempfile.TemporaryDirectory() as temporary:
+    import shutil
+    import runpy
+    fixture=Path(temporary)/'root'
+    shutil.copytree(root/'usr/share/kokage/azure',fixture/'usr/share/kokage/azure')
+    shutil.copytree(root/'usr/share/lightdm',fixture/'usr/share/lightdm')
+    runpy.run_path(str(root.parents[1]/'scripts/stage-design.py'))['install'](fixture)
+    azure.SHARE=fixture/'usr/share/kokage/azure'
+    sources=root.parents[1]
+    staged=fixture/'usr/share'
+    for variant in ('Light','Dark'):
+        name='Kokage-Azure-'+variant
+        for source_dir,installed_dir in (
+            (sources/'themes/icons'/name,staged/'icons'/name),
+            (sources/'themes/fcitx5'/name,staged/'fcitx5/themes'/name),
+            (sources/'themes/lxqt'/name.lower(),staged/'lxqt/themes'/name.lower())):
+            for source in source_dir.rglob('*'):
+                if source.is_file():assert source.read_bytes()==(installed_dir/source.relative_to(source_dir)).read_bytes()
+    assert not list(staged.rglob('openbox-3/themerc'))
+    assert (azure.SHARE/'logo.svg').read_bytes()==(sources/'design/logo/kokage-mark-on-dark.svg').read_bytes()
+
+    home=Path(temporary)/'home';ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
+    ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme></openbox_config>')
+    kwin=home/'.config/kwinrc';kwin.write_text('[Plugins]\nslideEnabled=false\n',newline='\n')
+    original=kwin.read_bytes()
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('light',home,scale=2,backend='kwin')
+        assert not (home/'.config/plasma-workspace').exists()
+        assert (home/'.config/kokage/xft-dpi').read_text().strip() == '192'
+        assert not (home/'.config/lxqt/session.conf').exists()
+        assert 'Pretendard Variable,10.5,' in (home/'.config/kdeglobals').read_text()
+        assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
+        # KWin legitimately updates its volatile GL probe during theme changes.
+        kwin.write_bytes(kwin.read_bytes()+b'[Compositing]\nLastFailureTimestamp=1234\n')
+        azure.restore(home)
+        from system_profiles import kwin_runtime
+        assert kwin_runtime(kwin.read_bytes())[0]==original
+        assert b'LastFailureTimestamp=1234' in kwin.read_bytes()
+        assert not (home/'.config/breezerc').exists()
+        azure.apply('dark',home,backend='kwin')
+        kwin.write_text(kwin.read_text()+'[MyPreference]\nKeep=true\n')
+        later=kwin.read_bytes()
+        try:azure.restore(home)
+        except RuntimeError:pass
+        else:raise AssertionError('theme restore erased later user preference')
+        assert kwin.read_bytes()==later
+    home=Path(temporary)/'fresh-home'
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('dark',home,defaults=True,backend='kwin')
+    fcitx = home/'.config/fcitx5/conf/classicui.conf'
+    assert 'Theme=Kokage-Azure-Dark' in fcitx.read_text()
+    fcitx.write_text('Theme=MyTheme\n[Other]\nValue=keep\n')
+    for factor in (1, 1.25, 1.5, 2):
+        azure.apply('light', home, scale=factor, backend='kwin')
+        assert int((home/'.config/kokage/xft-dpi').read_text()) == round(96 * factor)
+        assert fcitx.read_text() == 'Theme=MyTheme\n[Other]\nValue=keep\n'
+    user_panel=home/'.config/lxqt/panel.conf'
+    azure.ini(user_panel,{'panel1':{'position':'Left'},'quicklaunch':{'custom':'keep'}})
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('light',home,backend='kwin')
+    settings=configparser.ConfigParser(interpolation=None);settings.read(home/'.config/lxqt/lxqt.conf',encoding='utf-8')
+    assert settings['General']['theme']=='kokage-azure-light'
+    assert settings['General']['icon_theme']=='Kokage-Azure-Light'
+    official=configparser.ConfigParser();official.read(staged/'lxqt/palettes/Kokage-Azure-Light.conf',encoding='utf-8')
+    assert all(settings['Palette'][key]==value for key,value in official['Palette'].items())
+    assert 'custom=keep' in user_panel.read_text() and 'position=Left' in user_panel.read_text()
+    assert (home/'.config/kwinrc').is_file()
+    for option in ('blurEnabled=false','translucencyEnabled=false','fadingpopupsEnabled=false'):
+        assert option in (home/'.config/kwinrc').read_text()
+    assert 'ShadowSize=0' in (home/'.config/breezerc').read_text()
+    assert not (home/'.config/openbox').exists()
+print('PASS: fresh LXQt/KWin home has no Openbox package or XML dependency')

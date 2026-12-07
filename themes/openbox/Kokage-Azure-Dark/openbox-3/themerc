@@ -1,0 +1,109 @@
+# Kokage Azure Dark — Openbox 3
+# 평평한 단색, 1px 테두리, 그림자 없음. 글꼴은 rc.xml에서 Noto Sans CJK KR 지정.
+border.width: 1
+padding.width: 6
+padding.height: 5
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.label.text.justify: left
+menu.overlap: 0
+menu.separator.width: 1
+menu.separator.padding.width: 8
+menu.separator.padding.height: 3
+
+window.active.border.color: #263354
+window.inactive.border.color: #1A2440
+window.active.client.color: #0C1222
+window.inactive.client.color: #0C1222
+window.active.title.bg: flat solid
+window.active.title.bg.color: #131B2F
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #0C1222
+window.active.title.separator.color: #1A2440
+window.inactive.title.separator.color: #1A2440
+window.active.label.bg: parentrelative
+window.active.label.text.color: #E8EEF8
+window.inactive.label.bg: parentrelative
+window.inactive.label.text.color: #9FB0CC
+window.active.handle.bg: flat solid
+window.active.handle.bg.color: #131B2F
+window.inactive.handle.bg: flat solid
+window.inactive.handle.bg.color: #0C1222
+window.active.grip.bg: flat solid
+window.active.grip.bg.color: #131B2F
+window.inactive.grip.bg: flat solid
+window.inactive.grip.bg.color: #0C1222
+window.active.button.unpressed.bg: parentrelative
+window.active.button.unpressed.image.color: #9FB0CC
+window.active.button.hover.bg: flat solid
+window.active.button.hover.bg.color: #16203A
+window.active.button.hover.image.color: #E8EEF8
+window.active.button.pressed.bg: flat solid
+window.active.button.pressed.bg.color: #1A2A4D
+window.active.button.pressed.image.color: #E8EEF8
+window.active.button.disabled.bg: parentrelative
+window.active.button.disabled.image.color: #3B475F
+window.active.button.toggled.unpressed.bg: parentrelative
+window.active.button.toggled.unpressed.image.color: #5195E1
+window.active.button.toggled.hover.bg: flat solid
+window.active.button.toggled.hover.bg.color: #16203A
+window.active.button.toggled.hover.image.color: #5195E1
+window.active.button.toggled.pressed.bg: flat solid
+window.active.button.toggled.pressed.bg.color: #1A2A4D
+window.active.button.toggled.pressed.image.color: #5195E1
+window.inactive.button.unpressed.bg: parentrelative
+window.inactive.button.unpressed.image.color: #5B6B88
+window.inactive.button.hover.bg: flat solid
+window.inactive.button.hover.bg.color: #16203A
+window.inactive.button.hover.image.color: #E8EEF8
+window.inactive.button.pressed.bg: flat solid
+window.inactive.button.pressed.bg.color: #1A2A4D
+window.inactive.button.pressed.image.color: #E8EEF8
+window.inactive.button.disabled.bg: parentrelative
+window.inactive.button.disabled.image.color: #3B475F
+window.inactive.button.toggled.unpressed.bg: parentrelative
+window.inactive.button.toggled.unpressed.image.color: #5195E1
+window.inactive.button.toggled.hover.bg: flat solid
+window.inactive.button.toggled.hover.bg.color: #16203A
+window.inactive.button.toggled.hover.image.color: #5195E1
+window.inactive.button.toggled.pressed.bg: flat solid
+window.inactive.button.toggled.pressed.bg.color: #1A2A4D
+window.inactive.button.toggled.pressed.image.color: #5195E1
+
+menu.border.width: 1
+menu.border.color: #263354
+menu.title.bg: flat solid
+menu.title.bg.color: #0C1222
+menu.title.text.color: #9FB0CC
+menu.title.text.justify: left
+menu.items.bg: flat solid
+menu.items.bg.color: #131B2F
+menu.items.text.color: #E8EEF8
+menu.items.disabled.text.color: #5B6B88
+menu.items.active.bg: flat solid
+menu.items.active.bg.color: #1A2A4D
+menu.items.active.text.color: #E8EEF8
+menu.items.active.disabled.text.color: #5B6B88
+menu.separator.color: #1A2440
+
+osd.border.width: 1
+osd.border.color: #263354
+osd.bg: flat solid
+osd.bg.color: #131B2F
+osd.label.bg: parentrelative
+osd.label.text.color: #E8EEF8
+osd.hilight.bg: flat solid
+osd.hilight.bg.color: #5195E1
+osd.unhilight.bg: flat solid
+osd.unhilight.bg.color: #263354
+osd.button.unpressed.bg: flat solid
+osd.button.unpressed.bg.color: #131B2F
+osd.button.unpressed.text.color: #E8EEF8
+osd.button.focused.bg: flat solid
+osd.button.focused.bg.color: #1A2A4D
+osd.button.focused.text.color: #E8EEF8
+osd.button.focused.box.color: #82B9F4
+osd.button.pressed.bg: flat solid
+osd.button.pressed.bg.color: #16203A
+osd.button.pressed.text.color: #E8EEF8

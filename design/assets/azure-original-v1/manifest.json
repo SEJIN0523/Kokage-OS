@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "status": "DEVELOPMENT CANDIDATE — comparison presented before integration; final design approval pending",
+  "reference": "design/reference/reference-light.jpg selected original; reference-dark.jpg companion",
+  "rule": "Final supplied SVG bytes take priority. Never regenerate or recolour a supplied final asset.",
+  "files": {
+    "logo-light.svg": "ae5a5ae56f7d90879587040d0c59c06ab6745ef3a6a6468328e04e3491b4f6a3",
+    "logo-dark.svg": "0f145f1d4abadc2545bba5b872b92f568a5c8d04d71fff4a78d3878c8bf6aebf",
+    "folder.svg": "d82bd9c34e01e2bc4a70f97ecbfd9ff1fd8b8e596b0dea4242916d5f06fa5b9f",
+    "terminal.svg": "5d9d60669ec34f61eb38c752dbd1c248b8b7b08c942b33e6ab457c62feadc632",
+    "settings.svg": "115f49145c3519c0709d1a586f7727a831357d42c13753923cce56e98063a807",
+    "photos.svg": "d4507ba0697b60b9142e48ff1f1550d62841fab6a5efd25446acc3b416c17913",
+    "music.svg": "73e2ae99d48f3dd0861478d115a9108136076d3b85eb89e70edecfeaaa03f26a",
+    "notes.svg": "b7dddff2990c802ad17e17eb48aaef7f20183bd8b092af69e49a2bf1fde6a369"
+  }
+}

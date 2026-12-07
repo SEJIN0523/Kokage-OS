@@ -10,7 +10,7 @@ mkdir -p /opt/kokage-ci
 cp "$bundle/gui-probe" /opt/kokage-ci/gui-probe
 cp "$bundle/gtk-probe" "$bundle/xrandr" /opt/kokage-ci/
 chmod 0755 /opt/kokage-ci/*
-if [ -f "$bundle/ui-scale" ]; then
+if [ -f "$bundle/ui-scale" ] && [ ! -f /usr/share/kokage/design/kokage-ui-tokens.json ]; then
     scale=$(cat "$bundle/ui-scale")
     case "$scale" in 1|2) ;; *) exit 1 ;; esac
     printf 'QT_SCALE_FACTOR=%s\nGDK_SCALE=%s\n' "$scale" "$scale" >> /etc/environment
@@ -25,11 +25,11 @@ cp "$bundle/kokage-ci.service" /etc/systemd/system/
 if [ "$(cat /run/kokage-ci/mode)" != baseline ]; then
     cp "$bundle/kokage-ci.desktop" /etc/xdg/autostart/
 fi
-if [ -f "$bundle/cold-theme" ]; then
+if [ -f "$bundle/cold-theme" ] || { [ -f /usr/share/kokage/design/kokage-ui-tokens.json ] && [ -f "$bundle/ui-theme" ] && [ -f "$bundle/ui-scale" ]; }; then
     variant=$(cat "$bundle/ui-theme")
     scale=$(cat "$bundle/ui-scale")
     case "$variant" in light|dark) ;; *) exit 1 ;; esac
-    case "$scale" in 1|2) ;; *) exit 1 ;; esac
+    case "$scale" in 1|1.25|1.5|2) ;; *) exit 1 ;; esac
     runuser -u live -- env HOME=/home/live DISPLAY= /usr/bin/kokage-azure "$variant" --scale "$scale"
 fi
 systemctl daemon-reload

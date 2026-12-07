@@ -30,7 +30,7 @@ jobs:
           assert re.fullmatch('[0-9a-f]{40}',data['commit'])
           assert re.fullmatch('[0-9a-f]{64}',data['sha256'])
           subprocess.run(['git','merge-base','--is-ancestor',data['commit'],'HEAD'],check=True)
-          subprocess.run(['git','diff','--exit-code',data['commit'],'HEAD','--','auto','config','native','design/azure.tokens.json','scripts/build-in-debian.sh','scripts/ci-build.sh','scripts/ci/gui-probe.cpp','scripts/ci/gtk-probe.c'],check=True)
+          subprocess.run(['git','diff','--exit-code',data['commit'],'HEAD','--','auto','config','native','design/azure.tokens.json', 'design/tokens', 'design/logo', 'themes', 'translations', 'scripts/stage-design.py', 'scripts/build-control.sh', 'scripts/build-locker.sh', 'scripts/build-native-style.sh','scripts/build-in-debian.sh','scripts/ci-build.sh','scripts/ci/gui-probe.cpp','scripts/ci/gtk-probe.c'],check=True)
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               for key,value in data.items(): print(f'{key}={value}',file=out)
           PY

@@ -195,8 +195,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         qmp.key("esc")
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
-                        scene_light=input_data.get('window_color')=='#f3f7fc'
-                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text:
+                        window_rgb=bytes.fromhex(input_data['window_color'].lstrip('#'))
+                        scene_light=sum(window_rgb)>3*128
+                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text and 'KOKAGE_KWIN_LXQT_SESSION' not in text:
                             apps_ok=True
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
                                 command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
@@ -218,11 +219,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             subprocess.run(['mkfs.vfat','-n','KOKAGECI',str(usb)],check=True,stdout=subprocess.DEVNULL)
                             qmp.call('blockdev-add',{'driver':'raw','node-name':'kokage-usb','file':{'driver':'file','filename':str(usb)}})
                             qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
-                            if 'KOKAGE_PLASMA_SESSION' not in text:
+                            if 'KOKAGE_PLASMA_SESSION' not in text and 'KOKAGE_KWIN_LXQT_SESSION' not in text:
                                 qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
                             # Preserve the old 60s host/guest margin, accounting
                             # for the Plasma profile's explicit 30s cost sampling.
-                            seen=set();deadline=time.monotonic()+(330 if 'KOKAGE_PLASMA_SESSION' in text else 300)
+                            seen=set();deadline=time.monotonic()+(330 if any(marker in text for marker in ('KOKAGE_PLASMA_SESSION','KOKAGE_KWIN_LXQT_SESSION')) else 300)
                             while time.monotonic()<deadline:
                                 observed=log.read_text(errors='replace')
                                 for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):
@@ -316,7 +317,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             if lock_passed:
                                 auto_passed=False
                                 qmp.screenshot(output/f'unlocked-{prefix}.png')
-                                if 'KOKAGE_PLASMA_SESSION' not in text:
+                                if not any(marker in text for marker in ('KOKAGE_PLASMA_SESSION', 'KOKAGE_KWIN_LXQT_SESSION')):
                                     qmp.launch('/bin/sh /run/kokage-ci/arm-idle.sh',output/f'auto-arm-{prefix}.png',scene_scale,scene_light)
                                 deadline=time.monotonic()+25
                                 while time.monotonic()<deadline and 'KOKAGE_AUTO_LOCKED' not in log.read_text(errors='replace'):time.sleep(.5)
@@ -343,6 +344,15 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 if auto_passed:suspend_passed=woke and 'KOKAGE_SUSPEND_UNLOCKED' in log.read_text(errors='replace')
                                 if suspend_passed:qmp.screenshot(output/f'resume-unlocked-{prefix}.png')
                             passed=passed and lock_passed and auto_passed and suspend_passed
+                            if suspend_passed and 'functional' in locals() and functional.get('checks'):
+                                # The disposable guest's signed update/install/remove is still
+                                # independent of login and PAM; keep the VM alive for its result.
+                                deadline = time.monotonic() + 140
+                                while time.monotonic() < deadline and process.poll() is None:
+                                    current = log.read_text(errors='replace')
+                                    if 'KOKAGE_APT_RESULT ' in current or 'KOKAGE_CI_FAIL' in current:
+                                        break
+                                    time.sleep(.5)
                             if lock_passed and 'KOKAGE_SHUTDOWN_COVERAGE' in text:
                                 deadline=time.monotonic()+30
                                 requested=None

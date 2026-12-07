@@ -51,7 +51,7 @@ printf '%s\n' \
     'deb https://security.debian.org/debian-security trixie-security main non-free-firmware' \
     > "$builder/etc/apt/sources.list"
 mkdir -p "$builder/workspace" "$builder/out"
-cp -a auto config scripts native design translations "$builder/workspace/"
+cp -a auto config scripts native design themes translations "$builder/workspace/"
 mount --bind "$out" "$builder/out"
 printf 'commit=%s\nsource_date_epoch=%s\nrunner_os=%s\nrunner_arch=%s\n' \
     "$KOKAGE_SOURCE_COMMIT" "$KOKAGE_SOURCE_EPOCH" \

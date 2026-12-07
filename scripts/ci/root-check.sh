@@ -91,11 +91,15 @@ grep -q '"input_matches":true' "$dir/input-result.json"
 grep -q '"font_korean":true' "$dir/input-result.json"
 if grep -q '"uid":0' "$dir/input-result.json"; then exit 1; fi
 grep -q '"lang":"ko_KR' "$dir/input-result.json"
-if [ "$plasma" = true ]; then processes='plasmashell kwin_x11 pcmanfm-qt fcitx5'; else processes='lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5'; fi
+if [ "$plasma" = true ]; then processes='plasmashell kwin_x11 pcmanfm-qt fcitx5'
+elif [ -f /usr/share/kokage/kwin-session ]; then
+    processes='lxqt-session lxqt-panel pcmanfm-qt kwin_x11 fcitx5'
+    echo KOKAGE_KWIN_LXQT_SESSION > /dev/ttyS0
+else processes='lxqt-session lxqt-panel pcmanfm-qt openbox fcitx5'; fi
 for process in $processes; do pgrep -x "$process" >/dev/null; done
 if [ "$mode" = installed ]; then user_name=tester; test "$greeter" -eq 1; else user_name=live; fi
 uid=$(id -u "$user_name")
-if [ "$plasma" = true ]; then
+if [ "$plasma" = true ] || [ -f /usr/share/kokage/kwin-session ]; then
     # The stock provider is needed on real battery-equipped systems as well.
     busctl --system --timeout=5 get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower DaemonVersion > "$dir/upower.log"
 fi
@@ -135,6 +139,7 @@ mkdir -p "$dir/denied"
 chmod 0700 "$dir/denied"
 settings_seen=false
 lock_wait=0
+apt_pid=
 functional_seen=false
 functional_scene=
 if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
@@ -153,7 +158,7 @@ for _attempt in $(seq 1 360); do
     fi
     if [ "$functional_seen" = false ] && [ -f "$dir/functional-result.json" ]; then
         printf 'KOKAGE_FUNCTION_RESULT %s\n' "$(base64 -w0 "$dir/functional-result.json")" > /dev/ttyS0
-        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & fi
+        if [ "$mode" = installed ]; then sh "$dir/apt-check.sh" & apt_pid=$!; fi
         functional_seen=true
     fi
     for app_name in featherpad lximage-qt qpdfview lxqt-archiver firefox-esr; do
@@ -167,7 +172,7 @@ for _attempt in $(seq 1 360); do
     done
     if [ "$plasma" = true ]; then settings_app=kokage-control; else settings_app=lxqt-config; fi
     settings_allowed=true
-    if [ "$plasma" = true ] && [ "$mode" = installed ] && [ ! -f "$dir/functional-result.json" ]; then settings_allowed=false; fi
+    if { [ "$plasma" = true ] || [ -f /usr/share/kokage/kwin-session ]; } && [ "$mode" = installed ] && [ ! -f "$dir/functional-result.json" ]; then settings_allowed=false; fi
     if [ "$settings_seen" = false ] && [ "$settings_allowed" = true ] && pgrep -u "$uid" -x "$settings_app" >/dev/null && runuser -u "$user_name" -- \
         env DISPLAY="$(cat "$dir/session-display")" XAUTHORITY="$(cat "$dir/session-xauthority")" \
         python3 "$dir/app-timing.py" --wait-window "$settings_app"; then
@@ -223,7 +228,7 @@ for _attempt in $(seq 1 360); do
             fi
             if [ "$rejected" = true ] && ! locker_running; then
                 session_unlocked
-                if [ "$plasma" = true ]; then touch "$dir/arm-idle-requested"; fi
+                if [ "$plasma" = true ] || [ -f /usr/share/kokage/kwin-session ]; then touch "$dir/arm-idle-requested"; fi
                 echo KOKAGE_UNLOCKED > /dev/ttyS0
                 # The host now shortens the actual desktop idle policy in this VM.
                 for _auto in $(seq 1 40); do
@@ -264,6 +269,7 @@ for _attempt in $(seq 1 360); do
                 else
                     echo KOKAGE_SUSPEND_UNSUPPORTED > /dev/ttyS0
                 fi
+                if [ -n "$apt_pid" ]; then wait "$apt_pid" || true; fi
                 if [ -f "$dir/shutdown-proof" ]; then
                     sleep 3
                     echo KOKAGE_POWEROFF_REQUESTED > /dev/ttyS0

@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 import zipfile
 import urllib.parse
 import zlib
@@ -98,7 +99,7 @@ def scene(name):
         RESULT.setdefault('scene_costs_kib',{})[name]=[{'app':r[0],'rss':int(r[1]),'pss':int(r[2])} for r in rows if len(r)==3 and r[0] in wanted and r[1].isdigit() and r[2].isdigit()]
     except (OSError,ValueError,subprocess.SubprocessError):pass
     (ROOT / 'functional-scene').write_text(name.replace('_', '-'))
-    time.sleep(2.5)  # Evidence time only; never part of a product startup path.
+    time.sleep(1.6)  # Guest observer polls each second, host QMP every 250 ms.
 
 
 def close():
@@ -113,8 +114,18 @@ def close():
 def dialog_after(action,klass):
     before=mapped(klass)
     action()
-    wait(lambda:bool(mapped(klass)-before))
-    dialog=next(iter(mapped(klass)-before))
+    def new_dialog():
+        active=xdo('getactivewindow')
+        if active in mapped(klass)-before:
+            return active
+        # The LXQt file picker can be managed by a different client.
+        if klass=='screengrab' and active not in before:
+            title=xdo('getwindowname',active).casefold()
+            if '저장' in title or 'save' in title:
+                return active
+        return None
+    wait(new_dialog)
+    dialog=new_dialog()
     xdo('windowactivate','--sync',dialog)
     wait(lambda:xdo('getactivewindow')==dialog)
     return dialog
@@ -184,7 +195,8 @@ def files():
     copied = target / original.name
     wait(copied.exists)
     assert hashlib.sha256(copied.read_bytes()).hexdigest()==digest and original.exists()
-    key('ctrl+a');key('ctrl+x');navigate(str(moved));key('ctrl+v')
+    wait(lambda:copy_selected(copied))
+    key('ctrl+x');navigate(str(moved));key('ctrl+v')
     destination = moved / original.name
     wait(lambda: destination.exists() and not copied.exists())
     xdo('windowactivate','--sync',window)
@@ -323,7 +335,7 @@ def terminal():
     key('ctrl+shift+t');paste("printf 'second' > "+str(second),'ctrl+shift+v');key('Return');wait(second.exists)
     assert first.read_text()=='first' and second.read_text()=='second'
     scene('terminal-tabs');key('ctrl+shift+w');close()
-    return {'command_execution_tabs':'PASS','font':'JetBrains Mono configured; screenshot for glyphs'}
+    return {'command_execution_tabs':'PASS','font':'session preference; glyphs in captured terminal'}
 
 
 def browser():
@@ -361,14 +373,22 @@ def calculator_capture():
     calculated=run([XCLIP,'-selection','clipboard','-o'],text=True).stdout.strip()
     assert calculated=='14', calculated
     scene('calculator-result');close()
-    window=start(['screengrab'],'screengrab')
-    # Initial capture hides/re-shows the main window: refocus its preview.
-    time.sleep(3);xdo('windowactivate','--sync',window)
-    path=BASE/'user-screenshot.png'
-    dialog_after(lambda:key('ctrl+s'),'screengrab')
-    key('ctrl+a');paste(str(path));key('Return')
-    wait(path.exists)
-    wait(lambda:path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
+    # Exercise ScreenGrab's own capture and PNG writer in an isolated profile.
+    # The Qt file chooser may open on a sidebar without focusing the filename.
+    config_dir = BASE/'capture-config'
+    prefs = config_dir/'screengrab/screengrab.conf'
+    prefs.parent.mkdir(parents=True)
+    prefs.write_text(f'[Base]\ndefDir={BASE}\ndefFilename=user-screenshot\ndefImgFormat=png\n'
+                     'insDateTimeInFilename=false\nautoSave=true\nautoSaveFirst=true\n')
+    start(['env', 'XDG_CONFIG_HOME='+str(config_dir), 'screengrab', '--fullscreen'], 'screengrab')
+    def saved_capture():
+        for image in BASE.glob('user-screenshot*.png'):
+            with image.open('rb') as stream:
+                if stream.read(8) == b'\x89PNG\r\n\x1a\n':
+                    return image
+        return None
+    wait(saved_capture)
+    path = saved_capture()
     scene('capture-saved');close()
     return {'calculator_expression':'PASS: 2+3*4 = 14, copied actual application result','capture_save_png':'PASS','bytes':path.stat().st_size}
 
@@ -449,14 +469,23 @@ def software():
     for _ in range(3):
         windows=mapped('synaptic')
         if not windows:break
-        xdo('windowactivate','--sync',next(iter(windows)));close()
+        active=xdo('getactivewindow')
+        if active not in windows:
+            xdo('windowactivate','--sync',next(iter(windows)))
+        title=xdo('getwindowname',xdo('getactivewindow'))
+        if title in ('간단한 소개','Quick Introduction'):
+            key('Return')
+        else:
+            key('ctrl+q')
+    wait(lambda:not mapped('synaptic'))
     return {'authenticated_existing_gui':'PASS','fresh_polkit_password_challenge':'PASS' if challenge else 'NOT TESTED; existing authorization reused','backend_install_remove':'separate root fixture APT_RESULT after this GUI closes'}
 
 
 def profiles():
     status=json.loads(run(['kokage-profile','status'],text=True).stdout)
     assert status['capabilities']['effects']=='kwin'
-    configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals','kscreenlockerrc')]
+    lock_config='kscreenlockerrc' if Path('/usr/share/kokage/plasma-session').exists() else 'lxqt/lxqt-powermanagement.conf'
+    configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals',lock_config)]
     original={p:p.read_bytes() if p.exists() else None for p in configs}
     def unchanged(path,data):
         actual=path.read_bytes() if path.exists() else None
@@ -490,7 +519,7 @@ def profiles():
         try:
             current=json.loads(run(['kokage-profile','status'],text=True).stdout)
             assert current['mode']==mode and not current['pending_recovery']
-            assert configs[2].read_bytes()==original[configs[2]],'profile changed lock policy'
+            assert (configs[2].read_bytes() if configs[2].exists() else None)==original[configs[2]],'profile changed lock policy'
             scene('profile-'+mode)
             tested.append(mode)
         finally:
@@ -544,7 +573,7 @@ def settings():
     assert timed.returncode==0
     RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
     pages=['system','storage','power','network','appearance','updates']
-    if Path('/usr/share/kokage/plasma-session').exists():pages.append('profiles')
+    if any((Path('/usr/share/kokage')/name).exists() for name in ('plasma-session','kwin-session')):pages.append('profiles')
     for page in pages:
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
         # UI must respond while data collection is a child process.
@@ -553,7 +582,7 @@ def settings():
 
 
 checks = [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]
-if Path('/usr/share/kokage/plasma-session').exists():checks.insert(8,('profiles',profiles))
+if any((Path('/usr/share/kokage')/name).exists() for name in ('plasma-session','kwin-session')):checks.insert(8,('profiles',profiles))
 if not shutil.which('mpv') or not (ROOT/'ci-media.mp4').exists():
     checks=[(name,check) for name,check in checks if name!='media']
     RESULT['excluded_media']='Not in this pinned ISO; separate media candidate is not certified by this run'
@@ -562,7 +591,7 @@ for name,check in checks:
         RESULT['checks'][name]={'status':'PASS','details':check()}
     except Exception as error:
         scene(name+'-failure')
-        RESULT['checks'][name]={'status':'FAIL','error':type(error).__name__+': '+str(error)[:240]}
+        RESULT['checks'][name]={'status':'FAIL','error':type(error).__name__+': '+str(error)[:240], 'frames':[frame.lineno for frame in traceback.extract_tb(error.__traceback__)]}
         # Close an error dialog or app normally before the independent next test.
         try:
             RESULT['checks'][name]['active_title']=xdo('getwindowname',xdo('getactivewindow'))[:160]

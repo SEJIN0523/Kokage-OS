@@ -1,8 +1,21 @@
 # Kokage OS — Master Plan
 
-## 최신 목표·기술 정책 — 2026-12-07
+## 현재 적용 정책 · LXQt + KWin과 디자인 시스템 v2
 
-최소 Plasma+KWin 기준선 채택 완료. 추가 데스크톱 비교를 종료하고 도크·Files·카드형 Control Center·네 모드·브랜드 화면·실제 비용 최적화를 진행한다. AMD/Intel x86-64를 대상으로 하고 ARM 및 독립 벤치마크 프로그램 개발은 보류/제외한다. 기존 CI 측정을 재사용하며 Eco와 Lite의 기능·비용을 구분하고 공격적 하드웨어 정책을 기본 적용하지 않는다.
+Debian 13 Stable, AMD/Intel x86-64, LXQt + KWin X11, Firefox ESR을 기준으로 개발한다. Files, Control Center, Essentials, System Profiles와 검증된 ISO를 보존한다. Plasma Workspace와 Openbox 전용 테마는 기본 세션에서 제외한다. Hiyori OS는 라이선스와 호환성을 확인한 읽기 전용 참고 자료다.
+
+Claude와 사용자가 디자인을 결정한다. PR #11의 원본 자산(d103acb)과 PR #12의 공통 디자인 시스템(f87fe4b)을 개발 브랜치에서 함께 사용한다. `design/tokens/kokage-tokens.json`에서 생성된 `kokage-ui-tokens.json`을 앱용 Qt 코드의 입력으로 사용한다. 컴포넌트와 화면 규격은 `design/UI_KIT.md`, `design/components/`, `design/screens/`, `design/system/`을 따른다. 디자인 담당의 생성물을 직접 수정하지 않는다. 현재 글꼴은 Pretendard Variable과 JetBrains Mono다. 이전 시안은 이력으로 보존한다. 블러, 투명 효과와 그림자는 끈다.
+
+Kokage UI Kit는 C++/Qt 6 Widgets 공통 라이브러리다. Control Center에서 쓰는 기능부터 분리하고, Qt 팔레트·스타일·레이아웃·아이콘 테마와 기본 접근성, 키보드 탐색, HiDPI, 다국어 기능을 활용한다. 하드웨어·저장장치·인증·전원 동작은 개별 앱과 기존 시스템이 담당한다. QML은 필요성이 확인된 화면에서만 사용한다. 신규 렌더러와 상주 서비스는 도입하지 않는다.
+
+PR #12의 컴포넌트 규격에 따라 선택 컨트롤, 사이드바·탭, 카드·목록·표·트리, 진행률·그래프, 대화상자·알림, 로딩·빈 상태·미지원 상태를 실제 수요에 맞춰 확장한다. 이후 Files, System Monitor, Battery, Software Manager에서 순차 재사용한다. 앱 실행 시간과 PSS를 같은 조건에서 비교하고 사용자 설정 복원, 잠금·절전·PAM 회귀를 검증한다. 실기기 측정 전 배터리 절감 효과를 확정하지 않는다.
+
+최종 디자인은 Claude와 사용자가 검토한다. 안정 main 병합과 공개 Release에는 별도 승인이 필요하다. 아래의 날짜별 과거 방침과 충돌하면 이 절이 우선한다.
+
+
+## 기술 정책 이력 — 디자인 시스템 v1 이전
+
+최신 선택은 LXQt+KWin+GPU 컴포지팅이다. Plasma PR8 성공 ISO/PR9 소스와 기존 LXQt 성공 기준선을 보존하고, Plasma Workspace 없이 최신 앱·Control·Profiles를 재사용한다. 추가 데스크톱 비교를 종료하고 도크·Files·카드형 Control Center·네 모드·브랜드 화면·실제 비용 최적화를 진행한다. AMD/Intel x86-64를 대상으로 하고 ARM 및 독립 벤치마크 프로그램 개발은 보류/제외한다. 기존 CI 측정을 재사용하며 Eco와 Lite의 기능·비용을 구분하고 공격적 하드웨어 정책을 기본 적용하지 않는다.
 
 다양한 데스크톱·노트북에서 아름답고 편리하며 효율적으로 작동하는 올라운드 OS를 목표로 한다. Debian13 Stable 및 기존 성과를 우선 재사용한다. 디자인·실사용성·적응성·효율성·안정성·유지보수성을 종합 평가하며 특정 Lenovo 모델이나 자원 수치에 종속하지 않는다.
 
@@ -47,6 +60,8 @@ amd-pstate/EPP, CPU idle, GPU DPM, 영상 VA-API, NVMe APST, PCIe ASPM, USB auto
 절제된 미니멀리즘, 일관된 아이콘/글꼴/여백, HiDPI 및 한글 가독성, 로그인/부팅/설치/패널/알림/설정 통일. 대표 테마는 Kokage Azure(가칭)로 지정한다. Azure Light 및 Azure Dark 두 변형을 제공한다. 기존 Komorebi/Night Grove는 별도 리소스 부담이 작을 때만 선택 테마로 검토한다. OLED 보호: 검정 배경, 패널 자동 숨김 옵션, 화면 어둡게/끄기, 자동 테마 선택. 번인 완전 방지 주장 금지. 불필요한 블러/애니메이션 배제.
 
 ### 5.1 Kokage Azure — 대표 테마
+
+현재 색·서체·로고의 확정값은 [공식 토큰](design/tokens/kokage-tokens.json)을 따른다. 아래 내용은 초기 설계 이력이다.
 - 디자인 영감: 츠무기 코카게(紡木こかげ)의 공개 이미지 컬러 #5195E1(본인 방송 설명란: https://www.youtube.com/watch?v=OgBYjwZjR-A)와 네이비·하늘색·화이트의 조합. 공개 OS에는 독자적인 추상 색채와 그래픽만 사용하고 공식 캐릭터, 로고, 의상 문양, 음성 등 제3자 자산은 포함하지 않는다. 공식 협업/승인으로 오인시키지 않으며 명칭 및 권리 확인 원칙을 유지한다.
 - 공통 브랜드 포인트 #5195E1, 연한 블루 #A8D0EF, 딥 네이비 #192B4B, 화이트 #FFFFFF. 아래 값은 자체 제안 팔레트이며 공식 캐릭터 색 지정 전체를 뜻하지 않는다.
 - Azure Light: 창 배경 #F3F7FC, 표면 #FFFFFF, 본문 #192B4B, 보조 본문 #52647C, 테두리 #D7E3F0, 선택 배경 #DCEBFA, 일반 링크/채움 버튼 #245C9D(흰색 글자).
@@ -134,3 +149,24 @@ Phase 5A 검토 팔레트의 OLED Dark 표면은 #11192A, 배경은 #070C16까�
 
 
 2026-12-06 후속 사용자 지시: PR6 Preview 기준선을 보존하며 Phase5 마감과 Phase6A Files·6B 기본 앱·6C Control Center를 진행한다. Firefox ESR 확정, PCManFM-Qt/libfm-qt 재사용 우선, 최종 디자인·실기기 승인은 별도이며 main 병합·공개 Release·실기기 파티션 변경은 하지 않는다.
+
+## 최초 실사용 Preview 마감 — 최신 사용자 지시
+
+PR8/3abaece 및47725023673 BIOS/UEFI 성공을 새 기능 기준선으로 채택했다. 대규모 구조/추가 기능/전력 정책/추가 경량화를 멈추고 기존 Debian13 Plasma/KWin·Pretendard·Firefox ESR·13개 기능·인증·잠금·S3·APT를 보존하면서 디자인과 설치 준비를 마감한다. Light/Dark 1x/2x 실제 화면으로 확인한다. main 병합/공개 Release/실기기 파티션 변경은 별도 승인 전 보류다.
+
+현재 로고/둥근 사각형 검은 선 아이콘은 시각 검토 불합격이며 reference SVG는 설명용 도식이다. design/reference/reference-light.jpg 사용자 선택 원본을 최우선으로, reference-dark.jpg는 대응 모드로 사용한다. 새 고품질 SVG는 확대 비교 시트를 실제 적용 전에 제출한다. 향후 총괄의 최종 SVG는 원본 바이트/형상/비율을 그대로 적용한다. 이미지 안의 서체/브라우저 예시보다 Pretendard/Firefox ESR 확정 정책이 우선한다.
+
+## 최신 전환 정책 — LXQt + KWin / Hiyori 참고
+
+최신 사용자 지시는 Debian13 LXQt+KWin+GPU 합성을 개발 기준으로 삼는다. Plasma 단계는 PR9/2e9f91e 및 검증된 PR8 ISO로 보존하며 이번 별도 브랜치에서는 Plasma Workspace를 설치하지 않는다. 검증된 e6fb37c LXQt 세션·잠금과 현재 Files/Control/Profiles/기본 앱·원본 Azure SVG를 결합한다. 기존 PAM/i3lock-color+xss-lock/LightDM을 유지한다. RAM600~800MiB는 권장 목표이며 디자인·안정성을 희생하는 절대 제한이 아니다.
+
+Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757ffd303fd03의 README/현황/이력/장식·아이콘·테마·패널·진단·전원 소스를 확인했다. 명시적 라이선스가 없어 코드/자산을 복사하지 않고 구현 원리만 참고한다. Fedora/Plasma 위젯·전원 쓰기 정책을 가져오지 않는다. Azure 원본/Pretendard/Firefox ESR 및 기존 성공·실패 증거를 보존한다. main/Release/실기기 파티션 변경은 승인 전 보류다.
+
+## 이전 운영 이력 — PR #11 제출 전 자산 동결
+
+사용자가 디자인을 Claude 전담으로 정하고 최종 로고 개념을 **“해 속의 그늘”**로 확정했다. 로고 SVG·색/글꼴 값·테마는 design/에 추후 제공된다. 해당 값으로 교체하는 **별도 사용자 요청 전까지** 로고·아이콘·색·글꼴 값을 새로 제작하거나 변경하지 않는다. 현재 다른 시안의 임시 자산은 삭제/재해석하지 않고 현 상태로 보존하되 새 위치·제품 화면으로 확대 적용하거나 최종안으로 홍보하지 않는다. 이름만 보고 로고를 임의 제작하지 않는다.
+
+흐림·투명·그림자 효과를 활성화하지 않는다. LXQt+KWin의 새 기본값에서 blur/translucency/popup fade를 끄고 Breeze ShadowSize=0으로 설정한다. 시스템 모드도 이를 다시 켜지 않는다. 기존 PAM·설치·기능·사용자 설정 보호와 Hiyori 읽기 전용 참고는 유지한다. 새 자산이 저장소에 올라와도 자동 적용하지 않고 교체 요청을 기다린다.
+
+### Preview 디자인 v3
+PR #10의 v2 빌드 47740821865 및 VM 검증 47742101441을 비교 기준으로 보존한다. PR #13 원본 4ea4b89fa8aca0a56fba5f4ce3372896642d4cef를 같은 LXQt + KWin X11 브랜치에 통합한다. 정상·복구 부팅, 실제 한글 입력, 분수 배율과 하드웨어 지원 범위를 검토한 뒤 실기기 평가를 진행한다. 오류·복구 화면 시안은 기능 검증 결과와 별도로 관리한다.

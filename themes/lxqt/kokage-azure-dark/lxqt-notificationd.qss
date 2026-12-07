@@ -1,0 +1,30 @@
+/* Kokage Azure Dark — lxqt-notificationd */
+Notification {
+    background-color: #131B2F;
+    border: 1px solid #263354;
+    border-radius: 12px;
+}
+Notification QLabel {
+    color: #E8EEF8;
+}
+#summaryLabel {
+    color: #E8EEF8;
+    font-weight: bold;
+}
+#bodyLabel, #appLabel {
+    color: #9FB0CC;
+}
+Notification QPushButton {
+    background-color: #131B2F;
+    color: #E8EEF8;
+    border: 1px solid #263354;
+    border-radius: 8px;
+    padding: 4px 12px;
+}
+Notification QPushButton:hover {
+    background-color: #16203A;
+}
+#closeButton {
+    border: 0;
+    background: transparent;
+}
