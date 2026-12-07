@@ -457,6 +457,18 @@ def profiles():
     assert status['capabilities']['effects']=='kwin'
     configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals','kscreenlockerrc')]
     original={p:p.read_bytes() if p.exists() else None for p in configs}
+    def restore(phase):
+        restored=run(['kokage-profile','restore'],text=True)
+        if restored.returncode:
+            # Existing temporary CI profile files only; keep the actual changed
+            # bytes with this failure rather than weakening the product guard.
+            checkpoint=Path.home()/'.local/state/kokage/profiles/restore.json'
+            saved=json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
+            RESULT['profile_restore_failure']={'phase':phase,'files':{
+                path.name:{'expected':base64.b64decode(saved.get('applied_files',{}).get(path.name) or '').decode('utf-8',errors='replace'),
+                           'actual':path.read_text() if path.exists() else None}
+                for path in configs[:2]}}
+        assert restored.returncode==0,phase+': '+restored.stdout+restored.stderr
     tested=[]
     for mode in ('balanced','performance','eco','lite'):
         changed=run(['kokage-profile','set',mode],text=True)
@@ -468,8 +480,7 @@ def profiles():
             scene('profile-'+mode)
             tested.append(mode)
         finally:
-            restored=run(['kokage-profile','restore'],text=True)
-            assert restored.returncode==0,restored.stdout+restored.stderr
+            restore('four-mode '+mode)
         for path,data in original.items():
             assert (path.read_bytes() if path.exists() else None)==data,'profile restore changed original settings'
     # Exercise a real KConfig write by a second settings tool after apply.
@@ -485,7 +496,7 @@ def profiles():
         assert refused.returncode!=0 and configs[1].read_bytes()==later,'restore erased a later user edit'
     finally:
         configs[1].write_bytes(applied)
-        assert run(['kokage-profile','restore']).returncode==0
+        restore('later-user-edit cleanup')
     for path,data in original.items():
         assert (path.read_bytes() if path.exists() else None)==data
     # Reuse this CI worker for a short same-session comparison, not a new
@@ -506,7 +517,7 @@ def profiles():
                 samples.append({'user_pss_kib':total,'bridge_pss_kib':bridge,'ram_used_kib':memory['MemTotal']-memory['MemAvailable'],'user_services':len(services)})
                 time.sleep(1)
             costs[mode]={'samples':samples,'bridge':json.loads(run(['kokage-profile','status'],text=True).stdout).get('optional_menu_bridge',{})}
-        finally:assert run(['kokage-profile','restore']).returncode==0
+        finally:restore('cost '+mode)
     for path,data in original.items():assert (path.read_bytes() if path.exists() else None)==data
     return {'real_kwin_manual_modes':tested,'exact_restore':'PASS','lock_policy_unchanged':'PASS',
             'later_user_preference_preserved':'PASS: real kwriteconfig6 edit; restore refused, then normal cleanup',
