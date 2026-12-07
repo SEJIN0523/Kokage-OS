@@ -126,7 +126,8 @@ def main():
                 process.wait()
         if scenes_log.exists():
             shutil.copyfile(scenes_log, out / "scenes.log")
-            for line in scenes_log.read_text(errors="replace").splitlines()[-60:]:
+            scene_lines = scenes_log.read_text(errors="replace").splitlines()
+            for line in [l for l in scene_lines if l.startswith(("KOKAGE_METRIC", "KOKAGE_GEOM", "KOKAGE_LOG"))] + scene_lines[-40:]:
                 print("SCENES", line[:300])
         if serial.exists():
             shutil.copyfile(serial, out / "serial.log")
