@@ -206,9 +206,9 @@ jobs:
           except ImportError:
               Image = None
           for shot in sorted(root.rglob('*.png')):
-              if Image and re.search(r'settings|search|control|desktop', shot.name):
+              if Image and re.search(r'settings|search|control|desktop|files|conflict|failure', shot.name):
                   image = Image.open(shot).convert('RGB')
-                  image.thumbnail((960, 960))
+                  image.thumbnail((800, 800))
                   buffer = io.BytesIO()
                   image.save(buffer, 'JPEG', quality=60)
                   print(f'KOKAGE_SHOT {shot.relative_to(root)} {base64.b64encode(buffer.getvalue()).decode()}')
