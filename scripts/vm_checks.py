@@ -196,7 +196,7 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         input_data=json.loads(evidence(text,'KOKAGE_INPUT_RESULT'))
                         scene_scale=input_data.get('scale',1)
                         scene_light=input_data.get('window_color')=='#f3f7fc'
-                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text:
+                        if 'KOKAGE_ESSENTIALS_AVAILABLE' in text and 'KOKAGE_PLASMA_SESSION' not in text and 'KOKAGE_KWIN_LXQT_SESSION' not in text:
                             apps_ok=True
                             for app_name in ('featherpad','lximage-qt','qpdfview','lxqt-archiver','firefox-esr'):
                                 command=app_name+(' --new-instance about:blank' if app_name=='firefox-esr' else '')
@@ -218,11 +218,11 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             subprocess.run(['mkfs.vfat','-n','KOKAGECI',str(usb)],check=True,stdout=subprocess.DEVNULL)
                             qmp.call('blockdev-add',{'driver':'raw','node-name':'kokage-usb','file':{'driver':'file','filename':str(usb)}})
                             qmp.call('device_add',{'driver':'usb-storage','bus':'kokage-xhci.0','drive':'kokage-usb','id':'kokage-usb-device'})
-                            if 'KOKAGE_PLASMA_SESSION' not in text:
+                            if 'KOKAGE_PLASMA_SESSION' not in text and 'KOKAGE_KWIN_LXQT_SESSION' not in text:
                                 qmp.launch('timeout 240 python3 /run/kokage-ci/essentials-check.py',output/f'launch-functions-{prefix}.png',scene_scale,scene_light)
                             # Preserve the old 60s host/guest margin, accounting
                             # for the Plasma profile's explicit 30s cost sampling.
-                            seen=set();deadline=time.monotonic()+(330 if 'KOKAGE_PLASMA_SESSION' in text else 300)
+                            seen=set();deadline=time.monotonic()+(330 if any(marker in text for marker in ('KOKAGE_PLASMA_SESSION','KOKAGE_KWIN_LXQT_SESSION')) else 300)
                             while time.monotonic()<deadline:
                                 observed=log.read_text(errors='replace')
                                 for name in re.findall(r'KOKAGE_FUNCTION_SCENE ([a-z0-9-]+)',observed):

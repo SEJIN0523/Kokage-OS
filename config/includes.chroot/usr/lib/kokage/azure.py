@@ -16,7 +16,7 @@ SHARE = Path('/usr/share/kokage/azure')
 
 def atomic(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', delete=False) as stream:
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', newline='\n', delete=False) as stream:
         stream.write(content)
         temporary = Path(stream.name)
     os.chmod(temporary, 0o600)
@@ -45,6 +45,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
         from azure_plasma import apply as apply_plasma
         return apply_plasma(variant,home,defaults,scale,SHARE,ini,atomic)
+    kwin = backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())
     explicit_scale = scale is not None
     if scale is None:
         marker = home / '.config/kokage/azure.json'
@@ -58,6 +59,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
                                         'featherpad/fp.conf')]
     if explicit_scale:
         files.append(config / 'lxqt/session.conf')
+    if kwin:
+        files.extend(config / path for path in ('kdeglobals', 'kwinrc', 'breezerc'))
     theme_source = files[2] if files[2].exists() else Path('/etc/xdg/openbox/rc.xml')
     tree = ET.parse(theme_source)
     namespace = 'http://openbox.org/3.4/rc'
@@ -99,7 +102,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
         'showdesktop':{'type':'showdesktop','alignment':'Right'}})
     # Include installed Essentials in the same existing panel/menu. No new app shell.
     browser=Path('/usr/share/applications/firefox-esr.desktop')
-    notes=Path('/usr/share/applications/featherpad.desktop')
+    notes=Path('/usr/share/applications/kokage-notes.desktop')
     if browser.exists() and notes.exists():
         ini(files[1], {'fancymenu': {'favorites\\size':6,
             'favorites\\5\\desktopFile':str(browser),'favorites\\6\\desktopFile':str(notes)},
@@ -147,13 +150,17 @@ def apply(variant, home, defaults=False, scale=None, backend=None):
     ini(files[7], {'General': {'darkColorScheme': 'true' if variant=='dark' else 'false'}})
     if explicit_scale:
         ini(files[8], {'Environment': {'QT_SCALE_FACTOR': scale, 'GDK_SCALE': scale}})
-    atomic(files[6], json.dumps({'variant': variant, 'scale': scale, 'engine': 'LXQt Fusion/Openbox/GTK3; no daemon'}))
+    if kwin:
+        from azure_kwin import apply as apply_kwin
+        apply_kwin(config, variant, scale, defaults, SHARE, ini)
+    atomic(files[6], json.dumps({'variant': variant, 'scale': scale,
+        'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
     if backup:
         # Preserve applied snapshots so restore can detect later manual edits.
         for index, path in enumerate(files):
             shutil.copyfile(path, backup / (str(index)+'.applied'))
     if not defaults and os.environ.get('DISPLAY'):
-        for command in (['openbox', '--reconfigure'],
+        for command in ((['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure']),
                         ['pcmanfm-qt', '--profile=lxqt', '--set-wallpaper', wallpaper, '--wallpaper-mode=zoom']):
             try:
                 subprocess.run(command, timeout=5, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -170,14 +177,25 @@ def restore(home):
     # Check every file before mutating any file.
     for index, relative in enumerate(manifest):
         current = home / relative
-        if not current.exists() or current.read_bytes() != (backup / (str(index)+'.applied')).read_bytes():
+        from system_profiles import kwin_runtime
+        expected=(backup / (str(index)+'.applied')).read_bytes()
+        actual=current.read_bytes() if current.exists() else None
+        same=(kwin_runtime(actual)[0]==kwin_runtime(expected)[0]) if current.name=='kwinrc' else actual==expected
+        if not current.exists() or not same:
             raise RuntimeError('적용 후 수정된 설정이 있습니다. 백업을 확인해 수동 복구하세요.')
     for relative, saved in manifest.items():
         current = home / relative
         if saved is None:
-            current.unlink()
+            from system_profiles import restore_bytes
+            retained=restore_bytes('kwinrc',None,current.read_bytes()) if current.name=='kwinrc' else None
+            if retained:atomic(current,retained.decode('utf-8'))
+            else:current.unlink()
         else:
-            atomic(current, (backup / saved).read_text(encoding='utf-8'))
+            data=(backup / saved).read_bytes()
+            if current.name=='kwinrc':
+                from system_profiles import restore_bytes
+                data=restore_bytes('kwinrc',data,current.read_bytes())
+            atomic(current, data.decode('utf-8'))
     print('이전 설정 복구 완료. 로그아웃 후 다시 로그인하세요.')
 
 

@@ -81,3 +81,9 @@ e6fb37c LXQt ISO(47666175080)와 SHA256은 로컬 보존 및 태그 `preview-lxq
 ## 최초 실사용 Preview 최종 마감 진행
 
 총괄이 PR8 기능 및47725023673 성공을 새 Preview 기준선으로 채택했다. 기준선 태그/ISO/소스와13개 기능·stock PAM/자동 잠금/S3/APT 성공을 보존한다. PR9에서 원본 첨부 이미지를 최우선으로 한 SVG 검토안·창/패널/카드/로그인/잠금/부팅 마감과 실사용 안내를 진행한다. 원본 확대 비교 시트를 먼저 제출했고 개발 후보 SVG도 원본 바이트 그대로 복사한다. 대규모 구조 변경/추가 기능/하드웨어 전력 정책/추가 경량화는 하지 않는다. 최종 디자인·사용자 설치 결정, main 병합/공개 Release는 별도 승인 전 보류다.
+
+## 최신 전환 정책 — LXQt + KWin / Hiyori 참고
+
+최신 사용자 지시는 Debian13 LXQt+KWin+GPU 합성을 개발 기준으로 삼는다. Plasma 단계는 PR9/2e9f91e 및 검증된 PR8 ISO로 보존하며 이번 별도 브랜치에서는 Plasma Workspace를 설치하지 않는다. 검증된 e6fb37c LXQt 세션·잠금과 현재 Files/Control/Profiles/기본 앱·원본 Azure SVG를 결합한다. 기존 PAM/i3lock-color+xss-lock/LightDM을 유지한다. RAM600~800MiB는 권장 목표이며 디자인·안정성을 희생하는 절대 제한이 아니다.
+
+Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757ffd303fd03의 README/현황/이력/장식·아이콘·테마·패널·진단·전원 소스를 확인했다. 명시적 라이선스가 없어 코드/자산을 복사하지 않고 구현 원리만 참고한다. Fedora/Plasma 위젯·전원 쓰기 정책을 가져오지 않는다. Azure 원본/Pretendard/Firefox ESR 및 기존 성공·실패 증거를 보존한다. main/Release/실기기 파티션 변경은 승인 전 보류다.

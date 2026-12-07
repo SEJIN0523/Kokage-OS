@@ -43,6 +43,15 @@ for variant in ('','-Light','-Dark'):
 for name,key in {'logo.svg':'logo-light','logo-light.svg':'logo-light','logo-dark.svg':'logo-dark',
                  'logo-login-1x.svg':'logo-light','logo-login-2x.svg':'logo-light'}.items():
     (dest/'kokage/azure'/name).write_bytes(art[key])
+import base64
+for variant in ('light','dark'):
+    logo=art['logo-'+variant]
+    (dest/f'lxqt/themes/Kokage-Azure-{variant.title()}/mainmenu.svg').write_bytes(logo)
+    wallpaper=(dest/f'backgrounds/kokage-azure/azure-{variant}.svg').read_text(encoding='utf-8')
+    # Centre above the native clock; preserve the complete source SVG as an image.
+    image='<image x="1160" y="300" width="240" height="160" href="data:image/svg+xml;base64,'+base64.b64encode(logo).decode()+'"/>'
+    wallpaper=wallpaper.replace('</svg>',image+'</svg>')
+    (dest/f'kokage/azure/lock-{variant}.svg').write_text(wallpaper,encoding='utf-8',newline='\n')
 # The currently active comparison is the original/candidate sheet, not the old
 # explanatory icon grid. Historical candidate sources remain in git history.
 (ROOT/'design/icon-comparison.svg').write_bytes((ROOT/'design/azure-product-asset-comparison.svg').read_bytes())

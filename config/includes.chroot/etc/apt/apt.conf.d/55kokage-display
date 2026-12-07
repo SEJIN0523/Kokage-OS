@@ -1,2 +1,0 @@
-// Keep Debian security updates authoritative. Unknown UI versions stay untouched.
-DPkg::Post-Invoke { "python3 /usr/lib/kokage/refresh-breeze-display.py || true"; };

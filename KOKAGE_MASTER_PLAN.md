@@ -140,3 +140,9 @@ Phase 5A 검토 팔레트의 OLED Dark 표면은 #11192A, 배경은 #070C16까�
 PR8/3abaece 및47725023673 BIOS/UEFI 성공을 새 기능 기준선으로 채택했다. 대규모 구조/추가 기능/전력 정책/추가 경량화를 멈추고 기존 Debian13 Plasma/KWin·Pretendard·Firefox ESR·13개 기능·인증·잠금·S3·APT를 보존하면서 디자인과 설치 준비를 마감한다. Light/Dark 1x/2x 실제 화면으로 확인한다. main 병합/공개 Release/실기기 파티션 변경은 별도 승인 전 보류다.
 
 현재 로고/둥근 사각형 검은 선 아이콘은 시각 검토 불합격이며 reference SVG는 설명용 도식이다. design/reference/reference-light.jpg 사용자 선택 원본을 최우선으로, reference-dark.jpg는 대응 모드로 사용한다. 새 고품질 SVG는 확대 비교 시트를 실제 적용 전에 제출한다. 향후 총괄의 최종 SVG는 원본 바이트/형상/비율을 그대로 적용한다. 이미지 안의 서체/브라우저 예시보다 Pretendard/Firefox ESR 확정 정책이 우선한다.
+
+## 최신 전환 정책 — LXQt + KWin / Hiyori 참고
+
+최신 사용자 지시는 Debian13 LXQt+KWin+GPU 합성을 개발 기준으로 삼는다. Plasma 단계는 PR9/2e9f91e 및 검증된 PR8 ISO로 보존하며 이번 별도 브랜치에서는 Plasma Workspace를 설치하지 않는다. 검증된 e6fb37c LXQt 세션·잠금과 현재 Files/Control/Profiles/기본 앱·원본 Azure SVG를 결합한다. 기존 PAM/i3lock-color+xss-lock/LightDM을 유지한다. RAM600~800MiB는 권장 목표이며 디자인·안정성을 희생하는 절대 제한이 아니다.
+
+Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757ffd303fd03의 README/현황/이력/장식·아이콘·테마·패널·진단·전원 소스를 확인했다. 명시적 라이선스가 없어 코드/자산을 복사하지 않고 구현 원리만 참고한다. Fedora/Plasma 위젯·전원 쓰기 정책을 가져오지 않는다. Azure 원본/Pretendard/Firefox ESR 및 기존 성공·실패 증거를 보존한다. main/Release/실기기 파티션 변경은 승인 전 보류다.

@@ -1,45 +1,37 @@
-# One desktop: minimal Plasma/KWin X11, standard LightDM and Debian PAM.
-plasma-desktop
-plasma-workspace
+# LXQt session with one KWin X11 compositor; no Plasma Workspace.
+# Explicit X11/LXQt baseline; APT recommends remain disabled.
+lxqt-core
 kwin-x11
 kwin-style-breeze
 kde-style-breeze
-plasma-integration
-systemsettings
 libkf6config-bin
-kscreen
-plasma-nm
-plasma-pa
-bluedevil
-powerdevil
-# Stock battery/device provider used by Plasma/Solid; no custom power daemon.
 upower
-kde-config-screenlocker
-polkit-kde-agent-1
-xdg-desktop-portal-kde
 xserver-xorg-core
-x11-xserver-utils
 xserver-xorg-input-libinput
 libgl1-mesa-dri
 lightdm
 lightdm-gtk-greeter
+i3lock
+xss-lock
+x11-xserver-utils
+libev4
+libxcb-xrm0
+libxcb-composite0
+libjpeg62-turbo
+libgif7
 libpam-systemd
 dbus-user-session
 polkitd
+lxqt-powermanagement
 xdg-user-dirs
 udisks2
 gvfs
 breeze-icon-theme
-# Retain the proven file engine and existing Qt applications.
-pcmanfm-qt
-pcmanfm-qt-l10n
-libfm-qt-l10n
-qterminal
-qterminal-l10n
-qt6-svg-plugins
-librsvg2-common
+# One Qt 6 network applet and one audio settings app.
 network-manager
 network-manager-l10n
+nm-tray
+nm-tray-l10n
 wpasupplicant
 wireless-regdb
 pipewire
@@ -47,6 +39,9 @@ pipewire-pulse
 pipewire-alsa
 wireplumber
 alsa-utils
+pavucontrol-qt
+pavucontrol-qt-l10n
+# Korean display and input; no Qt 5/GTK 2 frontends.
 fonts-noto-cjk
 fcitx5
 fcitx5-hangul
@@ -55,5 +50,33 @@ fcitx5-frontend-qt6
 fcitx5-frontend-gtk3
 im-config
 qt6-translations-l10n
+lxqt-session-l10n
+lxqt-panel-l10n
+lxqt-config-l10n
+lxqt-globalkeys-l10n
+lxqt-notificationd-l10n
+lxqt-policykit-l10n
+lxqt-powermanagement-l10n
+lxqt-runner-l10n
+pcmanfm-qt-l10n
+qterminal-l10n
+
+# Missing library translations used by the file manager and common LXQt dialogs.
+libfm-qt-l10n
+liblxqt-l10n
+
+# QSS/file icons and GTK greeter SVG loading are separate from the SVG library.
+qt6-svg-plugins
+librsvg2-common
+
+# Transient boot/shutdown renderer; no session daemon.
 plymouth
+# Text and password/question rendering share the existing GTK/Pango libraries.
 plymouth-label
+
+# On-demand hardware settings and VA-API/OpenGL observation.
+nm-connection-editor
+blueman
+mesa-utils
+vainfo
+intel-media-va-driver

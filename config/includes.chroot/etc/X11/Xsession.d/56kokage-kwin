@@ -1,0 +1,7 @@
+#!/bin/sh
+# Keep LXQt's platform integration and Kokage's small Breeze proxy adapter.
+if [ -f /usr/share/kokage/kwin-session ]; then
+    KOKAGE_STYLE_BASE=Breeze
+    KOKAGE_LXQT_KWIN=1
+    export KOKAGE_STYLE_BASE KOKAGE_LXQT_KWIN
+fi

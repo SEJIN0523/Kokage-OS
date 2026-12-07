@@ -165,7 +165,7 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
-        if(nativeWidgets) {
+        if(nativeWidgets && qEnvironmentVariable("KOKAGE_LXQT_KWIN")!="1") {
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }

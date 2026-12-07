@@ -11,6 +11,8 @@ trap 'touch /run/kokage-ci/user-finished' EXIT
 for _attempt in $(seq 1 60); do
     if [ -f /usr/share/kokage/plasma-session ]; then
         if pgrep -x kwin_x11 >/dev/null && pgrep -x plasmashell >/dev/null; then break; fi
+    elif [ -f /usr/share/kokage/kwin-session ]; then
+        if pgrep -x kwin_x11 >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
     elif pgrep -x openbox >/dev/null && pgrep -x lxqt-panel >/dev/null && pgrep -x pcmanfm-qt >/dev/null; then break; fi
     sleep 1
 done
@@ -64,7 +66,7 @@ fi
 if { command -v featherpad >/dev/null || command -v kokage-notes >/dev/null; } && command -v qpdfview >/dev/null; then
     touch /run/kokage-ci/essentials-available
 fi
-if [ -f /usr/share/kokage/plasma-session ] && [ "$(cat /run/kokage-ci/mode)" = installed ]; then
+if { [ -f /usr/share/kokage/plasma-session ] || [ -f /usr/share/kokage/kwin-session ]; } && [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     # Reuse this already authenticated user's real session environment. The
     # internal CI suite is not a fuzzy app-search query. Wait until metrics and
     # the host's disposable USB hotplug are complete before normal GUI input.

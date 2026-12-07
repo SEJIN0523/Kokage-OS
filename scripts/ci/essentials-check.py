@@ -456,7 +456,8 @@ def software():
 def profiles():
     status=json.loads(run(['kokage-profile','status'],text=True).stdout)
     assert status['capabilities']['effects']=='kwin'
-    configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals','kscreenlockerrc')]
+    lock_config='kscreenlockerrc' if Path('/usr/share/kokage/plasma-session').exists() else 'lxqt/lxqt-powermanagement.conf'
+    configs=[Path.home()/'.config'/name for name in ('kwinrc','kdeglobals',lock_config)]
     original={p:p.read_bytes() if p.exists() else None for p in configs}
     def unchanged(path,data):
         actual=path.read_bytes() if path.exists() else None
@@ -490,7 +491,7 @@ def profiles():
         try:
             current=json.loads(run(['kokage-profile','status'],text=True).stdout)
             assert current['mode']==mode and not current['pending_recovery']
-            assert configs[2].read_bytes()==original[configs[2]],'profile changed lock policy'
+            assert (configs[2].read_bytes() if configs[2].exists() else None)==original[configs[2]],'profile changed lock policy'
             scene('profile-'+mode)
             tested.append(mode)
         finally:
@@ -544,7 +545,7 @@ def settings():
     assert timed.returncode==0
     RESULT['control_launch']=json.loads((ROOT/'apps-control.json').read_text())
     pages=['system','storage','power','network','appearance','updates']
-    if Path('/usr/share/kokage/plasma-session').exists():pages.append('profiles')
+    if any((Path('/usr/share/kokage')/name).exists() for name in ('plasma-session','kwin-session')):pages.append('profiles')
     for page in pages:
         window=start(['kokage-control','--page',page],'kokage-control');scene('control-'+page)
         # UI must respond while data collection is a child process.
@@ -553,7 +554,7 @@ def settings():
 
 
 checks = [('files',files),('notes',notes),('photos',photos),('pdf',pdf),('archives',archives),('terminal',terminal),('browser',browser),('calculator_capture',calculator_capture),('control',settings),('media',media),('usb_storage',usb_storage),('software',software)]
-if Path('/usr/share/kokage/plasma-session').exists():checks.insert(8,('profiles',profiles))
+if any((Path('/usr/share/kokage')/name).exists() for name in ('plasma-session','kwin-session')):checks.insert(8,('profiles',profiles))
 if not shutil.which('mpv') or not (ROOT/'ci-media.mp4').exists():
     checks=[(name,check) for name,check in checks if name!='media']
     RESULT['excluded_media']='Not in this pinned ISO; separate media candidate is not certified by this run'

@@ -50,7 +50,16 @@ for variant in ('Light', 'Dark'):
 for path in root.rglob('*.svg'):
     ET.parse(path)
     text = path.read_text(encoding='utf-8')
-    assert '<script' not in text and 'href="http' not in text and '<image' not in text
+    assert '<script' not in text and 'href="http' not in text
+    if '<image' in text:
+        import base64
+        assert path.name in ('lock-light.svg','lock-dark.svg')
+        images=list(ET.fromstring(text).iter('{http://www.w3.org/2000/svg}image'))
+        assert len(images)==1
+        uri=images[0].attrib['href'];assert uri.startswith('data:image/svg+xml;base64,')
+        original=root.parents[1]/'design/assets/azure-original-v1'/('logo-'+path.stem.split('-')[1]+'.svg')
+        assert base64.b64decode(uri.split(',',1)[1],validate=True)==original.read_bytes()
+sys.path.insert(0,str(root/'usr/lib/kokage'))
 spec = importlib.util.spec_from_file_location('azure', root / 'usr/lib/kokage/azure.py')
 azure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(azure)
@@ -112,3 +121,29 @@ with tempfile.TemporaryDirectory() as temporary, patch.dict('os.environ',{'DISPL
     azure.restore(home)
     for relative,data in original.items():assert (home/relative).read_bytes()==data
 print('PASS: Plasma theme restores exact settings; panels, manual effects and mandatory lock policy preserved')
+
+with tempfile.TemporaryDirectory() as temporary:
+    home=Path(temporary);ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
+    ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme></openbox_config>')
+    kwin=home/'.config/kwinrc';kwin.write_text('[Plugins]\nslideEnabled=false\n',newline='\n')
+    original=kwin.read_bytes()
+    with patch.dict('os.environ',{'DISPLAY':''}):
+        azure.apply('light',home,scale=2,backend='kwin')
+        assert not (home/'.config/plasma-workspace').exists()
+        assert 'Pretendard Variable,22,' in (home/'.config/kdeglobals').read_text()
+        assert 'ShadowStrength=110' in (home/'.config/breezerc').read_text()
+        # KWin legitimately updates its volatile GL probe during theme changes.
+        kwin.write_bytes(kwin.read_bytes()+b'[Compositing]\nLastFailureTimestamp=1234\n')
+        azure.restore(home)
+        from system_profiles import kwin_runtime
+        assert kwin_runtime(kwin.read_bytes())[0]==original
+        assert b'LastFailureTimestamp=1234' in kwin.read_bytes()
+        assert not (home/'.config/breezerc').exists()
+        azure.apply('dark',home,backend='kwin')
+        kwin.write_text(kwin.read_text()+'[MyPreference]\nKeep=true\n')
+        later=kwin.read_bytes()
+        try:azure.restore(home)
+        except RuntimeError:pass
+        else:raise AssertionError('theme restore erased later user preference')
+        assert kwin.read_bytes()==later
+print('PASS: LXQt/KWin colours, no Plasma session, exact restore with current GL probe and later preference protection')
