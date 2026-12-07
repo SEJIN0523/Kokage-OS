@@ -34,7 +34,7 @@ for path in Path('/usr/share/applications').glob('*.desktop'):
 # shipped defaults wherever the package placed them as a regular file.
 keys=next((candidate for candidate in (Path('/etc/xdg/lxqt/globalkeyshortcuts.conf'), Path('/usr/share/lxqt/globalkeyshortcuts.conf'))
            if candidate.is_file()), None)
-print('global shortcuts:', keys, sorted(str(p) for p in Path('/etc/xdg/lxqt').glob('global*')))
+print('global shortcuts:', keys, [(str(p), p.is_dir(), p.is_symlink(), sorted(x.name for x in p.iterdir()) if p.is_dir() else None) for p in Path('/etc/xdg/lxqt').glob('global*')])
 if keys:
     import configparser
     text=keys.read_text(encoding='utf-8')

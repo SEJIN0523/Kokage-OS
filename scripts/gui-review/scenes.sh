@@ -139,6 +139,10 @@ if command -v kokage-capture >/dev/null; then
     mark capture-editor 2
     ls "$HOME"/사진/스크린샷/ "$HOME"/Pictures/스크린샷/ 2>/dev/null | sed 's/^/KOKAGE_LOG saved /'
     kill "$cap_pid" 2>/dev/null; settle 1
+    # Global shortcuts from the new-user defaults: Print and Win+Z.
+    tool key Print; settle 4; mark shortcut-print 2; tool key Escape; settle 2
+    pkill -x kokage-capture 2>/dev/null
+    activate qterminal; tool key super+z; settle 3; mark shortcut-win-z 2; tool key Escape; settle 1
 fi
 for page in system display storage profiles appearance updates; do
     kokage-control --page "$page" & pid=$!
