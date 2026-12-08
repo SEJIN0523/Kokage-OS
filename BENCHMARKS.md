@@ -20,7 +20,7 @@ Ryzen 5 8640HS / Radeon 760M, RAM 16 GiB(UMA VRAM 2 GiB), 2560×1600 165 Hz 200%
 
 **상주 프로세스 검토**: ModemManager · CUPS · avahi 없음, blueman 애플릿 숨김, 잠금은 xss-lock(0.9 MiB). 남은 상주(KWin · Xorg · 패널 · 바탕화면 · fcitx5 · nm-tray · LXQt 모듈 · PipeWire · gvfs)는 모두 필수 기능에 묶여 있어 제거 후보 없음.
 
-**결정**: 워터마크 · HMB 유지. THP는 Debian 기본(현재 값 그대로) 유지하고 `kokage-memdiag bench`로 실기기 always/madvise/never를 메모리 · 앱 실행 시간 · CPU · 전력으로 비교한 뒤 판단. zram은 기본 꺼짐 + 사용자 전환(1.0.2). 60/165 Hz · 장시간 · 앱 반복 · 절전 복귀는 `kokage-memdiag rate/soak/cycle/suspend`로 실기기에서 측정(NOT TESTED). 1.0.2부터 VM 설치 회귀도 같은 분해(`memory_diag`)를 남긴다.
+**결정**: 워터마크 · HMB 유지. THP는 Debian 기본(현재 값 그대로) 유지하고 `kokage-memdiag bench`로 실기기 always/madvise/never를 메모리 · 앱 실행 시간 · CPU · 전력으로 비교한 뒤 판단. zram은 기본 꺼짐 + 사용자 전환(`feat/memory-zram`). 60/165 Hz · 장시간 · 앱 반복 · 절전 복귀는 `kokage-memdiag rate/soak/cycle/suspend`로 실기기에서 측정(NOT TESTED). 이 브랜치부터 VM 설치 회귀도 같은 분해(`memory_diag`)를 남긴다.
 
 ## 최종 GUI 개편 (`feat/gui-v1-final`) 대 개인용 RC `6c2d9b5` — 같은 실행 47868634555
 
