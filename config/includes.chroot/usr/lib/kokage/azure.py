@@ -348,7 +348,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
                        'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
-                               'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
+                               'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight',
+                               # 제목 줄을 직접 그리는 앱(Firefox 등)에 최소화·최대화·닫기 버튼을 표시한다.
+                               'gtk-decoration-layout': 'icon:minimize,maximize,close'}})
     ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 11,
                                # No accent frame around a single terminal (QTerminal's key is camelCase).
                                'highlightCurrentTerminal': 'false'}})
