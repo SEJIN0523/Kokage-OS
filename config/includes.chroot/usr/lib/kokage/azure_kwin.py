@@ -21,14 +21,10 @@ def apply(config, variant, defaults, share, ini, typography, family='Azure', sca
     ini(config/'kdeglobals',values)
     # Design titlebar: app menu icon left, title left-aligned, minimise /
     # maximise / close right, normal-size buttons (36 px bar at 1x). No pin button.
-    # Kokage decoration (Aurorae, generated for this palette and scale): soft-square
-    # macOS-coloured buttons on the right. Falls back to Breeze if it cannot be written.
-    try:
-        from azure_aurorae import write as write_aurorae
-        decoration = write_aurorae(config.parent, values, variant, scale)
-    except OSError:
-        decoration = {'library':'org.kde.breeze','theme':'Breeze','ButtonsOnLeft':'M','ButtonsOnRight':'IAX'}
-    ini(config/'kwinrc',{'org.kde.kdecoration2':decoration})
+    # Breeze: Debian 13's KWin 6.3 ships no Aurorae engine (only org.kde.breeze is
+    # installed), so themed soft-square buttons need a Kokage decoration plugin later.
+    ini(config/'kwinrc',{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze',
+        'ButtonsOnLeft':'M','ButtonsOnRight':'IAX'}})
     if defaults:
         ini(config/'kwinrc',{'Plugins':{'blurEnabled':'false','contrastEnabled':'false','translucencyEnabled':'false','fadingpopupsEnabled':'false','slidingpopupsEnabled':'false'},
             'Desktops':{'Number':'4'},'Compositing':{'Enabled':'true'}})
