@@ -690,18 +690,20 @@ class Control final : public QMainWindow {
 
     void renderNetwork(Area *area, const QJsonObject &data) {
         const auto rows = rowsOf(data, "네트워크 장치");
-        auto *network = new Card(QStringLiteral("네트워크"), QStringLiteral("NetworkManager 장치 요약"));
+        auto *network = new Card(QStringLiteral("네트워크 어댑터"), QStringLiteral("이 컴퓨터의 Wi-Fi · 유선 랜 장치"));
         network->addTrailing(tool(QStringLiteral("연결 설정"), "nm-connection-editor"));
         const QStringList devices = rows.value("연결 상태").split('\n', Qt::SkipEmptyParts);
         bool any = false;
         for (const auto &line : devices) {
             const auto parts = line.split(':');
             if (parts.size() < 3) continue;
-            if (parts[1] == "loopback" || parts[1] == "lo") continue;
+            // Internal devices (loopback, Wi-Fi Direct p2p, bridges) mean nothing to users.
+            if (parts[1] == "loopback" || parts[1] == "lo" || parts[1].contains("p2p") || parts[1] == "bridge" || parts[1] == "tun") continue;
             any = true;
             const bool connected = parts[2].startsWith("연결됨");
             const bool unavailable = parts[2].contains("unavailable") || parts[2].contains("unmanaged");
-            network->addRow(new SettingRow(parts[0], parts[1],
+            const QString kind = parts[1] == "Wi-Fi" ? QStringLiteral("무선(Wi-Fi) 어댑터") : parts[1] == "유선" ? QStringLiteral("유선 랜 어댑터") : parts[1];
+            network->addRow(new SettingRow(kind, QStringLiteral("장치 이름 ") + parts[0],
                                            new Tag(connected ? QStringLiteral("연결됨") : unavailable ? QStringLiteral("사용 불가") : QStringLiteral("연결 안 됨"),
                                                    connected ? Tone::Success : Tone::Neutral)));
         }

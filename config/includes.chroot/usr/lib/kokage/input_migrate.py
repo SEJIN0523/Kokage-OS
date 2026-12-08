@@ -96,6 +96,8 @@ def migrate():
             changed.append("profile")
     if migrate_cursor():
         changed.append("cursor")
+    if migrate_folder_handler():
+        changed.append("mimeapps")
     if migrate_terminal():
         changed.append("terminal")
     if migrate_shortcuts():
@@ -141,6 +143,20 @@ def migrate_cursor():
                                (CONFIG / "gtk-3.0/settings.ini", "Settings", "gtk-cursor-theme-name")):
         changed |= set_if_missing(path, section, key, "breeze_cursors")
     return changed
+
+
+def migrate_folder_handler():
+    """Folders open in Kokage 파일 (a browser had taken inode/directory)."""
+    path = CONFIG / "mimeapps.list"
+    data = parse(path.read_text(encoding="utf-8")) if path.exists() else {}
+    current = data.get("Default Applications", {}).get("inode/directory", "")
+    if current and "firefox" not in current and "chrom" not in current:
+        return False
+    if current:
+        text = path.read_text(encoding="utf-8").replace(f"inode/directory={current}", "inode/directory=kokage-files.desktop", 1)
+        atomic(path, text)
+        return True
+    return set_if_missing(path, "Default Applications", "inode/directory", "kokage-files.desktop")
 
 
 def migrate_terminal():

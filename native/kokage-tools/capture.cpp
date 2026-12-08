@@ -31,6 +31,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
+#include <QProcess>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
@@ -499,7 +500,9 @@ public:
         QObject::connect(folder_, &QToolButton::clicked, this, [] {
             if (sandboxed()) return;
             QDir().mkpath(saveDirectory());
-            QDesktopServices::openUrl(QUrl::fromLocalFile(saveDirectory()));
+            // Open in Kokage 파일, not whatever claimed inode/directory (Firefox did).
+            if (!QProcess::startDetached(QStringLiteral("kokage-files"), {saveDirectory()}))
+                QDesktopServices::openUrl(QUrl::fromLocalFile(saveDirectory()));
         });
         canvas_->onChanged = [this] {
             refreshActions();

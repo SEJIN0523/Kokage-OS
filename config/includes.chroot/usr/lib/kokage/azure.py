@@ -228,7 +228,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     icons = name if kwin else 'Kokage-Azure'
     if kwin:
         colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
-        palette = dict(colors, desktop_text=colors['text'], desktop_shadow=colors['wall'])
+        # Desktop icon labels sit on the wallpaper: strong contrast plus a real shadow.
+        palette = dict(colors, desktop_text='#FFFFFF' if variant == 'dark' else colors['text'],
+                       desktop_shadow='#000000' if variant == 'dark' else '#FFFFFF')
     else:
         palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
     config = home / '.config'

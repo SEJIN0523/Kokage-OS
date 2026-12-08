@@ -28,7 +28,7 @@ python3 scripts/stage-design.py config/includes.chroot
 grub_theme=config/includes.chroot/boot/grub/themes/kokage
 mkdir -p "$grub_theme" config/includes.binary/boot/grub/themes/kokage
 # GRUB adds positions as written; pre-sum the percentages it cannot combine.
-sed -e 's/12%+120+56%+12/68%+132/' -e 's/12%+120+56%+24/68%+144/' \
+sed -e 's/12%+120+56%+4/68%+124/' -e 's/12%+120+56%+40/68%+160/' \
     -e '/^terminal-box:/d' themes/grub/kokage/theme.txt > "$grub_theme/theme.txt"
 for source in themes/grub/kokage/src/*.svg; do
     name=$(basename "$source" .svg)

@@ -38,18 +38,21 @@ message-color: "#9FB0CC"
 + progress_bar {
   id = "__timeout__"
   left = 50%-300
-  top = 12%+120+56%+12
+  top = 12%+120+56%+4
   width = 600
-  height = 4
+  height = 6
   show_text = false
-  bar_style = "progress_bar_*.png"
-  highlight_style = "progress_highlight_*.png"
+  # Plain colours: with only centre slices GRUB drew the pixmap bar far taller
+  # than 6 px on the laptop and covered the countdown text below it.
+  fg_color = "#5B9BF0"
+  bg_color = "#1C2A44"
+  border_color = "#1C2A44"
 }
 
 + label {
   id = "__timeout__"
   left = 50%-300
-  top = 12%+120+56%+24
+  top = 12%+120+56%+40
   width = 600
   align = "center"
   color = "#9FB0CC"
