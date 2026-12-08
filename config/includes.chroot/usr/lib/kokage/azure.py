@@ -134,40 +134,60 @@ def desktop_for(executable):
     return None
 
 
+# Kokage 1.0.4 top bar: brand + open windows as text on the left, status as text
+# on the right. Launchers live in the start menu favourites (pinned apps kept).
+TOP_BAR_PLUGINS = 'fancymenu,taskbar,statusnotifier,tray,volume,battery,worldclock'
+TOP_BAR_HEIGHT = 34
+TOP_BAR_ICON = 18
+# The 1.0.0–1.0.3 single taskbar; recognised so it moves to the top bar once.
+OLD_SINGLE_BAR = 'fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop'
+
+
+def old_single_bar(path):
+    panel = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        panel.read(path, encoding='utf-8')
+    except (OSError, configparser.Error):
+        return False
+    return (panel.get('General', 'panels', fallback='').replace(' ', '') == 'panel1'
+            and panel.get('panel1', 'plugins', fallback='').replace(' ', '') == OLD_SINGLE_BAR)
+
+
 def taskbar_layout(name, tokens, pinned=()):
     applications = Path('/usr/share/applications')
     pinned = list(pinned) or [desktop for desktop in map(desktop_for, PINNED_DEFAULT) if desktop]
     bar = tokens['panel']
     sections = {
         'General': {'panels': 'panel1'},
-        'panel1': {'plugins': 'fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop',
-                   'position': 'Bottom', 'desktop': 0, 'panelSize': bar['height'], 'iconSize': bar['appIcon'],
+        'panel1': {'plugins': TOP_BAR_PLUGINS,
+                   'position': 'Top', 'desktop': 0, 'panelSize': TOP_BAR_HEIGHT, 'iconSize': TOP_BAR_ICON,
                    'lineCount': 1, 'width': 100, 'width-percent': 'true', 'alignment': 'Center',
                    'reserve-space': 'true', 'hidable': 'false', 'visible-margin': 'true',
                    'animation-duration': 0, 'show-delay': 0, 'lockPanel': 'false'},
-        'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
+        'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true', 'text': '코카게',
                       # One brand mark for every theme: a theme switch never rewrites
                       # panel.conf (LXQt plugins reload when it changes on disk).
                       'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg',
-                      'showText': 'false', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
+                      'showText': 'true', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
         'quicklaunch': {'type': 'quicklaunch', 'alignment': 'Left', 'apps\\size': len(pinned)},
         # Icon-only buttons with one button per application. Pinned applications
         # that are running are shown on their pinned launcher instead (Kokage
         # style, inside lxqt-panel), so an application never appears twice.
-        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Icon', 'buttonWidth': bar['appButton'],
+        # Open windows as words ("파일 · 메모장 · 브라우저"); the Kokage style draws the
+        # app name with an underline under the current one.
+        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Text', 'buttonWidth': 160,
                     'groupingEnabled': 'true', 'showGroupOnHover': 'false', 'closeOnMiddleClick': 'false',
                     'raiseOnCurrentDesktop': 'true', 'showOnlyOneDesktopTasks': 'false', 'iconByClass': 'true'},
         'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
         'tray': {'type': 'tray', 'alignment': 'Right'},
-        # No resident Bluetooth applet: a static entry point to the Bluetooth settings.
-        'bluetooth': {'type': 'customcommand', 'alignment': 'Right', 'command': 'printf ""', 'runWithBash': 'true',
-                      'repeat': 'false', 'icon': 'bluetooth', 'text': '%1', 'maxWidth': 40,
-                      'tooltip': 'Bluetooth', 'click': 'kokage-control --page network'},
+        # Battery as text: "78% · 6.1W · 5시간 12분" (a short script on the panel's timer).
+        'battery': {'type': 'customcommand', 'alignment': 'Right', 'command': 'kokage-battery-status', 'runWithBash': 'false',
+                    'repeat': 'true', 'repeatTimer': 30, 'icon': '', 'text': '%1', 'maxWidth': 320,
+                    'tooltip': '배터리 · 전원', 'click': 'kokage-control --page power'},
         'volume': {'type': 'volume', 'alignment': 'Right', 'device': 0},
-        # "오후 9:37" over "2026-12-07", like the Windows clock.
+        # One line, like the design: "12월 7일 (월) 오전 11:04".
         'worldclock': {'type': 'worldclock', 'alignment': 'Right', 'useAdvancedManualFormat': 'true',
-                       'customFormat': "AP h:mm'<br/>'yyyy-MM-dd", 'showTooltip': 'true'},
-        'showdesktop': {'type': 'showdesktop', 'alignment': 'Right'},
+                       'customFormat': "M'월' d'일' (ddd) AP h:mm", 'showTooltip': 'true'},
     }
     for index, desktop in enumerate(pinned, 1):
         sections['quicklaunch'][f'apps\\{index}\\desktop'] = desktop
@@ -297,12 +317,12 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
         options['Screensaver'] = {'lock_command': '/usr/bin/kokage-lock'}
     ini(files[0], options)
     notifications = config / 'lxqt/notifications.conf'
-    if kwin and (defaults or not notifications.exists() or notification_layout_is_old(notifications)):
-        # Cards stack above the taskbar at the bottom right, next to the clock and
-        # the notification icon (upstream tray list of missed notifications).
-        ini(notifications, {'General': {'placement': 'bottom-right', 'width': 380, 'spacing': 8,
+    if kwin and (defaults or not notifications.exists() or notification_layout_is_old(notifications)
+                 or old_single_bar(files[1])):
+        # Cards stack under the top bar at the top right, below the clock.
+        ini(notifications, {'General': {'placement': 'top-right', 'width': 380, 'spacing': 8,
                                         'unattendedMaxNum': 20}})
-    if kwin and (defaults or not files[1].exists() or two_panel_layout(files[1])):
+    if kwin and (defaults or not files[1].exists() or two_panel_layout(files[1]) or old_single_bar(files[1])):
         # One Windows-like taskbar along the bottom edge replaces the top bar and
         # the dock. Pinned launchers keep their order across the migration.
         ini_replace(files[1], taskbar_layout(name, tokens, pinned_launchers(files[1])))

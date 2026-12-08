@@ -306,6 +306,15 @@ public:
                 const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
                 if (tb && (tb->toolButtonStyle == Qt::ToolButtonIconOnly || tb->text.isEmpty()))
                     size.setWidth(kind == PanelApp ? 44 : 34);
+                else if (tb && kind == PanelApp && widget) {
+                    // Text buttons: the word plus padding (LXQt caps task buttons at buttonWidth).
+                    QFont font = widget->font();
+                    font.setWeight(QFont::DemiBold);
+                    const QFontMetrics fm(font);
+                    const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull()
+                                      && !KokageTaskbar::isTaskButton(widget);
+                    size.setWidth(fm.horizontalAdvance(panelLabel(tb, widget)) + 20 + (icon ? fm.height() + 8 : 0));
+                }
             }
             break;
         case CT_CheckBox: case CT_RadioButton: size.setHeight(qMax(size.height(),24)); break;
@@ -444,11 +453,68 @@ public:
         }
         return PanelTray;
     }
+    // Text top bar (Kokage 1.0.4): open windows are words, the current one in the
+    // main ink with an accent underline, the rest in the secondary ink. The start
+    // button is the brand mark plus "코카게". No pill, only a soft hover.
+    // The app, not the long window title ("Firefox", not "… — Mozilla Firefox").
+    static QString panelLabel(const QStyleOptionToolButton *tb, const QWidget *widget) {
+        if (KokageTaskbar::isTaskButton(widget))
+            for (const QWidget *w = widget; w; w = w->parentWidget())
+                if (KokageTaskbar::isTaskGroup(w)) {
+                    const QString name = KokageTaskbar::appName(w->objectName());
+                    return name.isEmpty() ? tb->text : name;
+                }
+        return tb->text;
+    }
+    bool drawPanelTextButton(const QStyleOptionToolButton *tb, QPainter *p, const QWidget *widget) const {
+        const auto &c = tone(tb);
+        const unsigned state = stateOf(tb);
+        const bool task = KokageTaskbar::isTaskButton(widget);
+        const bool active = task && (tb->state & State_On);
+        const QRectF cell = QRectF(tb->rect).adjusted(2, 4, -2, -4);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(Qt::NoPen);
+        if (state & KokageUi::Paint::Pressed) p->setBrush(rgb(c.selection));
+        else if (state & KokageUi::Paint::Hover) p->setBrush(rgb(c.rowHover));
+        else p->setBrush(Qt::NoBrush);
+        p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
+        QFont font = widget ? widget->font() : p->font();
+        if (active || !task) font.setWeight(QFont::DemiBold);
+        p->setFont(font);
+        const QFontMetricsF fm(font);
+        qreal x = cell.left() + 10;
+        const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull() && !task;
+        if (icon) {
+            const int side = qMax(14, qRound(fm.height() * 1.05));
+            const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
+            const QPixmap pm = tb->icon.pixmap(QSize(side, side), ratio);
+            p->drawPixmap(QRectF(x, cell.center().y() - side / 2.0, side, side), pm, QRectF(pm.rect()));
+            x += side + 8;
+        }
+        const QRectF textRect(x, cell.top(), cell.right() - 10 - x, cell.height());
+        const QString text = panelLabel(tb, widget);
+        const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
+        p->setPen(rgb(active || !task ? c.text : c.textSub));
+        p->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, label);
+        if (active) {
+            const qreal w = qMin(fm.horizontalAdvance(label), textRect.width());
+            p->setPen(Qt::NoPen);
+            p->setBrush(rgb(c.accentDeco));
+            p->drawRoundedRect(QRectF(x, cell.bottom() - 2, w, 2), 1, 1);
+        }
+        p->restore();
+        if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, cell.toRect(), KokageUi::Tokens::radiusMenuItem, c);
+        return true;
+    }
+
     bool drawPanelButton(const QStyleOptionComplex *opt, QPainter *p, const QWidget *widget) const {
         const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
         const PanelKind kind = panelKind(widget);
-        if (!tb || kind == NotPanel || tb->icon.isNull()) return false;
-        if (tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty()) return false;
+        if (!tb || kind == NotPanel) return false;
+        if (tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
+            return kind == PanelApp && drawPanelTextButton(tb, p, widget);
+        if (tb->icon.isNull()) return false;
         const auto &c = tone(opt);
         const unsigned state = stateOf(opt);
         const bool launcher = KokageTaskbar::isLauncher(widget);

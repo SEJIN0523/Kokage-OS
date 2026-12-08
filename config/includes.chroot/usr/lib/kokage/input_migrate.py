@@ -98,6 +98,8 @@ def migrate():
         changed.append("cursor")
     if migrate_folder_handler():
         changed.append("mimeapps")
+    if migrate_top_bar():
+        changed.append("topbar")
     if migrate_files_tools():
         changed.append("files")
     if migrate_terminal():
@@ -172,6 +174,30 @@ def replace_or_add(path, section, key, value, broken):
         atomic(path, text)
         return True
     return set_if_missing(path, section, key, value)
+
+
+def migrate_top_bar():
+    """1.0.4: the 1.0.0–1.0.3 Kokage taskbar becomes the text top bar (and the
+    window decoration, desktop label colours follow). Re-applies the user's own
+    theme and mode through kokage-azure; any customised panel is left alone."""
+    panel = CONFIG / "lxqt/panel.conf"
+    if not panel.exists() or not shutil.which("kokage-azure"):
+        return False
+    data = parse(panel.read_text(encoding="utf-8"))
+    if data.get("General", {}).get("panels", "").replace(" ", "") != "panel1":
+        return False
+    old = "fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop"
+    if data.get("panel1", {}).get("plugins", "").replace(" ", "") != old:
+        return False
+    try:
+        import json
+        variant = json.loads((CONFIG / "kokage/azure.json").read_text()).get("variant", "light")
+    except (OSError, ValueError):
+        variant = "light"
+    if variant not in ("light", "dark"):
+        variant = "light"
+    return subprocess.run(["kokage-azure", variant], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          timeout=60).returncode == 0
 
 
 def migrate_files_tools():

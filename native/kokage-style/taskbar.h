@@ -29,6 +29,7 @@
 #include <QChildEvent>
 #include <QDateTime>
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
 #include <QHash>
 #include <QPointer>
@@ -75,6 +76,40 @@ inline QStringList desktopKeys(const QString &path) {
     keys.removeDuplicates();
     cache.insert(path, keys);
     return keys;
+}
+
+// Short application name for a window class ("firefox-esr" → "Firefox"), from the
+// installed .desktop files (Name[ko], else Name). Used by the text top bar so a
+// window reads as its app, not its long title. Cached; empty when unknown.
+inline QString appName(const QString &windowClass) {
+    static QHash<QString, QString> names;
+    static bool loaded = false;
+    if (!loaded) {
+        loaded = true;
+        const QStringList dirs{QDir::homePath() + QStringLiteral("/.local/share/applications"),
+                               QStringLiteral("/usr/local/share/applications"), QStringLiteral("/usr/share/applications")};
+        for (const auto &dir : dirs) {
+            for (const auto &info : QDir(dir).entryInfoList({QStringLiteral("*.desktop")}, QDir::Files)) {
+                QFile file(info.filePath());
+                if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
+                QString name, nameKo;
+                bool entry = false, hidden = false;
+                while (!file.atEnd()) {
+                    const QString line = QString::fromUtf8(file.readLine()).trimmed();
+                    if (line.startsWith(QLatin1Char('['))) { entry = line == QLatin1String("[Desktop Entry]"); continue; }
+                    if (!entry) continue;
+                    if (line.startsWith(QLatin1String("Name[ko]="))) nameKo = line.mid(9);
+                    else if (line.startsWith(QLatin1String("Name="))) name = line.mid(5);
+                    else if (line == QLatin1String("NoDisplay=true")) hidden = true;
+                }
+                const QString label = nameKo.isEmpty() ? name : nameKo;
+                if (label.isEmpty()) continue;
+                for (const auto &key : desktopKeys(info.filePath()))
+                    if (!names.contains(key) || !hidden) names.insert(key, label);
+            }
+        }
+    }
+    return names.value(normalized(windowClass));
 }
 
 inline bool isLauncher(const QWidget *w) { return w && w->inherits("QuickLaunchButton"); }

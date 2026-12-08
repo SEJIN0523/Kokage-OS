@@ -1,0 +1,27 @@
+#!/bin/sh
+# Top bar battery text (LXQt custom command, run on its timer — no resident
+# process): "78% · 6.1W · 5시간 12분", "충전 중 78%", or nothing on desktops.
+for bat in /sys/class/power_supply/BAT*; do
+    [ -r "$bat/capacity" ] || continue
+    cap=$(cat "$bat/capacity" 2>/dev/null)
+    status=$(cat "$bat/status" 2>/dev/null)
+    power=$(cat "$bat/power_now" 2>/dev/null || echo 0)
+    energy=$(cat "$bat/energy_now" 2>/dev/null || echo 0)
+    if [ "$power" = 0 ] && [ -r "$bat/current_now" ] && [ -r "$bat/voltage_now" ]; then
+        power=$(( $(cat "$bat/current_now") / 1000 * $(cat "$bat/voltage_now") / 1000 ))
+        energy=$(( $(cat "$bat/charge_now" 2>/dev/null || echo 0) / 1000 * $(cat "$bat/voltage_now") / 1000 ))
+    fi
+    case "$status" in
+        Charging) printf '충전 중 %s%%' "$cap" ;;
+        Full|"Not charging") printf '%s%% · 전원 연결됨' "$cap" ;;
+        *)
+            if [ "${power:-0}" -gt 100000 ] 2>/dev/null; then
+                watts=$(awk "BEGIN{printf \"%.1f\", $power/1000000}")
+                minutes=$(( energy * 60 / power ))
+                printf '%s%% · %sW · %s시간 %s분' "$cap" "$watts" $((minutes / 60)) $((minutes % 60))
+            else
+                printf '%s%%' "$cap"
+            fi ;;
+    esac
+    exit 0
+done
