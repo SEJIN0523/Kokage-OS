@@ -1,5 +1,13 @@
 # Known issues
 
+## 맥북 프로 2015 (2026-12-08, `feat/macbook-support`)
+
+- 맥 전용 설정(Wi-Fi 옵션 · 키 바꿈 · mbpfan · 키보드 조명 · 기본 EFI 경로)은 가상 PC에서 실행되지 않는다. 실기기 NOT TESTED.
+- FaceTime HD 카메라: Debian에 드라이버 없음(외부 DKMS `facetimehd` 필요) — 넣지 않음.
+- 충전 한도: 인텔 맥 SMC 충전 제어는 Debian 13 기본 커널에 없음 → 배터리 화면 "지원 안 함".
+- 일부 2015 맥북에서 덮개를 닫자마자 다시 깨어나는 사례가 알려져 있다(ACPI 깨우기 장치). 실기기에서 재현되면 `/proc/acpi/wakeup` 기준으로 고친다 — 근거 없이 미리 바꾸지 않음.
+- 키 바꿈(`hid_apple swap_opt_cmd=1`)은 외장 Apple 키보드에도 적용된다.
+
 ## v1 검토 후 남은 항목 (2026-12-08)
 
 - 최종 ISO eeef330은 업데이트 설치 · 되돌리기 결함이 있는 상태다. 실기기 SSD 설치 전에 `fix/v1-review`로 ISO를 다시 빌드하고 BIOS/UEFI 설치 회귀를 돌린다. 이미 eeef330으로 설치했다면 터미널에서 `sudo apt update && sudo apt upgrade`로 고친 `kokage-desktop`을 받는다(새 버전 게시 후).

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Apple MacBook 지원 파일 확인 (feat/macbook-support)
+set -eu
+chmod 0755 /usr/bin/kokage-kbd-light
+chmod 0644 /etc/modprobe.d/kokage-macbook.conf /usr/lib/systemd/system/mbpfan.service.d/kokage-apple-only.conf
+# BCM43602 펌웨어(firmware-brcm80211)와 팬 제어 서비스가 실제로 들어갔는지
+ls /usr/lib/firmware/brcm/brcmfmac43602-pcie*.bin* >/dev/null
+test -x /usr/sbin/mbpfan || test -x /usr/bin/mbpfan
+test -f /usr/lib/systemd/system/mbpfan.service || test -f /lib/systemd/system/mbpfan.service
+grep -q '^options brcmfmac feature_disable=0x82000$' /etc/modprobe.d/kokage-macbook.conf

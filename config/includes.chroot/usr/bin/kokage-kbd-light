@@ -1,0 +1,21 @@
+#!/bin/sh
+# Kokage OS: 키보드 백라이트 밝기 (맥북 F5/F6 등 XF86KbdBrightnessDown/Up 키)
+#   kokage-kbd-light up | down
+# 관리자 권한 없이 logind(SetBrightness)로 바꾼다. 백라이트가 없는 기기에서는 아무 일도 하지 않는다.
+set -eu
+dir=
+for d in /sys/class/leds/*kbd_backlight*; do
+    [ -r "$d/max_brightness" ] && dir=$d && break
+done
+[ -n "$dir" ] || exit 0
+max=$(cat "$dir/max_brightness")
+cur=$(cat "$dir/brightness")
+step=$(( max / 8 ))
+[ "$step" -gt 0 ] || step=1
+case "${1:-}" in
+    up) new=$(( cur + step )); [ "$new" -le "$max" ] || new=$max ;;
+    down) new=$(( cur - step )); [ "$new" -ge 0 ] || new=0 ;;
+    *) echo "사용법: kokage-kbd-light up|down" >&2; exit 2 ;;
+esac
+exec busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto \
+    org.freedesktop.login1.Session SetBrightness ssu leds "$(basename "$dir")" "$new"
