@@ -18,3 +18,25 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 온라인 업데이트: 업데이트 확인 · 설치 · 마지막 업데이트 되돌리기
  - 오른쪽 Alt 한/영 전환
 
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.1
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 42520
+Depends: python3, pkexec, lxqt-policykit, apt
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.1_amd64.deb
+Size: 9415340
+MD5sum: d1358b3a441c6f219112bc2f7f86610e
+SHA1: 07b64db2cb3c5d77cceb81e193c862b8330b04a9
+SHA256: e4211d07f8ed374e21b8497e1afb4e09b21310e0c256deb98583b03892522456
+SHA512: c46c7813181c4dbb70c6cfe56e2334c2bacfa69990ee53393d6aef56ac3b783165f95606ad9d88c6030b2ab22223b638c552cbd270df4420610397127accc4d0
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 업데이트 설치 · 되돌리기가 시작되지 않던 문제 수정
+ - 큰 업데이트 중 멈출 수 있던 문제 수정
+ - Wi-Fi 암호가 틀렸을 때 잘못된 연결이 저장되지 않음
+ - 같은 EFI 파티션의 Hiyori OS도 부팅 메뉴에 표시
+ - 새 테마 즉시 반영 · 기본 단축키 보완
+
