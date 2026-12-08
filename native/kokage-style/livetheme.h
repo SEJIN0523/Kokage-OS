@@ -73,6 +73,20 @@ inline void apply(const Choice &choice) {
     if (palette == QApplication::palette() && QIcon::themeName() == iconTheme(choice)) return;
     if (QIcon::themeName().startsWith(QLatin1String("Kokage-"))) QIcon::setThemeName(iconTheme(choice));
     QApplication::setPalette(palette);
+    // Widgets that were given an explicit copy of the old Kokage palette (for
+    // example PCManFM-Qt's folder view) do not inherit the application palette;
+    // hand them the new one. Widgets with other explicit colours are left alone.
+    for (auto *widget : QApplication::allWidgets()) {
+        if (!widget->testAttribute(Qt::WA_SetPalette) || widget->isWindow()) continue;
+        const QPalette mine = widget->palette();
+        for (const auto &other : KokageUi::Tokens::themes) {
+            if (&other == target) continue;
+            if (mine.color(QPalette::Window).rgba() == QRgb(other.colors->window)) {
+                widget->setPalette(palette);
+                break;
+            }
+        }
+    }
     // Widgets that cached colours (style sheets built from the palette, icons)
     // are refreshed through the standard Qt notification.
     for (auto *widget : QApplication::allWidgets()) {

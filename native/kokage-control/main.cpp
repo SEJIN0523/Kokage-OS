@@ -1759,6 +1759,8 @@ protected:
     }
     void changeEvent(QEvent *event) override {
         QMainWindow::changeEvent(event);
+        // Top-level windows do not always receive ApplicationPaletteChange; the
+        // Kokage style also sends ThemeChange after a live theme switch.
         if (event->type() == QEvent::ApplicationPaletteChange && centralWidget()) {
             applyAppearance(*this);
             update();
@@ -1774,6 +1776,13 @@ protected:
     }
 
 public:
+    bool event(QEvent *event) override {
+        if (event->type() == QEvent::ThemeChange && centralWidget()) {
+            applyAppearance(*this);
+            update();
+        }
+        return QMainWindow::event(event);
+    }
     explicit Control(const QString &initial, const QString &fixtureDir, bool preview) : fixtures(fixtureDir), sandbox(preview || !fixtureDir.isEmpty()) {
         setWindowTitle(QStringLiteral("설정"));
         setWindowIcon(QIcon::fromTheme(QStringLiteral("preferences-system")));

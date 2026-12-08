@@ -1,5 +1,14 @@
 # Development log
 
+## 최종 GUI 개편 — 실기기 피드백 반영
+
+PR #16 RC에서 `feat/gui-v1-final`을 만들고 RC 전체 빌드 ISO를 refine해 QEMU 실제 세션(1920×1200 100–200% · 2560×1600 175/200% · 라이트/다크)으로 반복 확인했다. 정제 ISO 아티팩트를 7일 보존하고 fixture를 함께 올려 RC 아티팩트 만료(12-08 14:18 UTC) 뒤에도 정제를 이어갈 수 있게 했다.
+작업 표시줄 중복 제거는 lxqt-panel 소스(2.1.4)를 읽기 전용으로 확인해 공개 Qt 객체(QuickLaunchButton의 동작 데이터 = desktop 파일, LXQtTaskGroup의 objectName = 창 클래스, LXQtTaskButton의 공개 슬롯)만 썼다. 첫 시험에서 고정 앱 실행 표시가 창 활성화 뒤 사라져, 팝업 안 창 단추의 표시 여부 대신 단추 수로 추적하도록 고쳤다.
+캡처 · 분할 도구는 Ubuntu Qt 6.4에서 시작 직후 충돌했다(gdb: `QGuiApplication::screenAdded` 신호 안). `-fPIE` 실행 파일과 reduce-relocations로 빌드된 Qt의 메타 객체 복사 재배치 문제라 `-fPIC -pie`로 바꿔 해결했다.
+실시간 테마 첫 시험에서 Control Center · 파일이 바뀌지 않았다. 감시기 설치 시점(스타일의 `polish(QApplication*)`가 항상 불리지 않음)과 파일 제자리 쓰기를 놓친 점을 고치고, lxqt-qtplugin이 먼저 넣은 부분 팔레트를 정확한 패밀리 팔레트로 채우게 했다. KWin 제목줄은 kdeglobals 변경 알림이 없어 따라오지 않아 `org.kde.kconfig.notify`를 보낸다.
+QTerminal 강조 테두리 설정이 그동안 적용되지 않은 원인은 키 이름(`highlightCurrentTerminal`, 소문자 h)이었다.
+Hiyori 저장소는 라이선스가 없어 색값 · 구성 원리만 참고했다(`docs/HIYORI_HERITAGE.md`).
+
 ## GUI 구현 2단계 — 실제 LXQt + KWin 세션 반복 검토
 
 작업 환경에서 Qt 앱을 X11로 띄울 수 없어 GitHub Actions에서 기존 ISO를 다듬고 QEMU로 부팅해 장면별 QMP 캡처를 받는 `gui-review.yml`을 만들었다. 아티팩트 내려받기가 막혀 있어 캡처를 작은 JPEG로 작업 로그에 넣고 로컬에서 되살렸다. 첫 두 번은 장면 표시가 직렬 콘솔에 닿지 않아 실패했고(실제 원인: 사용자 세션이 ttyS0에 쓸 수 없음) 두 번째 직렬 포트로 바꿔 해결했다.

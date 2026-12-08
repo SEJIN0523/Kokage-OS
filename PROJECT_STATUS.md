@@ -8,6 +8,18 @@ SHA-256 `ff0dfa5c096eaeed70b6e36aba682f8a2a9a58678e7c248b358f6a310aa6c7ea`. BIOS
 
 GUI v1 final(e95dde2) 위에 오른쪽 Alt 한/영, APT 기반 온라인 업데이트(`kokage-update`: 확인 · 설치 · 되돌리기 · 알림), 작업 표시줄 설정 백엔드, Live USB 부팅 메뉴 · 설치 후 GRUB의 Windows/Hiyori 항목, 충전 보호(`kokage-battery`), Wi-Fi 목록 · 암호 연결을 더했다. 후보 ISO e7c9450 SHA-256 `2cc811e898ea028fb0b60a3ee929f1b63280b399ee177eb5c00fc27d2094d083` — BIOS 1×와 UEFI 2× 설치 회귀 PASS, 실제 설치본에서 v1 시스템 점검 PASS. 실기기 NOT TESTED. 상세 · 다음 작업: `docs/V1_SYSTEM_PROGRESS.md`, 설치: `docs/INSTALL_TRIPLE_BOOT_KO.md`.
 
+## 최종 GUI 개편 — 실기기 피드백 · 테마 패밀리 · 업데이트 화면 (2026-12-08, `feat/gui-v1-final`)
+
+SSD 설치 전 마지막 대규모 GUI 변경. PR #16 RC 소스(`87e84e7`)에서 분기해 Codex 백엔드를 보존했다. 인계: `docs/HANDOFF_GUI_FINAL.md`.
+
+- **하단 단일 작업 표시줄 — IMPLEMENTED · PASS(실제 세션)**: 위 띠 + 도크를 48px 전체 너비 하나로. 고정 앱이 실행되면 고정 아이콘에 실행 · 활성 표시를 하고 작업 단추를 숨겨 중복이 없다(실제 세션 확인).
+- **크기 · 비율 — IMPLEMENTED**: 글자 14px · 컨트롤 36 · 행 40 · 제목줄 단추 보통 · 터미널 11pt, 앱 아이콘 28 · 트레이 20, 앱 타일 글리프 확대. 첫 로그인 기본 배율은 패널 dpi로(15.3형 1920×1200 → 150%, NOT TESTED 실기기).
+- **실시간 테마 · 테마 패밀리 7종(라이트 · 다크) — IMPLEMENTED**: Azure · 사쿠라 · 숲 · 안개 · 노을 · 모노 · 히요리 헤리티지, 대비 규칙 14조합 PASS, 새 설치 기본 Azure 라이트.
+- **Kokage 캡처 · 화면 분할 — IMPLEMENTED · PASS(실제 세션)**: 영역 캡처 · 자동 저장 · 클립보드, Win+Z 2/4분할 배치.
+- **개인화 · 업데이트 화면 — IMPLEMENTED**: 테마 미리보기 · 즉시 적용 · 복원. `kokage-taskbar` · `kokage-update` 백엔드 슬롯(백엔드 없으면 읽기 전용 · 연결 안 됨 표시).
+- 비용: 세션 프로세스 22 → 22, 세션 PSS 334.0 → 327.1 MiB, 유휴 CPU 0 → 0 (`BENCHMARKS.md`).
+- 실기기 · 설치 회귀 · 전력: NOT TESTED (Codex, 시스템 백엔드는 `feat/v1-system`).
+
 ## 개인 실사용 v1.0 RC · 6c2d9b5
 
 Claude GUI v1을 보존한 전체 빌드에서 BIOS 및 UEFI Live, 디스크 설치·부팅, 실제 로그인, 수동·자동 잠금, 암호 거부와 인증, 절전 복귀, 13개 실사용 기능 및 서명된 APT 설치·제거가 두 환경 모두 통과했다. Control Center의 네 백엔드, 기본 앱 변경 및 복원, 해상도 15초 자동 복원과 150% 창 배치도 통과했다.
