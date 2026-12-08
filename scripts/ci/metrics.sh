@@ -36,7 +36,7 @@ printf 'KOKAGE_PSS %s\n' "$(base64 -w0 "$dir/pss.tsv")" > /dev/ttyS0
 printf 'KOKAGE_DISK %s\n' "$(df -B1 --output=used / | tail -1 | tr -d ' ')" > /dev/ttyS0
 # Same breakdown as `kokage-memdiag snapshot` on real hardware, right after the idle samples.
 if [ -r /usr/lib/kokage/memdiag.py ]; then
-    python3 -I - > "$dir/memdiag.json" <<'PY' && printf 'KOKAGE_MEMDIAG %s\n' "$(base64 -w0 "$dir/memdiag.json")" > /dev/ttyS0 || true
+    if python3 -I - > "$dir/memdiag.json" <<'PY'
 import json, sys
 sys.path.insert(0, "/usr/lib/kokage")
 import memdiag as d
@@ -47,6 +47,9 @@ print(json.dumps({"meminfo_kib": m, "reserve_kib": r, "breakdown_kib": d.breakdo
                   "top": [{k: x[k] for k in ("name", "pss", "anon", "file", "thp")} for x in p[:12]],
                   "gpu": d.gpu(), "swap": d.read("/proc/swaps").strip().splitlines()[1:]}))
 PY
+    then
+        printf 'KOKAGE_MEMDIAG %s\n' "$(base64 -w0 "$dir/memdiag.json")" > /dev/ttyS0
+    fi
 fi
 awk -F ': ' '/^model name/{print $2;exit}' /proc/cpuinfo > "$dir/cpu-model.txt"
 printf 'KOKAGE_CPU_MODEL %s\n' "$(base64 -w0 "$dir/cpu-model.txt")" > /dev/ttyS0
