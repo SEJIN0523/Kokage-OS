@@ -95,3 +95,26 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - Firefox 세로 공간: 탭을 제목 줄에 · 북마크 줄은 새 탭에서만
  - 2560×1600 화면 권장 배율 175%
 
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.4
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 44068
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.4_amd64.deb
+Size: 9759828
+MD5sum: f1f51addc8bee99660896cab19d9c3ea
+SHA1: cd89e36392ecd0c60f906b1b03c05044c61b7699
+SHA256: 7a8e7d1cb970b91e1697a483ca3afcbedd5ba44df4bb71086bd8faabf5f2f53c
+SHA512: 97c2b2dc20bcab14c0b136620bf38db3dd6d428ea5ec2ae5a2ce4cf558c7a864a3ed5a11db63705fdb7e442a3445c7c7d6598395df4646701cdc914be03ef809
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 상단 글자 바: 로고 · 파일·터미널·브라우저 고정 · 열린 앱 이름(지금 창 밑줄) · 배터리 %·W·남은 시간 · 한 줄 날짜
+ - 상단 바에 보일 앱 이름을 직접 정하기(설정 → 개인화 → 상단 바 이름, 예: Steam → 게임)
+ - 바탕화면 왼쪽 아래 시계와 배터리 요약(설정 → 개인화에서 끄기)
+ - 설정 왼쪽 메뉴를 글자 중심으로
+ - 파일 관리자: 터미널에서 열기(QTerminal) · 압축 풀기(LXQt Archiver)
+ - 알림은 오른쪽 위에 표시
+
