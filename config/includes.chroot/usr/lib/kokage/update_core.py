@@ -24,6 +24,7 @@ STATE = STATE_DIR / "state.json"
 HISTORY = STATE_DIR / "history.json"
 ROLLBACK = STATE_DIR / "rollback"
 MANIFEST = ROLLBACK / "manifest.json"
+APT_CACHE = Path(os.environ.get("KOKAGE_APT_CACHE", "/var/cache/apt/archives"))
 RELEASE = Path(os.environ.get("KOKAGE_RELEASE_JSON", "/usr/share/kokage/release.json"))
 CHANGELOG = Path(os.environ.get("KOKAGE_CHANGELOG_JSON", "/usr/share/kokage/changelog.json"))
 BUSY = ("checking", "downloading", "installing")
@@ -85,6 +86,18 @@ def parse_status_fd(line):
     except ValueError:
         return None
     return ("downloading" if parts[0] == "dlstatus" else "installing", percent)
+
+
+def cached_deb(name, version):
+    """The .deb of exactly this installed version, if APT still has it in its cache.
+
+    Debian removes superseded versions from the archive index, so `apt-get download pkg=old`
+    usually fails for Debian packages; the copy APT downloaded for the previous update does not.
+    File names follow APT: `name_version_arch.deb`, with ':' (epoch) written as '%3a'."""
+    base = name.split(":", 1)[0]
+    stem = f"{base}_{version.replace(':', '%3a')}_"
+    found = sorted(p for p in APT_CACHE.glob(stem + "*.deb") if p.name[len(stem):-4] in ("amd64", "all", "i386"))
+    return found[0] if found else None
 
 
 def needs_reboot(names):

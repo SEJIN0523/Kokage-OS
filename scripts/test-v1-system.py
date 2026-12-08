@@ -431,6 +431,180 @@ def test_network():
     print("PASS: Wi-Fi list deduplicated, password via private file only, removed afterwards, invalid input refused")
 
 
+def test_review_fixes():
+    """Regressions found in the 2026-12-08 review (fix/v1-review)."""
+    from importlib.machinery import SourceFileLoader
+    import importlib
+    import shutil
+    import threading
+    import time
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        os.environ["KOKAGE_UPDATE_STATE"] = str(tmp / "state")
+        os.environ["KOKAGE_APT_CACHE"] = str(tmp / "cache")
+        (tmp / "cache").mkdir()
+        import update_core
+        importlib.reload(update_core)
+        helper = SourceFileLoader("helper_review", str(LIB / "update-helper")).load_module()
+        helper.core = update_core
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "apt-get").write_text(FAKE_APT)
+        (bin_dir / "dpkg").write_text("#!/bin/sh\nexit 0\n")
+        for f in bin_dir.iterdir():
+            f.chmod(0o755)
+        (tmp / "sim").write_text(SIM)
+        log = tmp / "log"
+        helper.APT_ENV.update(PATH=f"{bin_dir}:/usr/bin:/bin", FAKE_SIM=str(tmp / "sim"), FAKE_LOG=str(log))
+        helper.preflight = lambda: None
+
+        # 1. The Install / Undo buttons go through action_*: they must not block on their own state.
+        real_run = subprocess.run
+        started = []
+
+        def fake_run(argv, *a, **k):
+            if argv and argv[0] in ("systemctl", "systemd-run"):
+                started.append(argv)
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            return real_run(argv, *a, **k)
+        subprocess.run = fake_run
+        try:
+            check(helper.action_install() == {"started": True}, "install request starts the job")
+            check(any(a[0] == "systemd-run" and a[-1] == "run-install" for a in started), "job unit started")
+            check(update_core.state()["state"] == "checking", "state busy while the job runs")
+            try:
+                helper.action_install()
+                check(False, "second install while busy refused")
+            except helper.Failure as error:
+                check(error.code == "BUSY", "second install → BUSY")
+            update_core.STATE.write_text(json.dumps({"state": "idle", "updated": time.time()}))
+            update_core.ROLLBACK.mkdir(parents=True, exist_ok=True)
+            (update_core.ROLLBACK / "a_1_all.deb").write_text("x")
+            update_core.MANIFEST.write_text(json.dumps({"label": "x", "packages": [{"name": "a", "deb": "a_1_all.deb"}]}))
+            started.clear()
+            check(helper.action_rollback() == {"started": True} and started[-1][-1] == "run-rollback", "rollback request starts")
+        finally:
+            subprocess.run = real_run
+
+        # 2. A large upgrade prints far more than a pipe buffer; progress reading must not deadlock.
+        noisy = tmp / "noisy"
+        noisy.mkdir()
+        (noisy / "apt-get").write_text(
+            "#!/bin/bash\nfor a in \"$@\"; do case \"$a\" in APT::Status-Fd=*) fd=${a#APT::Status-Fd=} ;; esac; done\n"
+            "head -c 3000000 /dev/zero | tr '\\0' 'x'\necho 'pmstatus:x:100:y' >&\"$fd\"\n")
+        (noisy / "apt-get").chmod(0o755)
+        saved_path = helper.APT_ENV["PATH"]
+        helper.APT_ENV["PATH"] = f"{noisy}:/usr/bin:/bin"
+        seen, box = [], {}
+        worker = threading.Thread(target=lambda: box.setdefault("r", helper.apt(["install"], timeout=60,
+                                                                                 progress=lambda *p: seen.append(p))))
+        worker.daemon = True
+        worker.start()
+        worker.join(45)
+        helper.APT_ENV["PATH"] = saved_path
+        check(not worker.is_alive(), "apt with 3 MB of output finishes (no pipe deadlock)")
+        check(box["r"].returncode == 0 and seen == [("installing", 100)] and len(box["r"].stdout) >= 3000000,
+              "progress and full log kept")
+
+        # 3. Previous versions come from the APT cache first (Debian drops them from its index).
+        (tmp / "cache/tzdata_2025b-4_all.deb").write_text("cached")
+        (tmp / "cache/foo_1%3a2.0-1_amd64.deb").write_text("cached")
+        check(update_core.cached_deb("foo:amd64", "1:2.0-1").name == "foo_1%3a2.0-1_amd64.deb", "epoch file name")
+        check(update_core.cached_deb("foo", "2.0-1") is None, "other version not taken")
+        update_core.STATE.write_text(json.dumps({"state": "idle"}))
+        log.write_text("")
+        helper.job_install()
+        downloads = [line for line in log.read_text().splitlines() if line.startswith("download")]
+        check(not any("tzdata" in line for line in downloads) and len(downloads) == 2, "cached package not downloaded again")
+        check((update_core.ROLLBACK / "tzdata_2025b-4_all.deb").read_text() == "cached", "cached copy kept for rollback")
+        check(update_core.rollback_info()["available"], "rollback offered")
+
+    # 4. A wrong Wi-Fi password must not leave a saved profile behind.
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "nmcli").write_text(r"""#!/bin/bash
+echo "ARGV $*" >> "$NM_LOG"
+case "$*" in
+  *"connection show"*) cat "$NM_SAVED" 2>/dev/null; true ;;
+  *"dev wifi connect"*) echo "Cafe:802-11-wireless" > "$NM_SAVED"; echo "Error: Secrets were required" >&2; exit 4 ;;
+  *"connection up"*) echo "Error: Secrets were required" >&2; exit 4 ;;
+  *"connection delete"*) rm -f "$NM_SAVED" ;;
+  *"dev wifi list"*) printf 'no:40:WPA2:Cafe\n' ;;
+esac
+""")
+        (bin_dir / "nmcli").chmod(0o755)
+        runtime = tmp / "run"
+        runtime.mkdir(mode=0o700)
+        nm_log = tmp / "nm.log"
+        env = dict(os.environ, NM_LOG=str(nm_log), NM_SAVED=str(tmp / "saved"), XDG_RUNTIME_DIR=str(runtime))
+        prefix = []
+        if os.geteuid() == 0:
+            prefix = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups"]
+            tmp.chmod(0o755)
+            for path in [tmp, *tmp.rglob("*")]:
+                os.chown(path, 65534, 65534)
+        code = (f"import sys; sys.path.insert(0, {str(LIB)!r}); import backend; sys.modules['backend'] = backend;"
+                f"from pathlib import Path; fake = Path({str(bin_dir)!r}); real = backend.run;"
+                "backend.run = lambda argv, timeout=6: real([str(fake / argv[0]) if (fake / argv[0]).exists() else argv[0], *argv[1:]], timeout);"
+                "sys.argv = ['backend.py', 'network', *sys.argv[1:]]; backend.main()")
+        out = subprocess.run([*prefix, sys.executable, "-c", code, "connect", "Cafe", "--password-stdin"], env=env,
+                             input="wrong password\n", capture_output=True, text=True, timeout=20)
+        res = json.loads(out.stdout.strip().splitlines()[-1])
+        check(out.returncode == 1 and "암호" in res["error"], f"wrong password reported: {res}")
+        check(not (tmp / "saved").exists() and "connection delete id Cafe" in nm_log.read_text(),
+              "profile created by the failed attempt removed")
+
+    # 5. GRUB: Hiyori on Kokage's own (shared) ESP is listed, read in place without a second mount.
+    script = (ROOT / "config/includes.chroot/etc/grub.d/35_kokage_other_efi").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for d, f in (("fedora", "shimx64.efi"), ("debian", "shimx64.efi"), ("Microsoft", "bootmgfw.efi")):
+            (tmp / "own/EFI" / d).mkdir(parents=True)
+            (tmp / "own/EFI" / d / f).write_text("x")
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        for name, body in {"lsblk": "printf '/dev/nvme0n1p1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b\\n'",
+                           "findmnt": "echo /dev/nvme0n1p1", "blkid": "echo WIN-ESP1",
+                           "mount": f"touch {tmp}/mounted; exit 32", "umount": "exit 0"}.items():
+            (bin_dir / name).write_text("#!/bin/bash\n" + body + "\n")
+            (bin_dir / name).chmod(0o755)
+        text = script.replace("[ -d /sys/firmware/efi ] || exit 0", "").replace("own_root=/boot/efi", f"own_root={tmp}/own")
+        out = subprocess.run(["sh", "-c", text], env=dict(os.environ, PATH=f"{bin_dir}:/usr/bin:/bin"),
+                             capture_output=True, text=True, timeout=20).stdout
+        check(out.count("menuentry") == 1 and "menuentry 'Hiyori OS / Fedora' " in out and "WIN-ESP1" in out
+              and "chainloader /EFI/fedora/shimx64.efi" in out, "Hiyori on the shared ESP listed: " + out)
+        check(not (tmp / "mounted").exists(), "own ESP not mounted a second time")
+
+    # 6. Battery restore waits for ideapad_acpi, which udev may load after the unit starts.
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        os.environ["KOKAGE_BATTERY_SYSFS"] = str(tmp)
+        os.environ["KOKAGE_BATTERY_CONF"] = str(tmp / "battery.conf")
+        import battery_care as care
+        importlib.reload(care)
+        bhelper = SourceFileLoader("battery_helper_review", str(LIB / "battery-helper")).load_module()
+        bhelper.care = care
+        bhelper.CONF.write_text("protect=on\n")
+        mode = tmp / "bus/platform/drivers/ideapad_acpi/VPC2004:00/conservation_mode"
+
+        def driver_loads():
+            time.sleep(1.5)
+            mode.parent.mkdir(parents=True)
+            mode.write_text("0")
+        threading.Thread(target=driver_loads, daemon=True).start()
+        real_euid, real_argv = os.geteuid, sys.argv
+        os.geteuid, sys.argv = (lambda: 0), ["battery-helper", "restore"]
+        try:
+            rc = bhelper.main()
+        finally:
+            os.geteuid, sys.argv = real_euid, real_argv
+        check(rc == 0 and mode.read_text() == "1", "restore applied once the driver appeared")
+    print("PASS: review fixes: install/undo requests start, big upgrade output, APT cache rollback copies, "
+          "failed Wi-Fi profile removed, shared-ESP Hiyori entry, battery restore waits for the driver")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -441,3 +615,4 @@ if __name__ == "__main__":
     test_boot_menus()
     test_battery()
     test_network()
+    test_review_fixes()

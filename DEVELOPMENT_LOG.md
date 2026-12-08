@@ -1,5 +1,19 @@
 # Development log
 
+## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
+
+`feat/v1-system`(85f9a59) 전체를 다시 읽고 Hiyori(e1d7be8)와 비교했다. 기준 단위 검사는 모두 PASS였지만 아래 결함은 검사가 지나가지 않는 경로에 있었다.
+
+- **업데이트 설치 · 되돌리기 요청이 항상 BUSY로 실패** — `action_install`/`action_rollback`이 상태를 `checking`/`installing`으로 먼저 쓰고 `start()`가 다시 BUSY를 검사했다. CI(`update-e2e.sh`)와 단위 검사는 `run-install`을 직접 실행해 이 경로를 거치지 않았다. 실패 뒤 상태가 3시간 동안 진행 중으로 남는 문제도 같은 원인. 검사를 요청 맨 앞(`ensure_idle`)으로 옮겼다. 새 검사는 이전 코드에서 실제로 실패함을 확인했다.
+- **큰 업데이트에서 멈출 수 있음** — 진행률을 읽는 동안 apt/dpkg 출력이 파이프에 쌓였고 아무도 비우지 않았다(64 KiB 넘으면 교착). 출력은 임시 파일로 보낸다. 3 MB 출력 검사 추가.
+- **되돌리기용 이전 버전** — Debian은 지난 버전을 색인에서 빼므로 `apt-get download 이름=이전버전`이 대개 실패한다. APT 캐시(`/var/cache/apt/archives`, 자동 정리 꺼짐)에 그 버전이 있으면 먼저 쓴다. 두 번째 업데이트부터는 Debian 패키지도 되돌리기가 가능해진다.
+- **Wi-Fi 암호를 틀리면 잘못된 프로필이 남음** — nmcli가 실패한 시도에도 프로필을 만들어 목록이 "저장됨"으로 바뀌었다. 이번 시도로 생긴 프로필만 지운다.
+- **같은 ESP의 Hiyori가 GRUB에서 빠짐** — 설치 가이드 배치 B(Windows ESP 공유)에서 자기 ESP를 통째로 건너뛰었다. 자기 ESP는 이미 마운트된 `/boot/efi`에서 읽는다(같은 vfat을 ro로 다시 마운트하면 EBUSY).
+- **충전 보호 부팅 재적용** — `ideapad_acpi`는 udev가 올리므로 단위가 먼저 실행되면 실패했다. 인터페이스를 최대 20초 기다린다.
+- `feat/gui-v1-final`의 커밋 5개(실시간 테마 · 새 사용자 단축키 · 작업 표시줄 재검색 · 문서)가 v1 시스템 브랜치에 빠져 있어 합쳤다. 최종 ISO eeef330에는 이 변경과 위 수정이 없다.
+
+검증: 로컬 단위 검사 8종 · `check-source.py` PASS. shellcheck · native 빌드 · ISO · VM 회귀는 이 환경에서 NOT TESTED(GitHub Actions 필요).
+
 ## 최종 GUI 개편 — 실기기 피드백 반영
 
 PR #16 RC에서 `feat/gui-v1-final`을 만들고 RC 전체 빌드 ISO를 refine해 QEMU 실제 세션(1920×1200 100–200% · 2560×1600 175/200% · 라이트/다크)으로 반복 확인했다. 정제 ISO 아티팩트를 7일 보존하고 fixture를 함께 올려 RC 아티팩트 만료(12-08 14:18 UTC) 뒤에도 정제를 이어갈 수 있게 했다.

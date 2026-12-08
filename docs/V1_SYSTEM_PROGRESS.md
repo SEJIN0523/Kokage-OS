@@ -95,6 +95,7 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 ## 다음 작업
 
+0. `fix/v1-review` 검토 수정(DEVELOPMENT_LOG 첫 절)을 반영해 ISO 재빌드 · BIOS/UEFI 설치 회귀 · 실제 Polkit 경로로 업데이트 설치 확인 → 그 ISO로 실기기 설치
 1. 실기기 설치(`docs/INSTALL_TRIPLE_BOOT_KO.md`)와 결과 기록 → 그 뒤 main 병합 검토
 2. `feat/gui-v1-final`에 새 커밋이 생기면 이 브랜치로 합침(GUI 세션 작업 보존)
 3. 최종 후보: 전체 빌드 + BIOS/UEFI 설치 회귀 + 실제 세션 화면(gui-review) → SHA-256 · 문서

@@ -9,12 +9,14 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/kokage")
 import battery_care as care  # noqa: E402
 
 CONF = Path(os.environ.get("KOKAGE_BATTERY_CONF", "/etc/kokage/battery.conf"))
+RESTORE_WAIT = 20   # seconds
 
 
 def apply(arg):
@@ -53,6 +55,12 @@ def main():
             if not CONF.exists():
                 return 0
             saved = CONF.read_text().strip()
+            # ideapad_acpi is loaded by udev, which boot does not wait for: give the
+            # interface a moment to appear instead of failing before it exists.
+            for _ in range(RESTORE_WAIT):
+                if care.ideapad() or care.thresholds():
+                    break
+                time.sleep(1)
             return 0 if apply(saved) else 1
         if not apply(arg):
             return 1

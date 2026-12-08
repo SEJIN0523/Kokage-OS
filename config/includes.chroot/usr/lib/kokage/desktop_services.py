@@ -75,33 +75,48 @@ def network(args,dry):
         require(not password or 8<=len(password)<=63 or (len(password)==64 and re.fullmatch(r"[0-9A-Fa-f]{64}",password)),
                 "Wi-Fi 암호는 8~63자입니다.","DENIED")
         if not dry:
-            if password:
-                # nmcli reads the secret from a private file; it never appears in a process list.
-                runtime = Path(os.environ["XDG_RUNTIME_DIR"])
-                fd, name = tempfile.mkstemp(prefix="kokage-wifi-",dir=runtime)
-                try:
-                    with os.fdopen(fd,"w") as stream:
-                        stream.write("802-11-wireless-security.psk:"+password+"\n")
+            was_saved = args[1] in saved_wifi()
+            try:
+                connect_wifi(args[1], password)
+            except Failure:
+                # A wrong password must not leave a saved profile with that password behind:
+                # the list would then show the network as saved and reconnect without asking.
+                if not was_saved and args[1] in saved_wifi():
                     try:
-                        nm("--passwd-file",name,"dev","wifi","connect",args[1])
-                    except Failure as error:
-                        # Older nmcli may create the profile but ask for the secret only on activation.
-                        try:
-                            require(args[1] in saved_wifi())
-                            nm("--passwd-file",name,"connection","up","id",args[1])
-                        except Failure:
-                            raise Failure("연결하지 못했습니다. 암호를 확인하세요.",error.code)
-                finally:
-                    Path(name).unlink(missing_ok=True)
-            else:
-                try:
-                    nm("dev","wifi","connect",args[1])
-                except Failure as error:
-                    raise Failure("이 네트워크는 암호가 필요합니다." if args[1] not in saved_wifi() else "연결하지 못했습니다.",
-                                  "DENIED" if args[1] not in saved_wifi() else error.code)
-            require(any(r["ssid"]==args[1] and r["active"] for r in wifi_rows()),
-                    "연결 결과를 확인하지 못했습니다.","FAILED")
+                        nm("connection","delete","id",args[1])
+                    except Failure:
+                        pass
+                raise
     return {"dry_run":dry,"action":args[0]}
+
+
+def connect_wifi(ssid, password):
+    if password:
+        # nmcli reads the secret from a private file; it never appears in a process list.
+        runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+        fd, name = tempfile.mkstemp(prefix="kokage-wifi-",dir=runtime)
+        try:
+            with os.fdopen(fd,"w") as stream:
+                stream.write("802-11-wireless-security.psk:"+password+"\n")
+            try:
+                nm("--passwd-file",name,"dev","wifi","connect",ssid)
+            except Failure as error:
+                # Older nmcli may create the profile but ask for the secret only on activation.
+                try:
+                    require(ssid in saved_wifi())
+                    nm("--passwd-file",name,"connection","up","id",ssid)
+                except Failure:
+                    raise Failure("연결하지 못했습니다. 암호를 확인하세요.",error.code)
+        finally:
+            Path(name).unlink(missing_ok=True)
+    else:
+        try:
+            nm("dev","wifi","connect",ssid)
+        except Failure as error:
+            raise Failure("이 네트워크는 암호가 필요합니다." if ssid not in saved_wifi() else "연결하지 못했습니다.",
+                          "DENIED" if ssid not in saved_wifi() else error.code)
+    require(any(r["ssid"]==ssid and r["active"] for r in wifi_rows()),
+            "연결 결과를 확인하지 못했습니다.","FAILED")
 
 
 def bluetooth(args,dry):

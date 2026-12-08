@@ -1,7 +1,7 @@
 [Unit]
 Description=Kokage: re-apply the chosen battery charge protection
 ConditionPathExists=/etc/kokage/battery.conf
-After=systemd-modules-load.service
+After=systemd-modules-load.service systemd-udev-trigger.service
 
 [Service]
 Type=oneshot

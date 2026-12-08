@@ -61,18 +61,23 @@ def apt(args, timeout=1800, progress=None):
     """Run apt-get. With `progress`, APT::Status-Fd lines go to progress(phase, percent)."""
     if progress is None:
         return subprocess.run(["apt-get", *args], env=APT_ENV, text=True, capture_output=True, timeout=timeout)
+    # apt/dpkg output goes to a file, not a pipe: a large upgrade writes far more than a pipe
+    # buffer holds, and nobody would drain it while we read the status descriptor (deadlock).
     read_fd, write_fd = os.pipe()
-    proc = subprocess.Popen(["apt-get", "-o", f"APT::Status-Fd={write_fd}", *args], env=APT_ENV, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, pass_fds=(write_fd,))
-    os.close(write_fd)
-    last = None
-    with os.fdopen(read_fd) as status:
-        for line in status:
-            parsed = core.parse_status_fd(line)
-            if parsed and parsed != last:
-                last = parsed
-                progress(*parsed)
-    out = proc.communicate(timeout=timeout)[0]
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as log:
+        proc = subprocess.Popen(["apt-get", "-o", f"APT::Status-Fd={write_fd}", *args], env=APT_ENV, text=True,
+                                stdout=log, stderr=subprocess.STDOUT, pass_fds=(write_fd,))
+        os.close(write_fd)
+        last = None
+        with os.fdopen(read_fd, errors="replace") as status:
+            for line in status:
+                parsed = core.parse_status_fd(line)
+                if parsed and parsed != last:
+                    last = parsed
+                    progress(*parsed)
+        proc.wait(timeout=timeout)
+        log.seek(0)
+        out = log.read()
     return subprocess.CompletedProcess(proc.args, proc.returncode, out, "")
 
 
@@ -91,9 +96,13 @@ def preflight():
         raise Failure(reason, "DENIED")
 
 
-def start(job):
+def ensure_idle():
     if core.state()["state"] in core.BUSY:
         raise Failure("이미 업데이트 작업이 진행 중입니다.", "BUSY")
+
+
+def start(job):
+    """Start the job unit. The caller has already checked ensure_idle() and marked the state busy."""
     subprocess.run(["systemctl", "reset-failed", UNIT + ".service"], capture_output=True)
     result = subprocess.run(["systemd-run", f"--unit={UNIT}", "--collect", "--quiet",
                              "--property=Nice=5", "--property=IOSchedulingClass=idle",
@@ -105,8 +114,7 @@ def start(job):
 
 
 def action_refresh():
-    if core.state()["state"] in core.BUSY:
-        raise Failure("업데이트 작업이 진행 중입니다.", "BUSY")
+    ensure_idle()
     result = apt(["-o", "APT::Update::Error-Mode=any", "update"], timeout=140)
     if result.returncode:
         raise Failure("업데이트 서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.", "FAILED")
@@ -115,6 +123,7 @@ def action_refresh():
 
 
 def action_install():
+    ensure_idle()
     preflight()
     plan = simulate()
     if plan["removed"]:
@@ -137,6 +146,11 @@ def keep_previous(plan):
     os.chmod(core.ROLLBACK, 0o755)
     kept = []
     for row in plan["upgrades"]:
+        cached = core.cached_deb(row["name"], row["old"])
+        if cached:
+            shutil.copy2(cached, core.ROLLBACK / cached.name)
+            kept.append({"name": row["name"], "old": row["old"], "new": row["new"], "deb": cached.name})
+            continue
         before = set(core.ROLLBACK.glob("*.deb"))
         subprocess.run(["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{row['name']}={row['old']}"],
                        cwd=core.ROLLBACK, env=APT_ENV, capture_output=True, timeout=600)
@@ -177,6 +191,7 @@ def job_install():
 
 
 def action_rollback():
+    ensure_idle()
     preflight()
     if not core.rollback_info()["available"]:
         raise Failure("되돌릴 수 있는 이전 업데이트가 없습니다.", "UNSUPPORTED")
