@@ -502,7 +502,10 @@ public:
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
         QFont font = widget ? widget->font() : p->font();
-        if (active || !task) font.setWeight(QFont::DemiBold);
+        const bool launcher = KokageTaskbar::isLauncher(widget);
+        // Only the current window (and the brand) is emphasised; pinned words and
+        // other windows share the quiet secondary ink.
+        if (active || (!task && !launcher)) font.setWeight(QFont::DemiBold);
         p->setFont(font);
         const QFontMetricsF fm(font);
         qreal x = cell.left() + 8;
@@ -518,7 +521,7 @@ public:
         const QRectF textRect(x, cell.top(), cell.right() - 6 - x, cell.height());
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
-        p->setPen(rgb(active || !task ? c.text : c.textSub));
+        p->setPen(rgb(active || (!task && !launcher) ? c.text : c.textSub));
         p->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, label);
         if (active) {
             const qreal w = qMin(fm.horizontalAdvance(label), textRect.width());
