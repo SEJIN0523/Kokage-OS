@@ -23,7 +23,7 @@ install -m0644 native/kokage-style/libkokage.so config/includes.chroot/usr/lib/x
 """/usr/lib/qt6/libexec/moc native/kokage-style/kokage.cpp -o native/kokage-style/kokage.moc
 read -r -a style_flags <<< "$(pkg-config --cflags --libs Qt6Widgets xcb)"
 g++ -O2 -std=c++17 -fPIC -shared native/kokage-style/kokage.cpp -o config/includes.chroot/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so "${style_flags[@]}\"""")
-    return re.sub(r'^(bash scripts/build-tools\.sh native/kokage-tools|install -m0755 native/kokage-tools/kokage-(capture|snap) .*)\n', '', text, flags=re.M)
+    return re.sub(r'^(bash scripts/build-tools\.sh native/kokage-tools|install -m0755 native/kokage-tools/kokage-(capture|snap|clock) .*)\n', '', text, flags=re.M)
 before, after = normalize(before), normalize(after)
 assert after in (before,before.replace('rsvg-convert -w 2560 -h 1600','rsvg-convert -w 1920 -h 1200'),
                 before.replace('rsvg-convert -w 1920 -h 1200 "config/includes.chroot/usr/share/backgrounds',
