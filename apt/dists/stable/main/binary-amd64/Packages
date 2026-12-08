@@ -61,3 +61,37 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 부팅 메뉴: Kokage OS 이름, 큰 글자, 10초 대기, Hiyori 표시 반영
  - 빈 고정 영역 안내문 숨김 · 제목 줄 없는 앱에 창 버튼 표시
 
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.3
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 43940
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.3_amd64.deb
+Size: 9758724
+MD5sum: 07e8988455f439e34ed7d852e393bd1d
+SHA1: 732cb15e08442a4a40ee7adc0e2348383eec55c4
+SHA256: 2007517c1c9789cbeb139e439a2945ca9815634f235478a18fcb080da308eca6
+SHA512: 3a33ea2e8a285fe5806f35b745f16630353ab27e93e646d07208e322d86fb77d74f7931a17e3fc183ced4c7b7d4f45be54c1a9a123d422e963f0f8eeb3d44646
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 업데이트 후 시스템 모드 · 잠금 화면 등 일부 기능이 실행되지 않던 문제 수정
+ - 업데이트 화면이 '확인하는 중 0%'에 멈춰 있던 문제 수정
+ - Print 키로 Kokage 캡처 실행(기존 계정 포함) · Win+I 설정 열기
+ - 캡처 설정: 클립보드 복사 · 파일 저장 각각 켜기/끄기
+ - 한/영: 오른쪽 Alt가 Alt로 함께 동작하던 문제 수정 · 기존 전환 키 유지
+ - 빈 작업표시줄에 앱을 끌어 놓아 고정 가능
+ - 설정 → 디스플레이에서 해상도 · 주사율 바로 변경(15초 안에 유지하지 않으면 되돌림, 로그인 후에도 유지)
+ - 터미널 본문은 밝은 테마에서도 검정 배경
+ - 로그인 화면 HiDPI 크기 · 날짜와 시간 표시
+ - 부팅 메뉴: 한글 깨짐 · 가려진 항목 수정, 15초 대기, 마지막으로 고른 OS로 자동 시작
+ - 마우스 포인터: Windows와 비슷한 Breeze 포인터(직접 고른 포인터는 유지)
+ - 시작 단추 로고 크기 키움 · 다크 모드 바탕화면 글자 잘 보이게
+ - 캡처의 스크린샷 폴더가 Firefox가 아닌 파일 관리자로 열림
+ - 네트워크 화면: 내부 장치 숨김 · 장치 이름 쉽게
+ - 설정 창을 줄여도 왼쪽 메뉴가 겹치지 않고 스크롤
+ - Firefox 세로 공간: 탭을 제목 줄에 · 북마크 줄은 새 탭에서만
+ - 2560×1600 화면 권장 배율 175%
+
