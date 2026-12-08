@@ -12,7 +12,7 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 FCITX = CONFIG / "fcitx5"
-MARKER = CONFIG / "kokage" / "input-migrated-2"
+MARKER = CONFIG / "kokage" / "input-migrated-3"
 SKEL = Path("/etc/skel/.config/fcitx5")
 OURS = ("Hangul", "Alt_R", "Control+space")
 SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
@@ -98,6 +98,8 @@ def migrate():
         changed.append("cursor")
     if migrate_folder_handler():
         changed.append("mimeapps")
+    if migrate_files_tools():
+        changed.append("files")
     if migrate_terminal():
         changed.append("terminal")
     if migrate_shortcuts():
@@ -157,6 +159,32 @@ def migrate_folder_handler():
         atomic(path, text)
         return True
     return set_if_missing(path, "Default Applications", "inode/directory", "kokage-files.desktop")
+
+
+def replace_or_add(path, section, key, value, broken):
+    """Set key=value when it is missing or names a program that is not installed."""
+    data = parse(path.read_text(encoding="utf-8")) if path.exists() else {}
+    current = data.get(section, {}).get(key, "")
+    if current and (current not in broken or shutil.which(current.split()[0])):
+        return False
+    if current:
+        text = path.read_text(encoding="utf-8").replace(f"{key}={current}", f"{key}={value}", 1)
+        atomic(path, text)
+        return True
+    return set_if_missing(path, section, key, value)
+
+
+def migrate_files_tools():
+    """Files: open terminals in QTerminal (not the absent xterm) and extract with
+    LXQt Archiver (pcmanfm-qt's default file-roller is not installed, so its
+    '압축 풀기' items never appeared)."""
+    path = CONFIG / "pcmanfm-qt/lxqt/settings.conf"
+    changed = False
+    if shutil.which("qterminal"):
+        changed |= replace_or_add(path, "System", "Terminal", "qterminal", ("xterm", "x-terminal-emulator"))
+    if shutil.which("lxqt-archiver"):
+        changed |= replace_or_add(path, "System", "Archiver", "lxqt-archiver", ("file-roller", "xarchiver", "engrampa", "ark"))
+    return changed
 
 
 def migrate_terminal():

@@ -358,7 +358,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
                                   'SidePaneMode':'places'},
                        # Columns as designed: name, type, size, modified (hide created/deleted/owner/group).
                        'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20,'HiddenColumns':'4, 5, 6, 7'},
-                       'System': {'SuCommand':''},
+                       'System': {'SuCommand':'', **({'Terminal': 'qterminal', 'Archiver': 'lxqt-archiver'} if defaults else {})},
                        'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                        'Volume': {'AutoRun':'false'},
                        'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
