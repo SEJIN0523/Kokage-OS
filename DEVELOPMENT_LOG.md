@@ -1,5 +1,16 @@
 # Development log
 
+## 1.0.2 — 실기기 메모리 분석 · zram 전환 · 진단 도구 (2026-12-08, Claude)
+
+사용자 실기기 측정(1,190 MiB 사용 / PSS 531.9 MiB)을 분해했다(BENCHMARKS 첫 절). 우선순위는 사용자 지시대로 안정성 > 체감 반응성 > 유휴 전력 > 메모리 > 저장 공간이며, 표시 수치만 낮추는 변경은 하지 않는다.
+
+- `kokage-memdiag`(새 명령, 상주 없음): 사용량 분해(워터마크 · 캐시 · 슬랩 · 드라이버 직접 할당), 프로세스 PSS 익명/파일/공유/THP, GPU VRAM/GTT · 클라이언트별, KWin 효과, 서비스 수, CPU · 인터럽트 · 배터리 전력. `bench`(THP 비교용, 앱 창이 뜰 때까지 시간 포함), `rate`(주사율별 유휴 전력, 끝나면 원래 주사율 복원), `soak` · `cycle` · `suspend`(누수 관찰), `compare`.
+- zram: `systemd-zram-generator` 추가(kokage-desktop 의존성), 기본 꺼짐(`/usr/lib/.../kokage-zram.conf` zram-size=0). Control Center 시스템 정보 · 진단 탭에서 켜고 끔(Polkit `org.kokage.zram`, auth_admin_keep) · 상태 · 압축률 · 실제 RAM · 절약량 표시. 8 GiB 이하에는 "이 기기에 권장" 표시만 하고 자동 적용하지 않는다. 선택은 `/etc/systemd/zram-generator.conf.d/kokage-zram.conf`로 재부팅 후 유지. 끄기는 zram 내용 + max(256 MiB, RAM 5%)가 가용에 들어갈 때만 진행, 아니면 아무것도 바꾸지 않는다. 시작이 실패하면 선택을 남기지 않는다.
+- THP 기본값 변경은 철회(측정 전). VM 회귀가 같은 분해를 `memory_diag`로 남긴다.
+- Monitor 산식 검토: 설정 앱 '사용 가능'(MemAvailable), 진단 '사용'(MemTotal−MemAvailable) 모두 커널 · `free` 정의와 같아 바꾸지 않음.
+
+검증: 로컬 단위 검사 8종 · check-source PASS(zram 기본/권장/수치/안전한 끄기/유지, memdiag 산식, X11 창 감지 가짜 클라이언트 317 ms). native 빌드 · ISO · VM 회귀는 Actions에서.
+
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 
 `feat/v1-system`(85f9a59) 전체를 다시 읽고 Hiyori(e1d7be8)와 비교했다. 기준 단위 검사는 모두 PASS였지만 아래 결함은 검사가 지나가지 않는 경로에 있었다.

@@ -412,6 +412,9 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
         result["root_used_bytes"] = int(re.search(r"KOKAGE_DISK (\d+)", text)[1])
         if "KOKAGE_EXTENDED" in text:
             result["extended"] = json.loads(evidence(text, "KOKAGE_EXTENDED"))
+        if "KOKAGE_MEMDIAG" in text:
+            # Same breakdown as `kokage-memdiag snapshot` on a real machine (VM vs hardware).
+            result["memory_diag"] = json.loads(evidence(text, "KOKAGE_MEMDIAG"))
         if mode != "baseline":
             result["input"] = json.loads(evidence(text, "KOKAGE_INPUT_RESULT"))
             result["network_audio"] = "PASS" if "KOKAGE_NETWORK_AUDIO_PASS" in text else "FAIL"

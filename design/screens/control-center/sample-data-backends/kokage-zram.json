@@ -1,0 +1,1 @@
+{"installed": true, "enabled": true, "active": true, "recommended": true, "mem_total_mib": 7480, "size_mib": 3740, "algorithm": "zstd", "swap_used_mib": 612.4, "stored_mib": 598.2, "compressed_mib": 171.3, "ram_used_mib": 180.6, "saved_mib": 417.6, "ratio": 3.49, "note": "메모리가 8GB 이하인 기기입니다. 켜면 메모리가 모자랄 때 쓰지 않는 내용을 압축해 RAM에 보관해서 앱이 강제로 종료되는 일을 줄여 줍니다. 압축에 CPU를 조금 씁니다."}

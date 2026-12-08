@@ -1,5 +1,27 @@
 # Benchmarks
 
+## 실기기 메모리 분석 — Lenovo Slim 3 (2026-12-08, 사용자 측정 · 설치본)
+
+Ryzen 5 8640HS / Radeon 760M, RAM 16 GiB(UMA VRAM 2 GiB), 2560×1600 165 Hz 200%, LXQt + KWin X11, Firefox · 모니터 종료, QTerminal 실행. 단일 관측이며 아래 분해는 `/proc/meminfo` · `/proc/zoneinfo` · dmesg 값으로 계산했다(Buffers는 미수집이라 ±50 MiB).
+
+| 항목 | MiB | 성격 |
+|---|---|---|
+| MemTotal | 13,748 | 16 GiB − UMA 2 GiB − 펌웨어 구멍 약 0.23 GiB − 부팅 예약 661 MiB(struct page 약 220, 커널 이미지, SWIOTLB 등) |
+| 사용(총계−가용) | 1,190~1,269 | `free` 4.x와 Control Center/진단의 같은 정의. 바꾸지 않는다 |
+| 예전 방식 사용(총계−여분−버퍼/캐시) | 892 | 참고용 |
+| 커널 워터마크 여유분 | 200.3 | 실제로는 빈 페이지. 가용에서 빠질 뿐 — 유지 |
+| NVMe HMB(SSD 2개 × 64) | 128 | DRAM 없는 SSD의 캐시 — 줄이면 SSD 성능 저하, 유지 |
+| 프로세스 익명 | 266 (THP 100) | THP 100 MiB는 "2 MiB 단위로 잡힌 양"이지 낭비량이 아님 → always/madvise/never 실측 비교 전 판단 보류 |
+| 슬랩(회수 불가) · vmalloc · 스택 · 페이지 테이블 · per-CPU | 97 · 63 · 6 · 8 · 9 | 12 스레드 CPU · amdgpu · 무선 드라이버 |
+| GPU GTT | 42 | 시스템 RAM에 있는 GPU 버퍼(VRAM 543 MiB는 2 GiB 예약 안쪽, 총계 밖) |
+| 전체 PSS | 531.9 | 파일 몫(공유 라이브러리 등)은 캐시라 대부분 가용에 포함 |
+
+**VM과 같은 기준 비교** (UEFI 2× 4 GiB 표준 VGA, 47957117601, 같은 정의): 전체 PSS 534.9 MiB로 실기기(531.9)와 거의 같다. 사용은 VM 645 MiB → 실기기 1,190 MiB. 차이 약 545 MiB는 프로세스가 아닌 쪽: 워터마크(메모리 크기에 비례, 4 GiB VM에서는 작음) · NVMe HMB · amdgpu · 12 스레드 per-CPU · 무선/블루투스 드라이버. 프로세스별로는 KWin VM 186.7(llvmpipe) → 실기기 122.5(radeonsi), Xorg 101.6 → 103.5, PCManFM-Qt 37.6 → 51.8(2560×1600 배경 · 바탕화면 창 버퍼).
+
+**상주 프로세스 검토**: ModemManager · CUPS · avahi 없음, blueman 애플릿 숨김, 잠금은 xss-lock(0.9 MiB). 남은 상주(KWin · Xorg · 패널 · 바탕화면 · fcitx5 · nm-tray · LXQt 모듈 · PipeWire · gvfs)는 모두 필수 기능에 묶여 있어 제거 후보 없음.
+
+**결정**: 워터마크 · HMB 유지. THP는 Debian 기본(현재 값 그대로) 유지하고 `kokage-memdiag bench`로 실기기 always/madvise/never를 메모리 · 앱 실행 시간 · CPU · 전력으로 비교한 뒤 판단. zram은 기본 꺼짐 + 사용자 전환(1.0.2). 60/165 Hz · 장시간 · 앱 반복 · 절전 복귀는 `kokage-memdiag rate/soak/cycle/suspend`로 실기기에서 측정(NOT TESTED). 1.0.2부터 VM 설치 회귀도 같은 분해(`memory_diag`)를 남긴다.
+
 ## 최종 GUI 개편 (`feat/gui-v1-final`) 대 개인용 RC `6c2d9b5` — 같은 실행 47868634555
 
 GitHub 표준 Ubuntu 러너, KVM 2 vCPU, 4 GiB, VirtIO VGA 1920×1200, 라이트 100%. 두 ISO 모두 같은 장면 스크립트로 데스크톱 진입 뒤 20초 안정화 + 30초 표본, 이어 Control Center를 연다. 각 단일 표본.

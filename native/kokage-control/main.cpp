@@ -377,7 +377,8 @@ class Control final : public QMainWindow {
                                                   {"input", "kokage-input"}, {"power", "kokage-power"},
                                                   {"appearance", "kokage-taskbar"}, {"updates", "kokage-update"},
                                                   // v1 system slots inside existing pages (BACKENDS.md §5)
-                                                  {"battery", "kokage-battery"}, {"wifi", "kokage-network"}};
+                                                  {"battery", "kokage-battery"}, {"wifi", "kokage-network"},
+                                                  {"zram", "kokage-zram"}};
     QHash<QString, Area *> backendAreas;
     Segmented *modeChoice = nullptr;
     QLabel *currentTheme = nullptr;
@@ -644,6 +645,8 @@ class Control final : public QMainWindow {
         for (const auto &title : {QStringLiteral("전원 · GPU"), QStringLiteral("압축 메모리 · 기존 정책 유지")}) {
             const auto rows = orderedRows(data, title);
             if (rows.isEmpty()) continue;
+            // The compressed-memory switch (kokage-zram) replaces the read-only summary.
+            if (title.startsWith(QStringLiteral("압축 메모리")) && backendAvailable("zram")) continue;
             auto *card = new Card(title);
             auto *list = new PropertyList(nullptr, 150);
             for (const auto &row : rows) {
@@ -869,6 +872,7 @@ class Control final : public QMainWindow {
         }
         // Extra backend slots that live inside another page (BACKENDS.md §5).
         if (id == "power") refresh("battery");
+        if (id == "system") refresh("zram");
         if (id == "network") refresh("wifi");
     }
 
@@ -1131,6 +1135,8 @@ class Control final : public QMainWindow {
             area->box->addWidget(card);
         } else if (id == "battery") {
             renderBatteryCare(area, data);
+        } else if (id == "zram") {
+            renderZram(area, data);
         } else if (id == "wifi") {
             renderWifi(area, data);
         }
@@ -1155,6 +1161,42 @@ class Control final : public QMainWindow {
                                         choice(limits, QString::number(data["limit"].toInt(100)), [this](QString v) {
                                             backendSet("battery", {"set", QStringLiteral("limit=") + v}, QStringLiteral("충전 한도를 바꿨습니다")); })));
         }
+        card->body()->addWidget(note(data["note"].toString()));
+        area->box->addWidget(card);
+    }
+    // Compressed memory (kokage-zram): off by default, the user's switch survives reboots.
+    void renderZram(Area *area, const QJsonObject &data) {
+        auto *card = new Card(QStringLiteral("압축 메모리 (zram)"), QStringLiteral("기본은 꺼짐 · 켜고 끈 상태는 다시 시작해도 유지됩니다"));
+        if (!data["installed"].toBool()) {
+            card->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("zram 구성 요소가 없습니다"), data["note"].toString(), true));
+            area->box->addWidget(card);
+            return;
+        }
+        const bool recommended = data["recommended"].toBool();
+        auto *control = new QWidget;
+        auto *line = new QHBoxLayout(control);
+        line->setContentsMargins(0, 0, 0, 0);
+        line->setSpacing(12);
+        if (recommended && !data["enabled"].toBool()) line->addWidget(new Tag(QStringLiteral("이 기기에 권장"), Tone::Accent));
+        line->addWidget(liveSwitch(data["enabled"].toBool(), [this](bool on) {
+            backendSet("zram", {on ? QStringLiteral("on") : QStringLiteral("off")},
+                       on ? QStringLiteral("압축 메모리를 켰습니다") : QStringLiteral("압축 메모리를 껐습니다")); }));
+        card->addRow(new SettingRow(QStringLiteral("압축 메모리 사용"),
+                                    QStringLiteral("메모리가 모자랄 때 쓰지 않는 내용을 압축해 RAM에 보관합니다 · 메모리 %1 GB")
+                                        .arg(data["mem_total_mib"].toDouble() / 1024.0, 0, 'f', 1), control));
+        auto *list = new PropertyList(nullptr, 150);
+        if (data["active"].toBool()) {
+            const auto mib = [&data](const char *key) { return QStringLiteral("%1 MiB").arg(data[key].toDouble(), 0, 'f', 1); };
+            list->addRow(QStringLiteral("상태"), QStringLiteral("사용 중 · %1 · 최대 %2 MiB").arg(data["algorithm"].toString(), QString::number(data["size_mib"].toInt())));
+            list->addRow(QStringLiteral("보관한 내용"), mib("stored_mib"));
+            list->addRow(QStringLiteral("압축 후 크기"), data["ratio"].isNull() ? mib("compressed_mib")
+                         : mib("compressed_mib") + QStringLiteral(" · 압축률 %1배").arg(data["ratio"].toDouble(), 0, 'f', 2));
+            list->addRow(QStringLiteral("실제 사용 RAM"), mib("ram_used_mib"));
+            list->addRow(QStringLiteral("절약한 메모리"), mib("saved_mib"));
+        } else {
+            list->addRow(QStringLiteral("상태"), data["enabled"].toBool() ? QStringLiteral("켜짐으로 설정됨 · 아직 시작되지 않음") : QStringLiteral("꺼짐"));
+        }
+        card->body()->addWidget(list);
         card->body()->addWidget(note(data["note"].toString()));
         area->box->addWidget(card);
     }
@@ -1309,6 +1351,7 @@ class Control final : public QMainWindow {
         }
         addArea("system", static_cast<QVBoxLayout *>(info->layout()));
         addArea("diagnostics", static_cast<QVBoxLayout *>(diag->layout()));
+        addBackendArea("zram", static_cast<QVBoxLayout *>(diag->layout()));
         tabs->onChanged = [stack](int index) { stack->setCurrentIndex(index); };
         pageTabs[pages->count() - 1] = tabs;
         page->content()->addWidget(tabs);

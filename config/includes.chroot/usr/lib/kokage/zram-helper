@@ -1,0 +1,77 @@
+#!/usr/bin/python3 -I
+"""Root side of kokage-zram (Polkit org.kokage.zram).
+
+  on    write the user's choice, start zram now (systemd-zram-setup@zram0 + dev-zram0.swap)
+  off   only if the contents fit back in RAM: swapoff, reset the device, remove the choice
+
+The choice survives reboots because systemd-zram-generator reads it at every boot.
+Prints JSON; exit 0 on success.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, "/usr/lib/kokage")
+import zram_mem as z  # noqa: E402
+
+UNITS = ["systemd-zram-setup@zram0.service", "dev-zram0.swap"]
+
+
+def systemctl(*args):
+    return subprocess.run(["systemctl", *args], capture_output=True, text=True, timeout=90)
+
+
+def fail(message, code="FAILED"):
+    print(json.dumps({"error": message, "code": code}, ensure_ascii=False))
+    return 1
+
+
+def turn_on():
+    z.CHOICE.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=z.CHOICE.parent, delete=False, suffix=".tmp") as stream:
+        stream.write(z.ENABLED_TEXT)
+    os.chmod(stream.name, 0o644)
+    os.replace(stream.name, z.CHOICE)
+    systemctl("daemon-reload")
+    started = systemctl("start", UNITS[1])
+    if started.returncode or z.swap_used_kib() is None:
+        # Leave nothing half-done: the choice is only kept when zram really started.
+        z.CHOICE.unlink(missing_ok=True)
+        systemctl("daemon-reload")
+        return fail("zram을 시작하지 못했습니다. 설정은 바꾸지 않았습니다.")
+    return 0
+
+
+def turn_off():
+    reason = z.off_check()
+    if reason:
+        return fail(reason, "LOW_MEMORY")
+    if z.swap_used_kib() is not None:
+        stopped = systemctl("stop", UNITS[1])
+        if stopped.returncode or z.swap_used_kib() is not None:
+            # swapoff refused (e.g. memory got tight meanwhile): zram stays on, choice unchanged.
+            return fail("zram을 끄지 못했습니다(메모리가 부족할 수 있습니다). 켜진 상태 그대로입니다.", "LOW_MEMORY")
+        systemctl("stop", UNITS[0])
+    z.CHOICE.unlink(missing_ok=True)
+    systemctl("daemon-reload")
+    return 0
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 2 or sys.argv[1] not in ("on", "off"):
+        return fail("잘못된 요청입니다.", "DENIED")
+    if not z.GENERATOR.exists():
+        return fail("systemd-zram-generator가 설치되어 있지 않습니다.", "UNSUPPORTED")
+    try:
+        code = turn_on() if sys.argv[1] == "on" else turn_off()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return fail(f"zram 설정을 바꾸지 못했습니다: {error}")
+    if code == 0:
+        print(json.dumps({"ok": True}))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

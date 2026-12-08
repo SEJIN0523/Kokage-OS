@@ -1,1 +1,1 @@
-{"scope":"regression","firmware":"uefi","revision":"v1-review-uefi-rerun","reuse_run_id":"47957117601","reuse_commit":"64f1f091229439f64370dc7ea151931578fd0771","reuse_sha256":""}
+{"scope":"regression","firmware":"both","revision":"v1.0.2-memory"}
