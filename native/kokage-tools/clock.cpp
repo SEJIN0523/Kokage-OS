@@ -142,6 +142,19 @@ int main(int argc, char **argv) {
     app.setQuitOnLastWindowClosed(true);
     if (QFile::exists(configDir() + QStringLiteral("/desktop-clock-off"))) return 0;
     Clock clock;
+    clock.winId();  // create the X window so its state can be set before it maps
+    if (auto *c = KokageX11::connection()) {
+        // Not a task: keep it out of the top bar, the pager and Alt+Tab, below
+        // every window, on all desktops (Qt::Tool alone left it in LXQt's list).
+        const xcb_atom_t state[] = {KokageX11::atom("_NET_WM_STATE_SKIP_TASKBAR"), KokageX11::atom("_NET_WM_STATE_SKIP_PAGER"),
+                                    KokageX11::atom("_NET_WM_STATE_BELOW"), KokageX11::atom("_NET_WM_STATE_STICKY")};
+        xcb_change_property(c, XCB_PROP_MODE_REPLACE, xcb_window_t(clock.winId()), KokageX11::atom("_NET_WM_STATE"),
+                            XCB_ATOM_ATOM, 32, 4, state);
+        const uint32_t all = 0xFFFFFFFF;
+        xcb_change_property(c, XCB_PROP_MODE_REPLACE, xcb_window_t(clock.winId()), KokageX11::atom("_NET_WM_DESKTOP"),
+                            XCB_ATOM_CARDINAL, 32, 1, &all);
+        xcb_flush(c);
+    }
     clock.show();
     return app.exec();
 }
