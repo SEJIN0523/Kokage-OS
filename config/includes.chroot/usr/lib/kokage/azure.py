@@ -175,7 +175,7 @@ def taskbar_layout(name, tokens, pinned=()):
         # style, inside lxqt-panel), so an application never appears twice.
         # Open windows as words ("파일 · 메모장 · 브라우저"); the Kokage style draws the
         # app name with an underline under the current one.
-        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Text', 'buttonWidth': 160,
+        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Text', 'buttonWidth': 112,
                     'groupingEnabled': 'true', 'showGroupOnHover': 'false', 'closeOnMiddleClick': 'false',
                     'raiseOnCurrentDesktop': 'true', 'showOnlyOneDesktopTasks': 'false', 'iconByClass': 'true'},
         'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
