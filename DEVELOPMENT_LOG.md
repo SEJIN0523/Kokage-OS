@@ -9,7 +9,7 @@
 - THP 기본값 변경은 철회(측정 전). VM 회귀가 같은 분해를 `memory_diag`로 남긴다.
 - Monitor 산식 검토: 설정 앱 '사용 가능'(MemAvailable), 진단 '사용'(MemTotal−MemAvailable) 모두 커널 · `free` 정의와 같아 바꾸지 않음.
 
-검증: 로컬 단위 검사 8종 · check-source PASS(zram 기본/권장/수치/안전한 끄기/유지, memdiag 산식, X11 창 감지 가짜 클라이언트 317 ms). native 빌드 · ISO · VM 회귀는 Actions에서.
+검증: [48078291071](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48078291071)(9dd22b3 위) — 소스 · 빌드 PASS, **UEFI 라이트 2× 전체 PASS**(파일 시험 포함), BIOS 다크 1×는 설정 앱 전원 페이지 창 감지 경합(StopIteration, 화면은 정상 표시) 한 항목 FAIL. 같은 변경의 앞선 실행 48071259218에서는 BIOS 전체 PASS. 서비스 14/7로 변화 없음(zram 기본 꺼짐), VM 유휴 사용 BIOS 601 · UEFI 659 MiB. VM에서도 Debian 기본 THP는 `always`(익명 241~275 MiB 중 120~144 MiB). 그 밖에 로컬 단위 검사 8종 · check-source PASS(zram 기본/권장/수치/안전한 끄기/유지, memdiag 산식, X11 창 감지 가짜 클라이언트 317 ms). native 빌드 · ISO · VM 회귀는 Actions에서.
 
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 
