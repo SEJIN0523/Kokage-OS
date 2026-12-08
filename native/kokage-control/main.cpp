@@ -1753,6 +1753,42 @@ class Control final : public QMainWindow {
             page->content()->addWidget(bar);
         }
         {
+            // Top bar words: the user's own name for each pinned app (e.g. Steam → 게임).
+            // Stored in ~/.config/kokage/top-bar-names.conf; the bar repaints on change.
+            auto *names = new Card(QStringLiteral("상단 바 이름"), QStringLiteral("고정한 앱을 상단 바에 어떤 말로 보여줄지 정합니다"));
+            const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+            QSettings panel(config + QStringLiteral("/lxqt/panel.conf"), QSettings::IniFormat);
+            const int count = panel.value(QStringLiteral("quicklaunch/apps/size"), 0).toInt();
+            const QString store = config + QStringLiteral("/kokage/top-bar-names.conf");
+            int shown = 0;
+            for (int i = 1; i <= count; ++i) {
+                const QString path = panel.value(QStringLiteral("quicklaunch/apps/%1/desktop").arg(i)).toString();
+                if (path.isEmpty()) continue;
+                const QString id = QFileInfo(path).completeBaseName();
+                QSettings desktop(path, QSettings::IniFormat);
+                desktop.beginGroup(QStringLiteral("Desktop Entry"));
+                const QString appTitle = desktop.value(QStringLiteral("Name[ko]"), desktop.value(QStringLiteral("Name"), id)).toString();
+                QSettings saved(store, QSettings::IniFormat);
+                auto *field = new QLineEdit(saved.value(QStringLiteral("Names/") + id).toString());
+                field->setPlaceholderText(QStringLiteral("기본 이름 그대로"));
+                field->setMaxLength(12);
+                field->setMinimumWidth(180);
+                connect(field, &QLineEdit::editingFinished, field, [field, store, id] {
+                    QDir().mkpath(QFileInfo(store).path());
+                    QSettings file(store, QSettings::IniFormat);
+                    const QString value = field->text().trimmed();
+                    if (value.isEmpty()) file.remove(QStringLiteral("Names/") + id);
+                    else file.setValue(QStringLiteral("Names/") + id, value);
+                    file.sync();
+                });
+                names->addRow(new SettingRow(appTitle, QStringLiteral("예: 게임, 작업, 메모"), field));
+                ++shown;
+            }
+            if (!shown) names->body()->addWidget(note(QStringLiteral("고정한 앱이 없습니다.")));
+            names->body()->addWidget(note(QStringLiteral("다른 앱을 고정하려면 시작 메뉴에서 앱을 상단 바로 끌어다 놓으세요. 고정을 풀려면 상단 바의 이름을 오른쪽 클릭하세요.")));
+            page->content()->addWidget(names);
+        }
+        {
             // Desktop clock (kokage-desktop-clock): on unless the off marker exists.
             auto *desk = new Card(QStringLiteral("바탕화면"), QStringLiteral("왼쪽 아래 시계와 배터리 요약"));
             const QString marker = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kokage/desktop-clock-off");

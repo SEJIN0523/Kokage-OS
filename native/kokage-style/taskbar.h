@@ -31,6 +31,7 @@
 #include <QFile>
 #include <QDir>
 #include <QFileInfo>
+#include <QSettings>
 #include <QHash>
 #include <QPointer>
 #include <QRegularExpression>
@@ -81,8 +82,31 @@ inline QStringList desktopKeys(const QString &path) {
 // Short application name for a window class ("firefox-esr" → "Firefox"), from the
 // installed .desktop files (Name[ko], else Name). Used by the text top bar so a
 // window reads as its app, not its long title. Cached; empty when unknown.
+// User's own words for apps on the top bar (설정 → 개인화 → 상단 바 이름):
+// ~/.config/kokage/top-bar-names.conf, "[Names]" section, key = .desktop id or
+// window class (e.g. steam=게임). Re-read when the file changes.
+inline QString userName(const QString &key) {
+    static QHash<QString, QString> names;
+    static QDateTime stamp;
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                         + QStringLiteral("/kokage/top-bar-names.conf");
+    const QDateTime now = QFileInfo(path).lastModified();
+    if (now != stamp) {
+        stamp = now;
+        names.clear();
+        QSettings file(path, QSettings::IniFormat);
+        file.beginGroup(QStringLiteral("Names"));
+        for (const auto &k : file.childKeys()) {
+            const QString v = file.value(k).toString().trimmed();
+            if (!v.isEmpty()) names.insert(normalized(k), v);
+        }
+    }
+    return names.value(normalized(key));
+}
+
 inline QString appName(const QString &windowClass) {
     static QHash<QString, QString> names;
+    static QHash<QString, QString> ids;  // window-class key → .desktop id
     static bool loaded = false;
     if (!loaded) {
         loaded = true;
@@ -104,11 +128,15 @@ inline QString appName(const QString &windowClass) {
                 }
                 const QString label = nameKo.isEmpty() ? name : nameKo;
                 if (label.isEmpty()) continue;
-                for (const auto &key : desktopKeys(info.filePath()))
+                for (const auto &key : desktopKeys(info.filePath())) {
                     if (!names.contains(key) || !hidden) names.insert(key, label);
+                    if (!ids.contains(key) || !hidden) ids.insert(key, info.completeBaseName());
+                }
             }
         }
     }
+    if (const QString own = userName(windowClass); !own.isEmpty()) return own;
+    if (const QString own = userName(ids.value(normalized(windowClass))); !own.isEmpty()) return own;
     // Short everyday names for the core apps (the design reads "파일 · 메모장 · 브라우저").
     static const QHash<QString, QString> shortNames{
         {QStringLiteral("pcmanfm-qt"), QStringLiteral("파일")}, {QStringLiteral("kokage-files"), QStringLiteral("파일")},
