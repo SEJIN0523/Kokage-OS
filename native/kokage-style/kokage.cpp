@@ -317,7 +317,8 @@ public:
                     const QFontMetrics fm(font);
                     const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull()
                                       && !KokageTaskbar::isTaskButton(widget) && !KokageTaskbar::isLauncher(widget);
-                    size.setWidth(fm.horizontalAdvance(panelLabel(tb, widget)) + 28 + (icon ? qRound(fm.height() * 1.05) + 10 : 0));
+                    size.setWidth(KokageTaskbar::isLauncher(widget) && wordWidth() > 0 ? wordWidth()
+                                  : fm.horizontalAdvance(panelLabel(tb, widget)) + 28 + (icon ? qRound(fm.height() * 1.05) + 10 : 0));
                 }
             }
             break;
@@ -461,13 +462,17 @@ public:
     // main ink with an accent underline, the rest in the secondary ink. The start
     // button is the brand mark plus "코카게". No pill, only a soft hover.
     // Text top bar (1.0.4): the taskbar in panel.conf uses buttonStyle=Text.
-    static bool textBar() {
-        static const bool text = [] {
+    static bool textBar() { return wordWidth() > 0; }
+    // Every word on the text bar gets the same cell (the taskbar's buttonWidth), so
+    // pinned words and window names sit on one even rhythm; 0 = not a text bar.
+    static int wordWidth() {
+        static const int width = [] {
             QSettings panel(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/lxqt/panel.conf"),
                             QSettings::IniFormat);
-            return panel.value(QStringLiteral("taskbar/buttonStyle")).toString() == QLatin1String("Text");
+            if (panel.value(QStringLiteral("taskbar/buttonStyle")).toString() != QLatin1String("Text")) return 0;
+            return panel.value(QStringLiteral("taskbar/buttonWidth"), 76).toInt();
         }();
-        return text;
+        return width;
     }
     // The app, not the long window title ("Firefox", not "… — Mozilla Firefox").
     static QString panelLabel(const QStyleOptionToolButton *tb, const QWidget *widget) {
@@ -519,15 +524,17 @@ public:
             x += side + 8;
         }
         const QRectF textRect(x, cell.top(), cell.right() - 6 - x, cell.height());
+        const bool centred = !icon && (task || KokageTaskbar::isLauncher(widget));
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
         p->setPen(rgb(active || (!task && !launcher) ? c.text : c.textSub));
-        p->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, label);
+        p->drawText(textRect, Qt::AlignVCenter | (centred ? Qt::AlignHCenter : Qt::AlignLeft), label);
         if (active) {
             const qreal w = qMin(fm.horizontalAdvance(label), textRect.width());
+            const qreal left = centred ? textRect.center().x() - w / 2 : x;
             p->setPen(Qt::NoPen);
             p->setBrush(rgb(c.accentDeco));
-            p->drawRoundedRect(QRectF(x, cell.bottom() - 2, w, 2), 1, 1);
+            p->drawRoundedRect(QRectF(left, cell.bottom() - 2, w, 2), 1, 1);
         }
         p->restore();
         if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, cell.toRect(), KokageUi::Tokens::radiusMenuItem, c);
