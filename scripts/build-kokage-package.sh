@@ -59,7 +59,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
 Installed-Size: $size
-Depends: python3, pkexec, lxqt-policykit, apt, chromium, chromium-l10n
+Depends: python3, pkexec, lxqt-policykit, apt
 Section: x11
 Priority: optional
 Homepage: https://github.com/SEJIN0523/Kokage-OS
