@@ -16,6 +16,7 @@ Model (BACKENDS.md §3 kokage-update):
 import json
 import os
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -144,11 +145,29 @@ def rollback_info():
             "reason": f"{manifest.get('date', '')} 업데이트 이전 상태"}
 
 
+def job_running():
+    for unit in ("kokage-update-job", "kokage-update-rollback"):
+        try:
+            out = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return True          # cannot tell: keep the old behaviour
+        if out in ("active", "activating", "reloading"):
+            return True
+    return False
+
+
 def state():
     data = read_json(STATE, {})
     current = data.get("state", "idle")
     # A job that died without writing its end state must not keep the GUI spinning.
-    if current in BUSY and time.time() - float(data.get("updated", 0)) > 3 * 3600:
+    age = time.time() - float(data.get("updated", 0))
+    # The job runs as the kokage-update-job / -rollback unit. If neither is running a
+    # minute after the last progress write, the job is gone (1.0.0 left "checking"
+    # behind when its unit never started): report it instead of spinning for hours.
+    if current in BUSY and age > 60 and not job_running():
+        current = "failed"
+        data["error"] = "이전 업데이트 작업이 시작되지 못하고 멈췄습니다. 업데이트 확인을 다시 눌러 주세요."
+    if current in BUSY and age > 3 * 3600:
         current = "failed"
         data["error"] = "업데이트 작업이 끝나지 않고 멈췄습니다. 다시 확인을 눌러 보세요."
     data["state"] = current

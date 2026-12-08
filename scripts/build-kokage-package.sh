@@ -41,6 +41,16 @@ while IFS= read -r -d '' file; do
     count=$((count + 1))
 done < <(find "$includes" \( -type f -o -type l \) -print0)
 test "$count" -gt 50
+# Modes: the ISO gets execute bits from chroot hooks (0400/0460), which never run on an
+# installed system, so set them here. Scripts (#!) and ELF files are 0755, the rest 0644.
+# Without this an update left kokage-profile, kokage-lock and others non-executable.
+while IFS= read -r -d '' file; do
+    magic=$(head -c 4 "$file" | od -An -c | tr -d ' ')
+    case "$file" in
+        "$stage"/usr/bin/*|"$stage"/usr/sbin/*|"$stage"/usr/libexec/*) chmod 0755 "$file" ;;
+        *) case "$magic" in '#!'*|177ELF) chmod 0755 "$file" ;; *) chmod 0644 "$file" ;; esac ;;
+    esac
+done < <(find "$stage" -path "$stage/DEBIAN" -prune -o -type f -print0)
 # Remove directories the move left empty (never directories still holding ISO-only files).
 find "$includes" -depth -type d -empty -delete
 
