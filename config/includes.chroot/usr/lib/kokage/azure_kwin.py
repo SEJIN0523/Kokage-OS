@@ -1,6 +1,6 @@
 """Static KWin/Breeze settings for an LXQt session. No shell, daemon or PAM edits."""
 import configparser
-def apply(config, variant, defaults, share, ini, typography, family='Azure'):
+def apply(config, variant, defaults, share, ini, typography, family='Azure', scale=1):
     parser=configparser.ConfigParser(interpolation=None);parser.optionxform=str
     scheme=share.parent.parent/'color-schemes'/(f'Kokage{family}'+variant.title()+'.colors')
     if not scheme.exists(): scheme,family=share.parent.parent/'color-schemes'/('KokageAzure'+variant.title()+'.colors'),'Azure'
@@ -21,8 +21,14 @@ def apply(config, variant, defaults, share, ini, typography, family='Azure'):
     ini(config/'kdeglobals',values)
     # Design titlebar: app menu icon left, title left-aligned, minimise /
     # maximise / close right, normal-size buttons (36 px bar at 1x). No pin button.
-    ini(config/'kwinrc',{'org.kde.kdecoration2':{'library':'org.kde.breeze','theme':'Breeze',
-        'ButtonsOnLeft':'M','ButtonsOnRight':'IAX'}})
+    # Kokage decoration (Aurorae, generated for this palette and scale): soft-square
+    # macOS-coloured buttons on the right. Falls back to Breeze if it cannot be written.
+    try:
+        from azure_aurorae import write as write_aurorae
+        decoration = write_aurorae(config.parent, values, variant, scale)
+    except OSError:
+        decoration = {'library':'org.kde.breeze','theme':'Breeze','ButtonsOnLeft':'M','ButtonsOnRight':'IAX'}
+    ini(config/'kwinrc',{'org.kde.kdecoration2':decoration})
     if defaults:
         ini(config/'kwinrc',{'Plugins':{'blurEnabled':'false','contrastEnabled':'false','translucencyEnabled':'false','fadingpopupsEnabled':'false','slidingpopupsEnabled':'false'},
             'Desktops':{'Number':'4'},'Compositing':{'Enabled':'true'}})

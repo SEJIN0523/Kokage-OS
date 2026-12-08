@@ -197,6 +197,20 @@ def ini_replace(path, sections):
     atomic(path, stream.getvalue())
 
 
+def session_scale(scale, explicit):
+    """Scale of the running X session: the new choice, else Xft.dpi, else the stored one."""
+    if explicit:
+        return float(scale)
+    try:
+        out = subprocess.run(['xrdb', '-query'], capture_output=True, text=True, timeout=3).stdout
+        for line in out.splitlines():
+            if line.startswith('Xft.dpi:'):
+                return max(1.0, float(line.split(':', 1)[1]) / 96)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return float(scale or 1)
+
+
 def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     if scale in (1.25, 1.5, 1.75) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
         raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
@@ -376,7 +390,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
         from azure_kwin import apply as apply_kwin
         if theme_settings is not None:
             atomic(classicui, theme_settings)
-        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'], title)
+        apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'], title, session_scale(scale, explicit_scale))
         # Kokage 노트(KWrite) editor colours follow the Azure variant.
         ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
                                                            'Color Theme': f'Kokage {title} ' + variant.title()},
