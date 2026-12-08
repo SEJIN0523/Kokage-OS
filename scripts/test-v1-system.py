@@ -119,7 +119,12 @@ def test_cli():
         check(not data["kokage"]["rollback"]["available"], "missing .deb → no rollback")
         (rb / "tzdata_2025b-4_all.deb").write_bytes(b"x")
         code, data = run_cli(env, "status")
-        check(data["kokage"]["rollback"]["available"] and data["kokage"]["rollback"]["version"], "kept .deb → rollback offered")
+        check(not data["kokage"]["rollback"]["available"], "old Debian .deb does not enable rollback")
+        (rb / "manifest.json").write_text(json.dumps({"label": "이전 Kokage", "packages": [
+            {"name": "kokage-desktop", "deb": "kokage-desktop_1.0_amd64.deb", "sha256": "a" * 64}]}))
+        (rb / "kokage-desktop_1.0_amd64.deb").write_bytes(b"fixture")
+        code, data = run_cli(env, "status")
+        check(data["kokage"]["rollback"]["available"], "Kokage snapshot can offer authenticated recovery")
         code, data = run_cli(env, "install", "--dry-run")
         check(code == 0 and data == {"dry_run": True, "action": "install"} or os.geteuid() == 0, "dry-run touches nothing")
         code, data = run_cli(env, "frobnicate")
@@ -517,9 +522,9 @@ def test_review_fixes():
         log.write_text("")
         helper.job_install()
         downloads = [line for line in log.read_text().splitlines() if line.startswith("download")]
-        check(not any("tzdata" in line for line in downloads) and len(downloads) == 2, "cached package not downloaded again")
-        check((update_core.ROLLBACK / "tzdata_2025b-4_all.deb").read_text() == "cached", "cached copy kept for rollback")
-        check(update_core.rollback_info()["available"], "rollback offered")
+        check(not downloads, "Debian package versions not downloaded for downgrade")
+        check(not (update_core.ROLLBACK / "tzdata_2025b-4_all.deb").exists(), "cached Debian copy not kept for rollback")
+        check(not update_core.rollback_info()["available"], "Debian rollback not offered")
 
     # 4. A wrong Wi-Fi password must not leave a saved profile behind.
     with tempfile.TemporaryDirectory() as tmp:

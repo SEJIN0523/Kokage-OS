@@ -39,6 +39,37 @@ def modified(path):
         return None
 
 
+def recent_security_install():
+    try:
+        with Path("/var/log/apt/history.log").open("rb") as stream:
+            size = stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, size - 128 * 1024))
+            recent = stream.read().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    for entry in reversed(recent.split("\n\n")):
+        if not re.search(r"(?m)^Commandline: .*\bunattended-upgrade(?:\s|$)", entry) or "\nUpgrade: " not in entry:
+            continue
+        if re.search(r"(?m)^Error:", entry):
+            continue
+        stamp = re.search(r"(?m)^End-Date:\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})$", entry)
+        if stamp:
+            return stamp.group(1)
+    return None
+
+
+def reboot_requested(update_state):
+    if Path("/run/reboot-required").exists():
+        return True
+    if not isinstance(update_state, dict) or update_state.get("reboot_required") is not True:
+        return False
+    try:
+        started = re.search(r"(?m)^btime (\d+)$", Path("/proc/stat").read_text())
+        return bool(started and float(update_state.get("updated", 0)) >= int(started.group(1)))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 def apparmor():
     try:
         enabled = Path("/sys/module/apparmor/parameters/enabled").read_text().strip() == "Y"
@@ -86,12 +117,11 @@ def status():
         ports = None
     try:
         update_state = json.loads(Path("/var/lib/kokage-update/state.json").read_text())
-        reboot = update_state.get("reboot_required") if isinstance(update_state, dict) else None
     except (OSError, ValueError):
-        reboot = None
+        update_state = None
     return {"apt": apt, "apt_trust": apt_trust(), "timer": unit("apt-daily-upgrade.timer"),
             "apt_job": unit("apt-daily-upgrade.service"), "apt_stamp": modified(Path("/var/lib/apt/periodic/upgrade-stamp")),
-            "reboot_requested": Path("/run/reboot-required").exists() or reboot is True,
+            "security_installed": recent_security_install(), "reboot_requested": reboot_requested(update_state),
             "firewall": unit("kokage-firewall.service"), "ports": ports, "apparmor": apparmor(),
             "signatures": signatures(), "definitions_job": unit("kokage-signatures.service")}
 
@@ -187,6 +217,8 @@ def main(args):
     try:
         if args == ["status"]:
             print(json.dumps(status(), ensure_ascii=False))
+        elif args == ["apt-policy"]:
+            print(json.dumps({"apt_trust": apt_trust()}))
         elif args == ["diagnose"]:
             print(json.dumps(diagnose(), ensure_ascii=False))
         elif args and args[0] == "scan":

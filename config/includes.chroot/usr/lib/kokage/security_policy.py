@@ -8,7 +8,8 @@ ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
 UNSAFE = ("trusted", "allow-insecure", "allow-weak", "allow-downgrade-to-insecure")
 APT_UNSAFE = ("allowunauthenticated", "allowinsecurerepositories", "allowweakrepositories",
               "allowdowngradetoinsecurerepositories")
-TRUE = r"(?:yes|true|on|1)"
+FALSE = frozenset(("no", "n", "false", "off", "disable", "disabled", "without", "0"))
+FRESHNESS = ("check-date", "check-valid-until")
 
 
 def apt_settings(*args):
@@ -17,18 +18,25 @@ def apt_settings(*args):
 
 
 def source_override(content):
+    content = "\n".join(line.split("#", 1)[0] for line in content.splitlines())
     for block in re.split(r"\n\s*\n", content):
         if re.search(r"(?im)^enabled:\s*(?:no|false|0)\s*$", block):
             continue
-        for line in block.splitlines():
-            line = line.split("#", 1)[0]
-            if re.search(rf"(?i)(?:^|[\[\s])(?:{'|'.join(UNSAFE)})\s*[:=]\s*{TRUE}(?=\s|\]|$)", line):
+        pattern = rf"(?im)(?:^|[\[\t ])({'|'.join(UNSAFE + FRESHNESS)})\s*[:=]\s*([^\]\s]+)"
+        for name, value in re.findall(pattern, block):
+            value = value.strip('"\'').lower()
+            if (name.lower() in UNSAFE and value not in FALSE) or (name.lower() in FRESHNESS and value in FALSE):
                 return True
     return False
 
 
 def unsafe_options(content):
-    return bool(re.search(rf'(?im)^[\w:.-]*::(?:{"|".join(APT_UNSAFE)})\s+"{TRUE}";\s*$', content))
+    options = APT_UNSAFE + FRESHNESS
+    for name, value in re.findall(rf'(?im)^[\w:.-]*::({"|".join(options)})\s+"([^"]*)";\s*$', content):
+        if (name.lower() in APT_UNSAFE and value.strip().lower() not in FALSE
+                or name.lower() in FRESHNESS and value.strip().lower() in FALSE):
+            return True
+    return False
 
 
 def settings(*keys):

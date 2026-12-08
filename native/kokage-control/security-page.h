@@ -136,10 +136,11 @@ class SecurityPage final : public QWidget {
         summary->setText(QStringLiteral("APT 서명 정책 · %1\n상태는 조회 시점 기준입니다.")
             .arg(trust == "default-verification" ? QStringLiteral("기본 검증 사용 · 개별 패키지 서명 결과는 설치 도구에서 확인")
                  : trust == "unsafe" ? QStringLiteral("오류 · 서명 우회 설정 감지") : QStringLiteral("미검증")));
-        updates->setText(QStringLiteral("보안 자동 적용 · %1\nAPT 예약 · %2\n최근 작업 시각 · %3\n작업 상태 · %4\n재부팅 · %5")
+        updates->setText(QStringLiteral("보안 자동 적용 · %1\nAPT 예약 · %2\n최근 작업 시각 · %3\n마지막 자동 패키지 적용 · %4\n작업 상태 · %5\n재부팅 · %6")
             .arg(policy["AUTO"].toString() == "1" ? QStringLiteral("매일 · Debian 보안")
                  : policy.contains("AUTO") ? QStringLiteral("설정 확인 필요") : QStringLiteral("미검증"),
                  state(data["timer"].toObject()), data["apt_stamp"].toString(QStringLiteral("미검증")),
+                 data["security_installed"].toString(QStringLiteral("조회 가능한 적용 이력 없음")),
                  state(data["apt_job"].toObject()), data["reboot_requested"].toBool() ? QStringLiteral("재부팅이 필요합니다")
                     : QStringLiteral("재부팅 요구 표식 없음")));
         QStringList rows;

@@ -246,7 +246,8 @@ def job_rollback():
     def report(phase, percent):
         set_state(state="installing", progress={"percent": percent})
 
-    result = apt(["-y", "--no-remove", "--allow-downgrades", *DPKG_KEEP_CONFIG, "install", str(path)], progress=report)
+    result = apt(["-y", "--no-remove", "--no-download", "--allow-downgrades", "-o", "Dir::Etc::sourcelist=/dev/null",
+                  "-o", "Dir::Etc::sourceparts=-", *DPKG_KEEP_CONFIG, "install", str(path)], progress=report)
     if result.returncode:
         subprocess.run(["dpkg", "--configure", "-a"], env=APT_ENV, capture_output=True, timeout=1800)
         set_state(state="failed", progress=None, error="이전 버전으로 되돌리지 못했습니다.")
