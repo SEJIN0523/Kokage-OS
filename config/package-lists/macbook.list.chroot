@@ -1,0 +1,4 @@
+# Apple MacBook (Intel, MacBookPro12,1 · 2015 등) 지원.
+# mbpfan: 온도에 맞춰 팬을 일찍 돌려 발열을 줄이는 작은 데몬(약 70 KB).
+# Apple이 아닌 기기에서는 시작하지 않는다(mbpfan.service.d/kokage-apple-only.conf).
+mbpfan

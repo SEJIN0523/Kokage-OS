@@ -1,5 +1,9 @@
 # Project status
 
+## 맥북 프로 2015 지원 (2026-12-08, `feat/macbook-support`)
+
+`feat/v1.0.2-hardware`(1df6f46) 위에 Apple 인텔 맥북(MacBookPro12,1) 지원을 더했다. Wi-Fi(BCM43602 brcmfmac 옵션) · Command↔Option 바꿈(오른쪽 Command = 한/영) · 팬 제어(mbpfan, Apple에서만 시작) · 키보드 조명 키 · 맥 펌웨어용 기본 EFI 경로 GRUB. 다른 기기에는 해당 드라이버 · 조건이 없어 영향 없음. 상태: IMPLEMENTED, 빌드 · UEFI 회귀는 아래 기록, **맥 실기기 NOT TESTED**. 설치: `docs/MACBOOK_KO.md`.
+
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 
 전체 검토에서 찾은 결함(업데이트 설치 · 되돌리기 요청이 스스로 막힘, 큰 업데이트 교착, Wi-Fi 실패 프로필, 공유 ESP의 Hiyori, 충전 보호 재적용)을 고치고 `feat/gui-v1-final` 마지막 커밋 5개를 합쳤다. [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601): 빌드 PASS, BIOS 1× 전체 PASS, UEFI 2× 파일 시험만 FAIL(재실행 47962059617에서도 파일 시험 FAIL, 나머지 PASS). ISO SHA-256 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`. 실기기 NOT TESTED. 상세: `docs/V1_SYSTEM_PROGRESS.md`.

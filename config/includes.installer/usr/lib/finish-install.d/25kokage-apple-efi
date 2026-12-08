@@ -1,0 +1,22 @@
+#!/bin/sh
+# Apple Mac: Mac 펌웨어는 설치기가 만든 NVRAM 부팅 항목을 무시하거나 지우는 경우가 있다.
+# 그래서 기본 경로(\EFI\BOOT\BOOTX64.EFI)에도 GRUB을 두어, 그냥 켜도 · Option 키 시동 디스크
+# 목록에서도 Kokage가 보이게 한다. 이후 GRUB 업데이트도 그 경로를 함께 고치도록 debconf 값을 켠다.
+# Apple이 아니거나, 다른 OS가 이미 그 경로를 쓰고 있으면 아무것도 하지 않는다.
+# 실패해도 설치를 멈추지 않는다(일반 NVRAM 항목은 그대로 있음).
+set -u
+[ "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" = "Apple Inc." ] || exit 0
+test -f /target/etc/kokage-release || exit 0
+[ -d /sys/firmware/efi ] || exit 0
+[ -d /target/boot/efi/EFI ] || exit 0
+if [ -e /target/boot/efi/EFI/BOOT/BOOTX64.EFI ]; then
+    logger -t kokage-apple-efi "EFI/BOOT/BOOTX64.EFI 이미 있음: 건드리지 않음"
+    exit 0
+fi
+echo "grub-efi-amd64 grub2/force_efi_extra_removable boolean true" | chroot /target debconf-set-selections || true
+if in-target grub-install --target=x86_64-efi --efi-directory=/boot/efi --force-extra-removable --no-nvram; then
+    logger -t kokage-apple-efi "기본 EFI 경로에 GRUB 설치"
+else
+    logger -t kokage-apple-efi "기본 EFI 경로 설치 실패 (NVRAM 항목으로 부팅)"
+fi
+exit 0

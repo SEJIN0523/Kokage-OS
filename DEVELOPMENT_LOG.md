@@ -1,5 +1,17 @@
 # Development log
 
+## 맥북 프로 2015 지원 (2026-12-08, `feat/macbook-support`)
+
+사용자가 맥북 프로 13인치 Early 2015(MacBookPro12,1, i5-5257U · Iris 6100 · BCM43602 · 2560×1600)에 Kokage를 쓰기로 했다. `feat/v1.0.2-hardware` 1df6f46에서 분기해 그 브랜치의 1.0.3 작업을 보존했다.
+
+- **Wi-Fi**: `firmware-brcm80211`은 이미 패키지 목록에 있었다. BCM43602는 brcmfmac에서 `feature_disable=0x82000`이 필요하다는 보고(Arch Wiki)에 따라 `/etc/modprobe.d/kokage-macbook.conf`에 넣었다. brcmfmac를 쓰지 않는 기기에는 적용되지 않는다. 빌드 훅(0470)이 `brcmfmac43602-pcie` 펌웨어 포함을 확인한다.
+- **키보드**: `hid_apple swap_opt_cmd=1` — Kokage의 한/영은 오른쪽 Alt(`korean:ralt_hangul`)라서, 맥에서는 오른쪽 Command가 그 자리가 되도록 했다. 스페이스 옆 Alt도 Windows와 같아진다. 되돌리는 방법은 `docs/MACBOOK_KO.md`.
+- **팬**: Debian `mbpfan`(2.4.0, main, 약 70 KB). drop-in `ConditionFirmware=smbios-field(sys_vendor = "Apple Inc.")`로 Apple이 아니면 시작하지 않아 다른 기기의 상주 서비스 수는 그대로다.
+- **키보드 조명**: LXQt에 처리기가 없어 `kokage-kbd-light up|down`(logind `SetBrightness`, 관리자 권한 없음)과 XF86KbdBrightness 전역 단축키(새 계정)를 넣었다.
+- **부팅**: 맥 펌웨어가 NVRAM 항목을 무시하는 경우를 대비해 설치 마무리 `25kokage-apple-efi`가 Apple · UEFI이고 `\EFI\BOOT\BOOTX64.EFI`가 비어 있을 때만 `grub-install --force-extra-removable --no-nvram`과 debconf `grub2/force_efi_extra_removable`을 켠다. 실패해도 설치는 계속한다. Lenovo 트리플 부팅에는 실행되지 않는다(Apple 조건).
+- 하지 않은 것: CPU 전원 정책 변경(Debian 기본 intel_pstate 유지, AGENTS 규칙), FaceTime 카메라 외부 드라이버, 덮개 깨우기 대책(재현 근거 없음).
+- 검증: 셸 문법 PASS(로컬). 빌드 · UEFI 설치 회귀는 Actions 결과로 기록. 맥 전용 동작은 VM에서 실행되지 않으므로 실기기 NOT TESTED.
+
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 
 `feat/v1-system`(85f9a59) 전체를 다시 읽고 Hiyori(e1d7be8)와 비교했다. 기준 단위 검사는 모두 PASS였지만 아래 결함은 검사가 지나가지 않는 경로에 있었다.
