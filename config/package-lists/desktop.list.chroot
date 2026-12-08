@@ -30,6 +30,7 @@ xdg-user-dirs
 udisks2
 gvfs
 breeze-icon-theme
+breeze-cursor-theme
 # One Qt 6 network applet and one audio settings app.
 network-manager
 network-manager-l10n

@@ -94,10 +94,52 @@ def migrate():
             shutil.copyfile(profile_path, profile_path.with_name("profile.kokage-backup"))
             atomic(profile_path, dump(data))
             changed.append("profile")
+    if migrate_cursor():
+        changed.append("cursor")
     if migrate_terminal():
         changed.append("terminal")
     if migrate_shortcuts():
         changed.append("shortcuts")
+    return changed
+
+
+def set_if_missing(path, section, key, value):
+    """Add key=value to an INI section unless the user already has that key."""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    data = parse(text)
+    if data.get(section, {}).get(key):
+        return False
+    lines, inside, done = text.splitlines(), False, False
+    out = []
+    for line in lines:
+        if inside and line.strip().startswith("[") and not done:
+            blanks = 0
+            while out and out[-1].strip() == "":
+                out.pop(); blanks += 1
+            out.append(f"{key}={value}"); out.extend([""] * blanks); done = True
+        out.append(line)
+        if line.strip() == f"[{section}]":
+            inside = True
+    if not done:
+        if not inside:
+            if out and out[-1] != "":
+                out.append("")
+            out.append(f"[{section}]")
+        out.append(f"{key}={value}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic(path, "\n".join(out) + "\n")
+    return True
+
+
+def migrate_cursor():
+    """Breeze cursors (Windows-like resize arrows) unless the user picked a cursor."""
+    if not Path("/usr/share/icons/breeze_cursors/cursors").is_dir():
+        return False
+    changed = False
+    for path, section, key in ((CONFIG / "lxqt/lxqt.conf", "Mouse", "cursor_theme"),
+                               (CONFIG / "kcminputrc", "Mouse", "cursorTheme"),
+                               (CONFIG / "gtk-3.0/settings.ini", "Settings", "gtk-cursor-theme-name")):
+        changed |= set_if_missing(path, section, key, "breeze_cursors")
     return changed
 
 
