@@ -4,7 +4,7 @@ name: GUI review in a real LXQt + KWin session
 # each Kokage surface. CI-only; the product image is not published.
 on:
   push:
-    branches: [feat/claude-gui, feat/gui-v1-final]
+    branches: [feat/claude-gui, feat/gui-v1-final, review/v1.0.2-p0]
     paths: [.ci/gui-review-request.json]
   workflow_dispatch:
 permissions:
