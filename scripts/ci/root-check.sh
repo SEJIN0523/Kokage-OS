@@ -80,6 +80,18 @@ if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     else printf 'KOKAGE_V1_SYSTEM_FAIL%s\n' "$v1_fail" > /dev/ttyS0; fi
 fi
 mode=$(cat "$dir/mode")
+if [ -x /usr/bin/kokage-security ]; then
+    security_fail=""
+    nft list chain inet kokage_host input | grep -q 'policy drop' || security_fail="$security_fail nft-policy"
+    systemctl is-active --quiet kokage-firewall.service || security_fail="$security_fail firewall-unit"
+    systemctl is-active --quiet apt-daily-upgrade.timer || security_fail="$security_fail apt-timer"
+    systemctl is-active --quiet kokage-signatures.timer || security_fail="$security_fail signatures-timer"
+    if systemctl is-active --quiet clamav-freshclam.service; then security_fail="$security_fail freshclam-daemon"; fi
+    if systemctl is-active --quiet clamav-daemon.service; then security_fail="$security_fail clamd"; fi
+    if ! aa-status --enabled; then security_fail="$security_fail apparmor"; fi
+    if [ -z "$security_fail" ]; then echo KOKAGE_SECURITY_BOOT_PASS > /dev/ttyS0
+    else printf 'KOKAGE_SECURITY_BOOT_FAIL%s\n' "$security_fail" > /dev/ttyS0; fi
+fi
 if [ "$mode" = baseline ]; then
     sleep 60
     sh "$dir/metrics.sh" "$$" live

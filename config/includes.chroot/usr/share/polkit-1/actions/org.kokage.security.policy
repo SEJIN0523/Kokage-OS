@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Kokage OS</vendor>
+  <action id="org.kokage.security.firewall-edit">
+    <description>Change a Kokage firewall port rule</description>
+    <message xml:lang="ko">방화벽 포트 규칙을 변경하려면 관리자 인증이 필요합니다.</message>
+    <message>Administrator authentication is required to change a firewall port rule</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/security-firewall</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">edit</annotate>
+  </action>
+  <action id="org.kokage.security.firewall-reset">
+    <description>Restore the Kokage firewall defaults</description>
+    <message xml:lang="ko">방화벽을 기본값으로 복원하려면 관리자 인증이 필요합니다.</message>
+    <message>Administrator authentication is required to restore the firewall defaults</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/security-firewall</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">reset</annotate>
+  </action>
+  <action id="org.kokage.security.definitions">
+    <description>Start the ClamAV signature updater</description>
+    <message xml:lang="ko">악성코드 정의를 갱신하려면 관리자 인증이 필요합니다.</message>
+    <message>Administrator authentication is required to start the signature update</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/security-firewall</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">refresh-signatures</annotate>
+  </action>
+</policyconfig>

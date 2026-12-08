@@ -137,9 +137,12 @@ def rollback_info():
     manifest = read_json(MANIFEST, None)
     if not manifest:
         return {"available": False, "reason": "아직 되돌릴 이전 업데이트가 없습니다"}
-    missing = [p["name"] for p in manifest.get("packages", []) if not (ROLLBACK / p.get("deb", "-")).is_file()]
-    if missing or not manifest.get("packages"):
-        return {"available": False, "reason": "이전 버전 파일 일부를 받지 못해 되돌릴 수 없습니다"}
+    entries = manifest.get("packages", [])
+    if len(entries) != 1 or entries[0].get("name") != "kokage-desktop" or not entries[0].get("sha256"):
+        return {"available": False, "reason": "서명된 색인으로 검증 가능한 Kokage 복구 파일이 없습니다"}
+    path = ROLLBACK / entries[0].get("deb", "-")
+    if path.parent != ROLLBACK or path.is_symlink() or not path.is_file():
+        return {"available": False, "reason": "이전 버전 파일을 확인할 수 없습니다"}
     return {"available": True, "version": manifest.get("label", "이전 상태"),
             "reason": f"{manifest.get('date', '')} 업데이트 이전 상태"}
 

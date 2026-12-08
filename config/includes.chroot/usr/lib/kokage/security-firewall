@@ -1,0 +1,142 @@
+#!/usr/bin/python3 -I
+"""Explicit privileged interface for the Kokage-owned nftables input table."""
+import contextlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TABLE = "kokage_host"
+STATE = Path("/var/lib/kokage-security")
+PUBLIC = Path("/run/kokage-security")
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
+NFT = "/usr/sbin/nft"
+MAX_RULES = 128
+
+
+def validate(rows):
+    if not isinstance(rows, list) or len(rows) > MAX_RULES:
+        raise ValueError("포트 규칙의 수 또는 형식이 올바르지 않습니다.")
+    ports = set()
+    for row in rows:
+        if (not isinstance(row, list) or len(row) != 3 or row[0] not in ("tcp", "udp")
+                or type(row[1]) is not int or not 1 <= row[1] <= 65535 or row[2] not in ("allow", "block")):
+            raise ValueError("TCP 또는 UDP의 포트 번호 1–65535를 입력하세요.")
+        key = tuple(row[:2])
+        if key in ports:
+            raise ValueError("같은 프로토콜과 포트의 규칙은 하나만 허용됩니다.")
+        ports.add(key)
+    return sorted(rows)
+
+
+def render(rows):
+    blocks = [f"        {proto} dport {port} counter drop" for proto, port, mode in rows if mode == "block"]
+    allows = [f"        {proto} dport {port} counter accept" for proto, port, mode in rows if mode == "allow"]
+    return "\n".join([
+        f"destroy table inet {TABLE}", f"table inet {TABLE} {{", "    chain input {",
+        "        type filter hook input priority filter + 10; policy drop;",
+        '        iifname "lo" accept', "        ct state invalid drop",
+        "        meta nfproto ipv4 udp sport 67 udp dport 68 accept",
+        "        meta nfproto ipv6 udp sport 547 udp dport 546 accept",
+        "        ip protocol icmp accept", "        meta l4proto ipv6-icmp accept", *blocks,
+        "        ct state established,related accept", *allows, "    }", "}", "",
+    ])
+
+
+def nft_rules(rows):
+    rules = render(validate(rows))
+    for args in (["-c", "-f", "-"], ["-f", "-"]):
+        result = subprocess.run([NFT, *args], input=rules, capture_output=True, text=True, env=ENV, timeout=12)
+        if result.returncode:
+            raise ValueError("방화벽 규칙 검증 또는 적용에 실패했습니다. 기존 규칙이 유지됩니다.")
+
+
+def ensure_directory(path, mode):
+    path.mkdir(mode=mode, exist_ok=True)
+    info = path.lstat()
+    if path.is_symlink() or not path.is_dir() or info.st_uid != 0 or info.st_mode & 0o022:
+        raise ValueError("보안 설정 디렉터리의 소유권 또는 권한이 올바르지 않습니다.")
+
+
+@contextlib.contextmanager
+def staged(path, payload, mode):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8") as stream:
+        candidate = Path(stream.name)
+        try:
+            json.dump(payload, stream, ensure_ascii=False)
+            stream.flush()
+            os.fchmod(stream.fileno(), mode)
+            os.fsync(stream.fileno())
+            yield candidate
+        finally:
+            candidate.unlink(missing_ok=True)
+
+
+def change(argv):
+    action = argv[0] if argv else ""
+    if action in ("boot", "reset", "refresh-signatures") and len(argv) == 1:
+        return action, None
+    if (action == "edit" and len(argv) == 4 and argv[1] in ("tcp", "udp")
+            and re.fullmatch(r"[0-9]{1,5}", argv[2]) and argv[3] in ("allow", "block", "remove")):
+        protocol, port, mode = argv[1], int(argv[2]), argv[3]
+        if 1 <= port <= 65535:
+            return action, (protocol, port, mode)
+    raise ValueError("지원하는 방화벽 명령과 포트 범위를 확인하세요.")
+
+
+def apply_command(argv):
+    import fcntl
+
+    action, edit = change(argv)
+    if action == "boot" and "PKEXEC_UID" in os.environ:
+        raise ValueError("시스템 부팅에서만 사용할 수 있는 명령입니다.")
+    if action == "refresh-signatures":
+        subprocess.run(["/usr/bin/systemctl", "start", "--no-block", "kokage-signatures.service"],
+                       env=ENV, check=True, stdout=subprocess.DEVNULL, timeout=12)
+        return
+    ensure_directory(STATE, 0o700)
+    ensure_directory(PUBLIC, 0o755)
+    config = STATE / "ports.json"
+    status = PUBLIC / "ports.json"
+    with (STATE / "lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        old = validate(json.loads(config.read_text(encoding="utf-8"))) if config.exists() else []
+        rows = old
+        if action == "reset":
+            rows = []
+        if edit:
+            protocol, port, mode = edit
+            rows = [row for row in old if row[:2] != [protocol, port]]
+            if mode != "remove":
+                rows.append([protocol, port, mode])
+        rows = validate(rows)
+        with staged(config, rows, 0o600) as saved, staged(status, rows, 0o644) as current:
+            nft_rules(rows)
+            if action != "boot":
+                try:
+                    saved.replace(config)
+                except OSError:
+                    nft_rules(old)
+                    raise
+            current.replace(status)
+
+
+def main():
+    try:
+        if os.geteuid() != 0:
+            raise ValueError("관리자 인증이 필요합니다.")
+        apply_command(sys.argv[1:])
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    except (OSError, subprocess.SubprocessError):
+        print("설정을 쓰거나 서비스를 시작하지 못했습니다. 현재 상태를 다시 확인하세요.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

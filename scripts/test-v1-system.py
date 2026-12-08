@@ -184,21 +184,23 @@ def test_helper_jobs():
         check(st["state"] == "idle" and st["reboot_required"], "install finished; new kernel needs reboot")
         check(update_core.history()[0]["result"] == "success", "history success")
         info = update_core.rollback_info()
-        check(info["available"], "previous versions kept → rollback offered")
+        check(not info["available"], "Debian security packages cannot be rolled back via the GUI")
         kept = sorted(p.name for p in update_core.ROLLBACK.glob("*.deb"))
-        check(kept == ["firefox-esr_140.4.0esr-1~deb13u1_amd64.deb", "libssl3t64_3.5.1-1_amd64.deb", "tzdata_2025b-4_amd64.deb"],
-              "exactly the old versions kept: " + str(kept))
+        check(not kept, "Debian packages are not preserved for downgrade")
         modes = [line.split()[0] for line in log.read_text().splitlines()]
         check(modes.index("dl") < modes.index("install"), "download completes before dpkg runs")
         check("--force-confold" in log.read_text(), "local config files kept")
-        helper.job_rollback()
-        check(update_core.history()[0]["result"] == "rolled-back" and not update_core.rollback_info()["available"],
-              "rollback recorded once, not offered twice")
+        try:
+            helper.job_rollback()
+        except helper.Failure as error:
+            check(error.code == "DENIED", "denies rollback without an authenticated Kokage package")
+        else:
+            raise AssertionError("rollback unexpectedly proceeded")
         helper.APT_ENV["FAKE_FAIL"] = "1"
         helper.job_install()
         st = update_core.state()
         check(st["state"] == "failed" and st["error"] and update_core.history()[0]["result"] == "failed", "failed install reported")
-    print("PASS: update job: old versions kept, download before install, conffiles kept, rollback once, failure reported")
+    print("PASS: update job: download before install, conffiles kept, Debian rollback denied, failure reported")
 
 
 PANEL = """[General]

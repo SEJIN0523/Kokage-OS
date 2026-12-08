@@ -1,0 +1,18 @@
+[Unit]
+Description=Update ClamAV definitions from the official distribution service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=clamav
+Group=clamav
+ExecStart=/usr/bin/freshclam --stdout --config-file=/etc/clamav/kokage-freshclam.conf
+TimeoutStartSec=12min
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/clamav

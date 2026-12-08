@@ -1,0 +1,204 @@
+#!/usr/bin/python3 -I
+"""Read-only local status, diagnostics and unprivileged ClamAV launcher."""
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/kokage")
+from security_policy import ENV, apt_trust, settings  # noqa: E402
+
+DATABASE = Path("/var/lib/clamav")
+PROFILES = Path("/sys/kernel/security/apparmor/profiles")
+STALE_SECONDS = 7 * 86400
+
+
+def run(argv, seconds=12, env=ENV):
+    try:
+        result = subprocess.run(argv, env=env, text=True, errors="replace", capture_output=True, timeout=seconds)
+        return result.returncode, result.stdout
+    except (OSError, subprocess.SubprocessError):
+        return None, ""
+
+
+def unit(name):
+    code, out = run(["/usr/bin/systemctl", "show", name, "--no-pager", "-p", "LoadState", "-p", "ActiveState",
+                     "-p", "Result", "-p", "ExecMainStartTimestamp", "-p", "NextElapseUSecRealtime"])
+    return dict(line.split("=", 1) for line in out.splitlines() if "=" in line) if code == 0 else {}
+
+
+def modified(path):
+    try:
+        timestamp = path.stat().st_mtime
+        return dt.datetime.fromtimestamp(timestamp).astimezone().isoformat(timespec="seconds")
+    except OSError:
+        return None
+
+
+def apparmor():
+    try:
+        enabled = Path("/sys/module/apparmor/parameters/enabled").read_text().strip() == "Y"
+    except OSError:
+        return {"enabled": None}
+    try:
+        lines = PROFILES.read_text().splitlines()
+    except OSError:
+        return {"enabled": enabled, "profiles": None}
+    modes = {mode: sum(line.endswith(f" ({mode})") for line in lines) for mode in ("enforce", "complain")}
+    return {"enabled": enabled, "profiles": modes,
+            "browser_candidates": sum(line.endswith(" (enforce)") and "firefox" in line.lower() for line in lines),
+            "store_candidates": sum(line.endswith(" (enforce)") and "kokage-store" in line.lower() for line in lines)}
+
+
+def signatures():
+    code, output = run(["/usr/bin/clamscan", "--version"])
+    line = output.strip().split("/", 2) if code == 0 else []
+    has_main = any((DATABASE / ("main." + ext)).is_file() for ext in ("cvd", "cld"))
+    has_daily = any((DATABASE / ("daily." + ext)).is_file() for ext in ("cvd", "cld"))
+    data = {"engine": line[0] if line else None, "database": "missing", "built": None}
+    if not line:
+        data["database"] = "unknown"
+    elif has_main and has_daily:
+        data["database"] = "unknown"
+        if len(line) == 3:
+            try:
+                built = dt.datetime.strptime(" ".join(line[2].split()), "%a %b %d %H:%M:%S %Y").astimezone()
+                age = (dt.datetime.now().astimezone() - built).total_seconds()
+                data["built"] = built.isoformat(timespec="seconds")
+                data["database"] = "stale" if age > STALE_SECONDS else "available" if age >= -86400 else "unknown"
+            except ValueError:
+                pass
+    return data
+
+
+def status():
+    try:
+        apt = settings("AUTO", "APT::Periodic::Unattended-Upgrade", "REBOOT", "Unattended-Upgrade::Automatic-Reboot")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        apt = {}
+    try:
+        ports = json.loads(Path("/run/kokage-security/ports.json").read_text())
+    except (OSError, ValueError):
+        ports = None
+    try:
+        update_state = json.loads(Path("/var/lib/kokage-update/state.json").read_text())
+        reboot = update_state.get("reboot_required") if isinstance(update_state, dict) else None
+    except (OSError, ValueError):
+        reboot = None
+    return {"apt": apt, "apt_trust": apt_trust(), "timer": unit("apt-daily-upgrade.timer"),
+            "apt_job": unit("apt-daily-upgrade.service"), "apt_stamp": modified(Path("/var/lib/apt/periodic/upgrade-stamp")),
+            "reboot_requested": Path("/run/reboot-required").exists() or reboot is True,
+            "firewall": unit("kokage-firewall.service"), "ports": ports, "apparmor": apparmor(),
+            "signatures": signatures(), "definitions_job": unit("kokage-signatures.service")}
+
+
+def diagnose():
+    verify, changed = run(["/usr/bin/dpkg", "--verify"], seconds=180)
+    audit, partial = run(["/usr/bin/dpkg", "--audit"], seconds=25)
+    sock, endpoints = run(["/usr/bin/ss", "-H", "-lntu"])
+    services, running = run(["/usr/bin/systemctl", "list-units", "--type=service", "--state=running",
+                             "--no-pager", "--no-legend", "--plain"])
+    registered, enabled = run(["/usr/bin/systemctl", "list-unit-files", "--type=service", "--state=enabled",
+                                "--no-pager", "--no-legend"])
+    login, events = run(["/usr/bin/journalctl", "--system", "-t", "lightdm", "-t", "sshd", "--no-pager", "-n", "200", "-o", "cat"])
+    starts = [Path.home() / ".config/autostart", Path.home() / ".config/systemd/user", Path("/etc/xdg/autostart")]
+    risky_paths = [Path("/etc/passwd"), Path("/etc/shadow"), Path("/etc/sudoers"), Path("/etc/apt/apt.conf.d")]
+    permissions = []
+    for path in risky_paths:
+        try:
+            file = path.lstat()
+            if file.st_uid != 0 or file.st_mode & 0o002 or (path.name == "shadow" and file.st_mode & 0o007):
+                permissions.append(str(path))
+        except OSError:
+            permissions.append(str(path) + " (미확인)")
+    lines = [line.split() for line in endpoints.splitlines()]
+    # Keep local endpoints in the interactive report only. No host names, peers, usernames, or journal messages.
+    listen = [f"{row[0]} {row[4]}" for row in lines if len(row) >= 6 and row[0] in ("tcp", "udp")]
+    return {"dpkg_ok": verify == 0, "dpkg_differences": len(changed.splitlines()) if verify == 0 else None,
+            "dpkg_audit": bool(partial.strip()) if audit == 0 else None, "permissions": permissions,
+            "listen": listen[:100] if sock == 0 else None, "listen_total": len(listen) if sock == 0 else None,
+            "running": [line.split()[0] for line in running.splitlines() if line.strip()][:80] if services == 0 else None,
+            "enabled": len(enabled.splitlines()) if registered == 0 else None,
+            "autostarts": sum(1 for path in starts if path.is_dir() for item in path.iterdir()
+                              if item.suffix in (".desktop", ".service", ".timer", ".socket")),
+            "auth_failures_visible": len(re.findall(r"authentication failure|Failed password", events, re.I)) if login == 0 and events.strip() else None,
+            "login_events_visible": len(re.findall(r"session opened", events, re.I)) if login == 0 and events.strip() else None}
+
+
+def scan_paths(args):
+    import pwd
+
+    home = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+    if args == ["full"]:
+        paths = [home]
+    elif args == ["quick"]:
+        paths = [home / ".config/autostart", home / ".config/systemd/user"]
+        for kind in ("DOWNLOAD", "DOCUMENTS"):
+            env = {**ENV, "HOME": str(home)}
+            if os.environ.get("XDG_CONFIG_HOME"):
+                env["XDG_CONFIG_HOME"] = os.environ["XDG_CONFIG_HOME"]
+            code, path = run(["/usr/bin/xdg-user-dir", kind], seconds=4, env=env)
+            if code == 0 and path.strip() and Path(path.strip()).is_absolute() and Path(path.strip()) != home:
+                paths.append(Path(path.strip()))
+    elif len(args) == 2 and args[0] == "custom" and Path(args[1]).is_absolute():
+        paths = [Path(args[1])]
+    else:
+        raise ValueError("검사 유형 또는 경로가 올바르지 않습니다.")
+    checked = []
+    for path in dict.fromkeys(paths):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            if args[0] == "quick":
+                continue
+            raise ValueError("일반 파일 또는 디렉터리를 선택하세요.")
+        real = path.resolve(strict=True)
+        if real == Path("/") or any(real.is_relative_to(Path(prefix)) for prefix in ("/proc", "/sys", "/dev")):
+            raise ValueError("시스템 가상 파일과 루트 파일 시스템 전체는 검사 대상에서 제외됩니다.")
+        if real.is_relative_to("/run") and not real.is_relative_to("/run/media"):
+            raise ValueError("실행 중인 시스템 데이터 경로는 검사 대상에서 제외됩니다.")
+        checked.append(str(real))
+    if not checked:
+        raise ValueError("선택한 범위에 검사할 수 있는 경로가 없습니다.")
+    return list(dict.fromkeys(checked))
+
+
+def scan(args):
+    if os.geteuid() == 0:
+        raise ValueError("검사는 일반 사용자 계정에서 실행하세요.")
+    targets = scan_paths(args)
+    db = signatures()["database"]
+    if db in ("missing", "unknown"):
+        raise ValueError("확인 가능한 악성코드 정의가 없습니다. 먼저 정의를 갱신하세요.")
+    if db == "stale":
+        print("KOKAGE_STALE_DATABASE", flush=True)
+    launcher = ["/usr/bin/nice", "-n", "10"]
+    if shutil.which("ionice", path=ENV["PATH"]):
+        launcher += ["/usr/bin/ionice", "-c", "3"]
+    flags = ["/usr/bin/clamscan", "--database=/var/lib/clamav", "--recursive=yes", "--verbose",
+             "--cross-fs=no", "--follow-dir-symlinks=0", "--follow-file-symlinks=0", "--alert-exceeds-max=yes",
+             "--max-filesize=100M", "--max-scansize=300M", "--max-files=50000", "--max-recursion=24", "--"]
+    os.execve(launcher[0], [*launcher, *flags, *targets], ENV)
+
+
+def main(args):
+    try:
+        if args == ["status"]:
+            print(json.dumps(status(), ensure_ascii=False))
+        elif args == ["diagnose"]:
+            print(json.dumps(diagnose(), ensure_ascii=False))
+        elif args and args[0] == "scan":
+            scan(args[1:])
+        else:
+            raise ValueError("보안 명령을 확인하세요.")
+    except (OSError, ValueError) as error:
+        # Do not persist paths or include exception details from the filesystem.
+        print(str(error) if isinstance(error, ValueError) else "보안 작업에서 파일 또는 서비스에 접근하지 못했습니다.", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
