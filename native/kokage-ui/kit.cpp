@@ -1449,6 +1449,10 @@ void NavSidebar::addSection(const QString &title) {
 
 int NavSidebar::addItem(const QString &iconName, const QString &label, const QString &description) {
     auto *item = new NavItem(iconName, label, items_.size(), this);
+    // Never squeeze items into each other when the window is short: the
+    // sidebar scrolls instead (see the QScrollArea around it in kokage-control).
+    item->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    item->setMinimumHeight(item->sizeHint().height());
     item->setToolTip(description.isEmpty() ? label : description);
     if (!description.isEmpty()) item->setAccessibleDescription(description);
     items_.append(item);

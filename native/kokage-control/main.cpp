@@ -1893,7 +1893,16 @@ public:
         outer->setContentsMargins(0, 0, 0, 0);
         outer->setSpacing(0);
         nav = new NavSidebar;
-        outer->addWidget(nav);
+        auto *navScroll = new QScrollArea;
+        navScroll->setWidget(nav);
+        navScroll->setWidgetResizable(true);
+        navScroll->setFrameShape(QFrame::NoFrame);
+        navScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        navScroll->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        navScroll->setFixedWidth(nav->width());
+        navScroll->viewport()->setAutoFillBackground(false);
+        navScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;}"));
+        outer->addWidget(navScroll);
         auto *right = new QVBoxLayout;
         right->setContentsMargins(0, 0, 0, 0);
         right->setSpacing(0);
