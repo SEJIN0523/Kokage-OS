@@ -95,6 +95,9 @@ def outputs():
             mode = re.match(r"^\s+(\d+)x(\d+)\s+(.*)$", line)
             if not mode: continue
             for rate in mode[3].split():
+                if rate == "+" and current["modes"]:          # "165.00 +": preferred mark after a space
+                    current["modes"][-1]["preferred"] = True
+                    continue
                 period = re.fullmatch(r"(\d+(?:\.\d+)?)([*+]*)",rate)
                 if not period: continue
                 item = dict(w=int(mode[1]), h=int(mode[2]), hz=float(period[1]), preferred="+" in period[2])
@@ -126,6 +129,22 @@ def display(args, dry):
             time.sleep(.08)
         raise Failure("밝기 장치에서 변경을 확인하지 못했습니다.")
     pending = Path(os.environ["XDG_RUNTIME_DIR"])/"kokage-display-preview.json"
+    # The mode the user kept, re-applied at login (X11 forgets xrandr changes).
+    kept = Path(os.environ.get("XDG_CONFIG_HOME", Path.home()/".config"))/"kokage/display.json"
+    if args == ["restore-session"]:
+        saved = json.loads(kept.read_bytes()) if kept.exists() else {}
+        applied = []
+        for name, mode in saved.items():
+            screen = outputs().get(name)
+            if not screen or not screen["current"]: continue
+            if any((m["w"],m["h"])==(mode["w"],mode["h"]) and abs(m["hz"]-mode["hz"])<.01 for m in screen["modes"]):
+                now = screen["current"]
+                if all(now.get(k)==mode.get(k) for k in ("w","h","rotation")) and abs(now["hz"]-mode["hz"])<.01: continue
+                if dry: applied.append(name); continue
+                try:
+                    set_mode(name, mode); applied.append(name)
+                except Failure: pass
+        return {"restored":applied}
     if args[0] in ("confirm", "revert"):
         require(len(args) in (1,2) and (args[0]=="revert" or len(args)==1))
         if not pending.exists(): return {"pending":False}
@@ -136,6 +155,10 @@ def display(args, dry):
             now = outputs().get(saved["output"],{}).get("current",{})
             if all(now.get(k)==saved["preview"].get(k) for k in ("w","h","hz","rotation")):
                 set_mode(saved["output"],saved["original"])
+        else:
+            data = json.loads(kept.read_bytes()) if kept.exists() else {}
+            data[saved["output"]] = {k: saved["preview"][k] for k in ("w","h","hz","rotation")}
+            atomic(kept, data)
         pending.unlink()
         return {"pending":False}
     require(args[0]=="set" and len(args) in (3,4))
