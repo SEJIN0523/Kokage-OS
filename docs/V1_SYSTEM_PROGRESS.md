@@ -102,6 +102,8 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 ISO 아티팩트 `kokage-iso-64f1f09…`(2026-12-15 10:03 KST 만료), SHA-256 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`. 판정: BIOS 전체 PASS, UEFI 2×는 파일 시험만 두 번 연속 다른 지점에서 실패(이전 브랜치에서도 4번 중 3번 같은 계열 흔들림). 파일 관리자 코드는 이번에 바뀌지 않았다. 원인 미확정 — 실기기 Live USB에서 파일 복사 · 이름 바꾸기 · 충돌 대화상자 취소 · 큰 폴더를 손으로 확인한다. 같은 원인 없이 회귀를 더 반복하지 않는다.
 
+저장소 게시: [47965915936](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47965915936) — 1.0.1 → 1.0.2 가상 업데이트 · 되돌리기 검증 후 `kokage-desktop 1.0.1` 서명 게시, 실제 주소에서 Candidate 1.0.1 확인(PASS). 이후 수정은 `feat/v1-system`에서 1.0.2부터 `docs/RELEASE_KO.md` 순서로 내보낸다.
+
 ## 다음 작업
 
 0. `fix/v1-review` 검토 수정(DEVELOPMENT_LOG 첫 절)을 반영해 ISO 재빌드 · BIOS/UEFI 설치 회귀 · 실제 Polkit 경로로 업데이트 설치 확인 → 그 ISO로 실기기 설치
