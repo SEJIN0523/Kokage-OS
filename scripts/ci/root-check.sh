@@ -87,6 +87,7 @@ if [ -x /usr/bin/kokage-security ]; then
     systemctl is-active --quiet apt-daily-upgrade.timer || security_fail="$security_fail apt-timer"
     systemctl is-active --quiet kokage-signatures.timer || security_fail="$security_fail signatures-timer"
     if systemctl is-active --quiet clamav-freshclam.service; then security_fail="$security_fail freshclam-daemon"; fi
+    if systemctl is-active --quiet clamav-freshclam-once.timer; then security_fail="$security_fail vendor-signatures-timer"; fi
     if systemctl is-active --quiet clamav-daemon.service; then security_fail="$security_fail clamd"; fi
     if ! aa-status --enabled; then security_fail="$security_fail apparmor"; fi
     if [ "$mode" = installed ]; then

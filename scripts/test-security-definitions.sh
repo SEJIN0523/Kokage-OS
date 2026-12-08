@@ -3,7 +3,7 @@ set -euo pipefail
 [[ ${KOKAGE_SECURITY_TEST_CONTAINER:-} == 1 && -f /.dockerenv && $EUID == 0 ]]
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends clamav clamav-freshclam procps time
+apt-get install -y -qq --no-install-recommends clamav clamav-freshclam python3 procps time
 install -Dm0755 /src/config/includes.chroot/usr/bin/kokage-security /usr/bin/kokage-security
 install -Dm0644 /src/config/includes.chroot/usr/lib/kokage/security_policy.py /usr/lib/kokage/security_policy.py
 install -Dm0644 /src/config/includes.chroot/etc/clamav/kokage-freshclam.conf /etc/clamav/kokage-freshclam.conf

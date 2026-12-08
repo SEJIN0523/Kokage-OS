@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify the Debian scanner using a temporary database
+        shell: bash
         run: |
           mkdir -p artifacts/definitions
           docker run --rm -e KOKAGE_SECURITY_TEST_CONTAINER=1 -v "$PWD:/src:ro" debian:13 \

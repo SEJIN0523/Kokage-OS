@@ -1,7 +1,9 @@
 #!/bin/sh
 set -eu
 chmod 0755 /usr/bin/kokage-security /usr/lib/kokage/security-firewall
-# Disable vendor defaults on new images. The dedicated nft unit only replaces its own table.
-systemctl disable nftables.service clamav-freshclam.service
+# Disable the overlapping vendor jobs on new images. Keep upgrades from re-enabling them.
+# The stock nft unit may flush all tables, whereas the Kokage unit only replaces its own table.
+systemctl disable nftables.service clamav-freshclam.service clamav-freshclam-once.service clamav-freshclam-once.timer
+systemctl mask nftables.service clamav-freshclam.service clamav-freshclam-once.service clamav-freshclam-once.timer
 systemctl enable kokage-firewall.service kokage-signatures.timer apparmor.service apt-daily.timer apt-daily-upgrade.timer
 # No definition mirror is used by the image build itself. New hosts fetch definitions via the timer.
