@@ -2,7 +2,18 @@
 
 ## Security Hardening 1.0 통합 후보 (2026-12-08)
 
-`feat/security-hardening-1.0`의 보안 업데이트 정책, IPv4·IPv6 방화벽, 요청형 ClamAV·무결성 진단 및 Control Center 보안 페이지를 구현했습니다. 기존 v1.0.1 ISO를 로컬에 별도로 보존했습니다. Ubuntu 호스팅 러너에서 네트워크 namespace의 실제 IPv4·IPv6 연결과 기존 테이블 보존, 제한된 ClamAV 서명으로 정상 파일과 EICAR, Qt 라이트·다크 렌더링을 시험했습니다. 설치·부팅과 운영 정의 검증 결과는 [보안 강화 가이드](docs/SECURITY_HARDENING_KO.md)에 이어 기록합니다. [첫 기능 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47983425503)
+`feat/security-hardening-1.0`의 Debian 보안 업데이트, IPv4·IPv6 방화벽, 요청형 ClamAV·무결성 진단과 Control Center 보안 페이지를 구현했습니다. 빌드 커밋 `476f8c2a66150083cc498729f1ad08abac6dde44`, 후보 패키지 `1.0.1+security3`, ISO SHA-256 `eacdb611a0433cff24840dabd3642b63a6c4d6b2cba9c3b79b12d93445b00b87`입니다. `artifacts/security-1.0-candidate/`에 ISO, SHA-256과 검증 기록을 내려받았고 ISO 해시를 확인했습니다. 기존 v1.0.1 검토 ISO는 `artifacts/baseline-v1.0.1/`에 보존했습니다. Actions의 ISO 아티팩트는 2026-12-15 13:31:29 KST까지 보관됩니다. [ISO 빌드·통합 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689393)
+
+| 시험 | 결과 |
+| --- | --- |
+| BIOS 다크 100%, UEFI 라이트 200% | 둘 다 Live, 설치, ISO 없이 부팅, 로그인, 오인증 거부, 잠금·절전, 네트워크·오디오, 앱 기능 13개 및 서명 APT PASS |
+| 설치본 보안 단위 및 AppArmor | 양쪽에서 기본 drop 체인, APT·ClamAV 타이머, Debian 기본 단위의 중복 실행 방지, AppArmor 시험 프로필 로드·차단 PASS |
+| 네트워크 및 자동 업데이트 | IPv4/IPv6 기본 차단·예외·복원 및 타 방화벽 테이블 보존 PASS. 서명 `trixie-security` 전용 실제 자동 적용과 변조 색인 거부 PASS |
+| Debian 공식 ClamAV | 정의 다운로드, EICAR, 정상 파일, 정의 없음·권한 오류, 취소 후 프로세스 미잔존 PASS. 엔진 최신 권장 버전 차이와 약 964 MiB 피크를 기록 |
+| 비공개 Store 연동 | Debian 13 APT·권한·네트워크·잠금 및 공통 APT 정책 거부, Fedora 44 Flatpak PASS. 실제 데스크톱에서 Store의 보안 페이지 이동은 NOT TESTED |
+| 물리 장치·Secure Boot | NOT TESTED |
+
+사용 RAM 증가량 `27.28 MiB`로 목표 20 MiB를 넘겼습니다. Debian 기본 종료 보조 서비스를 유지했습니다. [사용·복구 안내](docs/SECURITY_HARDENING_KO.md) · [자원 실측](BENCHMARKS.md) · [공식 정의 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689569)
 
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 

@@ -7,6 +7,8 @@ Phase 2 최소 LXQt·한국어 데스크톱은 BIOS/UEFI Live·설치·실제 �
 Phase 3은 안정 기준선을 보존하고 같은 러너의 전후 자원·반응성 및 데스크톱 회귀 검증을 통과했다(47602702682).
 실기기 전력 효율과 공개 릴리스 전 점검은 남아 있다. [측정 방법과 복구](docs/PHASE3_OPTIMIZATION.md)를 참조한다.
 
+Security Hardening 1.0 후보는 Debian 보안 업데이트, nftables, 요청형 ClamAV 검사와 Control Center 보안 페이지를 통합합니다. [보안 강화 및 복구 안내](docs/SECURITY_HARDENING_KO.md) · [후보 빌드와 실기기 검증 범위](PROJECT_STATUS.md#security-hardening-10-통합-후보-2026-12-08)
+
 현재 전환: [PR #10](https://github.com/SEJIN0523/Kokage-OS/pull/10). [한국어 설치·USB·업데이트·복구 안내](docs/PREVIEW_INSTALL_KO.md)와 [Hiyori 읽기 전용 참고·라이선스 범위](docs/HIYORI_REFERENCE.md)를 제공한다. 디자인 원본은 Claude와 사용자가 승인한 [디자인 시스템 v2](design/UI_KIT.md)이다. LXQt·KWin과 첫 Qt Widgets UI Kit 적용 앱인 Control Center가 같은 토큰을 사용한다. 기본 브라우저는 Firefox ESR이다. main 병합·공개 Release·실기기 파티션 변경은 최종 승인 전 보류다.
 
 ## 개발 환경

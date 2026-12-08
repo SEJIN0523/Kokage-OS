@@ -26,6 +26,6 @@
 
 ## 호환성과 출시 조건
 
-신규 자체 프로세스는 부팅·예약 시 일회성으로 실행합니다. `clamd`와 vendor `freshclam` 데몬은 새 ISO에서 기본 실행하지 않습니다. 현재 하드웨어 독립 방침과 디스크 설치 선택을 사용하며 TPM·암호화 요구를 추가하지 않습니다. Debian의 `shim-signed`와 `grub-efi-amd64-signed` 연결이 가능한 방식은 확인했습니다. 현재 Live·설치 부트 체인과 멀티부트 호환성은 별도 Secure Boot 검증 대상으로 둡니다. [Debian shim-signed](https://packages.debian.org/trixie/shim-signed) · [Debian Secure Boot](https://wiki.debian.org/SecureBoot)
+신규 자체 프로세스는 부팅·예약 시 일회성으로 실행합니다. 새 ISO는 `clamd`를 설치하지 않고 vendor `freshclam` 서비스·타이머와 기본 nftables 전체 규칙 로드 단위를 마스킹하여 예약과 정책 충돌을 방지합니다. 현재 하드웨어 독립 방침과 디스크 설치 선택을 사용하며 TPM·암호화 요구를 추가하지 않습니다. Debian의 `shim-signed`와 `grub-efi-amd64-signed` 연결이 가능한 방식은 확인했습니다. 현재 Live·설치 부트 체인과 멀티부트 호환성은 별도 Secure Boot 검증 대상으로 둡니다. [Debian shim-signed](https://packages.debian.org/trixie/shim-signed) · [Debian Secure Boot](https://wiki.debian.org/SecureBoot)
 
-추가 검증 항목은 실제 노트북 AC/배터리·절전, Wi-Fi·유선·테더링·VPN, 외장 장치, 운영 정의 다운로드와 전체 정의 사용 PSS/RSS, Firefox ESR·Store 실제 보호 표식과 인증, BIOS/UEFI 및 Secure Boot입니다. 결과와 실측 범위는 [개발 상태](../PROJECT_STATUS.md)와 [벤치마크](../BENCHMARKS.md)에 기록합니다.
+Debian 13의 운영 정의 다운로드, 정상 파일·EICAR, 정의 누락·읽기 오류와 취소는 격리 컨테이너에서 시험했습니다. Linux 데스크톱 실기기 항목은 배터리·절전, Wi-Fi·유선·테더링·VPN, 외장 장치, Firefox ESR·Store의 실제 보호 표식과 인증, 물리 BIOS/UEFI 및 Secure Boot입니다. 결과와 실측 범위는 [개발 상태](../PROJECT_STATUS.md)와 [벤치마크](../BENCHMARKS.md)에 기록합니다. [공식 ClamAV 정의 시험](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689569)
