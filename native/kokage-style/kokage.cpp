@@ -194,8 +194,10 @@ public:
         }
         // One icon per application on the taskbar (see taskbar.h).
         if (auto *button=qobject_cast<QToolButton *>(w)) {
-            if (KokageTaskbar::isLauncher(button)) KokageTaskbar::Coordinator::instance()->addLauncher(button);
-            else if (KokageTaskbar::isTaskGroup(button)) KokageTaskbar::Coordinator::instance()->addGroup(button);
+            if (auto *coordinator = KokageTaskbar::Coordinator::instance()) {
+                if (KokageTaskbar::isLauncher(button)) coordinator->addLauncher(button);
+                else if (KokageTaskbar::isTaskGroup(button)) coordinator->addGroup(button);
+            }
         }
         if(w->objectName()=="NotificationArea" || w->objectName()=="Notification" || w->objectName()=="toolBar"
            || w->objectName()=="LeaveDialog")
@@ -443,8 +445,10 @@ public:
         const unsigned state = stateOf(opt);
         const bool launcher = KokageTaskbar::isLauncher(widget);
         const bool task = KokageTaskbar::isTaskButton(widget);
-        const bool running = task || (launcher && widget->property("kokageRunning").toBool());
-        const bool active = launcher ? widget->property("kokageActive").toBool() : (task && (opt->state & State_On));
+        // A pinned launcher is hidden while its application runs (taskbar.h);
+        // task buttons carry the running dot and, when active, the accent bar.
+        const bool running = task;
+        const bool active = task && (opt->state & State_On);
         const QRectF cell = QRectF(opt->rect).adjusted(2, 4, -2, -4);
         p->save();
         p->setRenderHint(QPainter::Antialiasing);

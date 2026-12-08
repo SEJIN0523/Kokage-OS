@@ -31,6 +31,19 @@ settle 8
 mark desktop
 # --- idle cost of the session (same steps on the base and refined images) ---
 metric() { printf 'KOKAGE_METRIC %s %s\n' "$1" "$2"; }
+# Idle-with-apps cost: CPU time (ms, utime+stime) of the panel, X server and
+# KWin over 60 s while pinned and unpinned applications are open — the
+# 1.0.0/1.0.1 panel show/hide loop showed up exactly here.
+busy_apps() {
+    hz=$(getconf CLK_TCK)
+    ticks() { pid=$(pgrep -x "$1" | head -1); [ -n "$pid" ] && awk '{print $14+$15}' "/proc/$pid/stat" || echo -1; }
+    p0=$(ticks lxqt-panel); x0=$(ticks Xorg); k0=$(ticks kwin_x11)
+    sleep 60
+    p1=$(ticks lxqt-panel); x1=$(ticks Xorg); k1=$(ticks kwin_x11)
+    metric "cpu_ms_60s_$1_lxqt-panel" $(( (p1 - p0) * 1000 / hz ))
+    metric "cpu_ms_60s_$1_Xorg" $(( (x1 - x0) * 1000 / hz ))
+    metric "cpu_ms_60s_$1_kwin_x11" $(( (k1 - k0) * 1000 / hz ))
+}
 settle 20
 read -r _ u1 n1 s1 i1 w1 q1 o1 _ < /proc/stat
 sleep 30
@@ -97,8 +110,13 @@ fi
 kokage-files "$HOME" & files_pid=$!
 qterminal & term_pid=$!
 command -v qalculate-qt >/dev/null && { qalculate-qt & calc_pid=$!; }
-settle 6
+# The pinned browser: on the laptop its duplicate icon flickered.
+browser=$(command -v chromium || command -v firefox-esr); [ -n "$browser" ] && { "$browser" about:blank >/dev/null 2>&1 & fox_pid=$!; }
+settle 12
 mark taskbar-running 2
+# 60 s with Files, terminal (pinned) and the calculator (not pinned) open.
+busy_apps apps
+mark taskbar-after-60s 1
 # Snap layouts: picker, then the terminal left half and Files right half.
 # Window lookups are bounded: Files may be served by the desktop process.
 activate() { timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool search --onlyvisible --class "$1" 2>/dev/null | tail -1 | xargs -r -I{} timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool windowactivate --sync {} 2>/dev/null; settle 1; }
@@ -126,7 +144,7 @@ for pid in "$files_pid" "$term_pid" "$notes_pid" "$live_pid"; do kill -0 "$pid" 
 timeout 30 kokage-azure "$other" --theme sakura >/dev/null 2>&1; settle 4
 mark theme-family-live 2
 timeout 30 kokage-azure "$(cat "$review/ui-theme")" --theme azure >/dev/null 2>&1 || timeout 30 kokage-azure "$(cat "$review/ui-theme")" >/dev/null 2>&1; settle 3
-kill "$notes_pid" "$live_pid" "$files_pid" "$term_pid" ${calc_pid:+"$calc_pid"} 2>/dev/null; settle 2
+kill "$notes_pid" "$live_pid" "$files_pid" "$term_pid" ${calc_pid:+"$calc_pid"} ${fox_pid:+"$fox_pid"} 2>/dev/null; settle 2
 # Kokage Capture: region overlay, editor, marks.
 if command -v kokage-capture >/dev/null; then
     kokage-capture --mode region & cap_pid=$!; settle 4
