@@ -39,6 +39,11 @@ class Failure(Exception):
         self.code = code
 
 
+def lock_error(process):
+    log = (process.stdout or "") + (process.stderr or "")
+    return any(fragment in log.lower() for fragment in ("could not get lock", "unable to acquire the dpkg", "is another process using it"))
+
+
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(path.parent, 0o755)
@@ -122,6 +127,8 @@ def action_refresh():
     ensure_idle()
     result = apt(["-o", "APT::Update::Error-Mode=any", "update"], timeout=140)
     if result.returncode:
+        if lock_error(result):
+            raise Failure("APT가 다른 업데이트를 처리 중입니다. 작업이 끝난 뒤 다시 확인하세요.", "BUSY")
         raise Failure("업데이트 서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.", "FAILED")
     set_state(checked_at=int(time.time()))
     return {"refreshed": True}
@@ -202,16 +209,19 @@ def job_install():
 
     download = apt(["-y", "-d", *DPKG_KEEP_CONFIG, "upgrade", "--with-new-pkgs"], progress=report)
     if download.returncode:
-        set_state(state="failed", error="업데이트를 내려받지 못했습니다. 시스템은 바뀌지 않았습니다.", progress=None)
+        message = ("APT가 다른 업데이트를 처리 중입니다. 완료 뒤 목록을 다시 확인하세요." if lock_error(download)
+                   else "업데이트를 내려받지 못했습니다. 네트워크와 저장소 서명을 확인하세요.")
+        set_state(state="failed", error=message, progress=None)
         add_history(label, "failed")
         return
     set_state(state="installing", progress={"percent": 0})
     install = apt(["-y", *DPKG_KEEP_CONFIG, "upgrade", "--with-new-pkgs"], progress=report)
     if install.returncode:
-        # Finish whatever dpkg already unpacked so the system stays consistent.
-        subprocess.run(["dpkg", "--configure", "-a"], env=APT_ENV, capture_output=True, timeout=1800)
+        # Native APT controls locks. A retry or repair must start from the actual package state.
+        message = ("다른 업데이트가 진행 중입니다. 완료 뒤 다시 확인하세요." if lock_error(install)
+                   else "설치가 중단됐습니다. APT 기록과 dpkg 상태를 확인한 뒤 복구하세요.")
         set_state(state="failed", progress=None,
-                  error="설치 도중 문제가 생겼습니다. 다시 '업데이트 확인' 후 설치하면 이어서 진행합니다.")
+                  error=message)
         add_history(label, "failed")
         return
     reboot = core.read_json(core.STATE, {}).get("reboot_required") or core.needs_reboot(names)
@@ -249,7 +259,6 @@ def job_rollback():
     result = apt(["-y", "--no-remove", "--no-download", "--allow-downgrades", "-o", "Dir::Etc::sourcelist=/dev/null",
                   "-o", "Dir::Etc::sourceparts=-", *DPKG_KEEP_CONFIG, "install", str(path)], progress=report)
     if result.returncode:
-        subprocess.run(["dpkg", "--configure", "-a"], env=APT_ENV, capture_output=True, timeout=1800)
         set_state(state="failed", progress=None, error="이전 버전으로 되돌리지 못했습니다.")
         add_history(manifest.get("label", "되돌리기"), "failed")
         return

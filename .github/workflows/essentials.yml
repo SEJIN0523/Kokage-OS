@@ -38,10 +38,15 @@ jobs:
       - name: Install isolated test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --yes --no-install-recommends nftables iproute2 clamav qt6-base-dev pkg-config
+          sudo apt-get install --yes --no-install-recommends nftables iproute2 clamav qt6-base-dev pkg-config fonts-noto-cjk
           mkdir -p artifacts/security
       - name: Exercise IPv4 and IPv6 policy in network namespaces
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci/security-firewall.sh | tee artifacts/security/firewall.log
+      - name: Verify signed Debian security-only APT transactions
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -e KOKAGE_SECURITY_TEST_CONTAINER=1 -v "$PWD:/src:ro" debian:13 \
+            bash /src/scripts/test-automatic-security.sh | tee artifacts/security/apt-security.log
       - name: Check ClamAV clean file and EICAR test signature
         if: ${{ !cancelled() }}
         run: |
@@ -240,6 +245,11 @@ jobs:
           assert required<=result['functional']['checks'].keys(), 'required workflow was silently skipped'
           assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
           PY
+      - name: Check booted kernel security evidence
+        if: ${{ !cancelled() && github.ref == 'refs/heads/feat/security-hardening-1.0' }}
+        run: |
+          grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/live
+          grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/installed
       - name: Copy key evidence into the job log (artifacts may be unreachable from review sessions)
         if: always()
         run: |

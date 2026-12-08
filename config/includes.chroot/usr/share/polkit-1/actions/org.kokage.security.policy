@@ -27,4 +27,12 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/security-firewall</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">refresh-signatures</annotate>
   </action>
+  <action id="org.kokage.security.app-profiles">
+    <description>Read loaded protection policy and selected application profile counts</description>
+    <message>Administrator authentication is required to read protected policy information</message>
+    <message xml:lang="ko">로드된 정책과 적용 상태를 확인하려면 관리자 인증이 필요합니다.</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/security-firewall</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">inspect-profiles</annotate>
+  </action>
 </policyconfig>

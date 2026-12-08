@@ -1,5 +1,9 @@
 # Development log
 
+## Security Hardening 1.0 (2026-12-08)
+
+검토 ISO를 보존하고 기존 v1 시스템 브랜치에서 분기했습니다. Debian 보안 업데이트는 기존 예약·잠금으로 처리하고, nftables는 Kokage의 전용 입력 테이블로 한정했습니다. 일회성 서명 업데이트와 일반 권한 검사를 UI Kit의 새 보안 페이지에 연결했습니다. 기존 온라인 복구는 서명된 색인에서 해시를 얻을 수 있는 Kokage 자체 패키지로 제한했습니다. 초반 두 소스 검사에서는 종전의 Debian 패키지 다운그레이드를 가정한 시험 데이터가 실패했고, 새 복구 정책을 검증하도록 수정했습니다. [구현·복구 안내](docs/SECURITY_HARDENING_KO.md)
+
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 
 `feat/v1-system`(85f9a59) 전체를 다시 읽고 Hiyori(e1d7be8)와 비교했다. 기준 단위 검사는 모두 PASS였지만 아래 결함은 검사가 지나가지 않는 경로에 있었다.

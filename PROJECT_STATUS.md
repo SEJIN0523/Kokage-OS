@@ -1,5 +1,9 @@
 # Project status
 
+## Security Hardening 1.0 통합 후보 (2026-12-08)
+
+`feat/security-hardening-1.0`의 보안 업데이트 정책, IPv4·IPv6 방화벽, 요청형 ClamAV·무결성 진단 및 Control Center 보안 페이지를 구현했습니다. 기존 v1.0.1 ISO를 로컬에 별도로 보존했습니다. Ubuntu 호스팅 러너에서 네트워크 namespace의 실제 IPv4·IPv6 연결과 기존 테이블 보존, 제한된 ClamAV 서명으로 정상 파일과 EICAR, Qt 라이트·다크 렌더링을 시험했습니다. 설치·부팅과 운영 정의 검증 결과는 [보안 강화 가이드](docs/SECURITY_HARDENING_KO.md)에 이어 기록합니다. [첫 기능 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47983425503)
+
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 
 전체 검토에서 찾은 결함(업데이트 설치 · 되돌리기 요청이 스스로 막힘, 큰 업데이트 교착, Wi-Fi 실패 프로필, 공유 ESP의 Hiyori, 충전 보호 재적용)을 고치고 `feat/gui-v1-final` 마지막 커밋 5개를 합쳤다. [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601): 빌드 PASS, BIOS 1× 전체 PASS, UEFI 2× 파일 시험만 FAIL(재실행 47962059617에서도 파일 시험 FAIL, 나머지 PASS). ISO SHA-256 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`. 실기기 NOT TESTED. 상세: `docs/V1_SYSTEM_PROGRESS.md`.

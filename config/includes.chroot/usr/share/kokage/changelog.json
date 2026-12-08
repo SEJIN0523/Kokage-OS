@@ -1,5 +1,5 @@
 [
-  {"version": "1.0.1+security1", "date": "2026-12-08",
+  {"version": "1.0.1+security2", "date": "2026-12-08",
    "items": ["Debian 보안 업데이트 전용 정책 · 자동 재부팅 금지",
              "IPv4·IPv6 기본 입력 방화벽 및 포트 규칙",
              "Control Center 보안 페이지 · 요청형 ClamAV 검사와 무결성 진단"]},

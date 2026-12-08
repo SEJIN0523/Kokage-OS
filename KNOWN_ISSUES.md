@@ -1,5 +1,12 @@
 # Known issues
 
+## Security Hardening 1.0
+
+- v1.0.1 기준 ISO의 UEFI 2× 파일 충돌 회귀는 별도 기존 이슈입니다. 새 보안 단계의 결과는 기존 실패 기록과 구분합니다.
+- 물리 네트워크·VPN과 Secure Boot, 실제 배터리·절전에서 작업 예약, 운영 ClamAV 정의 다운로드·엔진 지원 기간 및 전체 데이터베이스의 부하를 실기기에서 확인해야 합니다.
+- AppArmor 정책이 로드돼 있어도 프로세스의 실제 적용 상태는 별도로 확인합니다. 미적용·`complain`·미검증을 적용으로 표시하지 않습니다.
+- 설치 파일 무결성 검사는 dpkg의 검증 정보와 파일 상태에 한정됩니다. 정상 설정 변경도 차이로 보고될 수 있습니다. [보안 안내](docs/SECURITY_HARDENING_KO.md)
+
 ## v1 검토 후 남은 항목 (2026-12-08)
 
 - 최종 ISO eeef330은 업데이트 설치 · 되돌리기 결함이 있는 상태다. 실기기 SSD 설치 전에 `fix/v1-review`로 ISO를 다시 빌드하고 BIOS/UEFI 설치 회귀를 돌린다. 이미 eeef330으로 설치했다면 터미널에서 `sudo apt update && sudo apt upgrade`로 고친 `kokage-desktop`을 받는다(새 버전 게시 후).

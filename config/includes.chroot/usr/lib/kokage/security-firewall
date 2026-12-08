@@ -77,7 +77,7 @@ def staged(path, payload, mode):
 
 def change(argv):
     action = argv[0] if argv else ""
-    if action in ("boot", "reset", "refresh-signatures") and len(argv) == 1:
+    if action in ("boot", "reset", "refresh-signatures", "inspect-profiles") and len(argv) == 1:
         return action, None
     if (action == "edit" and len(argv) == 4 and argv[1] in ("tcp", "udp")
             and re.fullmatch(r"[0-9]{1,5}", argv[2]) and argv[3] in ("allow", "block", "remove")):
@@ -97,13 +97,43 @@ def apply_command(argv):
         subprocess.run(["/usr/bin/systemctl", "start", "--no-block", "kokage-signatures.service"],
                        env=ENV, check=True, stdout=subprocess.DEVNULL, timeout=12)
         return
+    if action == "inspect-profiles":
+        profile_path = Path("/sys/kernel/security/apparmor/profiles")
+        profiles = profile_path.read_text().splitlines()
+        applications = {"firefox-esr": {"enforce": 0, "complain": 0, "unconfined": 0, "unknown": 0},
+                        "kokage-store": {"enforce": 0, "complain": 0, "unconfined": 0, "unknown": 0}}
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdecimal():
+                continue
+            try:
+                app = Path(os.readlink(entry / "exe")).name
+                if app not in applications:
+                    continue
+                try:
+                    label = (entry / "attr/apparmor/current").read_text().strip()
+                except OSError:
+                    label = ""
+                mode = next((mode for mode in ("enforce", "complain") if label.endswith(f" ({mode})")),
+                            "unconfined" if label == "unconfined" else "unknown")
+                applications[app][mode] += 1
+            except OSError:
+                continue
+        print(json.dumps({"profiles": {mode: sum(p.endswith(f" ({mode})") for p in profiles)
+                                       for mode in ("enforce", "complain")}, "applications": applications}))
+        return
     ensure_directory(STATE, 0o700)
     ensure_directory(PUBLIC, 0o755)
     config = STATE / "ports.json"
     status = PUBLIC / "ports.json"
     with (STATE / "lock").open("a", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        old = validate(json.loads(config.read_text(encoding="utf-8"))) if config.exists() else []
+        try:
+            old = validate(json.loads(config.read_text(encoding="utf-8"))) if config.exists() else []
+        except ValueError:
+            if action not in ("boot", "reset"):
+                raise
+            print("저장된 포트 규칙을 읽지 못해 기본값을 적용합니다.", file=sys.stderr)
+            old = []
         rows = old
         if action == "reset":
             rows = []

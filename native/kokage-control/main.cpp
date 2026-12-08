@@ -1063,7 +1063,7 @@ class Control final : public QMainWindow {
                 QTimer::singleShot(1500, this, [this] { if (pages->currentIndex() == ids.indexOf("updates")) refreshBackend("updates"); });
             }
             if (state == "failed")
-                card->body()->addWidget(new InfoBar(Tone::Danger, QStringLiteral("업데이트하지 못했습니다 — 시스템은 바뀌지 않았습니다"), k["error"].toString()));
+                card->body()->addWidget(new InfoBar(Tone::Danger, QStringLiteral("업데이트 결과를 확인하세요"), k["error"].toString()));
             if (k["reboot_required"].toBool()) {
                 auto *info = new InfoBar(Tone::Warning, QStringLiteral("다시 시작하면 업데이트가 적용됩니다"), QStringLiteral("열린 문서를 저장한 뒤 다시 시작하세요."));
                 connect(info->addAction(QStringLiteral("다시 시작")), &QPushButton::clicked, this, [this] {

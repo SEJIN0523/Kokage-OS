@@ -1,5 +1,9 @@
 # Benchmarks
 
+## Security Hardening 1.0 시험 비용
+
+v1.0.1 검토 ISO의 로컬 사본은 1,788,149,760 bytes입니다. Ubuntu 24.04 호스팅 러너에서 EICAR 전용 한 항목을 넣은 ClamAV 시험용 정의로 정상 파일과 EICAR를 각각 검사했습니다. `/usr/bin/time -v`의 최대 RSS는 22,424 KiB와 22,428 KiB였고 종료 코드는 0과 1입니다. 운영 전체 정의의 메모리 비용은 이 측정에 포함되지 않습니다. [격리 시험 47983425503](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47983425503)
+
 ## 최종 GUI 개편 (`feat/gui-v1-final`) 대 개인용 RC `6c2d9b5` — 같은 실행 47868634555
 
 GitHub 표준 Ubuntu 러너, KVM 2 vCPU, 4 GiB, VirtIO VGA 1920×1200, 라이트 100%. 두 ISO 모두 같은 장면 스크립트로 데스크톱 진입 뒤 20초 안정화 + 30초 표본, 이어 Control Center를 연다. 각 단일 표본.

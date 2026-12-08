@@ -89,6 +89,20 @@ if [ -x /usr/bin/kokage-security ]; then
     if systemctl is-active --quiet clamav-freshclam.service; then security_fail="$security_fail freshclam-daemon"; fi
     if systemctl is-active --quiet clamav-daemon.service; then security_fail="$security_fail clamd"; fi
     if ! aa-status --enabled; then security_fail="$security_fail apparmor"; fi
+    if [ "$mode" = installed ]; then
+        aa_fixture="$dir/apparmor-test-profile"
+        printf 'profile kokage-ci-test flags=(attach_disconnected) {\n  file,\n  deny /run/kokage-ci/apparmor-denied r,\n}\n' > "$aa_fixture"
+        printf 'ci-fixture\n' > "$dir/apparmor-denied"
+        if apparmor_parser -a "$aa_fixture"; then
+            if ! aa-exec -p kokage-ci-test -- /usr/bin/true; then security_fail="$security_fail apparmor-exec"; fi
+            if aa-exec -p kokage-ci-test -- /usr/bin/cat "$dir/apparmor-denied" >/dev/null 2>&1; then
+                security_fail="$security_fail apparmor-deny"
+            fi
+            apparmor_parser -R "$aa_fixture" || security_fail="$security_fail apparmor-cleanup"
+        else
+            security_fail="$security_fail apparmor-load"
+        fi
+    fi
     if [ -z "$security_fail" ]; then echo KOKAGE_SECURITY_BOOT_PASS > /dev/ttyS0
     else printf 'KOKAGE_SECURITY_BOOT_FAIL%s\n' "$security_fail" > /dev/ttyS0; fi
 fi

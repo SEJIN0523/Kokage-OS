@@ -34,6 +34,8 @@ class SecurityPage final : public QWidget {
     int scanned = -1;
     int detected = -1;
     int scanErrors = 0;
+    int processed = 0;
+    int reportedSkipped = 0;
 
     static QLabel *label(Card *card, const QString &value = QStringLiteral("미검증")) {
         auto *line = KokageUi::note(value);
@@ -47,6 +49,7 @@ class SecurityPage final : public QWidget {
         auto *item = new Button(title, Button::Variant::Secondary);
         controls.push_back(item);
         row->addWidget(item);
+        row->addStretch();
         connect(item, &QPushButton::clicked, this, action);
         item->setEnabled(!sandbox);
     }
@@ -79,7 +82,7 @@ class SecurityPage final : public QWidget {
         if (task == "scan") {
             scanStale = scanLimit = false;
             scanned = detected = -1;
-            scanErrors = 0;
+            scanErrors = processed = reportedSkipped = 0;
             scanNotes.clear();
             details->clear();
             clock.start();
@@ -111,8 +114,11 @@ class SecurityPage final : public QWidget {
             if (match.captured(1) == "Total errors") scanErrors = value;
         }
         scanStale |= line == "KOKAGE_STALE_DATABASE";
-        scanLimit |= line.contains("Heuristics.Limits.Exceeded") || line.contains("excluded", Qt::CaseInsensitive);
-        if (line.endsWith(" FOUND") || line.endsWith(" ERROR") || line.startsWith("ERROR:") || line.startsWith("WARNING:")) {
+        const bool skip = line.contains("excluded", Qt::CaseInsensitive) || line.endsWith("Skipped");
+        reportedSkipped += skip;
+        scanLimit |= line.contains("Heuristics.Limits.Exceeded") || skip;
+        processed += line.endsWith(": OK") || line.endsWith(" FOUND") || line.endsWith(" ERROR");
+        if (skip || line.endsWith(" FOUND") || line.endsWith(" ERROR") || line.startsWith("ERROR:") || line.startsWith("WARNING:")) {
             if (scanNotes.size() == 40) scanNotes.removeFirst();
             scanNotes << line.left(500);
         }
@@ -189,16 +195,32 @@ class SecurityPage final : public QWidget {
         if (completed == "status") {
             if (code == 0 && exit == QProcess::NormalExit) render(QJsonDocument::fromJson(pending).object());
             else summary->setText(QStringLiteral("미검증 · 보안 상태를 조회할 수 없습니다."));
+        } else if (completed == "profiles" && code == 0 && exit == QProcess::NormalExit) {
+            const auto data = QJsonDocument::fromJson(pending).object();
+            const auto modes = data["profiles"].toObject();
+            const auto apps = data["applications"].toObject();
+            QStringList text{QStringLiteral("로드된 정책 · enforce %1 · complain %2").arg(count(modes["enforce"]), count(modes["complain"]))};
+            for (const auto &name : {"firefox-esr", "kokage-store"}) {
+                const auto known = apps[name].toObject();
+                if (known.isEmpty()) continue;
+                const auto total = known["enforce"].toInt() + known["complain"].toInt() + known["unconfined"].toInt() + known["unknown"].toInt();
+                text << (total ? QStringLiteral("%1 · 적용 %2 · complain %3 · 미적용 %4 · 미확인 %5")
+                                      .arg(QString::fromLatin1(name), count(known["enforce"]), count(known["complain"]),
+                                           count(known["unconfined"]), count(known["unknown"]))
+                               : QStringLiteral("%1 · 실행 중인 프로세스 미확인").arg(QString::fromLatin1(name)));
+            }
+            protection->setText(text.join('\n'));
+            activity->setText(QStringLiteral("애플리케이션 보호 상태 조회 완료"));
         } else if (completed == "scan") {
             if (!pending.isEmpty()) parseScan(QString::fromUtf8(pending));
             const bool failed = exit != QProcess::NormalExit || code > 1 || scanErrors > 0 || scanned < 0;
             const auto result = cancelled ? QStringLiteral("취소됨 · 일부 파일 미검사") : failed ? QStringLiteral("오류 · 검사가 완료되지 않았습니다")
                 : code == 1 ? QStringLiteral("주의 · 탐지 또는 검사 한계 신호")
-                : scanLimit || scanStale ? QStringLiteral("주의 · 정의 또는 검사 범위에 제한이 있습니다")
+                : scanLimit || scanStale || scanned == 0 ? QStringLiteral("주의 · 정의 또는 검사 범위에 제한이 있습니다")
                 : QStringLiteral("검사 완료 · 보고된 탐지 없음");
-            activity->setText(QStringLiteral("%1\n경과 %2초 · 검사 파일 %3 · 탐지/제한 신호 %4 · 오류 %5")
+            activity->setText(QStringLiteral("%1\n경과 %2초 · 검사 파일 %3 · 탐지/제한 신호 %4 · 오류 %5 · 보고된 제외 %6")
                 .arg(result).arg(clock.elapsed() / 1000).arg(scanned < 0 ? QStringLiteral("미확인") : QString::number(scanned),
-                    detected < 0 ? QStringLiteral("미확인") : QString::number(detected)).arg(scanErrors));
+                    detected < 0 ? QStringLiteral("미확인") : QString::number(detected)).arg(scanErrors).arg(reportedSkipped));
             if (failed && scanNotes.isEmpty() && !pending.trimmed().isEmpty()) scanNotes << QString::fromUtf8(pending).left(500);
             details->setPlainText(scanNotes.join('\n'));
         } else if (completed == "diagnose" && code == 0 && exit == QProcess::NormalExit) {
@@ -249,7 +271,11 @@ public:
             if (QMessageBox::question(this, QStringLiteral("기본 방화벽 복원"), QStringLiteral("Kokage의 사용자 포트 예외를 모두 지울까요?")) == QMessageBox::Yes)
                 privileged({"reset"});
         });
-        protection = label(add(QStringLiteral("애플리케이션 보호")));
+        auto *appProtection = add(QStringLiteral("애플리케이션 보호"));
+        protection = label(appProtection);
+        button(actions(appProtection), QStringLiteral("로드된 정책과 프로그램 적용 상태 확인"), [this] {
+            start("profiles", "/usr/bin/pkexec", {"/usr/lib/kokage/security-firewall", "inspect-profiles"}, 120000);
+        });
         auto *scanner = add(QStringLiteral("수동 악성코드 검사"));
         database = label(scanner);
         label(scanner, QStringLiteral("검사는 일반 사용자 권한으로 실행합니다. 심볼릭 링크, 다른 마운트 및 읽을 수 없는 파일은 검사 범위에서 빠질 수 있습니다. 엔진의 용량·깊이 제한이 있으며, 검사 결과가 악성코드 부재를 보장하지 않습니다."));
@@ -282,7 +308,7 @@ public:
         connect(&deadline, &QTimer::timeout, this, [this] { timedOut = true; process.kill(); });
         elapsed.setInterval(1000);
         connect(&elapsed, &QTimer::timeout, this, [this] {
-            activity->setText(QStringLiteral("검사 중 · %1초").arg(clock.elapsed() / 1000));
+            activity->setText(QStringLiteral("검사 중 · %1초 · 엔진 처리 보고 %2개").arg(clock.elapsed() / 1000).arg(processed));
         });
     }
 
