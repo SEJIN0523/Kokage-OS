@@ -93,6 +93,15 @@ Hiyori의 이미지 업데이트를 옮기지 않고 Debian · APT 구조 그대
 
 설치본만 Kokage 저장소를 켠다(설치 마무리 단계 `installer_apt.add_kokage_repo`). 빌드 중과 Live 세션은 쓰지 않는다. 새 버전 내보내기: `docs/RELEASE_KO.md`.
 
+## 검토 수정 ISO (2026-12-08, `fix/v1-review` 64f1f09, kokage-desktop 1.0.1)
+
+| 실행 | 내용 | 결과 |
+|---|---|---|
+| [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601) | 소스 검사(shellcheck 포함) · 전체 빌드(native 포함) · 설치 회귀 | 소스 · 빌드 PASS. **BIOS 다크 1× 전체 PASS**. UEFI 라이트 2×: 설치 · 부팅 · 로그인 · 오인증 거부 · 자동 잠금 · 절전 복귀 · 종료 · 설정 장면 · v1 시스템 점검(설치본 1.0.1) PASS, 파일 시험 1항목 FAIL(충돌 대화상자 Esc 뒤 덮어쓰기됨 — 포커스 흔들림) |
+| [47962059617](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47962059617) | 같은 ISO, UEFI만 | 설치 · 부팅 · 인증 · 잠금 · 절전 · 종료 · v1 점검 PASS. 파일 시험이 큰 폴더 단계에서 FAIL → 기능 묶음 시간 초과, 그 뒤 설정 장면도 FAIL |
+
+ISO 아티팩트 `kokage-iso-64f1f09…`(7일 보관). 판정: BIOS 전체 PASS, UEFI 2×는 파일 시험만 두 번 연속 다른 지점에서 실패(이전 브랜치에서도 4번 중 3번 같은 계열 흔들림). 파일 관리자 코드는 이번에 바뀌지 않았다. 원인 미확정 — 실기기 Live USB에서 파일 복사 · 이름 바꾸기 · 충돌 대화상자 취소 · 큰 폴더를 손으로 확인한다. 같은 원인 없이 회귀를 더 반복하지 않는다.
+
 ## 다음 작업
 
 0. `fix/v1-review` 검토 수정(DEVELOPMENT_LOG 첫 절)을 반영해 ISO 재빌드 · BIOS/UEFI 설치 회귀 · 실제 Polkit 경로로 업데이트 설치 확인 → 그 ISO로 실기기 설치

@@ -1,5 +1,9 @@
 # Project status
 
+## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
+
+전체 검토에서 찾은 결함(업데이트 설치 · 되돌리기 요청이 스스로 막힘, 큰 업데이트 교착, Wi-Fi 실패 프로필, 공유 ESP의 Hiyori, 충전 보호 재적용)을 고치고 `feat/gui-v1-final` 마지막 커밋 5개를 합쳤다. [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601): 빌드 PASS, BIOS 1× 전체 PASS, UEFI 2× 파일 시험만 FAIL(재실행 47962059617에서도 파일 시험 FAIL, 나머지 PASS). 실기기 NOT TESTED. 상세: `docs/V1_SYSTEM_PROGRESS.md`.
+
 ## v1.0 최종 설치용 ISO (2026-12-08, `feat/v1-system` eeef330)
 
 SHA-256 `ff0dfa5c096eaeed70b6e36aba682f8a2a9a58678e7c248b358f6a310aa6c7ea`. BIOS 1× · UEFI 2× 설치 회귀 전체 PASS(47937430050). 서명된 Kokage APT 저장소(GitHub Pages)에 `kokage-desktop 1.0.0` 게시, 실제 버전 간 업데이트 · 되돌리기 PASS(47936953595). 실기기 NOT TESTED, main 병합은 실기기 검증 뒤.
