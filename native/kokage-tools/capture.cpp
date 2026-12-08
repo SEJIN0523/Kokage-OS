@@ -7,7 +7,8 @@
 //   kokage-capture --sample FILE   use FILE instead of the screen; nothing is
 //                                  written to disk (review/sample mode)
 //
-// Every capture is copied to the clipboard and saved as PNG in
+// By default every capture is copied to the clipboard and saved as PNG in
+// (both switchable from the settings button, stored in ~/.config/kokage/capture.conf)
 // ~/사진/스크린샷 (XDG pictures directory). Edits update both.
 #include "kit.h"
 #include "x11.h"
@@ -23,7 +24,9 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
 #include <QMimeData>
+#include <QSettings>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -76,6 +79,16 @@ QList<Shot> grabScreens() {
         if (sandboxed()) break;
     }
     return shots;
+}
+
+// ~/.config/kokage/capture.conf: [General] autoCopy, autoSave (both on by default).
+bool option(const char *key) {
+    QSettings settings(QStringLiteral("kokage"), QStringLiteral("capture"));
+    return settings.value(QLatin1String(key), true).toBool();
+}
+void setOption(const char *key, bool on) {
+    QSettings settings(QStringLiteral("kokage"), QStringLiteral("capture"));
+    settings.setValue(QLatin1String(key), on);
 }
 
 QString saveDirectory() {
@@ -449,9 +462,22 @@ public:
         copy_ = new Button(QStringLiteral("복사"), Button::Variant::Secondary, QStringLiteral("copy"));
         saveAs_ = new Button(QStringLiteral("다른 이름으로 저장"), Button::Variant::Secondary, QStringLiteral("download"));
         folder_ = new IconButton(QStringLiteral("folder"), QStringLiteral("스크린샷 폴더 열기"), toolbar, 36);
+        auto *options = new IconButton(QStringLiteral("gear"), QStringLiteral("캡처 설정"), toolbar, 36);
+        auto *menu = new QMenu(options);
+        auto *autoCopy = menu->addAction(QStringLiteral("캡처하면 클립보드에 복사"));
+        auto *autoSave = menu->addAction(QStringLiteral("캡처하면 파일로 저장 (사진/스크린샷)"));
+        for (auto [action, key] : {std::pair{autoCopy, "autoCopy"}, std::pair{autoSave, "autoSave"}}) {
+            action->setCheckable(true);
+            action->setChecked(option(key));
+            QObject::connect(action, &QAction::toggled, this, [key](bool on) { setOption(key, on); });
+        }
+        QObject::connect(options, &QToolButton::clicked, this, [options, menu] {
+            menu->popup(options->mapToGlobal(QPoint(0, options->height())));
+        });
         row->addWidget(copy_);
         row->addWidget(saveAs_);
         row->addWidget(folder_);
+        row->addWidget(options);
         outer->addWidget(toolbar);
         canvas_ = new Canvas;
         outer->addWidget(canvas_, 1);
@@ -475,7 +501,11 @@ public:
             QDir().mkpath(saveDirectory());
             QDesktopServices::openUrl(QUrl::fromLocalFile(saveDirectory()));
         });
-        canvas_->onChanged = [this] { refreshActions(); copy(); save_.start(); };
+        canvas_->onChanged = [this] {
+            refreshActions();
+            if (option("autoCopy")) copy();
+            if (option("autoSave") && !file_.isEmpty()) save_.start();
+        };
         refreshActions();
         resize(960, 680);
     }
@@ -516,8 +546,11 @@ public:
         canvas_->setImage(image);
         for (auto *button : toolButtons_) { button->setEnabled(true); button->setChecked(false); }
         file_.clear();
-        copy();
-        store(true);
+        const bool copied = option("autoCopy");
+        if (copied) copy();
+        if (option("autoSave")) store(true);
+        else report(copied ? QStringLiteral("클립보드에 복사했습니다") : QStringLiteral("캡처했습니다"),
+                    QStringLiteral("자동 저장이 꺼져 있습니다 — 다른 이름으로 저장을 이용하세요."), Tone::Accent);
         refreshActions();
         showNormal();
         raise();
@@ -593,7 +626,9 @@ private:
         }
         if (canvas_->image().save(file_, "PNG")) {
             const QString shown = QDir::home().relativeFilePath(file_);
-            report(first ? QStringLiteral("클립보드에 복사하고 저장했습니다") : QStringLiteral("편집 내용을 저장하고 복사했습니다"),
+            const bool copied = option("autoCopy");
+            report(first ? (copied ? QStringLiteral("클립보드에 복사하고 저장했습니다") : QStringLiteral("저장했습니다"))
+                         : (copied ? QStringLiteral("편집 내용을 저장하고 복사했습니다") : QStringLiteral("편집 내용을 저장했습니다")),
                    QStringLiteral("~/") + shown);
         } else {
             report(QStringLiteral("파일로 저장하지 못했습니다"), QStringLiteral("클립보드에는 복사되어 있습니다. 다른 이름으로 저장을 이용하세요."), Tone::Warning);
