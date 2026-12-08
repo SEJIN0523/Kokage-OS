@@ -486,8 +486,9 @@ def test_review_fixes():
                 check(error.code == "BUSY", "second install → BUSY")
             update_core.STATE.write_text(json.dumps({"state": "idle", "updated": time.time()}))
             update_core.ROLLBACK.mkdir(parents=True, exist_ok=True)
-            (update_core.ROLLBACK / "a_1_all.deb").write_text("x")
-            update_core.MANIFEST.write_text(json.dumps({"label": "x", "packages": [{"name": "a", "deb": "a_1_all.deb"}]}))
+            (update_core.ROLLBACK / "kokage-desktop_1.0_amd64.deb").write_text("x")
+            update_core.MANIFEST.write_text(json.dumps({"label": "x", "packages": [{"name": "kokage-desktop",
+                "deb": "kokage-desktop_1.0_amd64.deb", "sha256": "a" * 64}]}))
             started.clear()
             check(helper.action_rollback() == {"started": True} and started[-1][-1] == "run-rollback", "rollback request starts")
         finally:
