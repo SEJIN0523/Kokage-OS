@@ -1618,7 +1618,7 @@ class Control final : public QMainWindow {
         workArea = text({});
         // One recommendation for this screen, from its pixel width (15-16" laptops).
         const int pixelWidth = primary ? qRound(primary->geometry().width() * primary->devicePixelRatio()) : 1920;
-        auto *advice = text(pixelWidth >= 2560 ? QStringLiteral("이 화면은 200% (작업 공간을 넓히려면 175%)")
+        auto *advice = text(pixelWidth >= 2560 ? QStringLiteral("이 화면은 175% (글자를 더 키우려면 200%)")
                           : pixelWidth >= 1920 ? QStringLiteral("이 화면은 150%") : QStringLiteral("이 화면은 100%"));
         for (auto *label : {workLabel, adviceLabel, workArea, advice}) label->setWordWrap(false);
         facts->addWidget(workLabel, 0, 0);
