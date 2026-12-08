@@ -38,7 +38,7 @@ jobs:
           mkdir -p "$stub"
           for command in kokage-azure kokage-profile udisksctl nm-connection-editor blueman-manager lxqt-config-monitor \
               lxqt-config-brightness pavucontrol-qt lxqt-config-input fcitx5-config-qt lxqt-config-appearance \
-              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files kokage-capture firefox-esr mpv systemctl apt passwd; do
+              lxqt-config-powermanagement synaptic-pkexec qterminal kokage-files kokage-capture chromium mpv systemctl apt passwd; do
             printf '#!/bin/sh\necho "$0 $*" >> %s/EXECUTED\n' "$stub" > "$stub/$command"
             chmod +x "$stub/$command"
           done

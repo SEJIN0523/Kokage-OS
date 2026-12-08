@@ -73,7 +73,7 @@ def family_colors(family, variant):
     return entry['variants'][variant]['colors']
 
 
-PINNED_DEFAULT = ('kokage-files', 'firefox-esr', 'qterminal', 'kokage-notes', 'kokage-control')
+PINNED_DEFAULT = ('kokage-files', 'chromium', 'qterminal', 'kokage-notes', 'kokage-control')
 FAVORITE_EXTRA = ('kokage-capture', 'qalculate-qt', 'kokage-diagnostics', 'lximage-qt', 'qpdfview')
 
 
@@ -112,6 +112,9 @@ def pinned_launchers(path):
     found = []
     for index in range(1, count + 1):
         value = panel.get('quicklaunch', f'apps\\{index}\\desktop', fallback='')
+        # 1.0.2 replaced Firefox ESR with Chromium: keep the browser slot.
+        if value.endswith('/firefox-esr.desktop') and Path('/usr/share/applications/chromium.desktop').exists():
+            value = '/usr/share/applications/chromium.desktop'
         if value and Path(value).exists() and value not in found:
             found.append(value)
     return found

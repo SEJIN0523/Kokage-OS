@@ -5,12 +5,12 @@ kwrite
 lximage-qt
 qpdfview
 lxqt-archiver
-firefox-esr
+chromium
 # Explicit Korean UI; APT recommends remain disabled.
 lximage-qt-l10n
 qpdfview-translations
 lxqt-archiver-l10n
-firefox-esr-l10n-ko
+chromium-l10n
 
 # Qt 6 tools reuse the installed runtime. No browser duplication or indexer.
 qalculate-qt

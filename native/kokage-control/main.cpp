@@ -1663,7 +1663,7 @@ class Control final : public QMainWindow {
         const QList<QStringList> apps = {{"파일", "kokage-files", "folder"}, {"문서 · KWrite", "kokage-notes", "file"},
                                          {"사진 · LXImage-Qt", "lximage-qt", "image"}, {"PDF · qpdfview", "qpdfview", "file"},
                                          {"압축 · LXQt Archiver", "lxqt-archiver", "package"}, {"터미널 · QTerminal", "qterminal", "terminal"},
-                                         {"웹 · Firefox ESR", "firefox-esr", "globe"}, {"계산기 · Qalculate!", "qalculate-qt", "grid"},
+                                         {"웹 · Chromium", "chromium", "globe"}, {"계산기 · Qalculate!", "qalculate-qt", "grid"},
                                          {"화면 캡처 · Kokage 캡처", "kokage-capture", "camera"}, {"동영상 · mpv", "mpv", "video"}};
         for (const auto &app : apps) {
             const QStringList args = app[1] == "mpv" ? QStringList{"--player-operation-mode=pseudo-gui"}
