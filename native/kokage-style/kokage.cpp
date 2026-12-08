@@ -178,8 +178,9 @@ public:
         // An empty quick launch shows "Drop application icons here" as two lines
         // in the bar; the start menu's pin action replaces it, so keep it out of sight.
         if (w->objectName() == QLatin1String("QuickLaunchPlaceHolder")) {
+            // Keep a slim, empty drop zone: dragging an app here pins it.
             if (auto *label = qobject_cast<QLabel *>(w)) label->clear();
-            w->setMaximumSize(0, 0);
+            w->setMaximumWidth(24);
         }
         // polish(QApplication *) is not called for every way a style is set.
         if (!nativeWidgets) KokageLiveTheme::Watcher::install();
