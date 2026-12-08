@@ -104,6 +104,10 @@ ISO 아티팩트 `kokage-iso-64f1f09…`(2026-12-15 10:03 KST 만료), SHA-256 `
 
 저장소 게시: [47965915936](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47965915936) — 1.0.1 → 1.0.2 가상 업데이트 · 되돌리기 검증 후 `kokage-desktop 1.0.1` 서명 게시, 실제 주소에서 Candidate 1.0.1 확인(PASS). 이후 수정은 `feat/v1-system`에서 1.0.2부터 `docs/RELEASE_KO.md` 순서로 내보낸다.
 
+## 1.0.2 빌드 · 설치 회귀 (2026-12-08, f077ed9, [48071259218](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48071259218))
+
+빌드(native Control Center · systemd-zram-generator 포함) PASS. **BIOS 다크 1× 전체 PASS**(설치 · 인증 · 잠금 · 절전 · 13개 기능 · v1 점검). UEFI 라이트 2×: 설치 · 부팅 · 로그인 · 오인증 거부 · 잠금 해제 · v1 점검 PASS, 기능 묶음이 파일 시험(큰 폴더 이후)에서 멈춰 300초 안에 끝나지 않았고, 남은 파일 창 때문에 설정 장면 · 자동 잠금 · VM 깨우기 · 종료가 뒤따라 FAIL. 64f1f09 재실행(47962059617)과 같은 화면 상태다. 64f1f09 이후 UEFI 2× 파일 시험은 3번 모두 실패, eeef330은 1번 통과 — 원인 미확정(가상 펌웨어 · 2× 느린 러너의 시간 기준 또는 GUI 병합 영향). 실기기 파일 작업은 사용자가 Live와 설치본에서 확인함. VM 메모리 분해(`memory_diag`): THP 기본 `always`, BIOS 사용 601.8 / PSS 471.5 MiB(익명 242.6, 그중 THP 118), 워터마크 117 · 드라이버 직접 60 MiB.
+
 ## 다음 작업
 
 0. `fix/v1-review` 검토 수정(DEVELOPMENT_LOG 첫 절)을 반영해 ISO 재빌드 · BIOS/UEFI 설치 회귀 · 실제 Polkit 경로로 업데이트 설치 확인 → 그 ISO로 실기기 설치
