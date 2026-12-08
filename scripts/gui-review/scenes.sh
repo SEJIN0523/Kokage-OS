@@ -121,6 +121,11 @@ mark taskbar-running 2
 # 60 s with Files, terminal (pinned) and the calculator (not pinned) open.
 busy_apps apps
 mark taskbar-after-60s 1
+# Firefox default prefs actually installed / used (title bar in tabs).
+grep -rHs 'inTitlebar\|bookmarks.visibility' /etc/firefox-esr /usr/lib/firefox-esr/defaults/pref | sed 's/^/KOKAGE_LOG ffpref /'
+grep -hs 'inTitlebar\|bookmarks.visibility' "$HOME"/.mozilla/firefox/*/prefs.js | sed 's/^/KOKAGE_LOG ffprofile /'
+ls -la /usr/lib/firefox-esr/defaults/pref 2>&1 | sed 's/^/KOKAGE_LOG ffdir /'
+pgrep -a kokage-desktop | sed 's/^/KOKAGE_LOG clock /'
 # Snap layouts: picker, then the terminal left half and Files right half.
 # Window lookups are bounded: Files may be served by the desktop process.
 activate() { timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool search --onlyvisible --class "$1" 2>/dev/null | tail -1 | xargs -r -I{} timeout 5 env LD_LIBRARY_PATH=/opt/kokage-review/tools /opt/kokage-review/tools/xdotool windowactivate --sync {} 2>/dev/null; settle 1; }

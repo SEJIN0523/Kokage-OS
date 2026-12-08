@@ -8,7 +8,7 @@ compiler=(-O2 -std=c++17 -fPIC -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wal
 g++ "${compiler[@]}" "${flags[@]}" -c ../kokage-ui/widgets.cpp -o kokage-widgets.o
 g++ "${compiler[@]}" "${flags[@]}" -c ../kokage-ui/kit.cpp -o kokage-kit.o
 ar rcs libkokage-ui.a kokage-widgets.o kokage-kit.o
-for tool in capture snap; do
+for tool in capture snap clock; do
     # -fPIC (not -fPIE): Qt built with reduce-relocations needs PIC code for its
     # meta-objects; -pie still gives a position-independent executable.
     g++ "${compiler[@]}" -pie -Wl,-z,relro,-z,now "${flags[@]}" -I../kokage-ui "$tool.cpp" libkokage-ui.a -o "kokage-$tool" "${libs[@]}"

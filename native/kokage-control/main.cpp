@@ -1752,6 +1752,26 @@ class Control final : public QMainWindow {
             bar->body()->addWidget(note(QStringLiteral("크기 · 위치 · 자동 숨김 · 아이콘 크기와 간격의 직접 조절은 아직 연결되지 않았습니다. 지금은 작업 표시줄을 오른쪽 클릭 → ‘패널 설정’에서 바꿀 수 있습니다.")));
             page->content()->addWidget(bar);
         }
+        {
+            // Desktop clock (kokage-desktop-clock): on unless the off marker exists.
+            auto *desk = new Card(QStringLiteral("바탕화면"), QStringLiteral("왼쪽 아래 시계와 배터리 요약"));
+            const QString marker = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kokage/desktop-clock-off");
+            auto *toggle = new Switch;
+            toggle->setChecked(!QFile::exists(marker));
+            connect(toggle, &QAbstractButton::clicked, toggle, [marker](bool on) {
+                if (on) {
+                    QFile::remove(marker);
+                    QProcess::startDetached(QStringLiteral("kokage-desktop-clock"), {});
+                } else {
+                    QDir().mkpath(QFileInfo(marker).path());
+                    QFile file(marker);
+                    if (file.open(QIODevice::WriteOnly)) file.close();
+                    QProcess::execute(QStringLiteral("pkill"), {QStringLiteral("-x"), QStringLiteral("kokage-desktop-")});
+                }
+            });
+            desk->addRow(new SettingRow(QStringLiteral("시계 표시"), QStringLiteral("1분에 한 번만 깨어나 시각과 배터리를 바꿉니다."), toggle));
+            page->content()->addWidget(desk);
+        }
         page->content()->addWidget(note(QStringLiteral("색 모드는 열린 Kokage·LXQt 앱에 바로 적용됩니다. Firefox 같은 GTK 앱과 QTerminal의 글자 색은 다시 열면 바뀝니다. OLED의 전력 효과는 실제 노트북에서 따로 측정해야 합니다.")));
         page->finish();
     }

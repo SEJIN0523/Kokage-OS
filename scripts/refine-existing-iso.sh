@@ -115,6 +115,7 @@ else
     cp scripts/build-tools.sh "$sdk/tmp/kokage-tools/build.sh"
     chroot "$sdk" /bin/bash /tmp/kokage-tools/build.sh /tmp/kokage-tools
     install -m0755 "$sdk/tmp/kokage-tools/kokage-capture" "$sdk/tmp/kokage-tools/kokage-snap" "$root/usr/bin/"
+    install -m0755 "$sdk/tmp/kokage-tools/kokage-clock" "$root/usr/bin/kokage-desktop-clock"
     # Resolve against the deliverable's unchanged runtime, never the SDK.
     for binary in /usr/bin/kokage-control /usr/bin/kokage-capture /usr/bin/kokage-snap /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so; do
         chroot "$root" ldd -r "$binary" >> "$out/native-runtime-check.txt" 2>&1

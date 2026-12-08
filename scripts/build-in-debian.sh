@@ -65,6 +65,7 @@ install -m0755 native/kokage-control/kokage-control config/includes.chroot/usr/b
 bash scripts/build-tools.sh native/kokage-tools
 install -m0755 native/kokage-tools/kokage-capture config/includes.chroot/usr/bin/kokage-capture
 install -m0755 native/kokage-tools/kokage-snap config/includes.chroot/usr/bin/kokage-snap
+install -m0755 native/kokage-tools/kokage-clock config/includes.chroot/usr/bin/kokage-desktop-clock
 if [ ! -f config/includes.chroot/usr/share/kokage/plasma-session ]; then bash scripts/build-locker.sh; fi
 bash scripts/build-power-package.sh
 chmod 0755 config/includes.chroot/usr/bin/kokage-{audio,display,input,power,bluetooth,network,default-apps,updates}

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage desktop clock
+Comment=바탕화면 왼쪽 아래 시계와 배터리 요약 (설정 → 개인화에서 끄기)
+Exec=/usr/bin/kokage-desktop-clock
+OnlyShowIn=LXQt;
+NoDisplay=true
