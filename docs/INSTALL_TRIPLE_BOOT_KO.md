@@ -18,8 +18,8 @@
 | BitLocker 복구 키 | Windows: 설정 → 개인 정보 및 보안 → 장치 암호화(또는 BitLocker 관리) → 복구 키 백업. 키 48자리를 종이나 휴대폰에 보관. 설치 전 **BitLocker 일시 중단** |
 | Windows 빠른 시작 끄기 | 제어판 → 전원 옵션 → 전원 단추 작동 설정 → "빠른 시작 켜기" 해제. 켜져 있으면 Windows 디스크가 반쯤 잠긴 상태로 남는다 |
 | Windows 시계 | 관리자 PowerShell: `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f` — Linux(Kokage · Hiyori)와 시계가 9시간 어긋나는 것을 막는다 |
-| ISO 받기 | [빌드 47933683781](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47933683781) 아래 Artifacts의 `kokage-iso-eeef330…`(약 1.8 GB zip, 2026-12-15 07:40 KST까지). 압축을 풀면 ISO와 SHA256SUMS |
-| ISO 확인 | `Get-FileHash .\kokage-amd64.iso -Algorithm SHA256` 값이 `ff0dfa5c096eaeed70b6e36aba682f8a2a9a58678e7c248b358f6a310aa6c7ea`와 같아야 한다 |
+| ISO 받기 | [빌드 47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601) 아래 Artifacts의 `kokage-iso-64f1f09…`(약 1.8 GB zip, 2026-12-15 10:03 KST까지, v1.0.1 검토 수정본). 압축을 풀면 ISO와 SHA256SUMS |
+| ISO 확인 | `Get-FileHash .\kokage-amd64.iso -Algorithm SHA256` 값이 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`와 같아야 한다 |
 | USB 만들기 | Rufus는 **DD 이미지 모드**로 쓴다(ISO 모드 말고). 내용이 없어도 되는 USB |
 | Hiyori 복구 | Hiyori 설치 USB를 하나 남겨 둔다 |
 
