@@ -94,8 +94,27 @@ def migrate():
             shutil.copyfile(profile_path, profile_path.with_name("profile.kokage-backup"))
             atomic(profile_path, dump(data))
             changed.append("profile")
+    if migrate_terminal():
+        changed.append("terminal")
     if migrate_shortcuts():
         changed.append("shortcuts")
+    return changed
+
+
+def migrate_terminal():
+    """1.0.3: the terminal body is dark in light mode too (Kokage schemes only)."""
+    path = CONFIG / "qterminal.org" / "qterminal.ini"
+    if not path.exists():
+        return False
+    lines = path.read_text(encoding="utf-8").splitlines()
+    out, changed = [], False
+    for line in lines:
+        if line.startswith("colorScheme=Kokage") and line.endswith("Light"):
+            line = line[:-len("Light")] + "Dark"
+            changed = True
+        out.append(line)
+    if changed:
+        atomic(path, "\n".join(out) + "\n")
     return changed
 
 

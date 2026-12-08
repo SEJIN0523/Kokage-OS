@@ -82,6 +82,10 @@ EOF
 cat > "$stage/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+# Refresh the boot menu theme only where the installer put Kokage's (never the ESP).
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/themes/kokage/theme.txt ] && [ -f /usr/share/kokage/grub-theme/theme.txt ]; then
+    cp -a /usr/share/kokage/grub-theme/. /boot/grub/themes/kokage/ || true
+fi
 if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
     update-grub || echo "kokage-desktop: update-grub 실패 — 부팅 메뉴는 이전 상태로 유지됩니다." >&2
 fi
