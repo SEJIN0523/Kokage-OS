@@ -2,7 +2,7 @@
 
 ## 맥북 프로 2015 지원 (2026-12-08, `feat/macbook-support`)
 
-`feat/v1.0.2-hardware`(1df6f46) 위에 Apple 인텔 맥북(MacBookPro12,1) 지원을 더했다. Wi-Fi(BCM43602 brcmfmac 옵션) · Command↔Option 바꿈(오른쪽 Command = 한/영) · 팬 제어(mbpfan, Apple에서만 시작) · 키보드 조명 키 · 맥 펌웨어용 기본 EFI 경로 GRUB. 다른 기기에는 해당 드라이버 · 조건이 없어 영향 없음. 상태: IMPLEMENTED, 빌드 · UEFI 회귀는 아래 기록, **맥 실기기 NOT TESTED**. 설치: `docs/MACBOOK_KO.md`.
+`feat/v1.0.2-hardware`(1df6f46) 위에 Apple 인텔 맥북(MacBookPro12,1) 지원을 더했다. Wi-Fi(BCM43602 brcmfmac 옵션) · Command↔Option 바꿈(오른쪽 Command = 한/영) · 팬 제어(mbpfan, Apple에서만 시작) · 키보드 조명 키 · 맥 펌웨어용 기본 EFI 경로 GRUB. 다른 기기에는 해당 드라이버 · 조건이 없어 영향 없음. 상태: IMPLEMENTED. [48056529244](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48056529244) 빌드 PASS · UEFI 라이트 2× 설치 회귀 PASS, ISO SHA-256 `cad487462973ac8653a4142180321b506fc47e34eb5040acb7bb664801df5611`(아티팩트 2026-12-15까지). **맥 실기기 NOT TESTED**. 설치: `docs/MACBOOK_KO.md`.
 
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 

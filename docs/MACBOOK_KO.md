@@ -62,4 +62,6 @@ CPU 전원 정책은 다른 기기와 같이 Debian 기본값(intel_pstate)을 �
 
 | 실행 | 내용 | 결과 |
 |---|---|---|
-| (진행 중) | `feat/macbook-support` 전체 빌드 + UEFI 설치 회귀 | 기록 예정 |
+| [48056529244](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48056529244) | `feat/macbook-support` 7950b33 전체 빌드 + UEFI 라이트 2× 설치 회귀 | 소스 검사 · 빌드 PASS(훅 0470: 펌웨어 · mbpfan 포함 확인). UEFI Live · 설치 · 디스크 부팅 · 로그인 · 오인증 거부 · 기능 묶음 · 서명 APT · v1 시스템 점검 PASS. 맥 전용 동작은 VM에서 실행 안 됨 → 실기기 NOT TESTED |
+
+ISO: Actions 아티팩트 `kokage-iso-7950b334c95981781fe16b638af357e105f159a5`(zip 약 1.8 GB, 2026-12-15 21:20 KST까지). `kokage-amd64.iso` SHA-256 `cad487462973ac8653a4142180321b506fc47e34eb5040acb7bb664801df5611`.
