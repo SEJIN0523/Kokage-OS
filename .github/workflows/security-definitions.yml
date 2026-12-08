@@ -1,0 +1,26 @@
+name: Security official definitions probe
+on:
+  push:
+    branches: [feat/security-hardening-1.0]
+    paths: [.github/workflows/security-definitions.yml, scripts/test-security-definitions.sh]
+permissions:
+  contents: read
+jobs:
+  definitions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the Debian scanner using a temporary database
+        run: |
+          mkdir -p artifacts/definitions
+          docker run --rm -e KOKAGE_SECURITY_TEST_CONTAINER=1 -v "$PWD:/src:ro" debian:13 \
+            bash /src/scripts/test-security-definitions.sh 2>&1 | tee artifacts/definitions/official.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kokage-official-definitions-probe
+          path: artifacts/definitions/
+          retention-days: 3
