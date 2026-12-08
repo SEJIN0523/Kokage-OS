@@ -40,3 +40,24 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 같은 EFI 파티션의 Hiyori OS도 부팅 메뉴에 표시
  - 새 테마 즉시 반영 · 기본 단축키 보완
 
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.2
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 42524
+Depends: python3, pkexec, lxqt-policykit, apt
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.2_amd64.deb
+Size: 9412668
+MD5sum: dd3ff4388f318f5544a41ad122609962
+SHA1: 9c04f689a1548d2839adf15e211146a4083c4457
+SHA256: 2c3d2043e370ac1ae2cc820107cbd108fc3da2459feed3a0dad908cfd92d98c9
+SHA512: 1ca713a5fcc94f3d183c2c9cb00de7afd2c484999b2e1d213ea4ec8001196646f57f4e62c6f13b3f9184de0248cb9c6df4cb21e5513cf324ce2b4e14f2db4107
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 앱 실행 중 작업표시줄 CPU 과다 사용 · 팬 소음 · 아이콘 깜빡임 수정
+ - 기존 계정에서도 오른쪽 Alt 한/영 전환
+ - 부팅 메뉴: Kokage OS 이름, 큰 글자, 10초 대기, Hiyori 표시 반영
+ - 빈 고정 영역 안내문 숨김 · 제목 줄 없는 앱에 창 버튼 표시
+
