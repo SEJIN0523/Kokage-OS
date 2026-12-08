@@ -5,6 +5,7 @@
 #include <QProxyStyle>
 #include <QPainter>
 #include <QStyleOption>
+#include <QFileInfo>
 #include <QLabel>
 #include <QFile>
 #include <QJsonDocument>
@@ -304,15 +305,18 @@ public:
         case CT_ToolButton:
             if (const auto kind = panelKind(widget); kind != NotPanel) {
                 const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
-                if (tb && (tb->toolButtonStyle == Qt::ToolButtonIconOnly || tb->text.isEmpty()))
+                const bool word = tb && kind == PanelApp && widget
+                                  && ((tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
+                                      || (textBar() && KokageTaskbar::isLauncher(widget)));
+                if (tb && !word)
                     size.setWidth(kind == PanelApp ? 44 : 34);
-                else if (tb && kind == PanelApp && widget) {
+                else if (word) {
                     // Text buttons: the word plus padding (LXQt caps task buttons at buttonWidth).
                     QFont font = widget->font();
                     font.setWeight(QFont::DemiBold);
                     const QFontMetrics fm(font);
                     const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull()
-                                      && !KokageTaskbar::isTaskButton(widget);
+                                      && !KokageTaskbar::isTaskButton(widget) && !KokageTaskbar::isLauncher(widget);
                     size.setWidth(fm.horizontalAdvance(panelLabel(tb, widget)) + 28 + (icon ? qRound(fm.height() * 1.05) + 10 : 0));
                 }
             }
@@ -456,8 +460,26 @@ public:
     // Text top bar (Kokage 1.0.4): open windows are words, the current one in the
     // main ink with an accent underline, the rest in the secondary ink. The start
     // button is the brand mark plus "코카게". No pill, only a soft hover.
+    // Text top bar (1.0.4): the taskbar in panel.conf uses buttonStyle=Text.
+    static bool textBar() {
+        static const bool text = [] {
+            QSettings panel(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/lxqt/panel.conf"),
+                            QSettings::IniFormat);
+            return panel.value(QStringLiteral("taskbar/buttonStyle")).toString() == QLatin1String("Text");
+        }();
+        return text;
+    }
     // The app, not the long window title ("Firefox", not "… — Mozilla Firefox").
     static QString panelLabel(const QStyleOptionToolButton *tb, const QWidget *widget) {
+        if (KokageTaskbar::isLauncher(widget)) {
+            // Launcher: the short name of its .desktop file ("파일", "터미널", "브라우저").
+            if (const auto *button = qobject_cast<const QToolButton *>(widget); button && button->defaultAction()) {
+                const QString id = QFileInfo(button->defaultAction()->data().toString()).completeBaseName();
+                const QString name = KokageTaskbar::appName(id);
+                if (!name.isEmpty()) return name;
+                return button->defaultAction()->text();
+            }
+        }
         if (KokageTaskbar::isTaskButton(widget))
             for (const QWidget *w = widget; w; w = w->parentWidget())
                 if (KokageTaskbar::isTaskGroup(w)) {
@@ -484,7 +506,8 @@ public:
         p->setFont(font);
         const QFontMetricsF fm(font);
         qreal x = cell.left() + 8;
-        const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull() && !task;
+        const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull() && !task
+                          && !KokageTaskbar::isLauncher(widget);
         if (icon) {
             const int side = qMax(14, qRound(fm.height() * 1.05));
             const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
@@ -512,7 +535,8 @@ public:
         const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
         const PanelKind kind = panelKind(widget);
         if (!tb || kind == NotPanel) return false;
-        if (tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
+        if ((tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
+            || (textBar() && KokageTaskbar::isLauncher(widget)))
             return kind == PanelApp && drawPanelTextButton(tb, p, widget);
         if (tb->icon.isNull()) return false;
         const auto &c = tone(opt);

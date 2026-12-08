@@ -136,7 +136,9 @@ def desktop_for(executable):
 
 # Kokage 1.0.4 top bar: brand + open windows as text on the left, status as text
 # on the right. Launchers live in the start menu favourites (pinned apps kept).
-TOP_BAR_PLUGINS = 'fancymenu,taskbar,statusnotifier,tray,volume,battery,worldclock'
+TOP_BAR_PLUGINS = 'fancymenu,quicklaunch,taskbar,statusnotifier,tray,volume,battery,worldclock'
+# Words always shown, in this order; other open apps follow them.
+PINNED_TOP = ('kokage-files', 'qterminal', 'firefox-esr')
 TOP_BAR_HEIGHT = 34
 TOP_BAR_ICON = 18
 # The 1.0.0–1.0.3 single taskbar; recognised so it moves to the top bar once.
@@ -155,7 +157,7 @@ def old_single_bar(path):
 
 def taskbar_layout(name, tokens, pinned=()):
     applications = Path('/usr/share/applications')
-    pinned = list(pinned) or [desktop for desktop in map(desktop_for, PINNED_DEFAULT) if desktop]
+    pinned = list(pinned) or [desktop for desktop in map(desktop_for, PINNED_TOP) if desktop]
     bar = tokens['panel']
     sections = {
         'General': {'panels': 'panel1'},
@@ -325,7 +327,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     if kwin and (defaults or not files[1].exists() or two_panel_layout(files[1]) or old_single_bar(files[1])):
         # One Windows-like taskbar along the bottom edge replaces the top bar and
         # the dock. Pinned launchers keep their order across the migration.
-        ini_replace(files[1], taskbar_layout(name, tokens, pinned_launchers(files[1])))
+        ini_replace(files[1], taskbar_layout(name, tokens, () if old_single_bar(files[1]) else pinned_launchers(files[1])))
     elif defaults or not files[1].exists() or not kwin:
         ini(files[1], {'General': {'panels': 'panel1,panel2'},
             'panel1': {'plugins':'desktopswitch,spacer,statusnotifier,tray,volume,worldclock,showdesktop',
