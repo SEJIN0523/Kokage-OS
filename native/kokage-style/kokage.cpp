@@ -313,7 +313,7 @@ public:
                     const QFontMetrics fm(font);
                     const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull()
                                       && !KokageTaskbar::isTaskButton(widget);
-                    size.setWidth(fm.horizontalAdvance(panelLabel(tb, widget)) + 20 + (icon ? fm.height() + 8 : 0));
+                    size.setWidth(fm.horizontalAdvance(panelLabel(tb, widget)) + 28 + (icon ? qRound(fm.height() * 1.05) + 10 : 0));
                 }
             }
             break;

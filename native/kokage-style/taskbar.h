@@ -109,7 +109,20 @@ inline QString appName(const QString &windowClass) {
             }
         }
     }
-    return names.value(normalized(windowClass));
+    // Short everyday names for the core apps (the design reads "파일 · 메모장 · 브라우저").
+    static const QHash<QString, QString> shortNames{
+        {QStringLiteral("pcmanfm-qt"), QStringLiteral("파일")}, {QStringLiteral("kokage-files"), QStringLiteral("파일")},
+        {QStringLiteral("kwrite"), QStringLiteral("메모장")}, {QStringLiteral("featherpad"), QStringLiteral("메모장")},
+        {QStringLiteral("firefox-esr"), QStringLiteral("브라우저")}, {QStringLiteral("firefox"), QStringLiteral("브라우저")},
+        {QStringLiteral("navigator"), QStringLiteral("브라우저")}, {QStringLiteral("chromium"), QStringLiteral("브라우저")},
+        {QStringLiteral("qterminal"), QStringLiteral("터미널")}, {QStringLiteral("kokage-control"), QStringLiteral("설정")},
+        {QStringLiteral("qalculate-qt"), QStringLiteral("계산기")}, {QStringLiteral("lximage-qt"), QStringLiteral("사진")},
+        {QStringLiteral("mpv"), QStringLiteral("동영상")}, {QStringLiteral("kokage-capture"), QStringLiteral("캡처")},
+        {QStringLiteral("lxqt-archiver"), QStringLiteral("압축")}, {QStringLiteral("screengrab"), QStringLiteral("캡처")}};
+    const QString key = normalized(windowClass);
+    for (auto it = shortNames.cbegin(); it != shortNames.cend(); ++it)
+        if (normalized(it.key()) == key) return it.value();
+    return names.value(key);
 }
 
 inline bool isLauncher(const QWidget *w) { return w && w->inherits("QuickLaunchButton"); }

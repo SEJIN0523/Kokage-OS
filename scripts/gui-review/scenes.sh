@@ -28,6 +28,10 @@ if ! /opt/kokage-review/xrandr --output "$output" --mode "$resolution"; then
 fi
 echo "KOKAGE_LOG screen $(/opt/kokage-review/xrandr --query | awk '/\*/{print $1;exit}')"
 settle 8
+# Window decoration actually configured (Aurorae Kokage theme or Breeze fallback).
+sed -n '/^\[org.kde.kdecoration2\]/,/^\[/p' "$HOME/.config/kwinrc" | sed 's/^/KOKAGE_LOG kwinrc /'
+ls "$HOME/.local/share/aurorae/themes/Kokage" 2>&1 | tr '\n' ' ' | sed 's/^/KOKAGE_LOG aurorae /'; echo
+ls /usr/lib/x86_64-linux-gnu/qt6/plugins/org.kde.kdecoration*/ 2>&1 | tr '\n' ' ' | sed 's/^/KOKAGE_LOG decoplugins /'; echo
 mark desktop
 # --- idle cost of the session (same steps on the base and refined images) ---
 metric() { printf 'KOKAGE_METRIC %s %s\n' "$1" "$2"; }
