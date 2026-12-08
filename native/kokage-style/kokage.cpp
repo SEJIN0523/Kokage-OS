@@ -5,6 +5,7 @@
 #include <QProxyStyle>
 #include <QPainter>
 #include <QStyleOption>
+#include <QLabel>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -174,6 +175,12 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
+        // An empty quick launch shows "Drop application icons here" as two lines
+        // in the bar; the start menu's pin action replaces it, so keep it out of sight.
+        if (w->objectName() == QLatin1String("QuickLaunchPlaceHolder")) {
+            if (auto *label = qobject_cast<QLabel *>(w)) label->clear();
+            w->setMaximumSize(0, 0);
+        }
         // polish(QApplication *) is not called for every way a style is set.
         if (!nativeWidgets) KokageLiveTheme::Watcher::install();
         if(!nativeWidgets) {

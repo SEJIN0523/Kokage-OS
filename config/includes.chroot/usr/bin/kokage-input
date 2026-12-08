@@ -1,4 +1,6 @@
 #!/bin/sh
+# 기존 계정의 한/영 키 설정을 한 번만 Kokage 기본값으로 이전한다(사용자 변경값은 유지).
+[ "${1:-}" = restore-session ] && /usr/bin/python3 -I /usr/lib/kokage/input_migrate.py
 if [ "${1:-}" = restore-session ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/kokage/input.json" ]; then
     printf '%s\n' '{"restored":false}'
     exit 0
