@@ -66,6 +66,18 @@ Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
 $changes
 EOF
+# GRUB settings and /etc/grub.d scripts ship in this package; regenerate the
+# menu so an update reaches the boot menu. update-grub only reads other disks
+# (os-prober) and writes /boot/grub/grub.cfg — never the ESP or other systems.
+cat > "$stage/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
+    update-grub || echo "kokage-desktop: update-grub 실패 — 부팅 메뉴는 이전 상태로 유지됩니다." >&2
+fi
+exit 0
+EOF
+chmod 0755 "$stage/DEBIAN/postinst"
 deb="$out/kokage-desktop_${version}_amd64.deb"
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb" >/dev/null
 dpkg-deb --info "$deb" | sed -n '1,12p'
