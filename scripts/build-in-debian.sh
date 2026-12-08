@@ -27,7 +27,8 @@ python3 scripts/stage-design.py config/includes.chroot
 # Keep Claude's sources intact. GRUB consumes PNG slices and Latin PF2 fonts.
 grub_theme=config/includes.chroot/boot/grub/themes/kokage
 mkdir -p "$grub_theme" config/includes.binary/boot/grub/themes/kokage
-sed -e 's/18%+128+40%+16/58%+144/' -e 's/18%+128+40%+32/58%+160/' \
+# GRUB adds positions as written; pre-sum the percentages it cannot combine.
+sed -e 's/12%+120+56%+4/68%+124/' -e 's/12%+120+56%+40/68%+160/' \
     -e '/^terminal-box:/d' themes/grub/kokage/theme.txt > "$grub_theme/theme.txt"
 for source in themes/grub/kokage/src/*.svg; do
     name=$(basename "$source" .svg)
@@ -36,9 +37,15 @@ done
 for spec in Regular:14 Regular:16 Bold:16; do
     face=${spec%:*}
     size=${spec#*:}
-    grub-mkfont --range=0x20-0x7e,0xb7-0xb7 -s "$size" -o "$grub_theme/$face-$size.pf2" \
-        "config/includes.chroot/usr/share/fonts/truetype/kokage/JetBrainsMono-$face.ttf"
+    # Latin from JetBrains Mono, Hangul (menu entries are translated on a Korean
+    # system, and the theme's own labels) from Pretendard; the first font wins.
+    grub-mkfont --range=0x20-0x7e,0xb7-0xb7,0x2190-0x2193,0x3131-0x318e,0xac00-0xd7a3 -s "$size" -o "$grub_theme/$face-$size.pf2" \
+        "config/includes.chroot/usr/share/fonts/truetype/kokage/JetBrainsMono-$face.ttf" \
+        config/includes.chroot/usr/share/fonts/truetype/kokage/PretendardVariable.ttf
 done
+# Installed systems get theme updates from kokage-desktop (postinst copies it to /boot).
+mkdir -p config/includes.chroot/usr/share/kokage/grub-theme
+cp -a "$grub_theme/." config/includes.chroot/usr/share/kokage/grub-theme/
 cp -a "$grub_theme/." config/includes.binary/boot/grub/themes/kokage/
 for variant in light dark; do
     rsvg-convert -w 3840 -h 2400 "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.svg" -o "config/includes.chroot/usr/share/backgrounds/kokage-azure/azure-$variant.png"

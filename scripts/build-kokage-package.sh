@@ -41,6 +41,16 @@ while IFS= read -r -d '' file; do
     count=$((count + 1))
 done < <(find "$includes" \( -type f -o -type l \) -print0)
 test "$count" -gt 50
+# Modes: the ISO gets execute bits from chroot hooks (0400/0460), which never run on an
+# installed system, so set them here. Scripts (#!) and ELF files are 0755, the rest 0644.
+# Without this an update left kokage-profile, kokage-lock and others non-executable.
+while IFS= read -r -d '' file; do
+    magic=$(head -c 4 "$file" | od -An -c | tr -d ' ')
+    case "$file" in
+        "$stage"/usr/bin/*|"$stage"/usr/sbin/*|"$stage"/usr/libexec/*) chmod 0755 "$file" ;;
+        *) case "$magic" in '#!'*|177ELF) chmod 0755 "$file" ;; *) chmod 0644 "$file" ;; esac ;;
+    esac
+done < <(find "$stage" -path "$stage/DEBIAN" -prune -o -type f -print0)
 # Remove directories the move left empty (never directories still holding ISO-only files).
 find "$includes" -depth -type d -empty -delete
 
@@ -59,13 +69,29 @@ Version: $version
 Architecture: amd64
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
 Installed-Size: $size
-Depends: python3, pkexec, lxqt-policykit, apt
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
 Section: x11
 Priority: optional
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
 $changes
 EOF
+# GRUB settings and /etc/grub.d scripts ship in this package; regenerate the
+# menu so an update reaches the boot menu. update-grub only reads other disks
+# (os-prober) and writes /boot/grub/grub.cfg — never the ESP or other systems.
+cat > "$stage/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+# Refresh the boot menu theme only where the installer put Kokage's (never the ESP).
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/themes/kokage/theme.txt ] && [ -f /usr/share/kokage/grub-theme/theme.txt ]; then
+    cp -a /usr/share/kokage/grub-theme/. /boot/grub/themes/kokage/ || true
+fi
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
+    update-grub || echo "kokage-desktop: update-grub 실패 — 부팅 메뉴는 이전 상태로 유지됩니다." >&2
+fi
+exit 0
+EOF
+chmod 0755 "$stage/DEBIAN/postinst"
 deb="$out/kokage-desktop_${version}_amd64.deb"
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb" >/dev/null
 dpkg-deb --info "$deb" | sed -n '1,12p'

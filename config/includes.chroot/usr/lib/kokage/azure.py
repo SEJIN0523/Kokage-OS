@@ -228,7 +228,9 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
     icons = name if kwin else 'Kokage-Azure'
     if kwin:
         colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
-        palette = dict(colors, desktop_text=colors['text'], desktop_shadow=colors['wall'])
+        # Desktop icon labels sit on the wallpaper: strong contrast plus a real shadow.
+        palette = dict(colors, desktop_text='#FFFFFF' if variant == 'dark' else colors['text'],
+                       desktop_shadow='#000000' if variant == 'dark' else '#FFFFFF')
     else:
         palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
     config = home / '.config'
@@ -348,8 +350,19 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None):
                        'Thumbnail': {'ShowThumbnails':'true','MaxThumbnailFileSize':4096,'ThumbnailLocalFilesOnly':'true'}})
     ini(files[4], {'Settings': {'gtk-theme-name': name, 'gtk-icon-theme-name': icons,
                                'gtk-font-name': ui_font + ' 9.75', 'gtk-application-prefer-dark-theme': int(variant == 'dark'),
-                               'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight'}})
-    ini(files[5], {'General': {'colorScheme': f'Kokage{title}'+variant.title(), 'fontFamily': mono_font, 'fontSize': 11,
+                               'gtk-xft-antialias': 1, 'gtk-xft-hintstyle': 'hintslight',
+                               # 제목 줄을 직접 그리는 앱(Firefox 등)에 최소화·최대화·닫기 버튼을 표시한다.
+                               'gtk-decoration-layout': 'icon:minimize,maximize,close'}})
+    # Terminal body is always dark (light mode too); a scheme the user picked is kept.
+    terminal = configparser.ConfigParser(interpolation=None, strict=False)
+    terminal.optionxform = str
+    try:
+        terminal.read(files[5], encoding='utf-8')
+    except (OSError, configparser.Error):
+        pass
+    chosen = terminal.get('General', 'colorScheme', fallback='')
+    scheme = f'Kokage{title}Dark' if not chosen or chosen.startswith('Kokage') else chosen
+    ini(files[5], {'General': {'colorScheme': scheme, 'fontFamily': mono_font, 'fontSize': 11,
                                # No accent frame around a single terminal (QTerminal's key is camelCase).
                                'highlightCurrentTerminal': 'false'}})
     # FeatherPad owns its editor palette. Never restart unsaved documents.

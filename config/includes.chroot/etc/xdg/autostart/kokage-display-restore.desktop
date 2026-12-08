@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage display mode
+Comment=설정에서 유지한 해상도·주사율을 로그인할 때 다시 적용
+Exec=/usr/bin/kokage-display restore-session
+OnlyShowIn=LXQt;
+NoDisplay=true

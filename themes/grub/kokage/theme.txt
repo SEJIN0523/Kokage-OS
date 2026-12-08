@@ -11,15 +11,15 @@ message-color: "#9FB0CC"
 
 + image {
   left = 50%-48
-  top = 18%
+  top = 12%
   file = "logo.png"
 }
 
 + boot_menu {
   left = 50%-300
-  top = 18%+128
+  top = 12%+120
   width = 600
-  height = 40%
+  height = 56%
   item_font = "JetBrains Mono Regular 16"
   selected_item_font = "JetBrains Mono Bold 16"
   item_color = "#9FB0CC"
@@ -31,29 +31,33 @@ message-color: "#9FB0CC"
   icon_height = 0
   item_icon_space = 0
   selected_item_pixmap_style = "select_*.png"
-  scrollbar = false
+  scrollbar = true
+  scrollbar_width = 4
 }
 
 + progress_bar {
   id = "__timeout__"
   left = 50%-300
-  top = 18%+128+40%+16
+  top = 12%+120+56%+4
   width = 600
-  height = 4
+  height = 6
   show_text = false
-  bar_style = "progress_bar_*.png"
-  highlight_style = "progress_highlight_*.png"
+  # Plain colours: with only centre slices GRUB drew the pixmap bar far taller
+  # than 6 px on the laptop and covered the countdown text below it.
+  fg_color = "#5B9BF0"
+  bg_color = "#1C2A44"
+  border_color = "#1C2A44"
 }
 
 + label {
   id = "__timeout__"
   left = 50%-300
-  top = 18%+128+40%+32
+  top = 12%+120+56%+40
   width = 600
   align = "center"
   color = "#9FB0CC"
   font = "JetBrains Mono Regular 14"
-  text = "Booting in %d s"
+  text = "%d초 뒤 자동 시작 · 방향키를 누르면 멈춥니다"
 }
 
 + label {
@@ -63,5 +67,5 @@ message-color: "#9FB0CC"
   align = "center"
   color = "#9FB0CC"
   font = "JetBrains Mono Regular 14"
-  text = "Up/Down select · Enter boot · e edit · c command line"
+  text = "↑↓ 선택 · Enter 시작 · e 편집 · c 명령줄"
 }

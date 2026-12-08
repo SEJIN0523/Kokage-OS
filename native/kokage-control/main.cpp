@@ -690,18 +690,20 @@ class Control final : public QMainWindow {
 
     void renderNetwork(Area *area, const QJsonObject &data) {
         const auto rows = rowsOf(data, "네트워크 장치");
-        auto *network = new Card(QStringLiteral("네트워크"), QStringLiteral("NetworkManager 장치 요약"));
+        auto *network = new Card(QStringLiteral("네트워크 어댑터"), QStringLiteral("이 컴퓨터의 Wi-Fi · 유선 랜 장치"));
         network->addTrailing(tool(QStringLiteral("연결 설정"), "nm-connection-editor"));
         const QStringList devices = rows.value("연결 상태").split('\n', Qt::SkipEmptyParts);
         bool any = false;
         for (const auto &line : devices) {
             const auto parts = line.split(':');
             if (parts.size() < 3) continue;
-            if (parts[1] == "loopback" || parts[1] == "lo") continue;
+            // Internal devices (loopback, Wi-Fi Direct p2p, bridges) mean nothing to users.
+            if (parts[1] == "loopback" || parts[1] == "lo" || parts[1].contains("p2p") || parts[1] == "bridge" || parts[1] == "tun") continue;
             any = true;
             const bool connected = parts[2].startsWith("연결됨");
             const bool unavailable = parts[2].contains("unavailable") || parts[2].contains("unmanaged");
-            network->addRow(new SettingRow(parts[0], parts[1],
+            const QString kind = parts[1] == "Wi-Fi" ? QStringLiteral("무선(Wi-Fi) 어댑터") : parts[1] == "유선" ? QStringLiteral("유선 랜 어댑터") : parts[1];
+            network->addRow(new SettingRow(kind, QStringLiteral("장치 이름 ") + parts[0],
                                            new Tag(connected ? QStringLiteral("연결됨") : unavailable ? QStringLiteral("사용 불가") : QStringLiteral("연결 안 됨"),
                                                    connected ? Tone::Success : Tone::Neutral)));
         }
@@ -961,6 +963,99 @@ class Control final : public QMainWindow {
             return;
         }
         if (id == "display") {
+            // Resolution and refresh rate: one xrandr call, kept only after "유지" within 15 s.
+            for (const auto &value : data["outputs"].toArray()) {
+                const auto out = value.toObject();
+                const auto now = out["current"].toObject();
+                if (now.isEmpty()) continue;
+                const QString name = out["name"].toString();
+                auto *card = new Card(QStringLiteral("해상도 · 주사율"), name);
+                QList<QPair<int, int>> sizes;
+                QString preferred;
+                for (const auto &m : out["modes"].toArray()) {
+                    const auto o = m.toObject();
+                    const QPair<int, int> size{o["w"].toInt(), o["h"].toInt()};
+                    if (!sizes.contains(size)) sizes << size;
+                    if (o["preferred"].toBool()) preferred = QStringLiteral("%1x%2").arg(size.first).arg(size.second);
+                }
+                auto *resolution = new Dropdown;
+                for (const auto &size : sizes) {
+                    const QString key = QStringLiteral("%1x%2").arg(size.first).arg(size.second);
+                    resolution->addItem(QStringLiteral("%1 × %2%3").arg(size.first).arg(size.second)
+                                        .arg(key == preferred ? QStringLiteral("  (권장 · 원래 해상도)") : QString()), key);
+                }
+                resolution->setCurrentIndex(resolution->findData(QStringLiteral("%1x%2").arg(now["w"].toInt()).arg(now["h"].toInt())));
+                auto *rate = new Dropdown;
+                const auto modes = out["modes"].toArray();
+                auto fillRates = [rate, modes, now](const QString &key) {
+                    rate->clear();
+                    for (const auto &m : modes) {
+                        const auto o = m.toObject();
+                        if (QStringLiteral("%1x%2").arg(o["w"].toInt()).arg(o["h"].toInt()) != key) continue;
+                        const double hz = o["hz"].toDouble();
+                        if (rate->findData(hz) >= 0) continue;
+                        rate->addItem(QStringLiteral("%1 Hz").arg(hz, 0, 'f', hz == qRound(hz) ? 0 : 2), hz);
+                    }
+                    int keep = -1;
+                    for (int i = 0; i < rate->count(); ++i)
+                        if (std::abs(rate->itemData(i).toDouble() - now["hz"].toDouble()) < .01) keep = i;
+                    rate->setCurrentIndex(keep < 0 ? 0 : keep);
+                };
+                fillRates(resolution->currentData().toString());
+                connect(resolution, qOverload<int>(&QComboBox::activated), rate, [resolution, fillRates] { fillRates(resolution->currentData().toString()); });
+                card->addRow(new SettingRow(QStringLiteral("해상도"), QStringLiteral("원래 해상도가 가장 선명합니다. 크기는 아래 배율로 맞추세요."), resolution));
+                card->addRow(new SettingRow(QStringLiteral("주사율"), QStringLiteral("높을수록 부드럽고, 낮을수록 배터리를 조금 아낍니다."), rate));
+                auto *apply = new Button(QStringLiteral("적용"), Button::Variant::Primary);
+                auto *bar = new InfoBar(Tone::Accent, {});
+                bar->hide();
+                auto *applyRow = new QHBoxLayout;
+                applyRow->addStretch(1);
+                applyRow->addWidget(apply);
+                card->body()->addLayout(applyRow);
+                card->body()->addWidget(bar);
+                auto *countdown = new QTimer(card);
+                auto *keep = bar->addAction(QStringLiteral("유지"));
+                auto *undo = bar->addAction(QStringLiteral("되돌리기"));
+                auto remaining = std::make_shared<int>(15);
+                auto finish = [this, id, countdown, bar, apply](const QString &action) {
+                    countdown->stop();
+                    asyncCommand(backendPrograms.value(id), {action}, [this, id, action](bool ok, QString output) {
+                        if (!ok) showMessage(Tone::Danger, QStringLiteral("화면 설정을 마무리하지 못했습니다"), output.left(300).trimmed());
+                        else showMessage(action == "confirm" ? Tone::Success : Tone::Accent,
+                                         action == "confirm" ? QStringLiteral("화면 설정을 유지합니다") : QStringLiteral("이전 화면 설정으로 돌아갔습니다"),
+                                         action == "confirm" ? QStringLiteral("다시 로그인해도 이 설정이 적용됩니다.") : QString());
+                        refresh(id);
+                    });
+                    bar->hide();
+                    apply->setEnabled(true);
+                };
+                connect(keep, &QPushButton::clicked, card, [finish] { finish(QStringLiteral("confirm")); });
+                connect(undo, &QPushButton::clicked, card, [finish] { finish(QStringLiteral("revert")); });
+                connect(countdown, &QTimer::timeout, card, [=, this] {
+                    if (--*remaining <= 0) { countdown->stop(); bar->hide(); apply->setEnabled(true); refresh(id); return; }
+                    bar->setMessage(Tone::Accent, QStringLiteral("이 설정을 유지할까요? %1초 뒤 자동으로 되돌립니다").arg(*remaining),
+                                    QStringLiteral("화면이 잠깐 깜빡일 수 있습니다."));
+                });
+                connect(apply, &QPushButton::clicked, card, [=, this] {
+                    const QString mode = QStringLiteral("%1@%2").arg(resolution->currentData().toString()).arg(rate->currentData().toDouble());
+                    apply->setEnabled(false);
+                    asyncCommand(backendPrograms.value(id), {"set", name, mode}, [=, this](bool ok, QString output) {
+                        const auto reply = QJsonDocument::fromJson(output.toUtf8()).object();
+                        if (!ok || !reply["pending"].toBool()) {
+                            apply->setEnabled(true);
+                            showMessage(Tone::Danger, QStringLiteral("화면 설정을 바꾸지 못했습니다 — 바꾸지 않았습니다"),
+                                        reply["error"].toString(output.left(300).trimmed()));
+                            return;
+                        }
+                        *remaining = 15;
+                        bar->setMessage(Tone::Accent, QStringLiteral("이 설정을 유지할까요? 15초 뒤 자동으로 되돌립니다"),
+                                        QStringLiteral("화면이 잠깐 깜빡일 수 있습니다."));
+                        bar->show();
+                        countdown->start(1000);
+                    });
+                });
+                area->box->addWidget(card);
+            }
             const auto b = data["brightness"].toObject();
             auto *card = new Card(QStringLiteral("밝기"), b["device"].toString());
             if (b.isEmpty()) card->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("밝기를 조절할 수 있는 화면이 없습니다"),
@@ -1492,7 +1587,8 @@ class Control final : public QMainWindow {
         }
         row->addLayout(props, 1);
         screenCard->body()->addLayout(row);
-        screenCard->body()->addWidget(note(QStringLiteral("화면 %1개 · 해상도 · 방향 · 배치는 화면 배치 도구에서 바꿉니다.").arg(screens.size())));
+        screenCard->body()->addWidget(note(screens.size() > 1 ? QStringLiteral("화면 %1개 · 해상도·주사율은 아래에서, 화면 위치·방향은 화면 배치 도구에서 바꿉니다.").arg(screens.size())
+                                                                : QStringLiteral("해상도·주사율은 아래에서 바꿉니다.")));
         page->content()->addWidget(screenCard);
 
         auto *scaleCard = new Card(QStringLiteral("화면 배율"), QStringLiteral("모든 화면에 같은 배율 (X11) · 다시 로그인하면 적용"));
@@ -1520,7 +1616,10 @@ class Control final : public QMainWindow {
         auto *workLabel = note(QStringLiteral("작업 공간"), Tokens::body);
         auto *adviceLabel = note(QStringLiteral("권장"), Tokens::body);
         workArea = text({});
-        auto *advice = text(QStringLiteral("15형 1920×1200은 150% · 2560×1600은 175~200%"));
+        // One recommendation for this screen, from its pixel width (15-16" laptops).
+        const int pixelWidth = primary ? qRound(primary->geometry().width() * primary->devicePixelRatio()) : 1920;
+        auto *advice = text(pixelWidth >= 2560 ? QStringLiteral("이 화면은 175% (글자를 더 키우려면 200%)")
+                          : pixelWidth >= 1920 ? QStringLiteral("이 화면은 150%") : QStringLiteral("이 화면은 100%"));
         for (auto *label : {workLabel, adviceLabel, workArea, advice}) label->setWordWrap(false);
         facts->addWidget(workLabel, 0, 0);
         facts->addWidget(workArea, 0, 1);
@@ -1794,7 +1893,16 @@ public:
         outer->setContentsMargins(0, 0, 0, 0);
         outer->setSpacing(0);
         nav = new NavSidebar;
-        outer->addWidget(nav);
+        auto *navScroll = new QScrollArea;
+        navScroll->setWidget(nav);
+        navScroll->setWidgetResizable(true);
+        navScroll->setFrameShape(QFrame::NoFrame);
+        navScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        navScroll->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        navScroll->setFixedWidth(nav->width());
+        navScroll->viewport()->setAutoFillBackground(false);
+        navScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;}"));
+        outer->addWidget(navScroll);
         auto *right = new QVBoxLayout;
         right->setContentsMargins(0, 0, 0, 0);
         right->setSpacing(0);

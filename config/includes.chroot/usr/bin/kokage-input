@@ -1,4 +1,14 @@
 #!/bin/sh
+# 기존 계정의 한/영 키 설정을 한 번만 Kokage 기본값으로 이전한다(사용자 변경값은 유지).
+[ "${1:-}" = restore-session ] && /usr/bin/python3 -I /usr/lib/kokage/input_migrate.py
+# 오른쪽 Alt가 한/영 키(Hangul)로만 동작하게: Fcitx5 설정에 그 옵션이 있을 때 X 키 배치에도
+# 바로 적용한다(Fcitx5가 배치를 다시 적용하기 전이나 적용하지 않는 경우에도 Alt로 새지 않게).
+if [ "${1:-}" = restore-session ] && grep -qs '^CustomXkbOption=.*korean:ralt_hangul' "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/config"; then
+    options=$(sed -n 's/^CustomXkbOption=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/config" | head -1)
+    old_ifs=$IFS; IFS=,
+    for option in $options; do setxkbmap -option "$option" 2>/dev/null; done
+    IFS=$old_ifs
+fi
 if [ "${1:-}" = restore-session ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/kokage/input.json" ]; then
     printf '%s\n' '{"restored":false}'
     exit 0

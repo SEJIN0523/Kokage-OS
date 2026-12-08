@@ -5,6 +5,7 @@
 #include <QProxyStyle>
 #include <QPainter>
 #include <QStyleOption>
+#include <QLabel>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -174,6 +175,13 @@ public:
     }
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
+        // An empty quick launch shows "Drop application icons here" as two lines
+        // in the bar; the start menu's pin action replaces it, so keep it out of sight.
+        if (w->objectName() == QLatin1String("QuickLaunchPlaceHolder")) {
+            // Keep a slim, empty drop zone: dragging an app here pins it.
+            if (auto *label = qobject_cast<QLabel *>(w)) label->clear();
+            w->setMaximumWidth(24);
+        }
         // polish(QApplication *) is not called for every way a style is set.
         if (!nativeWidgets) KokageLiveTheme::Watcher::install();
         if(!nativeWidgets) {
@@ -459,9 +467,9 @@ public:
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
         const int budget = qMax(16, qMin(tb->iconSize.height(), int(cell.height()) - 8));
-        // The start mark is a full circle: draw it at 24/28 so it reads like an app tile.
+        // The start mark is drawn at the full app-icon size (24/28 looked undersized on the laptop).
         const bool start = widget->objectName() == QLatin1String("FancyMenu") || widget->objectName() == QLatin1String("MainMenu");
-        const int side = kind == PanelApp ? (start ? qRound(budget * 24.0 / 28.0) : budget) : qMax(16, qRound(budget * 20.0 / 28.0));
+        const int side = kind == PanelApp ? budget : qMax(16, qRound(budget * 20.0 / 28.0));
         const QIcon::Mode mode = (opt->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled;
         const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
         const QPixmap pixmap = tb->icon.pixmap(QSize(side, side), ratio, mode, (opt->state & State_On) ? QIcon::On : QIcon::Off);
