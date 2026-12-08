@@ -1386,9 +1386,12 @@ protected:
             fillRounded(painter, QRectF(0, 8, Tokens::lineAccentBar, height() - 16), 1.5, rgb(c.accentDeco));
         } else if (hover) fillRounded(painter, rect(), Tokens::radiusControl, rgb(c.rowHover));
         const bool compact = owner_->compact();
-        const double iconX = compact ? (width() - Tokens::sidebarIcon) / 2.0 : 12;
-        paintIcon(painter, icon_, QRectF(iconX, (height() - Tokens::sidebarIcon) / 2.0, Tokens::sidebarIcon, Tokens::sidebarIcon),
-                  rgb(selected ? c.iconAccent : c.iconBase));
+        // Kokage 1.0.4 layout: the sidebar is words only (icons only in compact mode).
+        if (compact) {
+            const double iconX = (width() - Tokens::sidebarIcon) / 2.0;
+            paintIcon(painter, icon_, QRectF(iconX, (height() - Tokens::sidebarIcon) / 2.0, Tokens::sidebarIcon, Tokens::sidebarIcon),
+                      rgb(selected ? c.iconAccent : c.iconBase));
+        }
         if (!compact) {
             QFont labelFont = font();
             labelFont.setWeight(selected ? QFont::DemiBold : QFont::Medium);
@@ -1408,7 +1411,7 @@ protected:
                 painter.restore();
                 right -= tagWidth + 8;
             }
-            const QRectF box(40, 0, right - 40, height());
+            const QRectF box(14, 0, right - 14, height());
             painter.drawText(box, Qt::AlignVCenter | Qt::AlignLeft,
                              QFontMetrics(labelFont).elidedText(text(), Qt::ElideRight, int(box.width())));
         } else if (!badge.isEmpty()) {

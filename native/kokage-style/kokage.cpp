@@ -483,7 +483,7 @@ public:
         if (active || !task) font.setWeight(QFont::DemiBold);
         p->setFont(font);
         const QFontMetricsF fm(font);
-        qreal x = cell.left() + 10;
+        qreal x = cell.left() + 8;
         const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull() && !task;
         if (icon) {
             const int side = qMax(14, qRound(fm.height() * 1.05));
@@ -492,7 +492,7 @@ public:
             p->drawPixmap(QRectF(x, cell.center().y() - side / 2.0, side, side), pm, QRectF(pm.rect()));
             x += side + 8;
         }
-        const QRectF textRect(x, cell.top(), cell.right() - 10 - x, cell.height());
+        const QRectF textRect(x, cell.top(), cell.right() - 6 - x, cell.height());
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
         p->setPen(rgb(active || !task ? c.text : c.textSub));

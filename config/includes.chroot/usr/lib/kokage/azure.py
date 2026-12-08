@@ -164,18 +164,18 @@ def taskbar_layout(name, tokens, pinned=()):
                    'lineCount': 1, 'width': 100, 'width-percent': 'true', 'alignment': 'Center',
                    'reserve-space': 'true', 'hidable': 'false', 'visible-margin': 'true',
                    'animation-duration': 0, 'show-delay': 0, 'lockPanel': 'false'},
-        'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true', 'text': '코카게',
+        'fancymenu': {'type': 'fancymenu', 'alignment': 'Left', 'ownIcon': 'true',
                       # One brand mark for every theme: a theme switch never rewrites
                       # panel.conf (LXQt plugins reload when it changes on disk).
                       'icon': '/usr/share/icons/Kokage-Azure-Light/24x24/apps/start-here-kokage.svg',
-                      'showText': 'true', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
+                      'showText': 'false', 'filterClear': 'true', 'categoriesAtRight': 'true', 'buttonsAtTop': 'false'},
         'quicklaunch': {'type': 'quicklaunch', 'alignment': 'Left', 'apps\\size': len(pinned)},
         # Icon-only buttons with one button per application. Pinned applications
         # that are running are shown on their pinned launcher instead (Kokage
         # style, inside lxqt-panel), so an application never appears twice.
         # Open windows as words ("파일 · 메모장 · 브라우저"); the Kokage style draws the
         # app name with an underline under the current one.
-        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Text', 'buttonWidth': 112,
+        'taskbar': {'type': 'taskbar', 'alignment': 'Left', 'buttonStyle': 'Text', 'buttonWidth': 72,
                     'groupingEnabled': 'true', 'showGroupOnHover': 'false', 'closeOnMiddleClick': 'false',
                     'raiseOnCurrentDesktop': 'true', 'showOnlyOneDesktopTasks': 'false', 'iconByClass': 'true'},
         'statusnotifier': {'type': 'statusnotifier', 'alignment': 'Right'},
