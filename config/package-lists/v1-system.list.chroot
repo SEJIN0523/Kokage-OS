@@ -7,3 +7,5 @@ os-prober
 efibootmgr
 exfatprogs
 btrfs-progs
+# zram: off by default; user switch in Control Center / kokage-zram (usr/lib/kokage/zram_mem.py)
+systemd-zram-generator

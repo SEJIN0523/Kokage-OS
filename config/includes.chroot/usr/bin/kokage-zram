@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compressed memory (zram) on/off and status. See /usr/lib/kokage/zram_mem.py.
+exec /usr/bin/python3 -E -s /usr/lib/kokage/zram_mem.py "$@"

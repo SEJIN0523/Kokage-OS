@@ -69,7 +69,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
 Installed-Size: $size
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, systemd-zram-generator
 Section: x11
 Priority: optional
 Homepage: https://github.com/SEJIN0523/Kokage-OS

@@ -605,6 +605,114 @@ esac
           "failed Wi-Fi profile removed, shared-ESP Hiyori entry, battery restore waits for the driver")
 
 
+def test_memory_tools():
+    """kokage-zram (default off, user switch, safe off) and kokage-memdiag arithmetic."""
+    from importlib.machinery import SourceFileLoader
+    import importlib
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "proc").mkdir()
+        (root / "usr/lib/systemd/system-generators").mkdir(parents=True)
+        (root / "usr/lib/systemd/system-generators/zram-generator").write_text("")
+        dev = root / "sys/block/zram0"
+        dev.mkdir(parents=True)
+
+        def mem(total_mib, avail_mib):
+            (root / "proc/meminfo").write_text(f"MemTotal: {total_mib * 1024} kB\nMemFree: {avail_mib * 1024} kB\n"
+                                               f"MemAvailable: {avail_mib * 1024} kB\n")
+        swaps = root / "proc/swaps"
+        header = "Filename\tType\tSize\tUsed\tPriority\n"
+        swaps.write_text(header)
+        os.environ["KOKAGE_ZRAM_ROOT"] = str(root)
+        import zram_mem as z
+        importlib.reload(z)
+        mem(13748, 12500)
+        s = z.status()
+        check(s["installed"] and not s["enabled"] and not s["active"] and not s["recommended"], f"16 GB: off, not pushed {s}")
+        mem(7480, 5000)
+        check(z.status()["recommended"], "8 GB or less: recommended (still off)")
+        # Active device: numbers come from mm_stat (bytes): stored 600 MiB, compressed 150, RAM 160.
+        swaps.write_text(header + "/dev/zram0 partition 3829756 614400 100\n")
+        (dev / "disksize").write_text(str(3740 * 1048576))
+        (dev / "comp_algorithm").write_text("lzo lzo-rle lz4 [zstd]\n")
+        (dev / "mm_stat").write_text(f"{600 * 1048576} {150 * 1048576} {160 * 1048576} 0 {170 * 1048576} 10 0 0 0\n")
+        s = z.status()
+        check(s["active"] and s["algorithm"] == "zstd" and s["size_mib"] == 3740 and s["ratio"] == 4.0
+              and s["saved_mib"] == 440.0 and s["ram_used_mib"] == 160.0, f"active numbers {s}")
+        # Off safety: 600 MiB swapped + max(256 MiB, 5%) must fit in MemAvailable.
+        mem(7480, 700)
+        check(z.off_check() is not None, "off refused when contents would not fit back in RAM")
+        out = subprocess.run([sys.executable, str(LIB / "zram_mem.py"), "off"], capture_output=True, text=True,
+                             env=dict(os.environ, KOKAGE_ZRAM_ROOT=str(root)))
+        check(out.returncode == 1 and json.loads(out.stdout)["code"] == "LOW_MEMORY", "CLI off → LOW_MEMORY")
+        mem(7480, 5000)
+        check(z.off_check() is None, "off allowed with room")
+
+        # Root helper with a fake systemctl that swaps zram0 on/off.
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "systemctl").write_text(f"""#!/bin/sh
+echo "$*" >> {root}/systemctl.log
+case "$*" in
+  "start dev-zram0.swap") printf '{header}/dev/zram0 partition 3829756 0 100\\n' > {swaps} ;;
+  "stop dev-zram0.swap") printf '{header}' > {swaps} ;;
+esac
+""".replace("{header}", header.replace("\t", "\\t").replace("\n", "\\n")))
+        (bin_dir / "systemctl").chmod(0o755)
+        swaps.write_text(header)
+        old_path, real_euid, real_argv = os.environ["PATH"], os.geteuid, sys.argv
+        os.environ["PATH"] = f"{bin_dir}:{old_path}"
+        helper = SourceFileLoader("zram_helper", str(LIB / "zram-helper")).load_module()
+        helper.z = z
+        os.geteuid = lambda: 0
+        try:
+            sys.argv = ["zram-helper", "on"]
+            check(helper.main() == 0 and z.CHOICE.exists() and z.status()["active"], "on: choice kept, zram started")
+            check("zram-size = min(ram / 2, 4096)" in z.CHOICE.read_text() and "zstd" in z.CHOICE.read_text(), "defaults")
+            swaps.write_text(header + "/dev/zram0 partition 3829756 614400 100\n")
+            mem(7480, 700)
+            sys.argv = ["zram-helper", "off"]
+            check(helper.main() == 1 and z.CHOICE.exists() and z.status()["active"], "off refused: still on, choice kept")
+            mem(7480, 5000)
+            check(helper.main() == 0 and not z.CHOICE.exists() and not z.status()["active"], "off: swapoff, choice removed")
+            # A start that does not bring zram up leaves no choice behind.
+            (bin_dir / "systemctl").write_text("#!/bin/sh\nexit 1\n")
+            sys.argv = ["zram-helper", "on"]
+            check(helper.main() == 1 and not z.CHOICE.exists(), "failed start: choice not kept")
+        finally:
+            os.environ["PATH"], os.geteuid, sys.argv = old_path, real_euid, real_argv
+    default = (ROOT / "config/includes.chroot/usr/lib/systemd/zram-generator.conf.d/kokage-zram.conf").read_text()
+    check("zram-size = 0" in default, "image default: zram off")
+
+    import memdiag
+    zoneinfo = """Node 0, zone      DMA
+  pages free     3840
+        min      28
+        low      35
+        high     42
+        managed  3840
+        protection: (0, 1488, 13405, 13405, 13405)
+Node 0, zone    DMA32
+  pages free     380000
+        high     2750
+        managed  381000
+        protection: (0, 0, 11917, 11917, 11917)
+Node 0, zone   Normal
+        high     21500
+        managed  3060000
+        protection: (0, 0, 0, 0, 0)
+"""
+    reserve = memdiag.zone_reserve_kib(zoneinfo)
+    check(reserve == (3840 + 2750 + 11917 + 21500) * 4, f"reserve per kernel rule (DMA capped by managed): {reserve}")
+    m = {"MemTotal": 14077952, "MemFree": 11833416, "MemAvailable": 12778912, "Buffers": 51200, "Cached": 1131500,
+         "Shmem": 29140, "AnonPages": 272300, "SReclaimable": 56800, "SUnreclaim": 99696, "KernelStack": 6480,
+         "PageTables": 7760, "Percpu": 9360, "VmallocUsed": 64380, "AnonHugePages": 102400}
+    b = memdiag.breakdown(m, 205107)
+    check(b["used_total_minus_available"] == 14077952 - 12778912 and sum(b["parts"].values()) == b["used_total_minus_available"],
+          "breakdown parts add up to MemTotal-MemAvailable")
+    print("PASS: memory tools: zram default off / recommend / numbers / safe off / persistent choice; memdiag reserve and breakdown")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -616,3 +724,4 @@ if __name__ == "__main__":
     test_battery()
     test_network()
     test_review_fixes()
+    test_memory_tools()

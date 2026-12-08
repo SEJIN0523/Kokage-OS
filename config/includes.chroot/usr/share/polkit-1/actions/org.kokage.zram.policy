@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- 압축 메모리(zram) 켜기·끄기: 도우미는 on/off만 받고, 끄기 전에 메모리 여유를 확인한다. -->
+<policyconfig>
+  <vendor>Kokage OS</vendor>
+  <action id="org.kokage.zram">
+    <description>Turn compressed memory (zram) on or off</description>
+    <description xml:lang="ko">압축 메모리(zram) 켜기·끄기</description>
+    <message>Authentication is required to change compressed memory (zram)</message>
+    <message xml:lang="ko">압축 메모리(zram) 설정을 바꾸려면 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/zram-helper</annotate>
+  </action>
+</policyconfig>
