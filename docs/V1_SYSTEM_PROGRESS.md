@@ -115,9 +115,3 @@ ISO 아티팩트 `kokage-iso-64f1f09…`(2026-12-15 10:03 KST 만료), SHA-256 `
 2. `feat/gui-v1-final`에 새 커밋이 생기면 이 브랜치로 합침(GUI 세션 작업 보존)
 3. 최종 후보: 전체 빌드 + BIOS/UEFI 설치 회귀 + 실제 세션 화면(gui-review) → SHA-256 · 문서
 4. 사용자 승인 대기: Kokage 자체 APT 저장소(공개 호스팅 · 서명 키), main 병합, 실기기 설치
-
-## 1.0.3 (2026-12-09) — Firefox 잡아 끌기 스크롤
-
-- 사용자 요청: Hiyori OS에 만든 Firefox 확장(가운데 버튼을 누른 채 끌면 페이지를 잡아 움직임)을 Kokage에도. Hiyori 쪽 코드를 그대로 가져온 예외(사용자 지시).
-- 원본: `config/includes.chroot/usr/share/kokage/firefox/grab-scroll/` (id `grab-scroll@kokage`). `build-in-debian.sh`가 `/usr/lib/firefox-esr/browser/extensions/grab-scroll@kokage.xpi`로 묶고, 기본 설정 `kokage.js`(서명 요구 끔 — ESR만 가능, APPLICATION 범위 자동 켜기)를 둠. 둘 다 kokage-desktop에 실려 온라인 업데이트로 전달.
-- 검증: Hiyori(Fedora Firefox 161)에서 같은 방식으로 확장이 켜지는 것 PASS. Kokage(Firefox ESR)는 사용자 지시로 VM 검증 생략 — NOT TESTED. ISO 빌드(scope build)와 저장소 게시 전 업데이트 시험(컨테이너)만.
