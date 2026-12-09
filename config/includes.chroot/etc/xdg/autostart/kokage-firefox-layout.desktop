@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage Firefox layout (once)
+Comment=Apply the compact Firefox top area to an existing profile once
+OnlyShowIn=LXQt;
+Exec=/usr/lib/kokage/firefox-layout-once
+NoDisplay=true
+X-LXQt-Need-Tray=false
