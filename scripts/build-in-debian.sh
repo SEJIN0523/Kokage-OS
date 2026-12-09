@@ -81,6 +81,20 @@ if [ -f config/kokage-apt/kokage-archive-keyring.asc ]; then
 else
     echo 'disabled (no public key committed)' > /out/kokage-apt-source.txt
 fi
+# Firefox ESR 확장: 가운데 버튼 잡아 끌기 스크롤 (2026-12-09, Hiyori OS와 같은 확장 — 사용자 요청).
+# Firefox 프로그램 폴더에 서명 없이 둠: ESR은 xpinstall.signatures.required=false를 받아들이고(kokage.js),
+# 이 자리(APPLICATION 범위)만 처음부터 켜지게 함. 이름에 kokage가 들어가 kokage-desktop에 실려 온라인 업데이트로도 전달.
+python3 - <<'PY'
+import json, os, zipfile
+src = "config/includes.chroot/usr/share/kokage/firefox/grab-scroll"
+json.load(open(os.path.join(src, "manifest.json")))
+dst_dir = "config/includes.chroot/usr/lib/firefox-esr/browser/extensions"
+os.makedirs(dst_dir, exist_ok=True)
+with zipfile.ZipFile(os.path.join(dst_dir, "grab-scroll@kokage.xpi"), "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(os.listdir(src)):
+        z.write(os.path.join(src, f), f)
+PY
+
 mkdir -p config/packages.chroot
 bash scripts/build-kokage-package.sh config/includes.chroot config/packages.chroot
 cp config/packages.chroot/kokage-desktop_*.deb /out/

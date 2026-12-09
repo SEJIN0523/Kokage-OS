@@ -1,1 +1,1 @@
-{"scope":"regression","firmware":"bios","revision":"firefox-layout-1"}
+{"scope": "build", "firmware": "both", "revision": "v1.0.6-firefox-grab-scroll"}
