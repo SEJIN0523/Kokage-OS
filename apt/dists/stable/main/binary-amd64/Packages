@@ -1,39 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.3
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 43940
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.3_amd64.deb
-Size: 9758724
-MD5sum: 07e8988455f439e34ed7d852e393bd1d
-SHA1: 732cb15e08442a4a40ee7adc0e2348383eec55c4
-SHA256: 2007517c1c9789cbeb139e439a2945ca9815634f235478a18fcb080da308eca6
-SHA512: 3a33ea2e8a285fe5806f35b745f16630353ab27e93e646d07208e322d86fb77d74f7931a17e3fc183ced4c7b7d4f45be54c1a9a123d422e963f0f8eeb3d44646
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 업데이트 후 시스템 모드 · 잠금 화면 등 일부 기능이 실행되지 않던 문제 수정
- - 업데이트 화면이 '확인하는 중 0%'에 멈춰 있던 문제 수정
- - Print 키로 Kokage 캡처 실행(기존 계정 포함) · Win+I 설정 열기
- - 캡처 설정: 클립보드 복사 · 파일 저장 각각 켜기/끄기
- - 한/영: 오른쪽 Alt가 Alt로 함께 동작하던 문제 수정 · 기존 전환 키 유지
- - 빈 작업표시줄에 앱을 끌어 놓아 고정 가능
- - 설정 → 디스플레이에서 해상도 · 주사율 바로 변경(15초 안에 유지하지 않으면 되돌림, 로그인 후에도 유지)
- - 터미널 본문은 밝은 테마에서도 검정 배경
- - 로그인 화면 HiDPI 크기 · 날짜와 시간 표시
- - 부팅 메뉴: 한글 깨짐 · 가려진 항목 수정, 15초 대기, 마지막으로 고른 OS로 자동 시작
- - 마우스 포인터: Windows와 비슷한 Breeze 포인터(직접 고른 포인터는 유지)
- - 시작 단추 로고 크기 키움 · 다크 모드 바탕화면 글자 잘 보이게
- - 캡처의 스크린샷 폴더가 Firefox가 아닌 파일 관리자로 열림
- - 네트워크 화면: 내부 장치 숨김 · 장치 이름 쉽게
- - 설정 창을 줄여도 왼쪽 메뉴가 겹치지 않고 스크롤
- - Firefox 세로 공간: 탭을 제목 줄에 · 북마크 줄은 새 탭에서만
- - 2560×1600 화면 권장 배율 175%
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.4
 Priority: optional
 Section: x11
@@ -109,4 +75,28 @@ Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 업데이트: 다시 시작한 뒤에도 '다시 시작하면 적용' 안내가 남아 새 업데이트 설치 단추가 숨던 문제 수정
  - 상단 바: 위치를 옮기거나 항목을 뺀 예전 작업 표시줄도 다음 로그인 때 새 글자 상단 바로 바꿈
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.8
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 44132
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.8_amd64.deb
+Size: 9760680
+MD5sum: dd70b56dfdcca303dc26996a2884c9a3
+SHA1: 86280dcaf0a7efa4cd72df6bdf75dd76129ec55e
+SHA256: 1f641989ab4ad8284f454742e5b4eeb914212620cd7a89f019944426c2da4c5d
+SHA512: 005d7a4fe7139bab9a75bd79a22a3a3c682086c1b04110825198266438bb2df1f8909d04b726d0ea42de5757a0805bfdace969d9657bee0a8d7f8c3833a9abd9
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - Alt+F4: 창 닫기, 바탕화면에서는 끄기 · 다시 시작 창
+ - Windows 키로 시작 메뉴 열기
+ - Print · Win+I 등 Kokage 단축키가 기존 계정에서 사라지던 문제 수정 (다음 로그인부터)
+ - KWin 단축키(Alt+Tab 등) 서비스가 시작되지 않던 문제 수정
+ - 상단 바 배터리 글자가 잘리던 문제 수정
+ - 앱 아이콘 새 디자인: 네모 없이 간결한 그림 (설정 · 파일 · 터미널 · 메모장 등)
+ - Firefox: 예전부터 쓰던 프로필에도 상단 빈 공간 줄이기(세로 탭 · 컴팩트) 한 번 적용
 
