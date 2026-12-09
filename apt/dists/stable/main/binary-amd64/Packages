@@ -1,28 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.4
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44068
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.4_amd64.deb
-Size: 9759828
-MD5sum: f1f51addc8bee99660896cab19d9c3ea
-SHA1: cd89e36392ecd0c60f906b1b03c05044c61b7699
-SHA256: 7a8e7d1cb970b91e1697a483ca3afcbedd5ba44df4bb71086bd8faabf5f2f53c
-SHA512: 97c2b2dc20bcab14c0b136620bf38db3dd6d428ea5ec2ae5a2ce4cf558c7a864a3ed5a11db63705fdb7e442a3445c7c7d6598395df4646701cdc914be03ef809
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 상단 글자 바: 로고 · 파일·터미널·브라우저 고정 · 열린 앱 이름(지금 창 밑줄) · 배터리 %·W·남은 시간 · 한 줄 날짜
- - 상단 바에 보일 앱 이름을 직접 정하기(설정 → 개인화 → 상단 바 이름, 예: Steam → 게임)
- - 바탕화면 왼쪽 아래 시계와 배터리 요약(설정 → 개인화에서 끄기)
- - 설정 왼쪽 메뉴를 글자 중심으로
- - 파일 관리자: 터미널에서 열기(QTerminal) · 압축 풀기(LXQt Archiver)
- - 알림은 오른쪽 위에 표시
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.5
 Priority: optional
 Section: x11
@@ -99,4 +76,24 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 상단 바 배터리 글자가 잘리던 문제 수정
  - 앱 아이콘 새 디자인: 네모 없이 간결한 그림 (설정 · 파일 · 터미널 · 메모장 등)
  - Firefox: 예전부터 쓰던 프로필에도 상단 빈 공간 줄이기(세로 탭 · 컴팩트) 한 번 적용
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.9
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 44152
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.9_amd64.deb
+Size: 9758892
+MD5sum: 36f17ae4ef106d8daa41610922a7cc31
+SHA1: aee8ac4ac0cf3bb05891673e7f3b9b9ed1c4f7f8
+SHA256: 0f6f5c6ec8d668a15dffbd6dcdc74e85de87abf793dd630555d83146b3af9791
+SHA512: cfb7611b532b9ca802651179e0bb5149484ec06a08c0ebb59fa59a69fe78268dde19cee0bc9511a29e46964f83025018608d93642bcef84a825cf1e361308c2a
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - Print 캡처 · Win+I 설정 · Windows 키 메뉴 · Alt+F4가 업데이트한 계정에서 여전히 안 되던 문제 수정 (설치 후 로그아웃 → 다시 로그인)
+ - 상단 바 배터리 글자를 가운데 정렬 · 시계와 같은 굵기로
+ - 상단 바 날짜를 누르면 나오는 달력 새 디자인: 칸 줄 없이 깔끔하게, 오늘은 강조색, 토요일 파랑 · 일요일 빨강, 월·연도 단추 정리
 
