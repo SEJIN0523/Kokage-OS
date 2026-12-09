@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -I
+"""Alt+F4: close the active window; on the desktop (or with no window) open the leave
+dialog (끄기 · 다시 시작 · 로그아웃), like Windows and Hiyori OS.
+
+Closing goes through the window manager (_NET_CLOSE_WINDOW), exactly as KWin's own
+Alt+F4 did, so apps still ask about unsaved work.
+"""
+import ctypes
+import os
+import shutil
+import sys
+
+X = ctypes.cdll.LoadLibrary("libX11.so.6")
+X.XOpenDisplay.restype = ctypes.c_void_p
+X.XOpenDisplay.argtypes = [ctypes.c_char_p]
+X.XDefaultRootWindow.restype = ctypes.c_ulong
+X.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+X.XInternAtom.restype = ctypes.c_ulong
+X.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+X.XGetWindowProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long,
+                                 ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
+                                 ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong),
+                                 ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
+X.XFree.argtypes = [ctypes.c_void_p]
+X.XFlush.argtypes = [ctypes.c_void_p]
+ERRORS = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+IGNORE = ERRORS(lambda display, event: 0)
+X.XSetErrorHandler.argtypes = [ERRORS]
+X.XSetErrorHandler(IGNORE)
+
+
+class ClientMessage(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+                ("display", ctypes.c_void_p), ("window", ctypes.c_ulong), ("message_type", ctypes.c_ulong),
+                ("format", ctypes.c_int), ("data", ctypes.c_long * 5)]
+
+
+class Event(ctypes.Union):
+    _fields_ = [("xclient", ClientMessage), ("pad", ctypes.c_long * 24)]
+
+
+X.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.POINTER(Event)]
+
+
+def prop(d, window, name):
+    kind, fmt, n, after, data = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
+    if X.XGetWindowProperty(d, window, X.XInternAtom(d, name, 0), 0, 64, 0, 0, ctypes.byref(kind), ctypes.byref(fmt),
+                            ctypes.byref(n), ctypes.byref(after), ctypes.byref(data)) != 0 or not data.value:
+        return []
+    values = list(ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))[:n.value])
+    X.XFree(data)
+    return values
+
+
+def leave():
+    for tool in ("lxqt-leave",):
+        if shutil.which(tool):
+            os.execvp(tool, [tool])
+    return 0
+
+
+def main():
+    d = X.XOpenDisplay(None)
+    if not d:
+        return 1
+    root = X.XDefaultRootWindow(d)
+    active = (prop(d, root, b"_NET_ACTIVE_WINDOW") or [0])[0]
+    types = prop(d, active, b"_NET_WM_WINDOW_TYPE") if active else []
+    if not active or X.XInternAtom(d, b"_NET_WM_WINDOW_TYPE_DESKTOP", 0) in types:
+        return leave()
+    event = Event()
+    event.xclient.type = 33                      # ClientMessage
+    event.xclient.send_event = 1
+    event.xclient.window = active
+    event.xclient.message_type = X.XInternAtom(d, b"_NET_CLOSE_WINDOW", 0)
+    event.xclient.format = 32
+    event.xclient.data[0] = 0                    # CurrentTime
+    event.xclient.data[1] = 2                    # source: pager/user action
+    mask = (1 << 19) | (1 << 20)                 # SubstructureNotify | SubstructureRedirect
+    X.XSendEvent(d, root, 0, mask, ctypes.byref(event))
+    X.XFlush(d)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

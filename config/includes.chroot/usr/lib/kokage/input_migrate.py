@@ -15,7 +15,8 @@ FCITX = CONFIG / "fcitx5"
 # Bumped when a migration is added or widened; every step only changes values the user
 # has not customised, so running them again on an account is harmless.
 # 4 (1.0.7): the top bar also recognises moved / trimmed 1.0.0–1.0.3 bars.
-# 5 (1.0.8): Windows key (Super_L) opens the start menu.
+# 5 (1.0.8): Windows key (Super_L) opens the start menu, Alt+F4 → kokage-close; shortcut
+#   edits stop lxqt-globalkeysd through lxqt-session so it is not restarted mid-edit.
 MARKER = CONFIG / "kokage" / "input-migrated-5"
 SKEL = Path("/etc/skel/.config/fcitx5")
 OURS = ("Hangul", "Alt_R", "Control+space")
@@ -23,7 +24,7 @@ SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
 SKEL_SHORTCUTS = Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf")
 # Keys whose stock LXQt action may be replaced by Kokage's (screenshots).
 REPLACEABLE = ("screengrab", "lximage-qt")
-KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI", "Super_L")
+KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI", "Super_L", "Alt%2BF4")
 
 
 def parse(text):
@@ -280,8 +281,20 @@ def migrate_shortcuts():
         # lxqt-globalkeysd reads the file at start and writes it back on exit, so
         # stop it before writing and start it again afterwards.
         running = subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode == 0
+        via_session = False
         if running:
-            subprocess.run(["pkill", "-x", "lxqt-globalkeys"], check=False)
+            # lxqt-session restarts a killed module at once; that copy read the old file and
+            # wrote it back at logout, losing Print / Win+I (laptop, 2026-12-09). Ask the
+            # session to stop the module instead, and to start it again afterwards.
+            via_session = session_module("stopModule")
+            for _ in range(30):
+                if subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
+                    break
+                time.sleep(0.1)
+            else:
+                via_session = False
+            if not via_session:
+                subprocess.run(["pkill", "-x", "lxqt-globalkeys"], check=False)
             for _ in range(30):
                 if subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
                     break
@@ -299,10 +312,20 @@ def migrate_shortcuts():
                 lines.append(h)
             lines.extend(b)
         atomic(SHORTCUTS, "\n".join(lines).rstrip("\n") + "\n")
-        if running:
+        if running and not (via_session and session_module("startModule")):
             subprocess.Popen(["lxqt-globalkeysd"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
     return changed
+
+
+def session_module(method, name="lxqt-globalkeyshortcuts.desktop"):
+    """lxqt-session's stopModule / startModule over D-Bus; False if that is not possible."""
+    try:
+        return subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.lxqt.session", "/LXQtSession",
+                               f"org.lxqt.session.{method}", f"string:{name}"], stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=5).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 def main():

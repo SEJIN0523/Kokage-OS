@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kokage KWin shortcuts
+Comment=KWin 단축키(Alt+Tab 등) 서비스 시작
+Exec=/usr/bin/kokage-kglobalaccel
+OnlyShowIn=LXQt;
+NoDisplay=true

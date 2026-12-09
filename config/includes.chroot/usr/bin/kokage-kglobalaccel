@@ -1,0 +1,13 @@
+#!/bin/sh
+# Kokage: KWin's own shortcuts (Alt+Tab, window moves …) are served by kglobalacceld.
+# The Plasma session starts it; LXQt does not, so on 1.0.0–1.0.7 none of them worked
+# (2026-12-09 laptop: no kglobalacceld process). KWin re-registers its shortcuts as soon
+# as the daemon appears. Alt+F4 goes to kokage-close (LXQt shortcut) instead, so it can
+# also open the leave dialog on the desktop: the KWin binding is cleared first, before
+# the daemon reads its file.
+pgrep -u "$(id -u)" -x kglobalacceld >/dev/null 2>&1 && exit 0
+/usr/bin/python3 -I /usr/lib/kokage/kwin_shortcuts.py || true
+for bin in /usr/lib/x86_64-linux-gnu/libexec/kglobalacceld /usr/libexec/kglobalacceld /usr/lib/kglobalacceld; do
+    [ -x "$bin" ] && exec "$bin"
+done
+exit 0

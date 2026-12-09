@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -682,6 +683,42 @@ def test_reboot_flag_expires():
     print("PASS: restart notice ends with the restart (boot id; legacy entries by install time)")
 
 
+def test_shortcuts_1_0_8():
+    """Alt+F4 handed from KWin to kokage-close; desktop/no window → leave dialog."""
+    import shutil
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        conf = tmp / "kglobalshortcutsrc"
+        env = dict(os.environ, XDG_CONFIG_HOME=str(tmp))
+        script = ROOT / "config/includes.chroot/usr/lib/kokage/kwin_shortcuts.py"
+        subprocess.run([sys.executable, str(script)], env=env, check=True)
+        check("[kwin]\nWindow Close=none,Alt+F4,Close Window" in conf.read_text(), "new file: Alt+F4 cleared")
+        conf.write_text("[kwin]\nExpose=Ctrl+F9,Ctrl+F9,Toggle\nWindow Close=Alt+F4,Alt+F4,Close Window\n\n[other]\nx=1\n")
+        subprocess.run([sys.executable, str(script)], env=env, check=True)
+        text = conf.read_text()
+        check("Window Close=none,Alt+F4,Close Window" in text and "Expose=Ctrl+F9" in text and "[other]" in text, text)
+        conf.write_text("[kwin]\nWindow Close=Ctrl+Q,Alt+F4,Close Window\n")
+        subprocess.run([sys.executable, str(script)], env=env, check=True)
+        check("Window Close=Ctrl+Q" in conf.read_text(), "user's own binding kept")
+        skel = (ROOT / "config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf").read_text()
+        check("[Alt%2BF4.86]" in skel and "Exec=kokage-close" in skel and "[Super_L.85]" in skel, "skel keys")
+        if shutil.which("Xvfb"):
+            bin_dir = tmp / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "lxqt-leave").write_text(f"#!/bin/sh\ntouch {tmp}/left\n")
+            (bin_dir / "lxqt-leave").chmod(0o755)
+            xvfb = subprocess.Popen(["Xvfb", ":78", "-screen", "0", "640x480x24"], stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL)
+            try:
+                time.sleep(1.5)
+                subprocess.run([sys.executable, str(ROOT / "config/includes.chroot/usr/bin/kokage-close")],
+                               env=dict(env, DISPLAY=":78", PATH=f"{bin_dir}:{os.environ['PATH']}"), timeout=20)
+                check((tmp / "left").exists(), "no active window → leave dialog")
+            finally:
+                xvfb.terminate()
+    print("PASS: 1.0.8 shortcuts: KWin Alt+F4 handed over (user bindings kept), kokage-close opens leave on desktop")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -695,3 +732,4 @@ if __name__ == "__main__":
     test_review_fixes()
     test_top_bar_migration()
     test_reboot_flag_expires()
+    test_shortcuts_1_0_8()
