@@ -207,7 +207,7 @@ jobs:
           except ImportError:
               Image = None
           for shot in sorted(root.rglob('*.png')):
-              if Image and re.search(r'settings|search|control|desktop|files|conflict|failure', shot.name):
+              if Image and re.search(r'settings|search|control|desktop|files|conflict|failure|calendar|key-', shot.name):
                   image = Image.open(shot).convert('RGB')
                   image.thumbnail((800, 800))
                   buffer = io.BytesIO()
