@@ -15,14 +15,15 @@ FCITX = CONFIG / "fcitx5"
 # Bumped when a migration is added or widened; every step only changes values the user
 # has not customised, so running them again on an account is harmless.
 # 4 (1.0.7): the top bar also recognises moved / trimmed 1.0.0–1.0.3 bars.
-MARKER = CONFIG / "kokage" / "input-migrated-4"
+# 5 (1.0.8): Windows key (Super_L) opens the start menu.
+MARKER = CONFIG / "kokage" / "input-migrated-5"
 SKEL = Path("/etc/skel/.config/fcitx5")
 OURS = ("Hangul", "Alt_R", "Control+space")
 SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
 SKEL_SHORTCUTS = Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf")
 # Keys whose stock LXQt action may be replaced by Kokage's (screenshots).
 REPLACEABLE = ("screengrab", "lximage-qt")
-KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI")
+KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI", "Super_L")
 
 
 def parse(text):

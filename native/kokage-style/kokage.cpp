@@ -305,9 +305,13 @@ public:
         case CT_ToolButton:
             if (const auto kind = panelKind(widget); kind != NotPanel) {
                 const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
-                const bool word = tb && kind == PanelApp && widget
+                // Tray-side buttons that show text (the battery "79% · 7.8W · 3시간 12분" custom
+                // command) need their text's width too; only icon buttons get the fixed square.
+                const bool trayText = tb && kind == PanelTray && widget && tb->toolButtonStyle != Qt::ToolButtonIconOnly
+                                      && !tb->text.isEmpty();
+                const bool word = trayText || (tb && kind == PanelApp && widget
                                   && ((tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
-                                      || (textBar() && KokageTaskbar::isLauncher(widget)));
+                                      || (textBar() && KokageTaskbar::isLauncher(widget))));
                 if (tb && !word)
                     size.setWidth(kind == PanelApp ? 44 : 34);
                 else if (word) {

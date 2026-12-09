@@ -637,7 +637,7 @@ def test_top_bar_migration():
                 check(input_migrate.migrate_top_bar() == expected, f"migrate_top_bar({plugins!r})")
             panel.write_text("[General]\npanels=panel1,panel2\n\n[panel1]\nplugins=fancymenu,taskbar\n")
             check(not azure.old_single_bar(panel), "two-panel layouts are not the single bar")
-            check(input_migrate.MARKER.name == "input-migrated-4", "marker bumped so skipped accounts retry once")
+            check(input_migrate.MARKER.name == "input-migrated-5", "marker bumped so skipped accounts retry once")
         finally:
             os.environ.clear()
             os.environ.update(old_env)
