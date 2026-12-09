@@ -42,6 +42,20 @@ class QMP:
         self.call("send-key", {"keys": [{"type": "qcode", "data": key} for key in keys], "hold-time": 80})
         time.sleep(0.12)
 
+    def click(self, x, y):
+        # Absolute click at a fraction of the screen. A USB tablet is attached
+        # on first use only, so earlier keyboard-only scenes are unchanged.
+        if not getattr(self, "tablet", False):
+            self.call("device_add", {"driver": "usb-tablet", "bus": "kokage-xhci.0", "id": "kokage-tablet"})
+            self.tablet = True
+            time.sleep(1.5)
+        self.call("input-send-event", {"events": [{"type": "abs", "data": {"axis": "x", "value": int(32767 * x)}},
+                                                  {"type": "abs", "data": {"axis": "y", "value": int(32767 * y)}}]})
+        time.sleep(.2)
+        for down in (True, False):
+            self.call("input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]})
+            time.sleep(.1)
+
     def type_text(self, text):
         plain={"-":"minus"," ":"spc","\n":"ret",".":"dot","/":"slash","=":"equal"}
         shifted={":":"semicolon","_":"minus"}
@@ -266,6 +280,16 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                         qmp.screenshot(output / f"settings-{prefix}.png")
                         qmp.chord("alt", "f4")
                         time.sleep(.5)
+                        if mode == "live" and 'KOKAGE_KWIN_LXQT_SESSION' in text:
+                            # Evidence only: the top bar clock's calendar popup.
+                            try:
+                                qmp.click(.5, .018)
+                                time.sleep(1.5)
+                                qmp.screenshot(output / f"calendar-{prefix}.png")
+                                qmp.key("esc")
+                                time.sleep(.3)
+                            except (OSError, RuntimeError) as error:
+                                print(f"calendar evidence skipped: {error}")
                         passed=passed and settings_passed
                         if mode == "installed" and "KOKAGE_LOCK_COVERAGE" in text:
                             if 'KOKAGE_PLASMA_SESSION' in text:

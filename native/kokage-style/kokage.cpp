@@ -36,6 +36,8 @@
 #include <QRadioButton>
 #include <QLineEdit>
 #include <QHeaderView>
+#include <QCalendarWidget>
+#include <QTextCharFormat>
 #include "kit.h"
 #include "taskbar.h"
 #include "livetheme.h"
@@ -174,6 +176,51 @@ public:
         }
         return QProxyStyle::eventFilter(object,event);
     }
+    // The top bar's date opens LXQt's world-clock popup, a stock QCalendarWidget with a
+    // grid, week numbers and bold red weekends. Kokage's calendar (2026-12-09): no grid or
+    // week column, quiet day names, Saturday blue and Sunday red as Korean calendars print
+    // them, today in the accent, the chosen day as a round accent cell, a borderless
+    // "2026년 12월" header with plain arrows. Applied to every QCalendarWidget.
+    static void styleCalendar(QCalendarWidget *cal) {
+        if (cal->property("kokageCalendar").toBool()) return;
+        cal->setProperty("kokageCalendar", true);
+        const auto &c = KokageUi::colorsFor(cal->palette());
+        const auto hex = [](unsigned v) { return QColor::fromRgb(v).name(); };
+        cal->setGridVisible(false);
+        cal->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+        cal->setHorizontalHeaderFormat(QCalendarWidget::ShortDayNames);
+        // Cells otherwise paint Base/AlternateBase blocks over the popup surface.
+        QTextCharFormat plain;
+        plain.setBackground(QColor(Qt::transparent));
+        plain.setForeground(QColor::fromRgb(c.text));
+        plain.setFontWeight(QFont::Normal);
+        for (int d = Qt::Monday; d <= Qt::Friday; ++d) cal->setWeekdayTextFormat(Qt::DayOfWeek(d), plain);
+        QTextCharFormat saturday = plain, sunday = plain;
+        saturday.setForeground(QColor::fromRgb(c.link));
+        sunday.setForeground(QColor::fromRgb(c.danger));
+        cal->setWeekdayTextFormat(Qt::Saturday, saturday);
+        cal->setWeekdayTextFormat(Qt::Sunday, sunday);
+        QTextCharFormat header;
+        header.setBackground(QColor(Qt::transparent));
+        header.setForeground(QColor::fromRgb(c.textSub));
+        header.setFontWeight(QFont::Normal);
+        cal->setHeaderTextFormat(header);
+        QTextCharFormat today;
+        today.setForeground(QColor::fromRgb(c.accent));
+        today.setFontWeight(QFont::Bold);
+        cal->setDateTextFormat(QDate::currentDate(), today);
+        cal->setStyleSheet(QStringLiteral(
+            "QWidget#qt_calendar_navigationbar { background: transparent; border: none; padding: 4px 2px 6px 2px; }"
+            "QWidget#qt_calendar_navigationbar QToolButton { background: transparent; border: none; border-radius: 6px;"
+            "  color: %1; font-weight: 600; font-size: 11pt; padding: 4px 8px; qproperty-iconSize: 16px 16px; }"
+            "QWidget#qt_calendar_navigationbar QToolButton:hover { background: %2; }"
+            "QWidget#qt_calendar_navigationbar QToolButton::menu-indicator { image: none; width: 0; }"
+            "QWidget#qt_calendar_navigationbar QSpinBox { border: none; background: %2; color: %1; border-radius: 6px; }"
+            "QAbstractItemView#qt_calendar_calendarview { background: transparent; border: none; outline: 0;"
+            "  selection-background-color: %3; selection-color: %4; }")
+            .arg(hex(c.text), hex(c.rowHover), hex(c.accent), hex(c.onAccent)));
+    }
+
     void polish(QWidget *w) override {
         QProxyStyle::polish(w);
         // An empty quick launch shows "Drop application icons here" as two lines
@@ -185,6 +232,7 @@ public:
         }
         // polish(QApplication *) is not called for every way a style is set.
         if (!nativeWidgets) KokageLiveTheme::Watcher::install();
+        if (auto *calendar = qobject_cast<QCalendarWidget *>(w)) styleCalendar(calendar);
         if(!nativeWidgets) {
             // Hover feedback for every control the Kokage painters shade.
             if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w)
