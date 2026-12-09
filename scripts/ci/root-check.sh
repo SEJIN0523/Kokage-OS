@@ -76,6 +76,24 @@ if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     runuser -u tester -- kokage-battery status > "$dir/v1-battery.json" 2>/dev/null || v1_fail="$v1_fail battery-status"
     grep -q "^1=Alt_R" /etc/skel/.config/fcitx5/config || v1_fail="$v1_fail fcitx-ralt"
     printf 'KOKAGE_V1_UPDATE %s\n' "$(base64 -w0 "$dir/v1-update.json" 2>/dev/null)" > /dev/ttyS0
+    # Old-account simulation: drop the Kokage keys from tester's shortcut file before the
+    # first login, so the login-time migration (not /etc/skel) has to bring them back.
+    keys_file=/home/tester/.config/lxqt/globalkeyshortcuts.conf
+    if [ -f /usr/share/kokage/kwin-session ] && [ -f "$keys_file" ]; then
+        python3 -I - "$keys_file" <<'PY' && echo KOKAGE_OLD_SHORTCUTS_SIMULATED > /dev/ttyS0
+import re, sys
+path = sys.argv[1]
+drop = {"Print", "Meta%2BI", "Super_L", "Alt%2BF4"}
+out, skip = [], False
+for line in open(path, encoding="utf-8").read().splitlines():
+    m = re.match(r"^\[(.+)\.\d+\]$", line)
+    if m:
+        skip = m.group(1) in drop
+    if not skip:
+        out.append(line)
+open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+    fi
     if [ -z "$v1_fail" ]; then echo KOKAGE_V1_SYSTEM_PASS > /dev/ttyS0
     else printf 'KOKAGE_V1_SYSTEM_FAIL%s\n' "$v1_fail" > /dev/ttyS0; fi
 fi
@@ -166,7 +184,18 @@ if [ "$mode" = installed ] && command -v kokage-control >/dev/null; then
     echo KOKAGE_FUNCTIONS_AVAILABLE > /dev/ttyS0
 fi
 apps_seen=" "
+procs_up=" "
 for _attempt in $(seq 1 360); do
+    # Shortcut evidence for the host: report each start/stop of the key targets.
+    for proc_name in kokage-capture kokage-control lxqt-leave; do
+        if pgrep -u "$uid" -x "$proc_name" >/dev/null; then
+            case "$procs_up" in *" $proc_name "*) ;; *)
+                echo "KOKAGE_PROC_UP $proc_name" > /dev/ttyS0; procs_up="$procs_up$proc_name " ;; esac
+        else
+            case "$procs_up" in *" $proc_name "*)
+                echo "KOKAGE_PROC_DOWN $proc_name" > /dev/ttyS0; procs_up=$(printf '%s' "$procs_up" | sed "s/ $proc_name / /") ;; esac
+        fi
+    done
     if [ -f "$dir/functional-scene" ]; then
         current_scene=$(cat "$dir/functional-scene")
         if [ "$current_scene" != "$functional_scene" ]; then

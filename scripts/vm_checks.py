@@ -128,6 +128,50 @@ def evidence(log, marker):
     return base64.b64decode(match[1]).decode("utf-8")
 
 
+def key_probe(qmp, log, output, prefix):
+    """Press the Kokage keys like a person and record what started (evidence, not a gate)."""
+    count = lambda marker: log.read_text(errors='replace').count(marker)
+
+    def pressed(keys, marker, timeout=10):
+        before = count(marker)
+        qmp.chord(*keys)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if count(marker) > before:
+                return True
+            time.sleep(.25)
+        return False
+
+    result = {}
+    try:
+        qmp.key('esc')
+        time.sleep(1)
+        result['print'] = pressed(('print',), 'KOKAGE_PROC_UP kokage-capture')
+        time.sleep(1.5)
+        qmp.screenshot(output / f'key-print-{prefix}.png')
+        qmp.key('esc')
+        time.sleep(1.5)
+        result['meta_i'] = pressed(('meta_l', 'i'), 'KOKAGE_PROC_UP kokage-control', 20)
+        time.sleep(3)
+        qmp.screenshot(output / f'key-meta-i-{prefix}.png')
+        result['alt_f4_window'] = pressed(('alt', 'f4'), 'KOKAGE_PROC_DOWN kokage-control') if result['meta_i'] else None
+        time.sleep(1)
+        qmp.key('meta_l')
+        time.sleep(1.5)
+        qmp.screenshot(output / f'key-super-{prefix}.png')
+        qmp.key('esc')
+        time.sleep(1)
+        result['alt_f4_desktop'] = pressed(('alt', 'f4'), 'KOKAGE_PROC_UP lxqt-leave')
+        time.sleep(1.5)
+        qmp.screenshot(output / f'key-alt-f4-desktop-{prefix}.png')
+        qmp.key('esc')
+        time.sleep(1)
+    except (OSError, RuntimeError) as error:
+        result['error'] = str(error)
+    (output / f'key-probe-{prefix}.log').write_text('KOKAGE_KEY_PROBE ' + json.dumps(result) + '\n')
+    return result
+
+
 def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1):
     prefix = f"{mode}-{firmware}"
     log = output / f"{prefix}.log"
@@ -254,6 +298,8 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                             else:
                                 functional={'status':'FAIL','reason':'functional suite did not complete'}
                                 passed=False
+                        if 'KOKAGE_KWIN_LXQT_SESSION' in text:
+                            key_probe(qmp, log, output, prefix)
                         if 'KOKAGE_PLASMA_SESSION' in text:
                             # Fourth pinned task is Control Center in the tested
                             # default layout. Use the standard task activation key.
