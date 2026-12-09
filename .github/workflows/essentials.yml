@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout, fix/top-bar-migration]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read

@@ -9,7 +9,7 @@ name: Kokage APT repository
 # release branch (a workflow only on a feature branch cannot be dispatched), or manually.
 on:
   push:
-    branches: [feat/v1-system, feat/firefox-layout]
+    branches: [feat/v1-system, feat/firefox-layout, fix/top-bar-migration]
     paths: [.ci/apt-repo-request.json]
   workflow_dispatch:
     inputs:

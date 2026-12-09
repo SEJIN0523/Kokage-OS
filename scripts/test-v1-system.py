@@ -644,6 +644,44 @@ def test_top_bar_migration():
     print("PASS: top bar migration: moved/trimmed old bars recognised, new and custom bars left alone, marker 4")
 
 
+def test_reboot_flag_expires():
+    """The restart notice must end with the restart (it hid every later update, 2026-12-09)."""
+    import importlib
+    import time
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        os.environ["KOKAGE_UPDATE_STATE"] = str(tmp / "state")
+        (tmp / "state").mkdir()
+        (tmp / "boot_id").write_text("boot-B\n")
+        os.environ["KOKAGE_BOOT_ID"] = str(tmp / "boot_id")
+        boot = int(time.time()) - 3600
+        (tmp / "stat").write_text(f"cpu  1 2 3\nbtime {boot}\n")
+        os.environ["KOKAGE_PROC_STAT"] = str(tmp / "stat")
+        import update_core as core
+        importlib.reload(core)
+
+        def put(state, history):
+            core.STATE.write_text(json.dumps(state))
+            core.HISTORY.write_text(json.dumps(history))
+        stamp = lambda t: time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
+        put({"state": "idle", "reboot_required": True, "reboot_boot_id": "boot-A"}, [])
+        check(not core.state()["reboot_required"], "flag from an earlier boot expires")
+        put({"state": "idle", "reboot_required": True, "reboot_boot_id": "boot-B"}, [])
+        check(core.state()["reboot_required"], "flag from this boot holds")
+        # Written by 1.0.0-1.0.6 (no boot id): judged by the last install time.
+        put({"state": "idle", "reboot_required": True},
+            [{"version": "업데이트 2개", "date": stamp(boot - 86400), "result": "success"}])
+        check(not core.state()["reboot_required"], "legacy flag: install before this boot → expired")
+        put({"state": "idle", "reboot_required": True},
+            [{"version": "업데이트 2개", "date": stamp(boot + 600), "result": "success"}])
+        check(core.state()["reboot_required"], "legacy flag: install after this boot → still needed")
+        put({"state": "idle", "reboot_required": False}, [])
+        check(not core.state()["reboot_required"], "no flag")
+        for key in ("KOKAGE_BOOT_ID", "KOKAGE_PROC_STAT"):
+            os.environ.pop(key)
+    print("PASS: restart notice ends with the restart (boot id; legacy entries by install time)")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -656,3 +694,4 @@ if __name__ == "__main__":
     test_network()
     test_review_fixes()
     test_top_bar_migration()
+    test_reboot_flag_expires()

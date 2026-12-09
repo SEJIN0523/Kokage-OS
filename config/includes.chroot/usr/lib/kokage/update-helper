@@ -185,8 +185,9 @@ def job_install():
                   error="설치 도중 문제가 생겼습니다. 다시 '업데이트 확인' 후 설치하면 이어서 진행합니다.")
         add_history(label, "failed")
         return
-    reboot = core.read_json(core.STATE, {}).get("reboot_required") or core.needs_reboot(names)
-    set_state(state="idle", progress=None, error="", reboot_required=bool(reboot))
+    reboot = core.state()["reboot_required"] or core.needs_reboot(names)
+    set_state(state="idle", progress=None, error="", reboot_required=bool(reboot),
+              reboot_boot_id=core.boot_id() if reboot else "")
     add_history(label, "success")
 
 
@@ -215,8 +216,9 @@ def job_rollback():
         return
     shutil.rmtree(core.ROLLBACK, ignore_errors=True)
     names = [p["name"] for p in manifest.get("packages", [])]
-    reboot = core.read_json(core.STATE, {}).get("reboot_required") or core.needs_reboot(names)
-    set_state(state="idle", progress=None, error="", reboot_required=bool(reboot))
+    reboot = core.state()["reboot_required"] or core.needs_reboot(names)
+    set_state(state="idle", progress=None, error="", reboot_required=bool(reboot),
+              reboot_boot_id=core.boot_id() if reboot else "")
     add_history(manifest.get("label", "되돌리기"), "rolled-back")
 
 

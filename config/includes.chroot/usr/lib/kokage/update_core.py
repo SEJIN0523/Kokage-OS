@@ -156,8 +156,44 @@ def job_running():
     return False
 
 
+def boot_id():
+    try:
+        return Path(os.environ.get("KOKAGE_BOOT_ID", "/proc/sys/kernel/random/boot_id")).read_text().strip()
+    except OSError:
+        return ""
+
+
+def boot_time():
+    for line in Path(os.environ.get("KOKAGE_PROC_STAT", "/proc/stat")).read_text().splitlines():
+        if line.startswith("btime "):
+            return int(line.split()[1])
+    return 0
+
+
+def reboot_pending(data):
+    """reboot_required holds only until the next boot.
+
+    It is kept in /var/lib (it must survive the GUI), so without this the flag outlived
+    the restart it asked for: the Updates page kept saying "다시 시작하면 적용" and hid the
+    Install button for every later update (1.0.3 laptop, 2026-12-09). New entries carry the
+    boot they were set in; entries written before that count only if the last install or
+    rollback happened after this boot."""
+    if not data.get("reboot_required"):
+        return False
+    if data.get("reboot_boot_id"):
+        return data["reboot_boot_id"] == boot_id()
+    finished = [row.get("date", "") for row in history() if isinstance(row, dict)
+                and row.get("result") in ("success", "rolled-back")]
+    try:
+        last = max(time.mktime(time.strptime(d, "%Y-%m-%d %H:%M")) for d in finished)
+    except (ValueError, OverflowError):
+        return False
+    return last + 60 >= boot_time()
+
+
 def state():
     data = read_json(STATE, {})
+    data["reboot_required"] = reboot_pending(data)
     current = data.get("state", "idle")
     # A job that died without writing its end state must not keep the GUI spinning.
     age = time.time() - float(data.get("updated", 0))
