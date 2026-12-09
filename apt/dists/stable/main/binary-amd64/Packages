@@ -1,26 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.2
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 42524
-Depends: python3, pkexec, lxqt-policykit, apt
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.2_amd64.deb
-Size: 9412668
-MD5sum: dd3ff4388f318f5544a41ad122609962
-SHA1: 9c04f689a1548d2839adf15e211146a4083c4457
-SHA256: 2c3d2043e370ac1ae2cc820107cbd108fc3da2459feed3a0dad908cfd92d98c9
-SHA512: 1ca713a5fcc94f3d183c2c9cb00de7afd2c484999b2e1d213ea4ec8001196646f57f4e62c6f13b3f9184de0248cb9c6df4cb21e5513cf324ce2b4e14f2db4107
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 앱 실행 중 작업표시줄 CPU 과다 사용 · 팬 소음 · 아이콘 깜빡임 수정
- - 기존 계정에서도 오른쪽 Alt 한/영 전환
- - 부팅 메뉴: Kokage OS 이름, 큰 글자, 10초 대기, Hiyori 표시 반영
- - 빈 고정 영역 안내문 숨김 · 제목 줄 없는 앱에 창 버튼 표시
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.3
 Priority: optional
 Section: x11
@@ -111,4 +90,23 @@ SHA512: 7dce08ae600a65b0cce058d591d132f2d3f06f39e7bec5c284d85cf376e60bf6012263a3
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
  - Kokage OS 1.0.6
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.7
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 44104
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.7_amd64.deb
+Size: 9762600
+MD5sum: b58e8090ae7a4f710ee88dc4294ea2ae
+SHA1: 973f3f9644dae10f8ff86e8a478f9f067b1eb973
+SHA256: d68ed8c7ad1f2281089a44b8adf21c7dea1fd9a5e754a3f81d8db809c009da62
+SHA512: bd46006b1774c3938f2866d00d7cf7720bb2a5edbce83be49c2b2741cb4acb51b4496e42910cb42f4f846c80c957f3da504c3d910a45fc5461119eba7b18a64e
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - 업데이트: 다시 시작한 뒤에도 '다시 시작하면 적용' 안내가 남아 새 업데이트 설치 단추가 숨던 문제 수정
+ - 상단 바: 위치를 옮기거나 항목을 뺀 예전 작업 표시줄도 다음 로그인 때 새 글자 상단 바로 바꿈
 
