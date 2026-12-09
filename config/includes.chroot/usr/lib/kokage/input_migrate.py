@@ -17,11 +17,15 @@ FCITX = CONFIG / "fcitx5"
 # 4 (1.0.7): the top bar also recognises moved / trimmed 1.0.0–1.0.3 bars.
 # 5 (1.0.8): Windows key (Super_L) opens the start menu, Alt+F4 → kokage-close; shortcut
 #   edits stop lxqt-globalkeysd through lxqt-session so it is not restarted mid-edit.
-MARKER = CONFIG / "kokage" / "input-migrated-5"
+# 6 (1.0.9): compare with the packaged defaults copy, not the install-time /etc/skel, so 5's keys arrive.
+MARKER = CONFIG / "kokage" / "input-migrated-6"
 SKEL = Path("/etc/skel/.config/fcitx5")
 OURS = ("Hangul", "Alt_R", "Control+space")
 SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
-SKEL_SHORTCUTS = Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf")
+# The package copy follows updates; /etc/skel keeps whatever the install image had.
+SKEL_SHORTCUTS = next((p for p in (Path("/usr/share/kokage/defaults/globalkeyshortcuts.conf"),
+                                   Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf")) if p.exists()),
+                      Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf"))
 # Keys whose stock LXQt action may be replaced by Kokage's (screenshots).
 REPLACEABLE = ("screengrab", "lximage-qt")
 KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI", "Super_L", "Alt%2BF4")
@@ -280,7 +284,7 @@ def migrate_shortcuts():
     if changed:
         # lxqt-globalkeysd reads the file at start and writes it back on exit, so
         # stop it before writing and start it again afterwards.
-        running = subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode == 0
+        running = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode == 0
         via_session = False
         if running:
             # lxqt-session restarts a killed module at once; that copy read the old file and
@@ -288,15 +292,15 @@ def migrate_shortcuts():
             # session to stop the module instead, and to start it again afterwards.
             via_session = session_module("stopModule")
             for _ in range(30):
-                if subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
+                if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
                     break
                 time.sleep(0.1)
             else:
                 via_session = False
             if not via_session:
-                subprocess.run(["pkill", "-x", "lxqt-globalkeys"], check=False)
+                subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], check=False)
             for _ in range(30):
-                if subprocess.run(["pgrep", "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
+                if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
                     break
                 time.sleep(0.1)
             mine = blocks(SHORTCUTS.read_text(encoding="utf-8"))
@@ -328,7 +332,24 @@ def session_module(method, name="lxqt-globalkeyshortcuts.desktop"):
         return False
 
 
+SHORTCUTS_MARKER = CONFIG / "kokage" / "shortcuts-migrated-6"
+
+
 def main():
+    if sys.argv[1:] == ["--shortcuts"]:
+        # Called from Xsession.d before lxqt-globalkeysd starts: the file can simply be
+        # written. Restarting a running daemon instead dropped the shortcuts that apps
+        # register at run time (Alt+F2 runner) until the next login (CI, 2026-12-09).
+        if MARKER.exists() or SHORTCUTS_MARKER.exists():
+            return 0
+        try:
+            changed = migrate_shortcuts()
+        except (OSError, UnicodeDecodeError) as error:
+            print(f"kokage-input: 단축키 이전 실패: {error}", file=sys.stderr)
+            return 0
+        SHORTCUTS_MARKER.parent.mkdir(parents=True, exist_ok=True)
+        SHORTCUTS_MARKER.write_text("shortcuts\n" if changed else "\n", encoding="utf-8")
+        return 0
     if MARKER.exists():
         return 0
     try:

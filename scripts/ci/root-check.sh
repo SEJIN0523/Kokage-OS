@@ -80,18 +80,19 @@ if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     # first login, so the login-time migration (not /etc/skel) has to bring them back.
     keys_file=/home/tester/.config/lxqt/globalkeyshortcuts.conf
     if [ -f /usr/share/kokage/kwin-session ] && [ -f "$keys_file" ]; then
-        python3 -I - "$keys_file" <<'PY' && echo KOKAGE_OLD_SHORTCUTS_SIMULATED > /dev/ttyS0
+        # /etc/skel too: an updated laptop keeps its install-time skel (1.0.8 compared with it).
+        python3 -I - "$keys_file" /etc/skel/.config/lxqt/globalkeyshortcuts.conf <<'PY' && echo KOKAGE_OLD_SHORTCUTS_SIMULATED > /dev/ttyS0
 import re, sys
-path = sys.argv[1]
 drop = {"Print", "Meta%2BI", "Super_L", "Alt%2BF4"}
-out, skip = [], False
-for line in open(path, encoding="utf-8").read().splitlines():
-    m = re.match(r"^\[(.+)\.\d+\]$", line)
-    if m:
-        skip = m.group(1) in drop
-    if not skip:
-        out.append(line)
-open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+for path in sys.argv[1:]:
+    out, skip = [], False
+    for line in open(path, encoding="utf-8").read().splitlines():
+        m = re.match(r"^\[(.+)\.\d+\]$", line)
+        if m:
+            skip = m.group(1) in drop
+        if not skip:
+            out.append(line)
+    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
     fi
     if [ -z "$v1_fail" ]; then echo KOKAGE_V1_SYSTEM_PASS > /dev/ttyS0

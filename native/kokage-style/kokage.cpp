@@ -365,7 +365,7 @@ public:
                 else if (word) {
                     // Text buttons: the word plus padding (LXQt caps task buttons at buttonWidth).
                     QFont font = widget->font();
-                    font.setWeight(QFont::DemiBold);
+                    if (!trayText) font.setWeight(QFont::DemiBold);   // tray text is drawn regular
                     const QFontMetrics fm(font);
                     const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull()
                                       && !KokageTaskbar::isTaskButton(widget) && !KokageTaskbar::isLauncher(widget);
@@ -560,9 +560,12 @@ public:
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
         QFont font = widget ? widget->font() : p->font();
         const bool launcher = KokageTaskbar::isLauncher(widget);
+        // Status text on the tray side (battery "78% · 7.9W · 6시간 2분"): regular weight like
+        // the clock beside it, centred in its button (it sat flush left, 2026-12-09).
+        const bool tray = panelKind(widget) == PanelTray;
         // Only the current window (and the brand) is emphasised; pinned words and
         // other windows share the quiet secondary ink.
-        if (active || (!task && !launcher)) font.setWeight(QFont::DemiBold);
+        if (active || (!task && !launcher && !tray)) font.setWeight(QFont::DemiBold);
         p->setFont(font);
         const QFontMetricsF fm(font);
         qreal x = cell.left() + 8;
@@ -576,7 +579,7 @@ public:
             x += side + 8;
         }
         const QRectF textRect(x, cell.top(), cell.right() - 6 - x, cell.height());
-        const bool centred = !icon && (task || KokageTaskbar::isLauncher(widget));
+        const bool centred = !icon && (task || tray || KokageTaskbar::isLauncher(widget));
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
         p->setPen(rgb(active || (!task && !launcher) ? c.text : c.textSub));
@@ -599,7 +602,7 @@ public:
         if (!tb || kind == NotPanel) return false;
         if ((tb->toolButtonStyle != Qt::ToolButtonIconOnly && !tb->text.isEmpty())
             || (textBar() && KokageTaskbar::isLauncher(widget)))
-            return kind == PanelApp && drawPanelTextButton(tb, p, widget);
+            return drawPanelTextButton(tb, p, widget);
         if (tb->icon.isNull()) return false;
         const auto &c = tone(opt);
         const unsigned state = stateOf(opt);

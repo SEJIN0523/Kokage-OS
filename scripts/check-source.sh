@@ -24,6 +24,7 @@ bash scripts/test-desktop-defaults.sh
 
 sh -n config/includes.chroot/etc/X11/Xsession.d/56kokage-kwin
 shellcheck config/includes.chroot/etc/X11/Xsession.d/56kokage-kwin
+shellcheck config/includes.chroot/etc/X11/Xsession.d/57kokage-shortcuts
 python3 scripts/test-diagnostics.py
 python3 -m py_compile config/includes.chroot/usr/lib/kokage/*.py
 sh -n config/includes.chroot/usr/bin/kokage-diagnostics

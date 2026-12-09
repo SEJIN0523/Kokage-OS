@@ -1,0 +1,7 @@
+#!/bin/sh
+# Sourced by Debian Xsession before LXQt starts.
+# Kokage: add new Kokage shortcuts (Print, Win+I, Windows key, Alt+F4) to accounts made
+# before them while lxqt-globalkeysd is not running yet, so nothing has to be restarted.
+if [ -r /usr/lib/kokage/input_migrate.py ]; then
+    /usr/bin/python3 -I /usr/lib/kokage/input_migrate.py --shortcuts >/dev/null 2>&1 || true
+fi

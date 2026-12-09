@@ -324,8 +324,14 @@ def desktop_boot(common, work, output, firmware, mode, iso=None, display_scale=1
                                 settings_passed='KOKAGE_SETTINGS_READY' in log.read_text(errors='replace')
                                 activation='shell-command-diagnostic'
                         qmp.screenshot(output / f"settings-{prefix}.png")
+                        leave_before = log.read_text(errors='replace').count('KOKAGE_PROC_UP lxqt-leave')
                         qmp.chord("alt", "f4")
-                        time.sleep(.5)
+                        time.sleep(1.5)
+                        # Alt+F4 with no active window is "leave" (kokage-close); do not let that
+                        # dialog swallow the next runner launch.
+                        if log.read_text(errors='replace').count('KOKAGE_PROC_UP lxqt-leave') > leave_before:
+                            qmp.key("esc")
+                            time.sleep(1)
                         if mode == "live" and 'KOKAGE_KWIN_LXQT_SESSION' in text:
                             # Evidence only: the top bar clock's calendar popup.
                             try:

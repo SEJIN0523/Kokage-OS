@@ -41,6 +41,11 @@ while IFS= read -r -d '' file; do
     count=$((count + 1))
 done < <(find "$includes" \( -type f -o -type l \) -print0)
 test "$count" -gt 50
+# /etc/skel stays ISO-only, but the login-time migration needs today's defaults on
+# updated systems too: ship copies (1.0.9: Print · Win+I · Windows · Alt+F4 never
+# reached accounts because the migration compared with the install-time skel file).
+install -D -m0644 "$includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf" \
+    "$stage/usr/share/kokage/defaults/globalkeyshortcuts.conf"
 # Modes: the ISO gets execute bits from chroot hooks (0400/0460), which never run on an
 # installed system, so set them here. Scripts (#!) and ELF files are 0755, the rest 0644.
 # Without this an update left kokage-profile, kokage-lock and others non-executable.
