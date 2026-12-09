@@ -1,27 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.1
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 42520
-Depends: python3, pkexec, lxqt-policykit, apt
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.1_amd64.deb
-Size: 9415340
-MD5sum: d1358b3a441c6f219112bc2f7f86610e
-SHA1: 07b64db2cb3c5d77cceb81e193c862b8330b04a9
-SHA256: e4211d07f8ed374e21b8497e1afb4e09b21310e0c256deb98583b03892522456
-SHA512: c46c7813181c4dbb70c6cfe56e2334c2bacfa69990ee53393d6aef56ac3b783165f95606ad9d88c6030b2ab22223b638c552cbd270df4420610397127accc4d0
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 업데이트 설치 · 되돌리기가 시작되지 않던 문제 수정
- - 큰 업데이트 중 멈출 수 있던 문제 수정
- - Wi-Fi 암호가 틀렸을 때 잘못된 연결이 저장되지 않음
- - 같은 EFI 파티션의 Hiyori OS도 부팅 메뉴에 표시
- - 새 테마 즉시 반영 · 기본 단축키 보완
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.2
 Priority: optional
 Section: x11
@@ -115,4 +93,22 @@ SHA512: 66366c852124aaf1ccbf9f4acb87cf9c258e70bf532a50765c20d5f474c0aa192d14436c
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
  - Firefox: 세로 탭 · 컴팩트 도구 줄로 상단 빈 공간 줄임 (탭 칸 오른쪽 클릭 → "가로 탭 켜기"로 되돌리기)
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.6
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 44100
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.6_amd64.deb
+Size: 9759780
+MD5sum: abc43f6819cd2b84ac149af05e337e72
+SHA1: 2ba3d1f7f67e0bf7a9b580f4324a5a8d52be7ae7
+SHA256: 4f1f2c5b03d67360433f88553d3a32115cf5d2232e95c82a6d8f7d55e1f66e8a
+SHA512: 7dce08ae600a65b0cce058d591d132f2d3f06f39e7bec5c284d85cf376e60bf6012263a3e0054a06f3ffb44566802bbeb75ee58a1d47cb472d66db4433e001ff
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - Kokage OS 1.0.6
 

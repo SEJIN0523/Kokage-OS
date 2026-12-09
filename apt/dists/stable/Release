@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Wed, 09 Dec 2026 02:48:12 +0000
+Date: Wed, 09 Dec 2026 03:50:50 +0000
 Description: Kokage OS components (Debian 13)
 Label: Kokage OS
 Origin: Kokage OS
 Suite: stable
 MD5Sum:
- da8c69440ae2ce0211f20a6c000d5d47             1498 Release
- 32835343757564dcfa8934efc6e4f3d3             6440 main/binary-amd64/Packages
- 1d2deedc6a064e2e7575c14f83a49e81             2926 main/binary-amd64/Packages.gz
+ 0ccaedc7b896ac59d0a11e739522ab52             1498 Release
+ 1e5499b3c210bbd1ea42f61e8a61cd79             6156 main/binary-amd64/Packages
+ f13a148901af61eab6957789a6b85d03             2788 main/binary-amd64/Packages.gz
 SHA1:
- 82455c848bb4718bf3c0fccdb8a962de8ad27005             1498 Release
- 6f8003021df033ff67c0e111f250197d09b6cee9             6440 main/binary-amd64/Packages
- cb1add84b94b23ce04a732db08698a7d929060cd             2926 main/binary-amd64/Packages.gz
+ 9f3c612bdec1dd7353255a36ea9b72dcad3bfd5e             1498 Release
+ 9da7da22732bce3f84b2f72a6ce4e46d228ef848             6156 main/binary-amd64/Packages
+ 474494b268c7eda0334a97c1b43afabc21276a2b             2788 main/binary-amd64/Packages.gz
 SHA256:
- ca923b41e824060bdb888f043d34dacaea13faf52065f4796ab8562431ff150f             1498 Release
- d16364f282d2ef50cc21c2d6f213aa4a47022cbfe2c930244042e94918cf981c             6440 main/binary-amd64/Packages
- 74b9fdb38d0903e8f0d98ebf1578519382baad798a2f71a0459e49cc377afed3             2926 main/binary-amd64/Packages.gz
+ 9dd040c282fe64cea7d5cc3b8081027cc3aa06af30b217bd7bb6eea5f9204501             1498 Release
+ 71613aa3c98fa50156252011f8f0c4bd47e8261a125f0116f7731e1b341a2064             6156 main/binary-amd64/Packages
+ 45d6d21faba7ae6cfc4d9356b58bb5a1d42c92ed938aaac2575b741526a91bde             2788 main/binary-amd64/Packages.gz
 SHA512:
- d537d2a96e42541649a3024bc2dfcaa59a142dad1798ff38e86463bd579296050707676136e0ac900f24a72e8b7a1116eba5b3062dad92b299d77897618d065a             1498 Release
- 393d148ed83911ae30df90d5545576c923e4f78c1daa939f250cb4f4c00f0b415f097c13cb8346368053220577ecdd45664b5db213a2dd053bfaf711761a9626             6440 main/binary-amd64/Packages
- 651f6ce968b400b8491463d8e99e0518942738709d3e2f8f25e2b5bb8b9e303b4225d56dcac698a8cf0164e27dadf93a5ddbdf4d7a51eb76c9185857b9b7a292             2926 main/binary-amd64/Packages.gz
+ 7c6c50cb53602090afcb11d90a267b4ba0c10afeeb3d8bcba3354289c657bef10f9916d81f06e32ec1e7dbf273b65b893a5a50d6312b9d3c72c480344a4feb35             1498 Release
+ 4f1a8680aae56c2a0f5788159788f4dcbfd5a135606bebed7aa00b62da550840577ff0e701d4e2438f8989cbec13ecff571cca729b1d4a8f04b41f09bbd68200             6156 main/binary-amd64/Packages
+ ea89f37db5d3e84a85db81c85337ba82b9e6f674c192e01f0b5b3b6d1e9e4d70f9f3de006571e10b9ab5c9fcbc74d969a76979da8ecb036949c791f661bc1e07             2788 main/binary-amd64/Packages.gz
