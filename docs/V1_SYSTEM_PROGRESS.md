@@ -118,3 +118,10 @@ ISO 아티팩트 `kokage-iso-64f1f09…`(2026-12-15 10:03 KST 만료), SHA-256 `
 - 원본: `config/includes.chroot/usr/share/kokage/firefox/grab-scroll/` (id `grab-scroll@kokage`). `build-in-debian.sh`가 `/usr/lib/firefox-esr/browser/extensions/grab-scroll@kokage.xpi`로 묶음. `defaults/pref/kokage.js`에 서명 요구 끔(ESR만 가능) · 프로그램 폴더 확장 자동 켜기. kokage-desktop에 실려 온라인 업데이트로 전달.
 - 검증: Hiyori(Fedora Firefox 161)에서 같은 방식으로 확장이 켜지는 것 PASS. Kokage(Firefox ESR)는 사용자 지시로 VM 검증 생략 — NOT TESTED. ISO 빌드(scope build)와 게시 전 업데이트 시험(컨테이너)만.
 - 처음엔 feat/v1-system에 1.0.3으로 올렸다가 실제 릴리스 선이 feat/firefox-layout(1.0.5 게시)임을 확인하고 되돌림(ff7b57c).
+
+## 1.0.8에 함께 — 예전 Firefox 프로필에도 상단 빈 공간 줄이기 (2026-12-09)
+
+- 실기기 보고: 1.0.5의 세로 탭 · 컴팩트 기본값이 Hiyori(새 프로필)에서는 들었지만 Kokage 노트북(예전부터 쓰던 프로필)에서는 안 보임. 기본값(defaults/pref)은 프로필에 같은 항목의 사용자 값이 있으면 짐.
+- `usr/lib/kokage/firefox-layout-once` + `/etc/xdg/autostart/kokage-firefox-layout.desktop`: 로그인 때 한 번, Firefox가 꺼져 있으면 프로필 prefs.js의 해당 항목을 지우고 Kokage 값으로 다시 적음(이후 사용자가 바꾸면 그 선택 유지). Firefox가 켜져 있으면 다음 로그인 때 다시 시도. 표시: `~/.local/state/kokage/firefox-layout-v1`.
+- 처음엔 feat/firefox-layout에서 1.0.7로 올렸으나 다른 작업선(fix/top-bar-migration)이 먼저 1.0.7을 게시해 거부됨 → 이 작업선의 1.0.8 준비분에 합침(버전 · 게시는 이 작업선의 1.0.8 릴리스를 따름).
+- 검증: 가짜 프로필로 스크립트 단독 시험 PASS. 사용자 지시에 따라 VM 검증 생략 — NOT TESTED.

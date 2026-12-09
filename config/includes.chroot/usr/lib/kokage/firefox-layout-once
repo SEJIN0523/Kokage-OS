@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Kokage OS: 이미 쓰던 Firefox 프로필에도 "상단 빈 공간 줄이기"를 한 번 적용 (2026-12-09, 1.0.8)
+# 1.0.5의 기본값(defaults/pref/kokage.js)은 새 프로필에는 바로 듣지만, 예전부터 쓰던 프로필에
+# 같은 항목이 사용자 값으로 남아 있으면 그 값이 이긴다. 그래서 로그인 때 한 번, Firefox가 꺼져 있을 때
+# 프로필의 prefs.js에서 그 항목들을 지우고 Kokage 값으로 다시 적는다. 이후에 Firefox에서 바꾸면 그 선택이 남는다.
+# Firefox가 켜져 있으면 아무것도 안 하고 다음 로그인 때 다시 시도.
+set -uo pipefail
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/kokage"
+MARK="$STATE/firefox-layout-v1"
+[ -e "$MARK" ] && exit 0
+pgrep -u "$(id -u)" -x 'firefox-esr|firefox' >/dev/null && exit 0
+mkdir -p "$STATE"
+
+PREFS='user_pref("browser.tabs.inTitlebar", 1);
+user_pref("browser.toolbars.bookmarks.visibility", "newtab");
+user_pref("sidebar.revamp", true);
+user_pref("sidebar.verticalTabs", true);
+user_pref("sidebar.main.tools", "history,bookmarks");
+user_pref("browser.compactmode.show", true);
+user_pref("browser.uidensity", 1);'
+KEYS='browser\.tabs\.inTitlebar|browser\.toolbars\.bookmarks\.visibility|sidebar\.revamp"|sidebar\.verticalTabs|sidebar\.main\.tools|browser\.compactmode\.show|browser\.uidensity'
+
+shopt -s nullglob
+for p in "$HOME"/.mozilla/firefox/*/prefs.js "${XDG_CONFIG_HOME:-$HOME/.config}"/mozilla/firefox/*/prefs.js; do
+    tmp=$(mktemp "${p}.kokage.XXXXXX") || continue
+    grep -Ev "^user_pref\\(\"($KEYS)" "$p" > "$tmp" || true
+    printf '%s\n' "$PREFS" >> "$tmp"
+    cat "$tmp" > "$p" && rm -f "$tmp"
+    echo "$(date '+%F %T') $p" >> "$STATE/firefox-layout.log"
+done
+touch "$MARK"
