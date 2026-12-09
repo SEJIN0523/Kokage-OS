@@ -12,7 +12,10 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 FCITX = CONFIG / "fcitx5"
-MARKER = CONFIG / "kokage" / "input-migrated-3"
+# Bumped when a migration is added or widened; every step only changes values the user
+# has not customised, so running them again on an account is harmless.
+# 4 (1.0.7): the top bar also recognises moved / trimmed 1.0.0–1.0.3 bars.
+MARKER = CONFIG / "kokage" / "input-migrated-4"
 SKEL = Path("/etc/skel/.config/fcitx5")
 OURS = ("Hangul", "Alt_R", "Control+space")
 SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
@@ -186,8 +189,12 @@ def migrate_top_bar():
     data = parse(panel.read_text(encoding="utf-8"))
     if data.get("General", {}).get("panels", "").replace(" ", "") != "panel1":
         return False
-    old = "fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop"
-    if data.get("panel1", {}).get("plugins", "").replace(" ", "") != old:
+    # Same test as azure.old_single_bar: the old bar, possibly moved (Top) or with items
+    # dropped, but holding nothing that is not Kokage's. 'battery' = already the new bar.
+    old = {"fancymenu", "quicklaunch", "desktopswitch", "taskbar", "statusnotifier", "tray", "bluetooth",
+           "mount", "volume", "worldclock", "showdesktop"}
+    plugins = {p.strip() for p in data.get("panel1", {}).get("plugins", "").split(",") if p.strip()}
+    if not ({"fancymenu", "taskbar"} <= plugins <= old):
         return False
     try:
         import json

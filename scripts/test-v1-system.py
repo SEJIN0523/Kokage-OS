@@ -605,6 +605,45 @@ esac
           "failed Wi-Fi profile removed, shared-ESP Hiyori entry, battery restore waits for the driver")
 
 
+def test_top_bar_migration():
+    """1.0.7: moved or trimmed 1.0.0–1.0.3 bars still move to the 1.0.4 top bar; custom bars do not."""
+    import azure
+    import importlib
+    cases = {
+        "fancymenu, taskbar, statusnotifier, tray, bluetooth, volume, worldclock, showdesktop": True,   # laptop 2026-12-09
+        "fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop": True,
+        "fancymenu,desktopswitch,taskbar,statusnotifier,tray,mount,volume,worldclock,showdesktop": True,  # ISO skel
+        azure.TOP_BAR_PLUGINS: False,                                                                 # already new
+        "fancymenu,taskbar,cpuload,tray": False,                                                      # user's own plugin
+        "taskbar,tray": False,
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        panel = home / ".config/lxqt/panel.conf"
+        panel.parent.mkdir(parents=True)
+        bin_dir = home / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "kokage-azure").write_text("#!/bin/sh\nexit 0\n")
+        (bin_dir / "kokage-azure").chmod(0o755)
+        old_env = dict(os.environ)
+        os.environ.update(XDG_CONFIG_HOME=str(home / ".config"), PATH=f"{bin_dir}:{os.environ['PATH']}")
+        try:
+            import input_migrate
+            importlib.reload(input_migrate)
+            for plugins, expected in cases.items():
+                panel.write_text(f"[General]\npanels=panel1\n\n[panel1]\nplugins={plugins}\nposition=Top\n")
+                check(azure.old_single_bar(panel) == expected, f"azure.old_single_bar({plugins!r})")
+                (home / "azure.log").unlink(missing_ok=True)
+                check(input_migrate.migrate_top_bar() == expected, f"migrate_top_bar({plugins!r})")
+            panel.write_text("[General]\npanels=panel1,panel2\n\n[panel1]\nplugins=fancymenu,taskbar\n")
+            check(not azure.old_single_bar(panel), "two-panel layouts are not the single bar")
+            check(input_migrate.MARKER.name == "input-migrated-4", "marker bumped so skipped accounts retry once")
+        finally:
+            os.environ.clear()
+            os.environ.update(old_env)
+    print("PASS: top bar migration: moved/trimmed old bars recognised, new and custom bars left alone, marker 4")
+
+
 if __name__ == "__main__":
     test_input()
     test_update_core()
@@ -616,3 +655,4 @@ if __name__ == "__main__":
     test_battery()
     test_network()
     test_review_fixes()
+    test_top_bar_migration()

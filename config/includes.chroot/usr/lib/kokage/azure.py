@@ -145,14 +145,21 @@ TOP_BAR_ICON = 18
 OLD_SINGLE_BAR = 'fancymenu,quicklaunch,taskbar,statusnotifier,tray,bluetooth,volume,worldclock,showdesktop'
 
 
+# Every plugin a 1.0.0–1.0.3 Kokage single bar could hold (the ISO's skel bar and the
+# azure bar). People moved that bar or dropped items (an empty quick launch, say); it is
+# still the old bar as long as it holds nothing else. 'battery' marks the new top bar.
+OLD_BAR_PLUGINS = frozenset(OLD_SINGLE_BAR.split(',')) | {'desktopswitch', 'mount'}
+
+
 def old_single_bar(path):
     panel = configparser.ConfigParser(interpolation=None, strict=False)
     try:
         panel.read(path, encoding='utf-8')
     except (OSError, configparser.Error):
         return False
+    plugins = {p.strip() for p in panel.get('panel1', 'plugins', fallback='').split(',') if p.strip()}
     return (panel.get('General', 'panels', fallback='').replace(' ', '') == 'panel1'
-            and panel.get('panel1', 'plugins', fallback='').replace(' ', '') == OLD_SINGLE_BAR)
+            and {'fancymenu', 'taskbar'} <= plugins <= OLD_BAR_PLUGINS)
 
 
 def taskbar_layout(name, tokens, pinned=()):
