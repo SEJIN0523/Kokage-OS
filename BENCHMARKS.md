@@ -287,3 +287,7 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 |uefi|1105.30|1093.10|-12.20|-1.50|28→27|
 
 같은 선행 앱/해상도/배율/자원에서10초 안정화+5×1초 표본, worker/ps 자체 제외. gmenu PSS약30MiB를 순절감량으로 계산하지 않았다. 실제 미사용 중계기1개 종료/복귀와 사용자 PSS 감소는 관측했지만 총 RAM 변화는 작고 실기기 에너지 효과는 NOT TESTED다. 현재 기본 메모리 비용의 큰 부분은 Plasma Shell/KWin/공통 Qt 세션 기능이다. 강제 삭제하지 않았다. 패키지 분석에서 Qt WebEngine core181.8MiB 및 data/bin은 plasma-nm의 필수 의존성이므로 네트워크 UI 유지를 위해 보존했다. Baloo/PackageKit은 필수 라이브러리/QML이며 별도 인덱서/패키지 관리 데몬은 없다. 폭넓은 펌웨어를 크기만으로 제거하지 않았다.
+
+## 부팅 설정 GUI 후보 (2026-12-11)
+
+맥북 실기기에서 멀티부팅 기본 15초 설정이 사용자 값을 덮어썼다. Control Center 부팅 및 복구 페이지, 관리자 인증, 메뉴/시간/첫 항목 또는 마지막 선택, 이전 설정 복원 후보 구현. 기존 복구 항목·EFI·설치기 보존. 정적/fixture CI 및 실제 GRUB/BIOS/UEFI/Qt GUI 회귀와 성능 비교는 아직 미검증. 자동 OS 감지 및 개별 OS 선택은 보류. 맥북의 설치기 Broadcom 펌웨어, NTP 기본 포함, 상태 점검 UI 확장은 별도 작업.

@@ -66,3 +66,8 @@ python3 scripts/test-v1-system.py
 # Apple MacBook support (feat/macbook-support)
 sh -n config/includes.chroot/usr/bin/kokage-kbd-light
 shellcheck config/includes.chroot/usr/bin/kokage-kbd-light config/includes.installer/usr/lib/finish-install.d/25kokage-apple-efi
+
+# Boot settings: fixed policy values, failure rollback, explicit admin authentication.
+python3 scripts/test-boot-settings.py
+sh -n config/includes.chroot/usr/bin/kokage-boot
+shellcheck config/includes.chroot/usr/bin/kokage-boot

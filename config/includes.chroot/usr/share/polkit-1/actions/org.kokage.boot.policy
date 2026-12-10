@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Kokage OS</vendor>
+  <action id="org.kokage.boot.change">
+    <description>Change Kokage boot settings</description>
+    <description xml:lang="ko">부팅 설정 변경 및 복원</description>
+    <message>Administrator authentication is required to change boot settings</message>
+    <message xml:lang="ko">부팅 설정을 변경하려면 관리자 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/boot-settings.py</annotate>
+  </action>
+</policyconfig>

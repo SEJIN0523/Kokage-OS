@@ -1,0 +1,12 @@
+#!/bin/sh
+case "${1:-}" in
+    status) exec /usr/bin/python3 -I /usr/lib/kokage/boot-settings.py "$@" ;;
+    apply|restore)
+        for arg in "$@"; do
+            if [ "$arg" = --dry-run ]; then
+                exec /usr/bin/python3 -I /usr/lib/kokage/boot-settings.py "$@"
+            fi
+        done
+        exec /usr/bin/pkexec /usr/lib/kokage/boot-settings.py "$@" ;;
+    *) exit 2 ;;
+esac

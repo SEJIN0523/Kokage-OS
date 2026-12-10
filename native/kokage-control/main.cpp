@@ -377,7 +377,7 @@ class Control final : public QMainWindow {
                                                   {"input", "kokage-input"}, {"power", "kokage-power"},
                                                   {"appearance", "kokage-taskbar"}, {"updates", "kokage-update"},
                                                   // v1 system slots inside existing pages (BACKENDS.md §5)
-                                                  {"battery", "kokage-battery"}, {"wifi", "kokage-network"}};
+                                                  {"battery", "kokage-battery"}, {"wifi", "kokage-network"}, {"boot", "kokage-boot"}};
     QHash<QString, Area *> backendAreas;
     Segmented *modeChoice = nullptr;
     QLabel *currentTheme = nullptr;
@@ -962,6 +962,50 @@ class Control final : public QMainWindow {
             area->box->addWidget(card);
             return;
         }
+        if (id == "boot") {
+            auto *card = new Card(QStringLiteral("부팅 메뉴"), data["note"].toString());
+            auto *mode = new Dropdown;
+            mode->addItem(QStringLiteral("항상 표시"), "menu");
+            mode->addItem(QStringLiteral("숨기기"), "hidden");
+            mode->setCurrentIndex(mode->findData(data["mode"].toString()));
+            auto *timeout = new QSpinBox;
+            timeout->setRange(1, 30);
+            timeout->setSuffix(QStringLiteral(" 초"));
+            timeout->setValue(qBound(1, data["timeout"].toInt(3), 30));
+            auto *start = new Dropdown;
+            start->addItem(QStringLiteral("첫 번째 부팅 항목"), "first");
+            start->addItem(QStringLiteral("마지막 선택 항목"), "last");
+            start->setCurrentIndex(start->findData(data["default"].toString()));
+            card->addRow(new SettingRow(QStringLiteral("메뉴 표시"), {}, mode));
+            card->addRow(new SettingRow(QStringLiteral("대기 시간"), {}, timeout));
+            card->addRow(new SettingRow(QStringLiteral("기본 부팅"), {}, start));
+            auto *apply = new Button(QStringLiteral("적용"), Variant::Primary);
+            auto *restore = new Button(QStringLiteral("이전 설정 복원"), Variant::Secondary);
+            auto *buttons = new QHBoxLayout;
+            buttons->addStretch();
+            buttons->addWidget(restore);
+            buttons->addWidget(apply);
+            card->body()->addLayout(buttons);
+            auto change = [this](const QStringList &args) {
+                if (!guard(QStringLiteral("kokage-boot ") + args.join(QLatin1Char(' ')))) return;
+                if (changing) return;
+                if (!ask(this, DialogKind::Confirm, QStringLiteral("부팅 설정을 변경할까요?"),
+                         QStringLiteral("관리자 인증이 필요합니다. 기존 복구 항목은 유지하며 다음 부팅부터 적용됩니다."), QStringLiteral("계속"))) return;
+                asyncCommand("kokage-boot", args, [this](bool ok, QString output) {
+                    const auto data = QJsonDocument::fromJson(output.toUtf8()).object();
+                    if (ok) showMessage(Tone::Success, QStringLiteral("부팅 설정 저장 완료"), data["message"].toString());
+                    else showMessage(Tone::Warning, QStringLiteral("부팅 설정을 변경하지 못했습니다"), data["error"].toString(output.left(300).trimmed()));
+                    refresh("boot");
+                });
+            };
+            connect(apply, &QPushButton::clicked, this, [=] {
+                if (mode->currentIndex() < 0 || start->currentIndex() < 0) return;
+                change({"apply", mode->currentData().toString(), QString::number(timeout->value()), start->currentData().toString()});
+            });
+            connect(restore, &QPushButton::clicked, this, [=] { change({"restore"}); });
+            area->box->addWidget(card);
+            return;
+        }
         if (id == "display") {
             // Resolution and refresh rate: one xrandr call, kept only after "유지" within 15 s.
             for (const auto &value : data["outputs"].toArray()) {
@@ -1408,6 +1452,13 @@ class Control final : public QMainWindow {
         pageTabs[pages->count() - 1] = tabs;
         page->content()->addWidget(tabs);
         page->content()->addWidget(stack);
+        page->finish();
+    }
+
+    void buildBoot() {
+        auto *page = addPage("boot", "power", "부팅 및 복구", "부팅 및 복구", QStringLiteral("GRUB 메뉴 · 기본 부팅"), nullptr, true);
+        if (backendAvailable("boot")) addBackendArea("boot", page->content());
+        else page->content()->addWidget(note(QStringLiteral("부팅 관리 도구가 설치되어 있지 않습니다.")));
         page->finish();
     }
 
@@ -1922,6 +1973,7 @@ public:
 
         nav->addSection(QStringLiteral("시스템"));
         buildSystem();
+        buildBoot();
         buildProfiles();
         buildPower();
         nav->addSection(QStringLiteral("연결 · 장치"));
