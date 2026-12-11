@@ -44,7 +44,7 @@ write_attribute() {
     value=$1
     path=$2
     if [ -w "$path" ]; then
-        printf '%s\\n' "$value" > "$path"
+        printf '%s\n' "$value" > "$path"
     else
         echo "Cannot write $path" >&2
         return 1
@@ -91,7 +91,7 @@ set_profile() {
     if [ "$requested" = low-heat ]; then mode=low-heat; else mode=balanced; fi
     tmp="$CONFIG.tmp"
     install -d -m 0755 /etc/default
-    (umask 022; printf 'MODE=%s\\nMAX_PERF_PCT=%s\\n' "$mode" "$DEFAULT_MAX_PERF_PCT" > "$tmp")
+    (umask 022; printf 'MODE=%s\nMAX_PERF_PCT=%s\n' "$mode" "$DEFAULT_MAX_PERF_PCT" > "$tmp")
     chmod 0644 "$tmp"
     mv -f "$tmp" "$CONFIG"
     apply_profile
@@ -99,19 +99,19 @@ set_profile() {
 
 show_status() {
     load_config
-    printf 'Configured profile: %s\\n' "$MODE"
+    printf 'Configured profile: %s\n' "$MODE"
     if ! is_apple_macbook; then
         echo "Hardware: not an Apple MacBook; profile is inactive."
         return 0
     fi
     echo "Hardware: Apple MacBook."
     if [ -r "$PSTATE/no_turbo" ]; then
-        printf 'Turbo disabled: %s\\n' "$(cat "$PSTATE/no_turbo")"
+        printf 'Turbo disabled: %s\n' "$(cat "$PSTATE/no_turbo")"
     else
         echo "Turbo control: unavailable."
     fi
     if [ -r "$PSTATE/max_perf_pct" ]; then
-        printf 'CPU performance cap: %s%%\\n' "$(cat "$PSTATE/max_perf_pct")"
+        printf 'CPU performance cap: %s%%\n' "$(cat "$PSTATE/max_perf_pct")"
     else
         echo "CPU performance cap: unavailable."
     fi
