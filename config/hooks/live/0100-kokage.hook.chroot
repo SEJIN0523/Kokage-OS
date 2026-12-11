@@ -8,7 +8,7 @@ printf 'Kokage OS 1.0 (Debian 13) — LXQt + KWin\n' > /etc/kokage-release
 sed -i -e 's/^# *ko_KR.UTF-8 UTF-8/ko_KR.UTF-8 UTF-8/' -e 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
 locale-gen
 update-locale LANG=ko_KR.UTF-8 LANGUAGE=ko:en
-systemctl enable lightdm NetworkManager
+systemctl enable lightdm NetworkManager kokage-thermal.service
 systemctl set-default graphical.target
 printf '/usr/sbin/lightdm\n' > /etc/X11/default-display-manager
 systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
