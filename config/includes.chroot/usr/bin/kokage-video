@@ -1,0 +1,278 @@
+#!/usr/bin/python3
+"""On-demand Firefox ESR video capabilities, reversible defaults and Intel decode evidence."""
+import argparse
+import os
+from pathlib import Path
+import re
+import statistics
+import subprocess
+import tempfile
+import time
+
+PREF = Path("/usr/lib/firefox-esr/defaults/pref/zz-kokage-video.js")
+MARKER = "// Managed by kokage-video; remove with kokage-video balanced.\n"
+CODECS = ("H264", "VP8", "VP9", "HEVC", "AV1")
+
+
+def decode_profiles(output):
+    return {codec for codec in CODECS
+            if re.search(r"^\s*VAProfile" + codec + r"\w*\s*:\s*VAEntrypointVLD\s*$",
+                         output, re.M)}
+
+
+def probe():
+    # DRM avoids depending on the X11/Wayland session of the invoking user.
+    # Do not guess which GPU Firefox will use on a multi-GPU machine.
+    nodes = sorted(Path("/dev/dri").glob("renderD*"))
+    if len(nodes) != 1:
+        return None, f"render nodes: {len(nodes)} (need exactly one)"
+    if not Path("/usr/bin/vainfo").is_file():
+        return None, "vainfo missing; install Debian vainfo and appropriate VA-API driver"
+    try:
+        result = subprocess.run(
+            ["/usr/bin/vainfo", "--display", "drm", "--device", str(nodes[0])],
+            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+            capture_output=True, text=True, errors="replace", timeout=10, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "vainfo failed or timed out"
+    if result.returncode:
+        return None, "VA-API probe failed; run vainfo, check driver and render permissions"
+    profiles = decode_profiles(result.stdout)
+    return (profiles if profiles else None), ("VA-API VLD profiles" if profiles
+                                               else "no recognized decode profiles")
+
+
+def preference_text(codecs):
+    if codecs is None or "H264" not in codecs:
+        raise ValueError("H.264 hardware decode capability not established; no change")
+    prefs = {
+        "media.ffmpeg.vaapi.enabled": True,
+        "media.hardware-video-decoding.enabled": True,
+    }
+    if "AV1" not in codecs:
+        prefs["media.av1.enabled"] = False
+    if "VP9" not in codecs:
+        # This is a MediaSource preference, not a guaranteed VP9 block.
+        prefs["media.mediasource.vp9.enabled"] = False
+    return MARKER + "".join(
+        f'pref("{key}", {"true" if value else "false"});\n' for key, value in prefs.items())
+
+
+def set_defaults(path, content):
+    # Only touch our own generated defaults. Never edit Firefox profile files,
+    # enterprise policies, the user's preferences or the browser sandbox.
+    if path.is_symlink():
+        raise ValueError("refusing symlink at managed preference path")
+    if path.exists() and not path.read_text(encoding="utf-8").startswith(MARKER):
+        raise ValueError("refusing to overwrite unmanaged preference file")
+    if content is None:
+        path.unlink(missing_ok=True)
+        return
+    if not path.parent.is_dir():
+        raise ValueError("Firefox ESR defaults directory not found")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=".kokage-video-", delete=False) as stream:
+            tmp = Path(stream.name)
+            stream.write(content)
+            os.fchmod(stream.fileno(), 0o644)
+        os.replace(tmp, path)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+
+
+def read_fields(path):
+    try:
+        return dict(line.split(":", 1) for line in path.read_text().splitlines()
+                    if ":" in line)
+    except (OSError, UnicodeError):
+        return {}
+
+
+def firefox_pids(proc, uid):
+    processes = {}
+    for folder in proc.iterdir():
+        if not folder.name.isdigit():
+            continue
+        data = read_fields(folder / "status")
+        try:
+            if int(data["Uid"].split()[0]) == uid:
+                processes[int(folder.name)] = (data["Name"].strip(), int(data["PPid"]))
+        except (KeyError, IndexError, ValueError):
+            continue
+    selected = {pid for pid, (name, _) in processes.items() if name in
+                ("firefox", "firefox-esr", "firefox-bin")}
+    while True:
+        expanded = selected | {pid for pid, (_, parent) in processes.items() if parent in selected}
+        if expanded == selected:
+            return selected
+        selected = expanded
+
+
+def read_video_counters(proc, uid):
+    pids = firefox_pids(proc, uid)
+    counters = {}
+    for pid in pids:
+        try:
+            entries = list((proc / str(pid) / "fdinfo").iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            data = read_fields(entry)
+            # i915 documented engine counter: video is decode/encode, not render
+            # or video-enhance. Deduplicate shared DRM clients by device and ID.
+            if data.get("drm-driver", "").strip() != "i915":
+                continue
+            device = data.get("drm-pdev", "").strip()
+            client = data.get("drm-client-id", "").strip()
+            match = re.fullmatch(r"\s*(\d+)\s+ns\s*", data.get("drm-engine-video", ""))
+            if device and client.isdigit() and match:
+                key = (device, client)
+                counters[key] = max(counters.get(key, 0), int(match[1]))
+    return pids, counters
+
+
+def counter_delta(before, after):
+    # A newly opened client has no comparable baseline; a reset is not evidence.
+    return sum(max(0, after[key] - before[key]) for key in before.keys() & after.keys())
+
+
+def cpu_ticks():
+    try:
+        values = [int(n) for n in Path("/proc/stat").read_text().splitlines()[0].split()[1:9]]
+        return sum(values), values[3] + values[4]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def package_temp():
+    for hwmon in Path("/sys/class/hwmon").glob("hwmon*"):
+        try:
+            if (hwmon / "name").read_text().strip() != "coretemp":
+                continue
+            for label in hwmon.glob("temp*_label"):
+                if label.read_text().strip().startswith("Package id"):
+                    return int(label.with_name(label.name.replace("_label", "_input")).read_text()) / 1000
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def battery_watts():
+    for battery in Path("/sys/class/power_supply").glob("*"):
+        try:
+            if ((battery / "type").read_text().strip() != "Battery" or
+                    (battery / "status").read_text().strip() != "Discharging"):
+                continue
+            power = battery / "power_now"
+            if power.is_file():
+                return abs(int(power.read_text())) / 1_000_000
+            return abs(int((battery / "current_now").read_text()) *
+                       int((battery / "voltage_now").read_text())) / 1_000_000_000_000
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def summary(label, values, unit):
+    if values:
+        print(f"{label}: mean {statistics.mean(values):.2f}{unit}, peak {max(values):.2f}{unit}")
+    else:
+        print(f"{label}: UNAVAILABLE")
+
+
+def verify(seconds):
+    # sudo mode is optional; select only the calling user's Firefox processes.
+    uid = os.getuid()
+    if uid == 0:
+        try:
+            uid = int(os.environ["SUDO_UID"])
+            if uid <= 0:
+                raise ValueError
+        except (KeyError, ValueError):
+            raise ValueError("run in your desktop session (or via sudo as that user)") from None
+    proc = Path("/proc")
+    print("Keep ONE non-DRM video playing in Firefox; close other media/meeting tabs.", flush=True)
+    pids, before = read_video_counters(proc, uid)
+    if not pids:
+        print("INCONCLUSIVE: no Firefox process found; start playback first")
+        return 2
+    observed, comparable = 0, 0
+    temps, watts, cpu = [], [], []
+    last_ticks = cpu_ticks()
+    for _ in range(seconds):
+        time.sleep(1)
+        _, after = read_video_counters(proc, uid)
+        comparable += bool(before.keys() & after.keys())
+        observed += counter_delta(before, after)
+        before = after
+        ticks = cpu_ticks()
+        if ticks and last_ticks and ticks[0] > last_ticks[0]:
+            cpu.append(100 * (1 - (ticks[1] - last_ticks[1]) / (ticks[0] - last_ticks[0])))
+        last_ticks = ticks
+        temp, power = package_temp(), battery_watts()
+        if temp is not None:
+            temps.append(temp)
+        if power is not None:
+            watts.append(power)
+    print(f"Comparable i915 video counter intervals: {comparable}/{seconds}")
+    print(f"Firefox i915 video engine busy delta: {observed / 1e6:.2f} ms")
+    summary("System CPU (all processes)", cpu, "%")
+    summary("CPU package temperature", temps, " C")
+    summary("Battery discharge", watts, " W")
+    if observed > 0:
+        print("OBSERVED: Firefox-family Intel video-engine activity. Confirm codec in player and")
+        print("about:support; this counter alone does not identify a codec or decode versus encode.")
+        return 0
+    print("INCONCLUSIVE: no positive video-engine delta (not proof of software decoding).")
+    print("If permitted, retry via sudo; alternatively compare Video activity in sudo intel_gpu_top.")
+    return 2
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("status", "low-heat", "balanced", "verify"),
+                        nargs="?", default="status")
+    parser.add_argument("--seconds", type=int, choices=range(3, 121), default=30,
+                        metavar="3..120", help="verify duration (default 30 seconds)")
+    args = parser.parse_args()
+    try:
+        if args.mode == "verify":
+            return verify(args.seconds)
+        if args.mode in ("low-heat", "balanced") and os.geteuid() != 0:
+            raise ValueError("Use sudo for defaults changes; status and verify need no sudo.")
+        if args.mode == "balanced":
+            set_defaults(PREF, None)
+            print("Restored upstream defaults; restart Firefox. User overrides are untouched.")
+            return 0
+        codecs, info = probe()
+        print(info)
+        if codecs is not None:
+            for codec in CODECS:
+                print(f"{codec}: {'VLD available' if codec in codecs else 'not advertised'}")
+        else:
+            print("VA-API capability: UNKNOWN (no codec changes recommended)")
+        if args.mode == "status":
+            if PREF.is_file() and not PREF.is_symlink():
+                print("Managed defaults:", "enabled" if PREF.read_text().startswith(MARKER) else "unmanaged")
+            else:
+                print("Managed defaults: absent")
+            if codecs and "H264" in codecs and ("AV1" not in codecs or "VP9" not in codecs):
+                print("Recommendation: sudo kokage-video low-heat (then restart Firefox)")
+            elif codecs:
+                print("Recommendation: keep balanced defaults unless testing a specific problem")
+            print("Capability is not proof of browser playback. Run kokage-video verify while playing.")
+            return 0 if codecs else 2
+        set_defaults(PREF, preference_text(codecs))
+        print("Applied low-heat Firefox ESR defaults. Restart Firefox, verify actual playback.")
+        print("Existing about:config user values take precedence; VP9 restriction is advisory.")
+        return 0
+    except (ValueError, OSError) as error:
+        print(f"NOT APPLIED / UNAVAILABLE: {error}")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -84,3 +84,6 @@ blueman
 mesa-utils
 vainfo
 intel-media-va-driver
+
+# Legacy Intel media engines (Broadwell and earlier); no resident service.
+i965-va-driver
