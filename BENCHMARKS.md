@@ -88,4 +88,4 @@ XDG autostart 선언은 CI 항목 제외 12개이며 LXQt 데스크톱/단축키
 im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver 패키지/프로세스는 없으며 선언 존재를 중복 실행 서비스로 세지 않는다. 실제 잠금은 light-locker를 유지한다.
 원본 서비스/자동 시작/의존성 그래프는 Actions 아티팩트, 재사용 가능한 요약 수치는 `.ci/phase3-results.json`에 보존한다.
 
-상세 측정/복구/후속 조건은 [PHASE3_OPTIMIZATION.md](docs/PHASE3_OPTIMIZATION.md) 참조.
+상세 측정/복구/후속 조건은 [PHASE3_OPTIMIZATION.md](docs/PHASE3_OPTIMIZATION.md) 참조.\n\n## Intel MacBook thermal policy\n\n| Environment | Item | Result | Status |\n|---|---|---|---|\n| Apple Intel MacBook physical hardware | CPU temperature, power, fan response, battery discharge with low-heat profile | — | NOT TESTED |\n\nThe profile disables Turbo Boost and sets Intel P-state max_perf_pct to 55 where available. This table will be updated only after physical measurements under controlled conditions.

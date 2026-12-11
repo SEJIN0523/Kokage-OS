@@ -18,4 +18,4 @@
 - Secure Boot, 실기기 Wi-Fi/오디오/절전/전력은 NOT TESTED. 일부 파일 관리자 보조 문자열 번역과 실기기 검증은 남아 있다.
 
 - Phase 3 결과: ISO 1.339 GiB/691패키지 유지, 후보 설치 RAM BIOS/UEFI 413.10/416.54 MiB, PSS 340.22/340.21 MiB. 실제 게스트 idle-exit 수집/overrun 0. 패키지·서비스는 안전한 제거 근거가 없어 유지하고 경고/빈 패널 영역만 정리했다. [상세 결과](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47602702682).
-- PR #3에서 결과 검토 가능. Phase 4 AMD 노트북 전력·실기기 및 Phase 5 Azure는 미착수, 측정 조건/복구/승인 경계를 문서화했다.
+- PR #3에서 결과 검토 가능. Phase 4 AMD 노트북 전력·실기기 및 Phase 5 Azure는 미착수, 측정 조건/복구/승인 경계를 문서화했다.\n\n- 2026-12-12: Intel MacBook low-heat CPU profile added on a feature branch. It detects Apple MacBook DMI identity, disables Turbo Boost, caps Intel P-state max_perf_pct at 55 where exposed, and reapplies at boot/resume. The default profile is scoped to Apple MacBooks; balanced mode is reversible. Physical MacBook behavior, temperatures, fan response, battery impact, and ISO build remain NOT TESTED.
