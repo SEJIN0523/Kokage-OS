@@ -1,0 +1,29 @@
+#!/usr/bin/python3 -I
+"""Kokage Apple Fn mode: fixed system paths, enumerated values, administrator auth."""
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/kokage")
+import apple_keyboard as apple  # noqa: E402
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 2:
+        return 1
+    arg = sys.argv[1]
+    try:
+        if arg == "restore":
+            if apple.supported():
+                apple.restore()
+            return 0
+        if arg not in apple.MODES or not apple.supported():
+            return 1
+        apple.set_mode(apple.FNMODE, apple.CONF, arg)
+        return 0
+    except (OSError, ValueError) as error:
+        print(f"키보드 설정 실패: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

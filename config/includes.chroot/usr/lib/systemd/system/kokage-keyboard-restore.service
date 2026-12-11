@@ -1,0 +1,11 @@
+[Unit]
+Description=Kokage: restore selected Apple keyboard function keys once at boot
+ConditionPathExists=/etc/modprobe.d/90-kokage-apple-fnmode.conf
+After=systemd-modules-load.service systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/kokage/keyboard-helper restore
+
+[Install]
+WantedBy=multi-user.target

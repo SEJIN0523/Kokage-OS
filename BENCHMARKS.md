@@ -1,5 +1,9 @@
 # Benchmarks
 
+## 1.0.10 키보드 개선 후보
+
+새 상주 프로세스 없음. 기능키 복원은 사용자가 선택한 경우 부팅 시 일회성, Command 매핑 복원은 해당 계정 로그인 시 일회성. 새 패키지/설치본 RAM·CPU·전력 측정 결과는 아직 없음(NOT TESTED).
+
 ## 최종 GUI 개편 (`feat/gui-v1-final`) 대 개인용 RC `6c2d9b5` — 같은 실행 47868634555
 
 GitHub 표준 Ubuntu 러너, KVM 2 vCPU, 4 GiB, VirtIO VGA 1920×1200, 라이트 100%. 두 ISO 모두 같은 장면 스크립트로 데스크톱 진입 뒤 20초 안정화 + 30초 표본, 이어 Control Center를 연다. 각 단일 표본.

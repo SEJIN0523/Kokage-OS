@@ -1,5 +1,9 @@
 # Project status
 
+## 1.0.10 키보드 개선 후보 (2026-12-12)
+
+1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. 새 설치본/온라인 업데이트 및 물리 재부팅 검증은 별도 상태로 확인.
+
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 
 전체 검토에서 찾은 결함(업데이트 설치 · 되돌리기 요청이 스스로 막힘, 큰 업데이트 교착, Wi-Fi 실패 프로필, 공유 ESP의 Hiyori, 충전 보호 재적용)을 고치고 `feat/gui-v1-final` 마지막 커밋 5개를 합쳤다. [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601): 빌드 PASS, BIOS 1× 전체 PASS, UEFI 2× 파일 시험만 FAIL(재실행 47962059617에서도 파일 시험 FAIL, 나머지 PASS). ISO SHA-256 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`. 실기기 NOT TESTED. 상세: `docs/V1_SYSTEM_PROGRESS.md`.

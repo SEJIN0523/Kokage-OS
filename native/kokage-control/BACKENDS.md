@@ -75,3 +75,7 @@ GUI는 `feat/claude-gui`에 구현되어 있다. 아래 표의 **연결 안 됨*
 | `kokage-taskbar` | 3절 규격 그대로. 쓰기 뒤 `restarted`(lxqt-panel 다시 시작 여부) 추가 | 개인화 페이지 그대로 동작 |
 | `kokage-battery` (신규) | `status` → `{"supported","method":"ideapad|threshold|none","protect","limit","limits":[60,80,90,100]|[],"note"}`. 쓰기: `set protect=on|off`, `set limit=N`(threshold일 때만). Polkit `org.kokage.battery`(활성 사용자 암호 없음), 부팅 때 선택값 재적용 | **GUI 필요**: 배터리 · 전원 페이지에 스위치 "배터리 보호"(+ threshold면 60/80/90/100 선택). `supported=false`면 `note`만 보이고 컨트롤 없음 |
 | `kokage-network` (확장) | `status`의 각 네트워크에 `saved` 추가, SSID 중복 제거. `scan`(다시 검색), `connect SSID [--password-stdin]`(암호는 **표준 입력 한 줄**로만 — 명령줄에 넣지 않음), `disconnect`, `forget SSID` | **GUI 필요**: 네트워크 페이지에 와이파이 목록(신호 · 자물쇠 · 연결됨), 행 클릭 → 저장되었거나 열린 네트워크면 바로 `connect`, 아니면 암호 대화상자 → `QProcess`에 암호를 써 넣고 `connect SSID --password-stdin`. 오류 `DENIED`면 "암호를 확인하세요" |
+
+## 1.0.10 Apple keyboard preferences
+
+`kokage-input status` additionally reports `keyboard_preferences`: Apple MacBook detection, live and saved fnmode, selected switch key, and right Command availability/mapping. `set keyboard.fnmode=1|2|3` requires administrator authentication, verifies and persists the live setting; `set keyboard.switch_key=right-alt|right-command|custom` is per-user. Existing Fcitx triggers and left Command are preserved. `keyboard-restore` is an internal one-shot X11 session action. No new daemon.

@@ -205,6 +205,13 @@ def xdevices():
 
 
 def inputs(args, dry):
+    import keyboard_settings
+    if args == ["keyboard-restore"]:
+        return keyboard_settings.restore(dry)
+    if len(args) == 2 and args[0] == "set" and "=" in args[1]:
+        key, value = args[1].split("=", 1)
+        if key in ("keyboard.fnmode", "keyboard.switch_key"):
+            return keyboard_settings.set_value(key, value, dry)
     repeat = re.search(r"auto repeat delay:\s*(\d+)\s+repeat rate:\s*(\d+)",run(["xset","q"]))
     require(repeat,"키보드 반복 상태를 읽지 못했습니다.","UNSUPPORTED")
     devices = xdevices()
@@ -219,6 +226,7 @@ def inputs(args, dry):
     if args == ["status"]:
         return {"keyboard":{"delay":int(repeat[1]),"rate":int(repeat[2])},
                 "pointer":{"speed":first("pointer.speed"),"left_handed":bool(first("pointer.left_handed"))},
+                "keyboard_preferences":keyboard_settings.status(),
                 "touchpad":{"present":bool(targets("touchpad.tap")),"tap":bool(first("touchpad.tap")),
                             "natural_scroll":bool(first("touchpad.natural_scroll"))}}
     saved = json.loads(config.read_bytes()) if config.exists() else {}

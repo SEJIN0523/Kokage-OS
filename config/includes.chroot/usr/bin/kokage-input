@@ -9,6 +9,9 @@ if [ "${1:-}" = restore-session ] && grep -qs '^CustomXkbOption=.*korean:ralt_ha
     for option in $options; do setxkbmap -option "$option" 2>/dev/null; done
     IFS=$old_ifs
 fi
+if [ "${1:-}" = restore-session ]; then
+    /usr/bin/python3 -E -s /usr/lib/kokage/backend.py input keyboard-restore
+fi
 if [ "${1:-}" = restore-session ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/kokage/input.json" ]; then
     printf '%s\n' '{"restored":false}'
     exit 0

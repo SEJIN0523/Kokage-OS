@@ -7,7 +7,7 @@ from 1.0.0/1.0.1 kept Fcitx5's own defaults and Right Alt never switched
 (missing, or still Fcitx5's stock value), never touches anything else, and
 leaves a marker so it runs once.
 """
-import os, shutil, subprocess, sys, time
+import os, shutil, subprocess, sys
 from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -26,8 +26,6 @@ SHORTCUTS = CONFIG / "lxqt" / "globalkeyshortcuts.conf"
 SKEL_SHORTCUTS = next((p for p in (Path("/usr/share/kokage/defaults/globalkeyshortcuts.conf"),
                                    Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf")) if p.exists()),
                       Path("/etc/skel/.config/lxqt/globalkeyshortcuts.conf"))
-# Keys whose stock LXQt action may be replaced by Kokage's (screenshots).
-REPLACEABLE = ("screengrab", "lximage-qt")
 KOKAGE_KEYS = ("Print", "Alt%2BPrint", "Shift%2BPrint", "Meta%2BShift%2BS", "Meta%2BZ", "Meta%2BI", "Super_L", "Alt%2BF4")
 
 
@@ -113,8 +111,7 @@ def migrate():
         changed.append("files")
     if migrate_terminal():
         changed.append("terminal")
-    if migrate_shortcuts():
-        changed.append("shortcuts")
+    # Shortcuts are repaired before LXQt starts, never while its daemon owns this file.
     return changed
 
 
@@ -256,99 +253,86 @@ def blocks(text):
     return out
 
 
+def shortcut_key(header):
+    from urllib.parse import unquote
+    return unquote(header[1:-1].rsplit(".", 1)[0])
+
+
+def shortcut_action(body):
+    data = dict(line.split("=", 1) for line in body if "=" in line)
+    return tuple(data.get(key, "") for key in ("Exec", "DBus-service", "DBus-path"))
+
+
 def migrate_shortcuts():
-    """Print → Kokage 캡처 (and the other Kokage keys) for accounts made before them."""
-    if not SKEL_SHORTCUTS.exists():
+    """Repair missing default bindings before LXQt starts; preserve disabled/rebound ones.
+
+    A completion marker cannot prove the file still contains the bindings. A custom
+    action occupying a key, or a Kokage action moved to another key, counts as an
+    intentional choice. Never restart a live shortcut daemon or overwrite its file.
+    """
+    if not SKEL_SHORTCUTS.is_file():
+        raise OSError("packaged shortcut defaults missing")
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"],
+                      stdout=subprocess.DEVNULL).returncode == 0:
         return False
     SHORTCUTS.parent.mkdir(parents=True, exist_ok=True)
     if not SHORTCUTS.exists():
-        shutil.copyfile(SKEL_SHORTCUTS, SHORTCUTS)
+        atomic(SHORTCUTS, SKEL_SHORTCUTS.read_text(encoding="utf-8"))
         return True
-    mine = blocks(SHORTCUTS.read_text(encoding="utf-8"))
-    ours = {h: b for h, b in blocks(SKEL_SHORTCUTS.read_text(encoding="utf-8")) if h}
-    key_of = lambda header: header[1:-1].rsplit(".", 1)[0]
-    used = {key_of(h): (h, b) for h, b in mine if h}
-    result, changed = list(mine), False
-    for header, body in ours.items():
-        key = key_of(header)
-        if key not in KOKAGE_KEYS:
+    original = SHORTCUTS.read_text(encoding="utf-8")
+    mine = blocks(original)
+    ours = [(h, body) for h, body in blocks(SKEL_SHORTCUTS.read_text(encoding="utf-8")) if h]
+    expected = {shortcut_key("[%s.0]" % key) for key in KOKAGE_KEYS}
+    used = {shortcut_key(h): (h, body) for h, body in mine if h}
+    actions = {shortcut_action(body) for h, body in mine if h}
+    result = list(mine)
+    repaired = {}
+    for header, body in ours:
+        key = shortcut_key(header)
+        if key not in expected or shortcut_action(body) in actions:
             continue
         if key in used:
-            _, old = used[key]
-            exec_line = next((l for l in old if l.startswith("Exec=")), "")
-            if "kokage" in exec_line or not any(name in exec_line for name in REPLACEABLE):
-                continue                      # already ours, or the user's own action
-            result = [(h, b) for h, b in result if h != used[key][0]]
-        result.append((header, body if body and body[-1] == "" else body + [""]))
-        changed = True
-    if changed:
-        # lxqt-globalkeysd reads the file at start and writes it back on exit, so
-        # stop it before writing and start it again afterwards.
-        running = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode == 0
-        via_session = False
-        if running:
-            # lxqt-session restarts a killed module at once; that copy read the old file and
-            # wrote it back at logout, losing Print / Win+I (laptop, 2026-12-09). Ask the
-            # session to stop the module instead, and to start it again afterwards.
-            via_session = session_module("stopModule")
-            for _ in range(30):
-                if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
-                    break
-                time.sleep(0.1)
-            else:
-                via_session = False
-            if not via_session:
-                subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], check=False)
-            for _ in range(30):
-                if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "lxqt-globalkeys"], stdout=subprocess.DEVNULL).returncode:
-                    break
-                time.sleep(0.1)
-            mine = blocks(SHORTCUTS.read_text(encoding="utf-8"))
-            names = {h for h, _ in result if h}
-            result = [(h, b) for h, b in mine if not h or h in names or key_of(h) not in KOKAGE_KEYS] + \
-                     [(h, b) for h, b in result if h and h not in {x for x, _ in mine}]
-        shutil.copyfile(SHORTCUTS, SHORTCUTS.with_name(SHORTCUTS.name + ".kokage-backup"))
-        lines = []
-        for h, b in result:
-            if h:
-                if lines and lines[-1] != "":
-                    lines.append("")
-                lines.append(h)
-            lines.extend(b)
-        atomic(SHORTCUTS, "\n".join(lines).rstrip("\n") + "\n")
-        if running and not (via_session and session_module("startModule")):
-            subprocess.Popen(["lxqt-globalkeysd"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
-    return changed
-
-
-def session_module(method, name="lxqt-globalkeyshortcuts.desktop"):
-    """lxqt-session's stopModule / startModule over D-Bus; False if that is not possible."""
-    try:
-        return subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.lxqt.session", "/LXQtSession",
-                               f"org.lxqt.session.{method}", f"string:{name}"], stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL, timeout=5).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+            old_header, old_body = used[key]
+            old_exec = shortcut_action(old_body)[0].split(",", 1)[0].strip()
+            # Retain the legacy migration of stock screenshot tools only; explicit
+            # disables and unrelated user commands remain untouched.
+            if old_exec not in ("screengrab", "lximage-qt") or "Enabled=false" in old_body:
+                continue
+            result = [(h, b) for h, b in result if h != old_header]
+        result.append((header, body))
+        repaired[key] = shortcut_action(body)
+        used[key] = (header, body)
+        actions.add(shortcut_action(body))
+    if result == mine:
         return False
-
-
-SHORTCUTS_MARKER = CONFIG / "kokage" / "shortcuts-migrated-6"
+    lines = []
+    for h, body in result:
+        if h:
+            if lines and lines[-1] != "":
+                lines.append("")
+            lines.append(h)
+        lines.extend(body)
+    backup = SHORTCUTS.with_name(SHORTCUTS.name + ".kokage-backup")
+    if not backup.exists():
+        shutil.copyfile(SHORTCUTS, backup)
+    atomic(SHORTCUTS, "\n".join(lines).rstrip("\n") + "\n")
+    actual = {shortcut_key(h): shortcut_action(body)
+              for h, body in blocks(SHORTCUTS.read_text(encoding="utf-8")) if h}
+    if any(actual.get(key) != action for key, action in repaired.items()):
+        raise OSError("shortcut repair not verified")
+    return True
 
 
 def main():
     if sys.argv[1:] == ["--shortcuts"]:
-        # Called from Xsession.d before lxqt-globalkeysd starts: the file can simply be
-        # written. Restarting a running daemon instead dropped the shortcuts that apps
-        # register at run time (Alt+F2 runner) until the next login (CI, 2026-12-09).
-        if MARKER.exists() or SHORTCUTS_MARKER.exists():
-            return 0
+        # Always inspect the actual user configuration, including accounts whose old
+        # migration markers were falsely completed. This is a read-only no-op on
+        # healthy accounts, and preserves explicitly disabled or rebound shortcuts.
         try:
-            changed = migrate_shortcuts()
+            migrate_shortcuts()
         except (OSError, UnicodeDecodeError) as error:
-            print(f"kokage-input: 단축키 이전 실패: {error}", file=sys.stderr)
-            return 0
-        SHORTCUTS_MARKER.parent.mkdir(parents=True, exist_ok=True)
-        SHORTCUTS_MARKER.write_text("shortcuts\n" if changed else "\n", encoding="utf-8")
+            print(f"kokage-input: 단축키 복구 실패: {error}", file=sys.stderr)
+            return 1
         return 0
     if MARKER.exists():
         return 0

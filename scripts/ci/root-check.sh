@@ -80,6 +80,12 @@ if [ "$(cat /run/kokage-ci/mode)" = installed ]; then
     # first login, so the login-time migration (not /etc/skel) has to bring them back.
     keys_file=/home/tester/.config/lxqt/globalkeyshortcuts.conf
     if [ -f /usr/share/kokage/kwin-session ] && [ -f "$keys_file" ]; then
+        # Reproduce the reported installed 1.0.9 account: both completion markers
+        # exist even though the actual shortcuts were lost.
+        install -d -o tester -g tester /home/tester/.config/kokage
+        printf 'config\n' > /home/tester/.config/kokage/input-migrated-6
+        printf '\n' > /home/tester/.config/kokage/shortcuts-migrated-6
+        chown tester:tester /home/tester/.config/kokage/input-migrated-6 /home/tester/.config/kokage/shortcuts-migrated-6
         # /etc/skel too: an updated laptop keeps its install-time skel (1.0.8 compared with it).
         python3 -I - "$keys_file" /etc/skel/.config/lxqt/globalkeyshortcuts.conf <<'PY' && echo KOKAGE_OLD_SHORTCUTS_SIMULATED > /dev/ttyS0
 import re, sys

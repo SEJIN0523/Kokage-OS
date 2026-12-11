@@ -1103,6 +1103,38 @@ class Control final : public QMainWindow {
             card->addRow(new SettingRow(QStringLiteral("키 반복 지연"), QStringLiteral("ms"), withValue(liveSlider(150, 1000, keyboard["delay"].toInt(600), [this, id](int v) {
                 backendSet(id, {"set", QStringLiteral("keyboard.delay=%1").arg(v)}, QStringLiteral("키 반복 지연을 바꿨습니다")); }), QString::number(keyboard["delay"].toInt(600)))));
             area->box->addWidget(card);
+            const auto prefs = data["keyboard_preferences"].toObject();
+            if (!prefs.isEmpty()) {
+                auto *keys = new Card(QStringLiteral("한/영 전환 및 기능키"));
+                const bool apple = prefs["apple"].toBool();
+                if (apple) {
+                    auto modes = QList<QPair<QString, QString>>{{"2", QStringLiteral("F1~F12 우선")},
+                        {"1", QStringLiteral("밝기·음량 우선")}, {"3", QStringLiteral("자동")}};
+                    const QString mode = prefs["fnmode"].toString();
+                    const QString saved = prefs["saved_fnmode"].toString();
+                    const QString description = saved == mode
+                        ? QStringLiteral("저장된 설정 · 다시 시작 후 유지")
+                        : QStringLiteral("현재 값은 임시 · 선택하면 시스템에 저장합니다");
+                    keys->addRow(new SettingRow(QStringLiteral("맥북 기능키"), description,
+                        choice(modes, mode, [this, id](QString v) {
+                            backendSet(id, {"set", QStringLiteral("keyboard.fnmode=") + v}, QStringLiteral("기능키 모드를 저장했습니다"));
+                        })));
+                }
+                QList<QPair<QString, QString>> choices{{"right-alt", QStringLiteral("오른쪽 Alt (기본)")}};
+                if (prefs["right_command_available"].toBool())
+                    choices.append(qMakePair(QStringLiteral("right-command"), QStringLiteral("오른쪽 Command 추가 (즉시)")));
+                choices.append(qMakePair(QStringLiteral("custom"), QStringLiteral("사용자 지정")));
+                const QString selectedKey = prefs["switch_key"].toString("right-alt");
+                const QString keyDescription = prefs["right_command_mapped"].toBool() && selectedKey != "right-command"
+                    ? QStringLiteral("Command의 임시 매핑 감지 · 선택하면 다음 로그인에도 적용")
+                    : QStringLiteral("기존 Alt 한/영과 왼쪽 Command 유지 · 오른쪽 Command만 직접 매핑");
+                keys->addRow(new SettingRow(QStringLiteral("한/영 전환키"), keyDescription,
+                    choice(choices, selectedKey, [this, id](QString v) {
+                        backendSet(id, {"set", QStringLiteral("keyboard.switch_key=") + v}, QStringLiteral("한/영 전환 설정을 저장했습니다"));
+                    })));
+                keys->addRow(toolRow(QStringLiteral("입력기 고급 설정"), QStringLiteral("사용자 지정 전환키와 입력기 설정"), "fcitx5-configtool"));
+                area->box->addWidget(keys);
+            }
             auto *touch = new Card(QStringLiteral("터치패드"));
             if (!pad["present"].toBool())
                 touch->body()->addWidget(new StateView(StateView::Kind::Unsupported, QStringLiteral("터치패드가 없습니다"), QStringLiteral("노트북이 아니거나 드라이버가 인식하지 못했습니다."), true));

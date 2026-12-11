@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Kokage OS</vendor>
+  <action id="org.kokage.keyboard.fnmode">
+    <description>Change Apple keyboard function key mode</description>
+    <description xml:lang="ko">Apple 키보드 기능키 모드 변경</description>
+    <message>Authentication is required to change the keyboard function key mode</message>
+    <message xml:lang="ko">기능키 모드를 변경하려면 관리자 인증이 필요합니다.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kokage/keyboard-helper</annotate>
+  </action>
+</policyconfig>
