@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+PHASE=
+if [ "$#" -gt 0 ]; then
+    PHASE=$1
+fi
+if [ "$PHASE" = post ]; then
+    /usr/sbin/kokage-thermal apply >/dev/null
+fi
