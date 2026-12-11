@@ -89,3 +89,11 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 원본 서비스/자동 시작/의존성 그래프는 Actions 아티팩트, 재사용 가능한 요약 수치는 `.ci/phase3-results.json`에 보존한다.
 
 상세 측정/복구/후속 조건은 [PHASE3_OPTIMIZATION.md](docs/PHASE3_OPTIMIZATION.md) 참조.
+
+## Intel MacBook 저발열 정책
+
+| 환경 | 측정 항목 | 결과 | 상태 |
+|---|---|---|---|
+| Apple Intel MacBook 실기기 | 저발열 프로필 적용 전후 CPU 온도·전력·팬 동작·배터리 소모 | — | NOT TESTED |
+
+프로필은 Turbo Boost를 끄고 지원되는 경우 Intel P-state max_perf_pct를 55로 설정한다. 통제된 실기기 측정 후에만 결과를 기록한다.

@@ -19,3 +19,5 @@
 
 - Phase 3 결과: ISO 1.339 GiB/691패키지 유지, 후보 설치 RAM BIOS/UEFI 413.10/416.54 MiB, PSS 340.22/340.21 MiB. 실제 게스트 idle-exit 수집/overrun 0. 패키지·서비스는 안전한 제거 근거가 없어 유지하고 경고/빈 패널 영역만 정리했다. [상세 결과](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47602702682).
 - PR #3에서 결과 검토 가능. Phase 4 AMD 노트북 전력·실기기 및 Phase 5 Azure는 미착수, 측정 조건/복구/승인 경계를 문서화했다.
+
+- 2026-12-12: Intel MacBook 저발열 CPU 프로필을 기능 브랜치에 추가했다. Apple MacBook DMI를 확인해 Turbo Boost를 끄고, 지원되는 Intel P-state에서 max_perf_pct를 55로 제한하며, 부팅·절전 복귀 뒤 재적용한다. 다른 PC는 건드리지 않으며 balanced 모드로 복구할 수 있다. 맥북 실기기 동작·온도·팬 반응·배터리 효과·ISO 빌드는 NOT TESTED.
