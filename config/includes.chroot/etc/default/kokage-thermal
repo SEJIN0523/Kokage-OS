@@ -1,0 +1,3 @@
+# Applied only on Apple Intel MacBook models with Intel P-state controls.
+MODE=low-heat
+MAX_PERF_PCT=55
