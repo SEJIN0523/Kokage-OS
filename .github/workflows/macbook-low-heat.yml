@@ -1,0 +1,120 @@
+name: MacBook low-heat ISO verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macbook-low-heat-iso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      commit: ${{ steps.identity.outputs.commit }}
+      sha256: ${{ steps.identity.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check source and thermal scripts
+        run: |
+          bash scripts/check-source.sh
+          sh -n config/includes.chroot/usr/local/sbin/kokage-thermal
+          sh -n config/includes.chroot/usr/lib/systemd/system-sleep/kokage-thermal
+          shellcheck config/includes.chroot/usr/local/sbin/kokage-thermal config/includes.chroot/usr/lib/systemd/system-sleep/kokage-thermal
+          test -x config/includes.chroot/usr/local/sbin/kokage-thermal
+          test -x config/includes.chroot/usr/lib/systemd/system-sleep/kokage-thermal
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: cache
+          key: debian-keyring-2025.1-${{ runner.os }}
+      - name: Build Debian ISO
+        run: |
+          export KOKAGE_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          export KOKAGE_SOURCE_EPOCH="$(git show -s --format=%ct HEAD)"
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH,RUNNER_TEMP,KOKAGE_SOURCE_COMMIT,KOKAGE_SOURCE_EPOCH bash scripts/ci-build.sh
+      - name: Record build identity
+        id: identity
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum artifacts/kokage-amd64.iso | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - name: Preserve ISO for MacBook testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-thermal-iso-${{ steps.identity.outputs.commit }}
+          path: artifacts/kokage-amd64.iso
+          retention-days: 7
+      - name: Preserve CI-only fixture
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-thermal-fixture-${{ steps.identity.outputs.commit }}
+          path: artifacts/ci-bundle
+          retention-days: 7
+      - name: Preserve build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-thermal-build-${{ github.sha }}
+          path: |
+            artifacts/**
+            !artifacts/*.iso
+            !artifacts/ci-bundle/**
+          retention-days: 7
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-thermal-iso-${{ needs.build.outputs.commit }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: kokage-thermal-fixture-${{ needs.build.outputs.commit }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ci-bundle
+      - name: Verify ISO identity and embedded thermal policy
+        run: |
+          echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
+          xorriso -osirrox on -indev artifacts/kokage-amd64.iso -extract /live/filesystem.squashfs artifacts/filesystem.squashfs
+          squash=artifacts/filesystem.squashfs
+          unsquashfs -cat "$squash" etc/default/kokage-thermal | grep -qx 'MAX_PERF_PCT=55'
+          unsquashfs -cat "$squash" etc/default/kokage-thermal | grep -qx 'MODE=low-heat'
+          unsquashfs -cat "$squash" usr/local/sbin/kokage-thermal | grep -q 'no_turbo'
+          unsquashfs -cat "$squash" usr/lib/systemd/system-sleep/kokage-thermal | grep -q 'PHASE.*post'
+          unsquashfs -ll "$squash" | grep -F 'etc/systemd/system/multi-user.target.wants/kokage-thermal.service'
+          unsquashfs -ll "$squash" | grep -F 'usr/lib/systemd/system-sleep/kokage-thermal'
+      - name: Install VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso squashfs-tools python3-pil
+      - name: Verify Live desktop
+        run: |
+          bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/evidence/live"
+      - name: Verify installation and graphical login
+        run: |
+          bash scripts/run-vm-check.sh scripts/install-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --desktop --output "$(pwd)/artifacts/evidence/installed"
+      - name: Preserve BIOS and UEFI evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kokage-thermal-evidence-${{ matrix.firmware }}-${{ github.sha }}
+          path: |
+            artifacts/evidence
+            artifacts/*.log
+            artifacts/*.json
+            artifacts/*.png
+          retention-days: 7
