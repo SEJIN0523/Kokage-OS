@@ -90,10 +90,10 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 
 상세 측정/복구/후속 조건은 [PHASE3_OPTIMIZATION.md](docs/PHASE3_OPTIMIZATION.md) 참조.
 
-## Intel MacBook thermal policy
+## Intel MacBook 저발열 정책
 
-| Environment | Item | Result | Status |
+| 환경 | 측정 항목 | 결과 | 상태 |
 |---|---|---|---|
-| Apple Intel MacBook physical hardware | CPU temperature, power, fan response, battery discharge with low-heat profile | — | NOT TESTED |
+| Apple Intel MacBook 실기기 | 저발열 프로필 적용 전후 CPU 온도·전력·팬 동작·배터리 소모 | — | NOT TESTED |
 
-The profile disables Turbo Boost and sets Intel P-state max_perf_pct to 55 where available. This table will be updated only after physical measurements under controlled conditions.
+프로필은 Turbo Boost를 끄고 지원되는 경우 Intel P-state max_perf_pct를 55로 설정한다. 통제된 실기기 측정 후에만 결과를 기록한다.

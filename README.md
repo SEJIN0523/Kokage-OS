@@ -5,6 +5,10 @@ Phase 2 최소 LXQt·한국어 데스크톱은 BIOS/UEFI Live·설치·실제 �
 Phase 3은 안정 기준선을 보존하고 같은 러너의 전후 자원·반응성 및 데스크톱 회귀 검증을 통과했다(47602702682).
 실기기 전력 효율과 공개 릴리스 전 점검은 남아 있다. [측정 방법과 복구](docs/PHASE3_OPTIMIZATION.md)를 참조한다.
 
+## 맥북 저발열
+
+Intel P-state CPU 제어를 지원하는 Apple Intel MacBook에서는 Turbo Boost를 끄고 최대 성능 상한을 55%로 낮추는 저발열 프로필을 적용한다. 다른 PC에는 적용되지 않으며, `sudo kokage-thermal balanced`로 기본 성능 정책을 복원할 수 있다. 온도·팬 동작·배터리 효과는 실기기 측정 전까지 미검증이다. 자세한 내용은 [저발열 프로필 안내](docs/MACBOOK_LOW_HEAT.md)를 참조한다. 기본 이미지에는 브라우저가 없어 브라우저 코덱 설정은 포함하지 않는다.
+
 ## 개발 환경
 
 - 소스 편집, 브랜치, 커밋, push, PR, 실행 조회: 로컬 Windows와 Git/GitHub CLI.
@@ -100,5 +104,3 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 - [Debian 13 live-build 설정](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html)
 - [Debian 2025.1 키링 패키지와 SHA-256](https://packages.debian.org/trixie/all/debian-archive-keyring/download)
 - [Debian 공식 자동 설치 설정](https://www.debian.org/releases/trixie/amd64/apbs04.en.html)
-
-On supported Intel MacBooks, Kokage also provides a reversible low-heat CPU profile that disables Turbo Boost and applies a 55% performance cap. It is scoped to Apple MacBook hardware and can be changed with the kokage-thermal command; browser codec policies are deferred because the desktop image does not yet include a browser.

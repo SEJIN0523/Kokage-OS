@@ -1,13 +1,13 @@
-# Intel MacBook low-heat profile
+# Intel MacBook 저발열 프로필
 
-Kokage applies this profile only when DMI identifies an Apple MacBook and Intel P-state turbo control is available. Other computers are left untouched.
+이 프로필은 DMI 정보가 Apple MacBook을 가리키고 Intel P-state의 Turbo Boost 제어가 제공될 때만 작동한다. 다른 컴퓨터는 변경하지 않는다.
 
-The default profile disables Intel Turbo Boost and caps max_perf_pct at 55 where that kernel interface exists. The cap reduces CPU heat further; office responsiveness may be lower. The setting is reapplied at boot and after suspend/resume.
+기본값은 Turbo Boost 비활성화와 최대 CPU 성능 상한 55%다. 이 상한은 CPU 발열을 더 낮추기 위한 적극적인 설정이며 사무 작업의 반응 속도도 낮아질 수 있다. 부팅과 절전 복귀 뒤 설정을 다시 적용한다.
 
-Use sudo kokage-thermal status to inspect the detected state. Use sudo kokage-thermal balanced to restore turbo and the 100% CPU cap, or sudo kokage-thermal low-heat to re-enable the cooler profile. The setting is persistent across reboot.
+현재 상태는 `sudo kokage-thermal status`로 확인한다. `sudo kokage-thermal balanced`는 Turbo Boost와 성능 상한을 기본값으로 되돌리고, `sudo kokage-thermal low-heat`는 저발열 프로필을 다시 적용한다. 선택은 재부팅 뒤에도 유지된다.
 
-The profile does not change fan curves, GPU power, browser codecs, or firmware settings. Fan behavior and CPU temperatures require validation on the actual MacBook. If Intel P-state controls are unavailable, the helper reports that it cannot apply the profile and makes no changes.
+팬 곡선, GPU 전력, 펌웨어 설정은 변경하지 않는다. 실제 맥북에서 CPU 온도, 팬 동작, 배터리 소모를 확인하기 전까지 효과를 확정하지 않는다. Intel P-state 제어가 없는 모델에서는 적용을 건너뛰고 상태를 알린다.
 
-A lower CPU cap can reduce power while the CPU is active. Battery-life gains are workload and battery-health dependent; Kokage does not claim a fixed percentage. Use the same brightness, network, workload, and battery condition to compare discharge before and after.
+CPU 사용 중에는 전력과 발열이 줄 수 있지만 배터리 시간은 작업량과 배터리 건강도에 따라 달라진다. 전후 비교에서는 화면 밝기, 네트워크, 작업, 배터리 상태를 같게 맞춘다.
 
-Kokage currently does not include a browser in its desktop package set. Browser codec restrictions therefore remain out of scope until the browser package and hardware decode path are selected and tested. On older Intel graphics, supported hardware decode varies by codec; prefer hardware acceleration for supported formats before blocking codecs.
+현재 Kokage 기본 데스크톱에는 브라우저가 포함되지 않았다. 따라서 브라우저 코덱 제한은 브라우저 패키지와 하드웨어 디코딩 경로를 선정한 뒤 검증한다. 구형 Intel 그래픽은 코덱별 하드웨어 디코딩 지원이 다르므로, 코덱을 막기 전에 지원 코덱의 하드웨어 가속부터 확인한다.

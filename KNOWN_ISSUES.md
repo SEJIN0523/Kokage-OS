@@ -23,7 +23,7 @@ Phase 2 설치 회귀: 실행 47589563615의 BIOS/UEFI 시리얼에서 C/English
 
 Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47602702682). 배터리 없는 새 세션의 경고/첫 실행 알림과 빈 패널 영역 정리 확인. 기존 사용자 및 Battery/Lid 경로는 Linux fixture 회귀 검사 PASS, 실제 배터리/덮개 장치는 NOT TESTED. 이전 통합 결과 필드를 GUI/네트워크/오디오와 실기기 상태로 분리했다. CPU idle trace는 실제 수집됐으나 게스트 지표이며 하드웨어 전력·배터리 개선은 미검증이다. Secure Boot/실기기 Wi-Fi·오디오·절전 및 일부 PCManFM 보조 번역은 남아 있다.
 
-## Intel MacBook low-heat profile
-- The CPU profile is implemented for Apple Intel MacBooks exposing Intel P-state turbo control. Models using another scaling driver are left unchanged.
-- The 55% CPU performance cap is intentionally aggressive for heat reduction; responsiveness and temperatures have not been measured on physical MacBook hardware.
-- Fan control, GPU power, and browser codec selection are not changed. The current desktop package set does not include a browser, so codec policy awaits browser inclusion and hardware-decoding validation.
+## Intel MacBook 저발열 프로필
+- Intel P-state 터보 제어가 있는 Apple Intel MacBook에만 적용된다. 다른 CPU 스케일링 드라이버를 쓰는 모델은 변경하지 않는다.
+- CPU 성능 상한 55%는 발열 완화를 위한 적극적 설정이다. 실기기 반응 속도와 온도는 아직 측정하지 않았다.
+- 팬 제어, GPU 전력, 브라우저 코덱은 변경하지 않는다. 기본 이미지에 브라우저가 없어 코덱 정책은 브라우저 포함 후 하드웨어 디코딩을 검증해야 한다.

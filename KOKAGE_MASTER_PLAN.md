@@ -107,8 +107,8 @@ PR은 가벼운 검사 위주; 수동/주요 변경 ISO 빌드. 릴리스는 검
 ## 9. 첫 작업
 AGENTS.md를 읽고 기존 저장소를 확인한다. Phase 1의 구현과 테스트를 시작하고 최소 ISO를 실제 빌드할 수 있는 워크플로를 구성한다. 현재 환경에서 실행 불가능한 검증은 명시한다. 작업 후 PROJECT_STATUS.md 및 로그를 갱신하고 다음 작업을 구체화한다. 초기에는 기능과 테마를 과도하게 추가하지 않는다.
 
-### 4.2 Intel MacBook low-heat profile
-- On Apple Intel MacBooks only, provide an optional, reversible low-heat profile using the supported Intel P-state interfaces. Disable Turbo Boost and apply a configurable maximum-performance cap; reapply after resume.
-- Do not alter firmware or fan controls without model-specific validation. Keep non-Apple systems unchanged and report unsupported interfaces clearly.
-- The current profile is a targeted compatibility feature; measure CPU temperature, power, fan noise, and battery discharge on a physical MacBook before claiming improvements.
-- Browser codec restrictions are considered only after a browser is included and its hardware-decoding path is validated. Prefer hardware decoding for supported codecs and preserve user control over format availability.
+### 4.2 Intel MacBook 저발열 프로필
+- 지원되는 Intel P-state 인터페이스를 사용하는 Apple Intel MacBook에만 선택·복구 가능한 저발열 프로필을 제공한다. Turbo Boost를 끄고 CPU 최대 성능을 제한하며 절전 복귀 뒤 재적용한다.
+- 모델별 검증 없이 펌웨어나 팬 제어를 변경하지 않는다. 다른 PC에는 적용하지 않고 지원되지 않는 인터페이스를 명시한다.
+- 실제 맥북의 CPU 온도, 소비전력, 팬 소음, 배터리 방전을 측정하기 전에는 개선 효과를 주장하지 않는다.
+- 브라우저가 포함되고 하드웨어 디코딩을 검증한 뒤에 코덱 제한을 검토한다. 지원 코덱은 하드웨어 가속을 우선하고 형식 선택을 보존한다.
