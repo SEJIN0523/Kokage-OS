@@ -1,8 +1,8 @@
 # Benchmarks
 
-## 1.0.10 키보드 개선 후보
+## 1.0.10 키보드 개선
 
-새 상주 프로세스 없음. 기능키 복원은 사용자가 선택한 경우 부팅 시 일회성, Command 매핑 복원은 해당 계정 로그인 시 일회성. 새 패키지/설치본 RAM·CPU·전력 측정 결과는 아직 없음(NOT TESTED).
+새 상주 프로세스 없음. 기능키 복원은 사용자가 선택한 경우 부팅 시 일회성, Command 매핑 복원은 해당 계정 로그인 시 일회성. [BIOS 다크 1× VM](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48894069126) 설치 후 유휴 RAM(MemTotal−MemAvailable) 617.87 MiB, PSS 485.38 MiB, 평균 CPU 0.167%, 시스템/사용자 서비스 14/7. Live RAM 668.03 MiB, PSS 482.55 MiB, 평균 CPU 0.084%, 서비스 14/8. 서로 다른 실행과 직접 전후 비교하지 않으며 물리 맥북 전력·성능은 NOT TESTED.
 
 ## 최종 GUI 개편 (`feat/gui-v1-final`) 대 개인용 RC `6c2d9b5` — 같은 실행 47868634555
 
