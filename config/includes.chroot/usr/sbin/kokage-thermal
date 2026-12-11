@@ -1,0 +1,127 @@
+#!/bin/sh
+set -eu
+
+CONFIG=/etc/default/kokage-thermal
+PSTATE=/sys/devices/system/cpu/intel_pstate
+SYS_VENDOR=/sys/class/dmi/id/sys_vendor
+PRODUCT_NAME=/sys/class/dmi/id/product_name
+DEFAULT_MAX_PERF_PCT=55
+
+load_config() {
+    MODE=low-heat
+    MAX_PERF_PCT=$DEFAULT_MAX_PERF_PCT
+    if [ -r "$CONFIG" ]; then
+        # shellcheck disable=SC1090 # Root-owned system config is fixed at /etc/default/kokage-thermal.
+        . "$CONFIG"
+    fi
+    case "$MODE" in
+        low-heat|balanced) ;;
+        *) echo "Invalid MODE in $CONFIG" >&2; return 1 ;;
+    esac
+    case "$MAX_PERF_PCT" in
+        ''|*[!0-9]*) echo "MAX_PERF_PCT must be an integer from 1 to 100" >&2; return 1 ;;
+    esac
+    if [ "$MAX_PERF_PCT" -lt 1 ] || [ "$MAX_PERF_PCT" -gt 100 ]; then
+        echo "MAX_PERF_PCT must be an integer from 1 to 100" >&2
+        return 1
+    fi
+}
+
+is_apple_macbook() {
+    [ -r "$SYS_VENDOR" ] && [ -r "$PRODUCT_NAME" ] &&
+        grep -qi '^Apple' "$SYS_VENDOR" &&
+        grep -q '^MacBook' "$PRODUCT_NAME"
+}
+
+require_root() {
+    if [ "$(id -u)" -ne 0 ]; then
+        echo "Run this command with sudo." >&2
+        exit 1
+    fi
+}
+
+write_attribute() {
+    value=$1
+    path=$2
+    if [ -w "$path" ]; then
+        printf '%s\\n' "$value" > "$path"
+    else
+        echo "Cannot write $path" >&2
+        return 1
+    fi
+}
+
+apply_profile() {
+    if ! is_apple_macbook; then
+        echo "No change: this is not an Apple MacBook."
+        return 0
+    fi
+    if [ ! -w "$PSTATE/no_turbo" ]; then
+        echo "No change: Intel P-state turbo control is unavailable."
+        return 0
+    fi
+
+    load_config
+    if [ "$MODE" = low-heat ]; then
+        if [ -w "$PSTATE/max_perf_pct" ]; then
+            write_attribute "$MAX_PERF_PCT" "$PSTATE/max_perf_pct"
+        fi
+        write_attribute 1 "$PSTATE/no_turbo"
+        echo "Applied low-heat profile: turbo disabled; CPU performance cap $MAX_PERF_PCT% where supported."
+    else
+        write_attribute 0 "$PSTATE/no_turbo"
+        if [ -w "$PSTATE/max_perf_pct" ]; then
+            write_attribute 100 "$PSTATE/max_perf_pct"
+        fi
+        echo "Applied balanced CPU defaults."
+    fi
+}
+
+set_profile() {
+    requested=$1
+    require_root
+    case "$requested" in
+        low-heat|balanced) ;;
+        *) echo "Usage: kokage-thermal {low-heat|balanced|status|apply}" >&2; exit 2 ;;
+    esac
+    if ! is_apple_macbook || [ ! -w "$PSTATE/no_turbo" ]; then
+        echo "This CPU thermal control is supported only on Apple Intel MacBooks with Intel P-state controls." >&2
+        exit 2
+    fi
+    if [ "$requested" = low-heat ]; then mode=low-heat; else mode=balanced; fi
+    tmp="$CONFIG.tmp"
+    install -d -m 0755 /etc/default
+    (umask 022; printf 'MODE=%s\\nMAX_PERF_PCT=%s\\n' "$mode" "$DEFAULT_MAX_PERF_PCT" > "$tmp")
+    chmod 0644 "$tmp"
+    mv -f "$tmp" "$CONFIG"
+    apply_profile
+}
+
+show_status() {
+    load_config
+    printf 'Configured profile: %s\\n' "$MODE"
+    if ! is_apple_macbook; then
+        echo "Hardware: not an Apple MacBook; profile is inactive."
+        return 0
+    fi
+    echo "Hardware: Apple MacBook."
+    if [ -r "$PSTATE/no_turbo" ]; then
+        printf 'Turbo disabled: %s\\n' "$(cat "$PSTATE/no_turbo")"
+    else
+        echo "Turbo control: unavailable."
+    fi
+    if [ -r "$PSTATE/max_perf_pct" ]; then
+        printf 'CPU performance cap: %s%%\\n' "$(cat "$PSTATE/max_perf_pct")"
+    else
+        echo "CPU performance cap: unavailable."
+    fi
+}
+
+COMMAND=status
+if [ "$#" -gt 0 ]; then COMMAND=$1; fi
+case "$COMMAND" in
+    apply) require_root; apply_profile ;;
+    low-heat|balanced) set_profile "$COMMAND" ;;
+    status) show_status ;;
+    *) echo "Usage: kokage-thermal {low-heat|balanced|status|apply}" >&2; exit 2 ;;
+esac
