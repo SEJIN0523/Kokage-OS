@@ -9,6 +9,7 @@ sed -i -e 's/^# *ko_KR.UTF-8 UTF-8/ko_KR.UTF-8 UTF-8/' -e 's/^# *en_US.UTF-8 UTF
 locale-gen
 update-locale LANG=ko_KR.UTF-8 LANGUAGE=ko:en
 systemctl enable lightdm NetworkManager kokage-thermal.service
+chmod 0755 /usr/sbin/kokage-thermal /usr/lib/systemd/system-sleep/kokage-thermal
 systemctl set-default graphical.target
 printf '/usr/sbin/lightdm\n' > /etc/X11/default-display-manager
 systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
