@@ -1,20 +1,22 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.5
+Version: 1.0.10
 Priority: optional
 Section: x11
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44068
+Installed-Size: 44196
 Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.5_amd64.deb
-Size: 9758464
-MD5sum: 20564774a016107f549ad583dad62f1d
-SHA1: 6e7b06c1808dbc4ba9878cb56d59edb322c26311
-SHA256: 8a04ecf03d6c9e832ec75af6cc87cb22ba26003d1b03c5b39dca9a626a8083e4
-SHA512: 66366c852124aaf1ccbf9f4acb87cf9c258e70bf532a50765c20d5f474c0aa192d14436cce49fb9435a8d871d747b46e49b0c90454bc1f1fe8943bdfb2f6341d
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.10_amd64.deb
+Size: 9755736
+MD5sum: bd177863452d7f6f1ca291895392a115
+SHA1: 184fec76b473e818336c71cd169a3bda6bf6910e
+SHA256: c34fcf9e33490ba1cc7957d8365052b1817808f24ee8c51dfa07166657439362
+SHA512: 488541a91bfdbfdc37aa3e1f1f76fa498dbfb91db45fea24ad28034f78a5b02cfba3a890181d3babd234819483b57069cc4abb597d28a804f2486197a4d9958d
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
- - Firefox: 세로 탭 · 컴팩트 도구 줄로 상단 빈 공간 줄임 (탭 칸 오른쪽 클릭 → "가로 탭 켜기"로 되돌리기)
+ - 맥북 기능키 모드: F1~F12 우선 · 밝기와 음량 우선 · 자동 (즉시 적용, 재부팅 후 유지)
+ - 입력 장치: 오른쪽 Command를 한/영 전용 키로 직접 매핑 (기존 오른쪽 Alt 유지 · 재로그인 복구)
+ - Alt+F4 · Print · Win+I 등 기존 계정에서 누락된 단축키를 실제 설정 확인 후 자동 복구 (사용자 지정 유지)
 
 Package: kokage-desktop
 Architecture: amd64
