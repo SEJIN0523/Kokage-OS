@@ -11,6 +11,7 @@ load_config() {
     MODE=low-heat
     MAX_PERF_PCT=$DEFAULT_MAX_PERF_PCT
     if [ -r "$CONFIG" ]; then
+        # shellcheck disable=SC1090 # Root-owned system config is fixed at /etc/default/kokage-thermal.
         . "$CONFIG"
     fi
     case "$MODE" in
