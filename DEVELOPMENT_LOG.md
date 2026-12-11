@@ -5,6 +5,8 @@
 - 1.0.9에서 양쪽 이전 완료 마커가 남고 Alt+F4가 사라진 실기기 사례: 마커를 백업하고 재로그인해 복구 확인. Xsession 시작 전에 실제 파일을 검증하고 누락된 Kokage 단축키만 되살림. 명시적 비활성/충돌/이전 단축키 유지, 실행 중 데몬 파일 수정 금지.
 - 입력 장치 페이지에 MacBook 감지 기반 기능키 모드와 오른쪽 Command → Hangul 옵션을 추가. 관리자 인증의 고정 값/고정 경로 도우미가 fnmode를 즉시 적용·검증 후 modprobe 파일에 기록하고 일회성 boot unit이 재적용. X11 사용자 설정은 선택한 계정에만 저장하고 기존 Fcitx5 준비 후 기존 세션 복원 과정에서 재적용. 사용자 지정/오른쪽 Alt로 돌아가는 경로 제공. 새 상주 서비스 없음.
 - 단위 fixture: Apple 하드웨어 감지, 저장 실패 롤백, boot/session restore, 기존 사용자 단축키, 누락과 완료 마커가 공존하는 상태. 실기기 임시 명령은 성공했지만 정식 패키지 재부팅은 아직 NOT TESTED.
+- https://github.com/SEJIN0523/Kokage-OS/actions/runs/48894069126 소스, ISO/네이티브 빌드, BIOS 설치 회귀 PASS. 오래된 마커와 누락된 키를 동시에 재현했고 Live/설치 세션 Alt+F4 창·바탕화면 및 Win+I 실제 키 입력 PASS. 독립 Xvfb 키맵 시험은 도구 부재로 SKIP.
+- https://github.com/SEJIN0523/Kokage-OS/actions/runs/48898561284 서명 APT 게시 및 실제 주소 Candidate 1.0.10 PASS. Debian 컨테이너 1.0.10 설치/시험용 1.0.11 업데이트/되돌리기/변조 인덱스 거부 PASS. 기존 main은 변경하지 않았다.
 
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 
