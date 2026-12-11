@@ -1,8 +1,8 @@
 # Project status
 
-## 1.0.10 키보드 개선 후보 (2026-12-12)
+## 1.0.10 키보드 개선 — 서명 APT 게시 완료 (2026-12-12)
 
-1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. 새 설치본/온라인 업데이트 및 물리 재부팅 검증은 별도 상태로 확인.
+1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. [빌드 및 BIOS 설치 회귀](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48894069126) PASS — 오래된 완료 마커가 남은 계정에서 Alt+F4 창 닫기·바탕화면 종료 창, Win+I 정상. [서명 APT 게시](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48898561284) PASS, 실제 배포 주소 Candidate 1.0.10 확인. APT e2e는 1.0.10→시험용 1.0.11→되돌리기 검증. 패키지 SHA-256 `c34fcf9e33490ba1cc7957d8365052b1817808f24ee8c51dfa07166657439362`. 새 정식 설정의 MacBook 물리 재부팅 및 입력 속도 검증은 NOT TESTED; UEFI 회귀는 이번 실행 범위 외.
 
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 
