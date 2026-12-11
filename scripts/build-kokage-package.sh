@@ -94,6 +94,16 @@ fi
 if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
     update-grub || echo "kokage-desktop: update-grub 실패 — 부팅 메뉴는 이전 상태로 유지됩니다." >&2
 fi
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+    systemctl daemon-reload || true
+    if [ -r /sys/class/dmi/id/sys_vendor ] && [ -r /sys/class/dmi/id/product_name ] &&
+       grep -qi '^Apple' /sys/class/dmi/id/sys_vendor &&
+       grep -q '^MacBook' /sys/class/dmi/id/product_name &&
+       [ -w /sys/devices/system/cpu/intel_pstate/no_turbo ]; then
+        systemctl enable --now kokage-thermal.service ||
+            echo "kokage-desktop: MacBook 저발열 프로필을 자동 적용하지 못했습니다. sudo kokage-thermal apply 로 다시 시도하세요." >&2
+    fi
+fi
 exit 0
 EOF
 chmod 0755 "$stage/DEBIAN/postinst"
