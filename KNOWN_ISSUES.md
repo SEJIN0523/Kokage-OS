@@ -137,3 +137,5 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - Firefox 제목 줄 기본값(browser.tabs.inTitlebar): VM에서 미적용, 실기기 NOT TESTED.
 - 상단 바 배터리 글자, 이름 바꾸기 설정: 실기기 NOT TESTED.
 - 설치기: root 암호를 정하면 사용자 계정이 sudo 그룹에 들어가지 않음(다음 ISO에서 수정 필요).
+
+- Firefox 저발열 Preview: VA-API VLD 지원은 실제 재생 가속 증거가 아니다. 기존 사용자 Firefox pref가 우선하며 VP9 MSE 힌트는 재생 코덱을 강제하지 않는다. 다중 GPU에서 자동 설정을 보류하며 DRM counter 미노출/권한 문제는 INCONCLUSIVE. i915 외 실재생 계측은 미검증. [절차 및 복구](docs/VIDEO_LOW_HEAT_KO.md).

@@ -159,3 +159,7 @@ Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757f
 사용자가 디자인을 Claude 전담으로 정하고 최종 로고 개념을 **“해 속의 그늘”**로 확정했다. 로고 SVG·색/글꼴 값·테마는 design/에 추후 제공된다. 해당 값으로 교체하는 **별도 사용자 요청 전까지** 로고·아이콘·색·글꼴 값을 새로 제작하거나 변경하지 않는다. 현재 다른 시안의 임시 자산은 삭제/재해석하지 않고 현 상태로 보존하되 새 위치·제품 화면으로 확대 적용하거나 최종안으로 홍보하지 않는다. 이름만 보고 로고를 임의 제작하지 않는다.
 
 흐림·투명·그림자 효과를 활성화하지 않는다. LXQt+KWin의 새 기본값에서 blur/translucency/popup fade를 끄고 Breeze ShadowSize=0으로 설정한다. 시스템 모드도 이를 다시 켜지 않는다. 기존 PAM·설치·기능·사용자 설정 보호와 Hiyori 읽기 전용 참고는 유지한다. 새 자산이 저장소에 올라와도 자동 적용하지 않고 교체 요청을 기다린다.
+
+## Firefox 영상 저발열 Preview — 2026-12-12
+기존 1.0.7 APT 배포 계열(feat/firefox-layout)에서 `kokage-video`를 구현했다. VA-API 장치별 VLD 코덱 확인, 명시적 low-heat/balanced, Firefox i915 영상 엔진 카운터와 CPU/온도/방전 측정을 제공한다. 다중 GPU 및 H.264 미확인 시 설정 변경 없음. i965 드라이버를 새 ISO 레시피에 추가했다. 실기기 재생 및 발열/전력, ISO·APT 업데이트는 NOT TESTED. [검증 절차](docs/VIDEO_LOW_HEAT_KO.md).
+- 로컬 검증: PASS — 신규 fixture 5개, Python compile, source hygiene, staged diff 검사, 임시 복사본 패키징 경로(`kokage-desktop_1.0.8_amd64.deb`에 실행 권한 0755의 `/usr/bin/kokage-video` 포함). 전체 검사 로컬 실행은 ShellCheck 미설치로 BLOCKED; CI에서 재확인. 임시 패키지는 native/ISO 정식 빌드가 아니며 배포하지 않았다.
