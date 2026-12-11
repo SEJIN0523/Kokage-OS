@@ -99,4 +99,6 @@ TCG 부팅 시간은 노트북 부팅 성능으로 해석하지 않는다.
 - [Debian Live 빌드 요구 사항](https://live-team.pages.debian.net/live-manual/html/live-manual/installation.en.html)
 - [Debian 13 live-build 설정](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html)
 - [Debian 2025.1 키링 패키지와 SHA-256](https://packages.debian.org/trixie/all/debian-archive-keyring/download)
-- [Debian 공식 자동 설치 설정](https://www.debian.org/releases/trixie/amd64/apbs04.en.html)\n\nOn supported Intel MacBooks, Kokage also provides a reversible low-heat CPU profile that disables Turbo Boost and applies a 55% performance cap. It is scoped to Apple MacBook hardware and can be changed with the kokage-thermal command; browser codec policies are deferred because the desktop image does not yet include a browser.
+- [Debian 공식 자동 설치 설정](https://www.debian.org/releases/trixie/amd64/apbs04.en.html)
+
+On supported Intel MacBooks, Kokage also provides a reversible low-heat CPU profile that disables Turbo Boost and applies a 55% performance cap. It is scoped to Apple MacBook hardware and can be changed with the kokage-thermal command; browser codec policies are deferred because the desktop image does not yet include a browser.
