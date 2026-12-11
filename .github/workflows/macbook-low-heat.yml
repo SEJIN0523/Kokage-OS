@@ -1,5 +1,14 @@
 name: MacBook low-heat ISO verification
 on:
+  push:
+    branches: [feat/macbook-low-heat]
+    paths:
+      - .github/workflows/macbook-low-heat.yml
+      - config/includes.chroot/**
+      - scripts/check-source.sh
+      - scripts/ci-build.sh
+      - scripts/desktop-smoke.py
+      - scripts/install-smoke.py
   workflow_dispatch:
 permissions:
   actions: read
