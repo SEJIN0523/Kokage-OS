@@ -1,7 +1,7 @@
 name: Native UI checks
 on:
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final, feat/gekihen-visual-polish]
     paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Compile native widgets before any ISO build
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 libxcb1-dev xvfb xauth xdotool fonts-noto-cjk
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 libxcb1-dev xvfb xauth xdotool fonts-noto-cjk python3-pil
           python3 scripts/generate-themes.py --check
           python3 scripts/generate-ui-header.py --check
           python3 scripts/generate-ui-icons.py --check
@@ -90,11 +90,29 @@ jobs:
           export XDG_DATA_DIRS="$stage/usr/share:/usr/share" QT_QPA_PLATFORM=offscreen LANG=C.UTF-8
           for theme in light dark; do
             for size in 1230x694 912x530 700x520; do
-              timeout 90 native/kokage-control/kokage-control --sample-data design/screens/control-center/sample-data \
+              timeout 90 native/kokage-control/kokage-control --sample-data design/screens/control-center/sample-data-backends \
                 --theme "$theme" --size "$size" --capture "$RUNNER_TEMP/captures/$theme-$size"
               test "$(find "$RUNNER_TEMP/captures/$theme-$size" -name '*.png' | wc -l)" -ge 12
             done
           done
+      - name: Emit selected preview screenshots for review
+        run: |
+          python3 - "$RUNNER_TEMP/captures" <<'PY'
+          import base64,io,pathlib,sys
+          from PIL import Image
+          root=pathlib.Path(sys.argv[1])
+          for mode,size,page in (('light','1230x694','system'),('dark','1230x694','power'),
+                                 ('light','700x520','input'),('dark','700x520','input'),
+                                 ('dark','1230x694','appearance')):
+              path=root/f'{mode}-{size}'/f'{page}.png'
+              with Image.open(path) as img:
+                  buf=io.BytesIO()
+                  img.convert('RGB').save(buf,'JPEG',quality=88)
+              data=base64.b64encode(buf.getvalue()).decode()
+              chunks=[data[i:i+3000] for i in range(0,len(data),3000)]
+              for n,c in enumerate(chunks,1):
+                  print(f'GEKIHEN_SHOT {mode}-{size}-{page} {n}/{len(chunks)} {c}')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: control-center-captures
