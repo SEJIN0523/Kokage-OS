@@ -2,6 +2,7 @@ name: MacBook low-heat ISO verification
 on:
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: macbook-low-heat-iso-${{ github.ref }}
@@ -86,6 +87,10 @@ jobs:
           run-id: ${{ github.run_id }}
           github-token: ${{ github.token }}
           path: artifacts/ci-bundle
+      - name: Install VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso squashfs-tools python3-pil
       - name: Verify ISO identity and embedded thermal policy
         run: |
           echo '${{ needs.build.outputs.sha256 }}  artifacts/kokage-amd64.iso' | sha256sum --check -
@@ -97,10 +102,6 @@ jobs:
           unsquashfs -cat "$squash" usr/lib/systemd/system-sleep/kokage-thermal | grep -q 'PHASE.*post'
           unsquashfs -ll "$squash" | grep -F 'etc/systemd/system/multi-user.target.wants/kokage-thermal.service'
           unsquashfs -ll "$squash" | grep -F 'usr/lib/systemd/system-sleep/kokage-thermal'
-      - name: Install VM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso squashfs-tools python3-pil
       - name: Verify Live desktop
         run: |
           bash scripts/run-vm-check.sh scripts/desktop-smoke.py artifacts/kokage-amd64.iso --firmware ${{ matrix.firmware }} --output "$(pwd)/artifacts/evidence/live"
