@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply Kokage low-heat CPU policy on supported Apple MacBooks
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/kokage-thermal apply
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
