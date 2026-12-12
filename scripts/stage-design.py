@@ -154,7 +154,7 @@ def install(root):
 
 
 FAMILY_TITLES = {"azure": "Azure", "sakura": "Sakura", "forest": "Forest", "mist": "Mist",
-                 "sunset": "Sunset", "mono": "Mono", "heritage": "Heritage"}
+                 "sunset": "Sunset", "mono": "Mono", "heritage": "Heritage", "lumen": "Lumen", "shizuku": "Shizuku"}
 
 
 def recolor_map(source, target):
@@ -198,6 +198,38 @@ def render_png(svg, png, width, height):
         subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height), str(svg), "-o", str(png)], check=True)
 
 
+COLLECTIONS = ("lumen", "shizuku")
+
+
+def collection_icons(root, fid, data):
+    # Keep vendor app IDs and the system logo. Ship symbolic launchers in
+    # small sizes and a quiet, consistent folder silhouette in icon view.
+    ink = data["colors"]["text"]
+    aliases = {"files": ("system-file-manager", "pcmanfm-qt"),
+               "terminal": ("utilities-terminal", "qterminal"),
+               "settings": ("preferences-system", "preferences-desktop"),
+               "photos-" + fid: ("image-viewer", "lximage-qt")}
+    for key, names in aliases.items():
+        source = THEMES / "collections/symbols" / (key + ".svg")
+        text = source.read_text(encoding="utf-8").replace("currentColor", ink)
+        for kind in ("24x24", "scalable"):
+            out = root / kind / "apps"
+            out.mkdir(parents=True, exist_ok=True)
+            for name in names:
+                (out / (name + ".svg")).write_text(text, encoding="utf-8")
+    back, top, bottom = data["folders"]
+    image = (f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
+             f'<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="{top}"/>'
+             f'<stop offset="1" stop-color="{bottom}"/></linearGradient></defs>'
+             f'<path fill="{back}" d="M1 24Q1 16 9 16H35C42 16 42 24 50 24H91Q99 24 99 32V78Q99 87 90 87H10Q1 87 1 78Z"/>'
+             '<rect x="5" y="28" width="90" height="50" rx="4" fill="#F8FAFF"/>'
+             '<rect x="1" y="31" width="98" height="56" rx="7" fill="url(#f)"/></svg>\n')
+    out = root / "scalable/places"
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ("folder", "folder-blue", "inode-directory"):
+        (out / (name + ".svg")).write_text(image, encoding="utf-8")
+
+
 def install_families(root, tokens):
     """Every theme family beyond Azure, derived from the Azure assets by
     recolouring (scripts/generate-themes.py owns the colours). Icon themes
@@ -221,8 +253,15 @@ def install_families(root, tokens):
                 shutil.copyfile(THEMES / "wallpapers" / f"kokage-dapple-{mode}.svg", svg)
             else:
                 svg.write_text(wallpaper_svg(fid, mode, data["wallpaper"]), encoding="utf-8")
-            render_png(svg, backgrounds / f"{fid}-{mode}.png", 2560, 1600)
-            render_png(svg, share / "kokage/azure" / f"lock-{fid}-{mode}.png", 1920, 1200)
+            desktop = backgrounds / f"{fid}-{mode}.png"
+            lock = share / "kokage/azure" / f"lock-{fid}-{mode}.png"
+            if fid in COLLECTIONS:
+                source_image = THEMES / "collections" / desktop.name
+                shutil.copyfile(source_image, desktop)
+                shutil.copyfile(source_image, lock)
+            else:
+                render_png(svg, desktop, 2560, 1600)
+                render_png(svg, lock, 1920, 1200)
             if fid == "azure":
                 continue
             mapping = recolor_map(azure[mode], colors)
@@ -242,6 +281,8 @@ def install_families(root, tokens):
             index = index.replace(f"Name={source}", f"Name={name}").replace("Inherits=breeze,hicolor", f"Inherits={source},breeze,hicolor")
             (icons / "index.theme").parent.mkdir(parents=True, exist_ok=True)
             (icons / "index.theme").write_text(index.replace("Kokage Azure", f"Kokage {title}"), encoding="utf-8")
+            if fid in COLLECTIONS:
+                collection_icons(icons, fid, data)
             # LXQt theme, palette, KDE colours, input method, terminal: recoloured copies.
             for source_dir, target_dir in ((THEMES / "lxqt" / source.lower(), share / "lxqt/themes" / name.lower()),
                                            (THEMES / "fcitx5" / source, share / "fcitx5/themes" / name)):
@@ -254,7 +295,15 @@ def install_families(root, tokens):
                     except UnicodeDecodeError:
                         shutil.copyfile(path, out)
             pal = (THEMES / "lxqt/palettes" / f"{source}.conf").read_text(encoding="utf-8")
-            (share / "lxqt/palettes" / f"{name}.conf").write_text(recolor(pal, mapping).replace("Kokage Azure", f"Kokage {title}"), encoding="utf-8")
+            pal = recolor(pal, mapping).replace("Kokage Azure", f"Kokage {title}")
+            if fid in COLLECTIONS:
+                # Shared Azure source colours can map to different target roles.
+                roles = {"base_color": "surface", "window_color": "window",
+                         "highlight_color": "accent", "highlighted_text_color": "onAccent",
+                         "text_color": "text", "window_text_color": "text", "link_color": "link",
+                         "link_visited_color": "linkVisited"}
+                pal = "[Palette]\n" + "".join(f"{key}={colors[role]}\n" for key, role in roles.items())
+            (share / "lxqt/palettes" / f"{name}.conf").write_text(pal, encoding="utf-8")
             scheme = (THEMES / "kwin" / f"KokageAzure{mode.title()}.colors").read_text(encoding="utf-8")
             scheme = recolor(scheme, mapping).replace("Kokage Azure", f"Kokage {title}").replace(f"KokageAzure{mode.title()}", f"Kokage{title}{mode.title()}")
             (share / "color-schemes" / f"Kokage{title}{mode.title()}.colors").write_text(scheme, encoding="utf-8")

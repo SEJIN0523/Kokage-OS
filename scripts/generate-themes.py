@@ -125,6 +125,11 @@ def derive(azure, family, mode):
             continue
         else:
             out[key] = rehue(value, neutral_hue, factor)
+    # Apply reviewed surface and type roles before fitting interactive colours.
+    roles = family.get("roles", {}).get(mode, {})
+    if roles.keys() - azure.keys():
+        raise ValueError(f"Unknown roles for {family['id']}: {roles.keys() - azure.keys()}")
+    out.update(roles)
     light = mode == "light"
     surfaces = [out["surface"], out["window"], out["field"]]
     accent = fit(accent_seed, surfaces, 4.6, darker=light)
@@ -197,6 +202,8 @@ def build():
                               "deco": colors["accentDeco"], "tint": colors["chip"]},
                 "contrast": {k: v for k, v, _ in report},
             }
+            if "folders" in family:
+                entry["variants"][mode]["folders"] = family["folders"][mode]
         result["families"].append(entry)
     return result, problems
 

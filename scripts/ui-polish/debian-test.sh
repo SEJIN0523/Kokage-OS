@@ -25,6 +25,9 @@ python3 scripts/stage-design.py /tmp/qa-stage
 cp -a /tmp/qa-stage/usr/. /usr/
 chmod +x /usr/bin/kokage-* /usr/lib/kokage/azure.py
 useradd --create-home --shell /bin/bash qa
+if [[ ${KOKAGE_COLLECTIONS_QA:-0} = 1 ]]; then
+    bash tools/collections/qa.sh
+fi
 mkdir -p /run/kokage-ci/denied
 chmod 0700 /run/kokage-ci/denied
 mkdir -p artifacts/ui-polish/debian

@@ -10,7 +10,9 @@ work=$(mktemp -d /tmp/kokage-candidate.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/includes" artifacts/ui-polish/package
 dpkg-deb -x "$base" "$work/includes"
-# Preserve the complete tested package; overlay reviewed native and terminal roles.
+# Only reviewed theme paths may be added to this isolated candidate.
+python3 tools/collections/stage_candidate.py /tmp/qa-stage "$work/includes" "$work/collections.json"
+python3 tools/collections/check.py "$work/includes"
 install -m0755 native/kokage-control/kokage-control "$work/includes/usr/bin/kokage-control"
 install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so"
 for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
@@ -27,10 +29,10 @@ bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/packag
 candidate="artifacts/ui-polish/package/kokage-desktop_${version}_amd64.deb"
 dpkg-deb -x "$base" "$work/before"
 dpkg-deb -x "$candidate" "$work/after"
-python3 - "$work/before" "$work/after" <<'PY'
+python3 - "$work/before" "$work/after" "$work/collections.json" <<'PY'
 from pathlib import Path
 import sys,json,hashlib
-before,after=map(Path,sys.argv[1:])
+before,after,collections=map(Path,sys.argv[1:])
 def manifest(root):
     out={}
     for p in root.rglob('*'):
@@ -42,7 +44,9 @@ diff=sorted(p for p in b.keys()|a.keys() if b.get(p)!=a.get(p))
 allowed={'usr/bin/kokage-control','usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so','usr/share/kokage/release.json'}
 terminal_prefix='usr/share/qtermwidget6/color-schemes/'
 terminal_names={str(p.relative_to(after)) for p in (after/terminal_prefix).glob('Kokage*.colorscheme')}
-allowed |= terminal_names
+reviewed=set(json.loads(collections.read_bytes()))
+assert reviewed <= a.keys()
+allowed |= terminal_names | reviewed
 assert set(diff)<=allowed,diff
 import configparser
 for name in terminal_names:

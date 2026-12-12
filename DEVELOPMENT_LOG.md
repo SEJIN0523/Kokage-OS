@@ -379,3 +379,7 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 후보 local 설치/복구·표준 설치플러그인·프로필 지문 PASS. 같은SDK5표본 Control81.39→82.09ms/PSS40594→40820KiB, PCManFM210.07→208.96ms/PSS41286→39929KiB. 전체세션/전력 효과로 해석하지 않는다.
 - 최종 artifact16612136314, ZIP SHA256 f2da47832b299a9620dbdcd86cacc9c66cc8699bca3ff3c6a9aea9a5a490d9f0. 다운로드1회 시도는 새 host productionresultssa6.blob.core.windows.net에서 exit1. 서명URL/토큰 기록 없음. 직접 시각승인은 BLOCKED, 이후 전수기능/설치VM/서명경로는 NOT TESTED로 보고한다.
 - docs/UI_POLISH_REPORT_KO.md에 지시서17절 대응 전후/원인/T01~T32/성능/자료/다음게이트를 정리하고 관련상태 문서를 갱신한다. 미병합/미배포/draft 유지. 문서만 후행할 때 검증한 코드 SHA934adb3와 구분하며 불필요한 Linux 재빌드는 하지 않는다.
+
+## 2026-12-12 · Lumen / Shizuku Preview
+
+테마 2종과 배경 4종을 생성기에 연결했다. 개인화의 테마·배경·독 선택, 설정 복구, 별도 읽기 전용 파일 탐색기를 추가했다. 메인과 배포 채널은 유지한다.

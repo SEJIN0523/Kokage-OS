@@ -150,6 +150,122 @@
       },
       "reference": "Hiyori OS 맑은 날(Sky) 테마의 강조색·배경 그라데이션 색값과 구성 원리만 참고(저장소에 라이선스가 없어 파일·코드는 복사하지 않음). docs/HIYORI_HERITAGE.md",
       "neutralChromaDark": 0.85
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen",
+      "nameKo": "Lumen",
+      "summary": "실버와 미드나이트 · 청록빛 금속",
+      "neutralHue": 215,
+      "neutralChroma": 0.52,
+      "accent": {
+        "light": "#126283",
+        "dark": "#92D6EE"
+      },
+      "accentDeco": {
+        "light": "#74AEC5",
+        "dark": "#5F95AD"
+      },
+      "roles": {
+        "light": {
+          "window": "#F5F7F8",
+          "surface": "#FCFDFD",
+          "field": "#F5F7F8",
+          "bar": "#EDF2F4",
+          "text": "#17252D",
+          "textSub": "#556874",
+          "linkVisited": "#556874",
+          "selection": "#D9EDF5",
+          "chip": "#D9EDF5",
+          "tile": "#F0F4F6",
+          "iconBase": "#17252D",
+          "rowHover": "#F0F4F6"
+        },
+        "dark": {
+          "window": "#1D262C",
+          "surface": "#191F24",
+          "field": "#1D262C",
+          "bar": "#152028",
+          "text": "#F3F6F7",
+          "textSub": "#A6B4BE",
+          "linkVisited": "#A6B4BE",
+          "selection": "#244557",
+          "chip": "#244557",
+          "tile": "#253038",
+          "iconBase": "#F3F6F7",
+          "rowHover": "#253038"
+        }
+      },
+      "folders": {
+        "light": [
+          "#517F92",
+          "#AAD8E6",
+          "#74AEC5"
+        ],
+        "dark": [
+          "#41667D",
+          "#9DCCDC",
+          "#5F95AD"
+        ]
+      }
+    },
+    {
+      "id": "shizuku",
+      "name": "Shizuku",
+      "nameKo": "Shizuku",
+      "summary": "펄과 사파이어 · 남빛 리본",
+      "neutralHue": 264,
+      "neutralChroma": 0.82,
+      "accent": {
+        "light": "#3654A9",
+        "dark": "#ACC8FF"
+      },
+      "accentDeco": {
+        "light": "#8AA8ED",
+        "dark": "#6689DA"
+      },
+      "roles": {
+        "light": {
+          "window": "#F6F7FB",
+          "surface": "#FDFDFF",
+          "field": "#F6F7FB",
+          "bar": "#EDF0F9",
+          "text": "#1F263B",
+          "textSub": "#5D677D",
+          "linkVisited": "#5D677D",
+          "selection": "#E0E9FF",
+          "chip": "#E0E9FF",
+          "tile": "#EEF1F9",
+          "iconBase": "#1F263B",
+          "rowHover": "#EEF1F9"
+        },
+        "dark": {
+          "window": "#1C2233",
+          "surface": "#181C2A",
+          "field": "#1C2233",
+          "bar": "#131B32",
+          "text": "#F3F5FC",
+          "textSub": "#AEB8D1",
+          "linkVisited": "#AEB8D1",
+          "selection": "#2B3E69",
+          "chip": "#2B3E69",
+          "tile": "#242B42",
+          "iconBase": "#F3F5FC",
+          "rowHover": "#242B42"
+        }
+      },
+      "folders": {
+        "light": [
+          "#5979C4",
+          "#C0D5FF",
+          "#8AA8ED"
+        ],
+        "dark": [
+          "#455C98",
+          "#A7C6FF",
+          "#6689DA"
+        ]
+      }
     }
   ]
 }

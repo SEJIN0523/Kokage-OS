@@ -340,3 +340,7 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 | 전력 / 발열 / 팬 / ISO·설치 크기 |NOT TESTED|NOT TESTED|—|0|이번 UI 후보의 실기기/ISO 측정 없음|
 
 raw `package/performance.csv`, 조건/집계 `package/performance.json`, Actions48962858879 로그. 초기 Ubuntu3표본의 약12% 매핑 지연 경고도 보존하며 SDK가 달라 이번 수치로 동일 조건의 해결률을 계산하지 않는다. 전체세션/전력 효과를 추정하지 않는다. 직접 PNG 검토는 저장 서버 차단으로 아직 BLOCKED다.
+
+## 2026-12-12 · Lumen / Shizuku Preview
+
+격리된 Qt 5.15.15 호환 경로에서 1148×650 논리 창, 1×와 2× 파일 창의 한글 필터·탭·선택·이미지 미리보기 확인. 정적 설정 20회 전환과 롤백 통과. 유휴 PSS, 시작 지연, 전력, ISO 증감은 미측정이다.

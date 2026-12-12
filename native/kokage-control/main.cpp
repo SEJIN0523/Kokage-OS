@@ -3,6 +3,7 @@
 // system tools (UDisks2/Polkit, kokage-profile, kokage-azure, APT front ends).
 // Collectors run only when a page is shown or refreshed; nothing polls.
 #include <QDateTime>
+#include <QImageReader>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QtWidgets>
@@ -212,7 +213,13 @@ public:
     }
     QString family() const { return family_; }
     void setMode(const QString &mode) {
+        if (mode_ == mode && theme_) return;
         mode_ = mode;
+        if (family_ == QStringLiteral("lumen") || family_ == QStringLiteral("shizuku")) {
+            QImageReader image(QStringLiteral("/usr/share/backgrounds/kokage/%1-%2.png").arg(family_, mode));
+            image.setScaledSize(QSize(420, 263));
+            wallpaper_ = QPixmap::fromImage(image.read());
+        }
         for (const auto &theme : Tokens::themes)
             if (family_ == QLatin1String(theme.family) && mode == QLatin1String(theme.variant)) theme_ = &theme;
         if (theme_) {
@@ -236,6 +243,39 @@ protected:
         const bool selected = isChecked();
         const QRectF preview(1, 1, width() - 2, 120);
         painter.setPen(QPen(rgb(selected ? c.accent : underMouse() ? c.strokeStrong : c.border), selected ? 2 : 1));
+        if (!wallpaper_.isNull()) {
+            painter.save();
+            QPainterPath shape;
+            shape.addRoundedRect(preview, 10, 10);
+            painter.setClipPath(shape);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.drawPixmap(preview, wallpaper_, QRectF(0, 11, 420, 240));
+            painter.restore();
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(preview, 10, 10);
+        } else {
+            paintSample(painter, preview, t);
+        }
+        // Name, summary and the radio mark.
+        painter.setPen(QPen(rgb(selected ? c.accent : c.strokeStrong), 1.5));
+        painter.setBrush(rgb(c.surface));
+        painter.drawEllipse(QPointF(10, 138), 8, 8);
+        if (selected) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(rgb(c.accent));
+            painter.drawEllipse(QPointF(10, 138), 4.5, 4.5);
+        }
+        painter.setPen(rgb(c.text));
+        painter.setFont(font());
+        painter.drawText(QRectF(26, 126, width() - 26, 24), Qt::AlignVCenter | Qt::AlignLeft, text());
+        painter.setPen(rgb(c.textSub));
+        painter.setFont(roleFont(font(), Tokens::small));
+        painter.drawText(QRectF(26, 150, width() - 26, 22), Qt::AlignVCenter | Qt::AlignLeft,
+                         painter.fontMetrics().elidedText(toolTip(), Qt::ElideRight, width() - 28));
+        if (keyboardFocus(this)) paintFocusRing(painter, preview, 10, rgb(c.focus));
+    }
+private:
+    void paintSample(QPainter &painter, const QRectF &preview, const Tokens::Colors &t) const {
         if (family_ == QLatin1String("heritage")) {
             // Hiyori's clear day: sky to morning light (kokage-theme-families.json).
             QLinearGradient sky(preview.topLeft(), preview.bottomRight());
@@ -288,25 +328,8 @@ protected:
         painter.setBrush(rgb(t.accentDeco));
         painter.drawRoundedRect(QRectF(bar.left() + 11, bar.bottom() - 2, 8, 2), 1, 1);
         painter.restore();
-        // Name, summary and the radio mark.
-        painter.setPen(QPen(rgb(selected ? c.accent : c.strokeStrong), 1.5));
-        painter.setBrush(rgb(c.surface));
-        painter.drawEllipse(QPointF(10, 138), 8, 8);
-        if (selected) {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(rgb(c.accent));
-            painter.drawEllipse(QPointF(10, 138), 4.5, 4.5);
-        }
-        painter.setPen(rgb(c.text));
-        painter.setFont(font());
-        painter.drawText(QRectF(26, 126, width() - 26, 24), Qt::AlignVCenter | Qt::AlignLeft, text());
-        painter.setPen(rgb(c.textSub));
-        painter.setFont(roleFont(font(), Tokens::small));
-        painter.drawText(QRectF(26, 150, width() - 26, 22), Qt::AlignVCenter | Qt::AlignLeft,
-                         painter.fontMetrics().elidedText(toolTip(), Qt::ElideRight, width() - 28));
-        if (keyboardFocus(this)) paintFocusRing(painter, preview, 10, rgb(c.focus));
     }
-private:
+    QPixmap wallpaper_;
     QString family_;
     QString mode_;
     const Tokens::Theme *theme_ = nullptr;
@@ -381,6 +404,9 @@ class Control final : public QMainWindow {
                                                   {"battery", "kokage-battery"}, {"wifi", "kokage-network"}};
     QHash<QString, Area *> backendAreas;
     Segmented *modeChoice = nullptr;
+    QComboBox *wallpaperChoice = nullptr;
+    QPushButton *resetTheme = nullptr;
+    QPushButton *dockAction = nullptr;
     QLabel *currentTheme = nullptr;
     QList<FamilyTile *> familyTiles;
     // Sample-data and capture runs are read-only previews: every command that
@@ -1522,19 +1548,33 @@ class Control final : public QMainWindow {
         for (const auto &entry : Tokens::themes) if (family == QLatin1String(entry.family)) name = QString::fromUtf8(entry.nameKo);
         currentTheme->setText(QStringLiteral("지금 테마: %1 · %2").arg(name, variant == QLatin1String("dark") ? QStringLiteral("다크") : QStringLiteral("라이트")));
     }
-    void applyTheme(const QString &family, const QString &variant) {
+    void applyTheme(const QString &family, const QString &variant, const QString &wall = {}, const QString &dock = {}) {
+        if (!modeChoice || !modeChoice->isEnabled()) return;
+        wallpaperChoice->setEnabled(false);
+        resetTheme->setEnabled(false);
+        dockAction->setEnabled(false);
         for (auto *tile : std::as_const(familyTiles)) tile->setEnabled(false);
         if (modeChoice) modeChoice->setEnabled(false);
         showMessage(Tone::Accent, QStringLiteral("테마 적용 중…"));
-        asyncCommand("kokage-azure", {variant, "--theme", family}, [this, family, variant](bool ok, QString output) {
+        QStringList args{variant, "--theme", family};
+        if (!dock.isEmpty()) args << "--dock" << dock;
+        if (!wall.isEmpty()) args << "--wallpaper" << wall;
+        asyncCommand("kokage-azure", args, [this, family, variant, dock](bool ok, QString output) {
+            wallpaperChoice->setEnabled(true);
+            resetTheme->setEnabled(true);
+            dockAction->setEnabled(true);
+            syncWallpaperChoice();
             for (auto *tile : std::as_const(familyTiles)) tile->setEnabled(true);
             if (modeChoice) modeChoice->setEnabled(true);
             if (ok) {
                 updateCurrentTheme(family, variant);
-                showMessage(Tone::Success, QStringLiteral("테마를 적용했습니다"), output.trimmed().left(200));
+                showMessage(Tone::Success, dock.isEmpty() ? QStringLiteral("테마를 적용했습니다") : QStringLiteral("패널 설정을 저장했습니다. 다시 로그인하세요"), output.trimmed().left(200));
             } else {
-                updateCurrentTheme(azureFamily(), azureVariant());
-                showMessage(Tone::Danger, QStringLiteral("적용하지 못했습니다 — 바꾸지 않았습니다"), output.trimmed().left(300));
+                const auto actual = azureVariant();
+                modeChoice->setCurrentIndex(actual == QLatin1String("dark") ? 1 : 0);
+                for (auto *tile : std::as_const(familyTiles)) tile->setMode(actual);
+                updateCurrentTheme(azureFamily(), actual);
+                showMessage(Tone::Danger, QStringLiteral("적용하지 못했습니다. 현재 설정을 확인하세요"), output.trimmed().left(300));
             }
         });
     }
@@ -1720,6 +1760,20 @@ class Control final : public QMainWindow {
         page->finish();
     }
 
+    void syncWallpaperChoice() {
+        QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
+        QJsonObject state;
+        if (file.open(QIODevice::ReadOnly)) state = QJsonDocument::fromJson(file.readAll()).object();
+        if (dockAction)
+            dockAction->setText(state["prior_panel"].isObject() ? QStringLiteral("분리 전 패널 복구") : QStringLiteral("하단 독 분리"));
+        auto policy = state["wallpaper_policy"].toString(QStringLiteral("auto"));
+        QSettings files(QDir::homePath() + QStringLiteral("/.config/pcmanfm-qt/lxqt/settings.conf"), QSettings::IniFormat);
+        const auto path = files.value(QStringLiteral("Desktop/Wallpaper")).toString();
+        if (!path.isEmpty() && path != state["wallpaper_applied"].toString()
+            && (state.contains("wallpaper_applied") || !path.startsWith("/usr/share/backgrounds/kokage")))
+            policy = QStringLiteral("keep");
+        wallpaperChoice->setCurrentIndex(qMax(0, wallpaperChoice->findData(policy)));
+    }
     void buildAppearance() {
         auto *page = addPage("appearance", "palette", "개인화", "개인화", QStringLiteral("테마 · 밝기 · 작업 표시줄 · 글꼴"));
         const QString family = azureFamily();
@@ -1731,11 +1785,13 @@ class Control final : public QMainWindow {
         currentTheme = note({}, Tokens::body);
         theme->body()->addWidget(currentTheme);
         auto *grid = new FlowRow(212);
-        QStringList seen;
+        QStringList seen{QStringLiteral("lumen"), QStringLiteral("shizuku")};
         for (const auto &entry : Tokens::themes) {
             const QString id = QString::fromLatin1(entry.family);
             if (seen.contains(id)) continue;
             seen << id;
+        }
+        for (const auto &id : std::as_const(seen)) {
             auto *tile = new FamilyTile(id);
             tile->setMode(variant);
             tile->setChecked(id == family);
@@ -1743,11 +1799,41 @@ class Control final : public QMainWindow {
             grid->addWidget(tile);
             connect(tile, &QAbstractButton::clicked, this, [this, id] { applyTheme(id, modeChoice->currentIndex() == 1 ? "dark" : "light"); });
         }
+        wallpaperChoice = new QComboBox;
+        wallpaperChoice->setAccessibleName(QStringLiteral("배경화면"));
+        wallpaperChoice->addItem(QStringLiteral("테마에 맞추기"), QStringLiteral("auto"));
+        wallpaperChoice->addItem(QStringLiteral("현재 배경 유지"), QStringLiteral("keep"));
+        wallpaperChoice->addItem(QStringLiteral("Lumen · 실버"), QStringLiteral("lumen-light"));
+        wallpaperChoice->addItem(QStringLiteral("Lumen · 미드나이트"), QStringLiteral("lumen-dark"));
+        wallpaperChoice->addItem(QStringLiteral("Shizuku · 펄"), QStringLiteral("shizuku-light"));
+        wallpaperChoice->addItem(QStringLiteral("Shizuku · 사파이어"), QStringLiteral("shizuku-dark"));
+        syncWallpaperChoice();
+        connect(wallpaperChoice, qOverload<int>(&QComboBox::activated), this, [this](int index) {
+            applyTheme(azureFamily(), azureVariant(), wallpaperChoice->itemData(index).toString());
+        });
+        auto *wallRow = new QHBoxLayout;
+        wallRow->addWidget(note(QStringLiteral("배경화면"), Tokens::body));
+        wallRow->addStretch();
+        wallRow->addWidget(wallpaperChoice);
+        theme->body()->addLayout(wallRow);
         theme->body()->addWidget(grid);
         auto *restore = new Button(QStringLiteral("기본 테마로 (Azure 라이트)"), Variant::Secondary, QStringLiteral("refresh"));
-        connect(restore, &QPushButton::clicked, this, [this] { modeChoice->setCurrentIndex(0); applyTheme("azure", "light"); });
+        resetTheme = restore;
+        dockAction = new Button(QStringLiteral("하단 독 분리"), Variant::Secondary, QStringLiteral("display"));
+        syncWallpaperChoice();
+        connect(dockAction, &QPushButton::clicked, this, [this] {
+            QFile file(QDir::homePath() + QStringLiteral("/.config/kokage/azure.json"));
+            const bool split = file.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(file.readAll()).object()["prior_panel"].isObject();
+            applyTheme(azureFamily(), azureVariant(), {}, split ? QStringLiteral("off") : QStringLiteral("on"));
+        });
+        connect(restore, &QPushButton::clicked, this, [this] {
+            modeChoice->setCurrentIndex(0);
+            for (auto *tile : std::as_const(familyTiles)) tile->setMode(QStringLiteral("light"));
+            applyTheme("azure", "light", "auto");
+        });
         auto *actions = new QHBoxLayout;
         actions->addWidget(restore);
+        actions->addWidget(dockAction);
         actions->addStretch();
         theme->body()->addLayout(actions);
         theme->body()->addWidget(note(QStringLiteral("바뀌는 곳: 배경화면 · 작업 표시줄 · 시작 메뉴 · 창 제목줄 · 아이콘 · 설정 · 파일 · 기본 앱 · 알림 · 입력기 · 잠금 화면. "

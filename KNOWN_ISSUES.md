@@ -157,3 +157,7 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - 로컬에서 GitHub Actions의 최종 원본·후보 ZIP을 내려받아 해시를 대조하고 대표 PNG를 직접 확인했다. 과거 클라우드 다운로드 차단은 로컬에서 해소됐다. [GUI 검증 보고서](docs/UI_POLISH_REPORT_KO.md)
 - NOT TESTED: 전체 Kokage/KWin·패널·트레이, 북마크/볼륨/휴지통/권한거부/큰목록, 전수 대화상자·접근성, 신규설치/서명 업데이트 GUI/설치VM, 맥북 Retina·Fcitx·유휴CPU·전력. local 패키지 시험의 성공으로 대체하지 않는다.
 - 정식 배포 승인 전 중간 후보/draft 유지. 전체 추적과 정확한 증거: docs/UI_POLISH_REPORT_KO.md.
+
+## 2026-12-12 · Lumen / Shizuku Preview
+
+미리보기 패키지와 통합 데스크톱 후보는 테마 파일을 공유하므로 동시에 설치하지 않는다. 미리보기는 원복 후 제거한다. 파일 쓰기 작업은 기존 탐색기에서 한다. 설치 VM의 실제 패널 배치, 잠금·절전 및 실기기 성능은 미검증이다.

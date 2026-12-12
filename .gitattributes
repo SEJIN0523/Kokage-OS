@@ -9,6 +9,7 @@ auto/* text eol=lf
 *.service text eol=lf
 
 *.ttf binary
+themes/collections/*.png binary
 # Preserve upstream source and license text byte-for-byte, including whitespace.
 native/i3lock-color/** -whitespace
 config/includes.chroot/usr/share/doc/kokage-fonts/* -whitespace
