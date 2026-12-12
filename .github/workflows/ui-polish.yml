@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Real Debian13 Qt apps in isolated user profiles
         run: |
-          docker run --name kokage-ui-qa -v "$PWD:/work" -w /work debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 bash scripts/ui-polish/debian-test.sh
+          docker run --name kokage-ui-qa -e KOKAGE_SOURCE_SHA="$GITHUB_SHA" -v "$PWD:/work" -w /work debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 bash scripts/ui-polish/debian-test.sh
       - name: Preserve original captures and diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

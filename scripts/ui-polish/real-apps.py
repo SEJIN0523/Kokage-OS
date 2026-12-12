@@ -20,7 +20,7 @@ os.environ.update(HOME=str(HOME), XDG_CONFIG_HOME=str(HOME/'.config'),
 (HOME/'runtime').mkdir(mode=0o700)
 os.environ['XDG_RUNTIME_DIR'] = str(HOME/'runtime')
 RESULT = {'environment':'ENV-DEBIAN; Xvfb/Openbox, not full Kokage VM', 'scale':SCALE,
-          'git_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+          'git_sha':os.environ['KOKAGE_SOURCE_SHA'],
           'checks':{},'captures':[], 'not_tested':['real volume hardware','full Kokage VM','MacBook','APT upgrade/rollback','IME/session authentication']}
 PROCESSES=[]
 
