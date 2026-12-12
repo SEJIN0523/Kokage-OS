@@ -1,3 +1,7 @@
+## 2026-12-13 · Kokage 1.0.14
+
+상단 작업 표시줄을 글자 중심으로 복원했다. 설정 → 업데이트 → Kokage 업데이트에서 ‘업데이트 확인’과 ‘1.0.14 설치’를 누르고 설치 후 다시 시작한다. 하단 독, 고정 앱, 사용자 테마와 배경은 유지한다. [빌드·LXQt 화면 검사](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49008495185) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49009392211).
+
 ## 2026-12-13 · Kokage 1.0.13
 
 기본 파일 관리자와 데스크톱 공통 화면에 디자인을 적용했다. [사용법과 범위](docs/COLLECTIONS_PREVIEW_KO.md) · [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49005624920) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49006334193). 상단 패널과 사용자 배경을 그대로 유지한다. 다음 작업은 설치된 KWin 세션에서 창 제목줄, 독의 전환과 추가 모니터 배치를 확인하는 것이다. main과 PR #23은 변경하지 않았다.

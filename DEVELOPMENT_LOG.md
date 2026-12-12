@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-13 · Kokage 1.0.14
+
+버전 1.0.13은 글자 폭이 짧은 앱에만 아이콘을 덧그렸고 시계에 선택 배경을 적용했다. `8fb253e990e4`에서는 텍스트 모드의 실행 중인 앱과 고정 앱에 이름만 가운데 정렬하고 시계 배경을 투명하게 설정했다. 시작 로고와 상태 아이콘, 아이콘 전용 독은 기존 렌더링을 사용한다. 1.0.13에서 설치 및 롤백 시 시험 설정 보존을 확인했다. [빌드·LXQt 화면 검사](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49008495185) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49009392211).
+
+`kokage-desktop_1.0.14_amd64.deb` · SHA-256 `38f825c783852cec8821ee893b6d24c63065f7c0d058d4cb69d0c46d8063f08f`
+
 ## 2026-12-13 · 1.0.13
 
 2037e69bcc28에서 PCManFM-Qt 기본 창에 현재 폴더와 네 가지 작업을 배치했다. 공통 Qt 컴포넌트, 설정 메뉴와 개인화, 9종의 라이트·다크 테마, GTK 3, LXQt 패널·시작 메뉴·알림, 잠금 화면 표시를 변경했다. 원본 디자인과 로고를 먼저 검사하고 그 위에 적용하는 UI도 검사한다. 1.0.12 대비 일반 파일 추가 0개, 변경 925개, 제거 0개. 서명 저장소에 올린 데스크톱 단일 패키지는 21,932,400바이트. SHA-256 `ab7b2ed7a9476fdf7f7c0dc70a789b50ecf518a21c449058753d4a43358425b5`. [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49005624920) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49006334193).
