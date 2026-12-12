@@ -1573,6 +1573,20 @@ class Control final : public QMainWindow {
         for (const auto &entry : Tokens::themes) if (family == QLatin1String(entry.family)) name = QString::fromUtf8(entry.nameKo);
         currentTheme->setText(QStringLiteral("지금 테마: %1 · %2").arg(name, variant == QLatin1String("dark") ? QStringLiteral("다크") : QStringLiteral("라이트")));
     }
+    void syncThemeControls() {
+        const auto variant = azureVariant();
+        modeChoice->setCurrentIndex(variant == QLatin1String("dark") ? 1 : 0);
+        for (auto *tile : std::as_const(familyTiles)) tile->setMode(variant);
+        updateCurrentTheme(azureFamily(), variant);
+        syncWallpaperChoice();
+    }
+
+    void refreshAppearance() {
+        applyAppearance(*this);
+        if (modeChoice && wallpaperChoice && modeChoice->isEnabled()) syncThemeControls();
+        update();
+    }
+
     void applyTheme(const QString &family, const QString &variant, const QString &wall = {}, const QString &dock = {}, const QString &studio = {}) {
         if (!modeChoice || !modeChoice->isEnabled()) return;
         wallpaperChoice->setEnabled(false);
@@ -1586,22 +1600,22 @@ class Control final : public QMainWindow {
         if (!studio.isEmpty()) args << "--studio" << studio;
         if (!dock.isEmpty()) args << "--dock" << dock;
         if (!wall.isEmpty()) args << "--wallpaper" << wall;
-        asyncCommand("kokage-azure", args, [this, family, variant, dock](bool ok, QString output) {
+        asyncCommand("kokage-azure", args, [this, dock, studio](bool ok, QString output) {
             wallpaperChoice->setEnabled(true);
             resetTheme->setEnabled(true);
             dockAction->setEnabled(true);
             studioAction->setEnabled(true);
-            syncWallpaperChoice();
             for (auto *tile : std::as_const(familyTiles)) tile->setEnabled(true);
-            if (modeChoice) modeChoice->setEnabled(true);
+            modeChoice->setEnabled(true);
+            syncThemeControls();
             if (ok) {
-                updateCurrentTheme(family, variant);
-                showMessage(Tone::Success, dock.isEmpty() ? QStringLiteral("테마를 적용했습니다") : QStringLiteral("패널 설정을 저장했습니다. 다시 로그인하세요"), output.trimmed().left(200));
+                if (!studio.isEmpty()) {
+                    showMessage(Tone::Success, QStringLiteral("Studio를 적용했습니다"),
+                                QStringLiteral("아이콘이 그대로인 앱은 다시 열거나 로그아웃 후 다시 로그인하세요."));
+                } else {
+                    showMessage(Tone::Success, dock.isEmpty() ? QStringLiteral("테마를 적용했습니다") : QStringLiteral("패널 설정을 저장했습니다. 다시 로그인하세요"), output.trimmed().left(200));
+                }
             } else {
-                const auto actual = azureVariant();
-                modeChoice->setCurrentIndex(actual == QLatin1String("dark") ? 1 : 0);
-                for (auto *tile : std::as_const(familyTiles)) tile->setMode(actual);
-                updateCurrentTheme(azureFamily(), actual);
                 showMessage(Tone::Danger, QStringLiteral("적용하지 못했습니다. 현재 설정을 확인하세요"), output.trimmed().left(300));
             }
         });
@@ -1806,12 +1820,21 @@ class Control final : public QMainWindow {
         if (changing || !modeChoice->isEnabled()) return;
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("Kokage Studio"));
+        applyAppearance(dialog);
+        dialog.resize(514, 0);
         auto *box = new QVBoxLayout(&dialog);
         box->setContentsMargins(24,20,24,20);
-        box->setSpacing(14);
+        box->setSpacing(16);
+        box->addWidget(note(QStringLiteral("Studio 꾸미기"), Tokens::title));
         auto *form = new QFormLayout;
+        form->setSpacing(10);
+        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         auto *theme = new QComboBox;
-        theme->addItem(QStringLiteral("현재 테마 유지"), azureFamily());
+        const auto currentFamily = azureFamily();
+        QString currentName = currentFamily;
+        for (const auto &entry : Tokens::themes)
+            if (currentFamily == QLatin1String(entry.family)) currentName = QString::fromUtf8(entry.nameKo);
+        theme->addItem(QStringLiteral("현재 유지 · %1").arg(currentName), currentFamily);
         theme->addItem(QStringLiteral("Shizuku"), QStringLiteral("shizuku"));
         theme->addItem(QStringLiteral("Lumen"), QStringLiteral("lumen"));
         auto *mode = new QComboBox;
@@ -1819,56 +1842,89 @@ class Control final : public QMainWindow {
         mode->addItem(QStringLiteral("다크"), QStringLiteral("dark"));
         mode->setCurrentIndex(azureVariant() == "dark" ? 1 : 0);
         auto *style = new QComboBox;
+        style->addItem(QStringLiteral("Ink · 추천"), QStringLiteral("ink"));
         style->addItem(QStringLiteral("기본 아이콘"), QStringLiteral("classic"));
-        style->addItem(QStringLiteral("B1   Line"), QStringLiteral("line"));
-        style->addItem(QStringLiteral("B2   Ink"), QStringLiteral("ink"));
-        style->addItem(QStringLiteral("C   Cut"), QStringLiteral("pearl"));
+        style->addItem(QStringLiteral("Line"), QStringLiteral("line"));
+        style->addItem(QStringLiteral("Cut"), QStringLiteral("pearl"));
+        QJsonObject state;
         QFile marker(QDir::homePath()+QStringLiteral("/.config/kokage/azure.json"));
-        if (marker.open(QIODevice::ReadOnly))
-            style->setCurrentIndex(qMax(0,style->findData(QJsonDocument::fromJson(marker.readAll()).object()["studio"].toString())));
+        if (marker.open(QIODevice::ReadOnly)) state = QJsonDocument::fromJson(marker.readAll()).object();
+        const auto activeStyle = state.value(QStringLiteral("studio")).toString(QStringLiteral("classic"));
+        // The trial also wrote classic during ordinary theme changes. With no
+        // explicit choice on record, recommend Ink without altering the profile.
+        const auto saved = state.value(QStringLiteral("studio_choice")).toString(
+            activeStyle == QLatin1String("classic") ? QString() : activeStyle);
+        const int index = style->findData(saved);
+        style->setCurrentIndex(index >= 0 ? index : style->findData(QStringLiteral("ink")));
+        theme->setAccessibleName(QStringLiteral("테마"));
+        mode->setAccessibleName(QStringLiteral("화면 모드"));
+        style->setAccessibleName(QStringLiteral("아이콘"));
         form->addRow(QStringLiteral("테마"),theme);
         form->addRow(QStringLiteral("화면 모드"),mode);
         form->addRow(QStringLiteral("아이콘"),style);
         box->addLayout(form);
         auto *strip = new QFrame;
+        strip->setObjectName(QStringLiteral("studioIconPreview"));
         auto *icons = new QHBoxLayout(strip);
-        icons->setContentsMargins(10,12,10,12);
-        const QStringList names{"system-file-manager","web-browser","utilities-terminal","preferences-system","accessories-text-editor"};
-        for (const auto &name : names) {
+        icons->setContentsMargins(12, 16, 12, 14);
+        icons->setSpacing(8);
+        const QStringList names{"system-file-manager", "web-browser", "utilities-terminal", "preferences-system", "accessories-text-editor"};
+        const QStringList labels{QStringLiteral("파일"), QStringLiteral("브라우저"), QStringLiteral("터미널"),
+                                 QStringLiteral("설정"), QStringLiteral("노트")};
+        QList<QLabel *> glyphs;
+        for (int i = 0; i < names.size(); ++i) {
+            auto *column = new QVBoxLayout;
+            column->setSpacing(7);
             auto *glyph = new QLabel;
-            glyph->setFixedSize(46,46);
-            glyph->setAccessibleName(name);
-            icons->addWidget(glyph);
+            glyph->setFixedSize(40, 40);
+            glyph->setAlignment(Qt::AlignCenter);
+            glyph->setAccessibleName(labels[i]);
+            column->addWidget(glyph, 0, Qt::AlignHCenter);
+            auto *caption = new QLabel(labels[i]);
+            setTextRole(*caption, Tokens::caption);
+            caption->setAlignment(Qt::AlignCenter);
+            column->addWidget(caption);
+            glyphs.append(glyph);
+            icons->addLayout(column, 1);
         }
         auto refresh = [=] {
-            const bool dark = mode->currentIndex()==1;
-            const auto suffix = dark ? QStringLiteral("Dark") : QStringLiteral("Light");
+            const auto variant = mode->currentData().toString();
+            const auto family = theme->currentData().toString();
             const auto chosen = style->currentData().toString();
-            QString family = theme->currentData().toString();
-            family[0]=family[0].toUpper();
-            const auto dir = chosen=="classic" ? family : QStringLiteral("Studio-")+chosen;
-            strip->setStyleSheet(dark ? "QFrame {background:#141d2e;border-radius:12px;}" : "QFrame {background:#eff4fb;border-radius:12px;}");
-            for (int i=0;i<names.size();++i) {
-                auto *label=qobject_cast<QLabel *>(icons->itemAt(i)->widget());
-                const auto path=QStringLiteral("/usr/share/icons/Kokage-%1-%2/scalable/apps/%3.svg").arg(dir,suffix,names[i]);
-                label->setPixmap(QIcon(path).pixmap(QSize(46,46),label->devicePixelRatioF()));
+            const auto suffix = variant == QLatin1String("dark") ? QStringLiteral("Dark") : QStringLiteral("Light");
+            QString title = family;
+            title[0] = title[0].toUpper();
+            const auto dir = chosen == QLatin1String("classic") ? title : QStringLiteral("Studio-") + chosen;
+            for (const auto &entry : Tokens::themes) {
+                if (family != QLatin1String(entry.family) || variant != QLatin1String(entry.variant)) continue;
+                const auto &c = *entry.colors;
+                strip->setStyleSheet(QStringLiteral("QFrame#studioIconPreview {background:%1;border:1px solid %2;border-radius:12px;} QLabel {color:%3;}")
+                    .arg(QColor::fromRgba(c.window).name(), QColor::fromRgba(c.border).name(), QColor::fromRgba(c.text).name()));
+                break;
+            }
+            for (int i = 0; i < names.size(); ++i) {
+                const auto path = QStringLiteral("/usr/share/icons/Kokage-%1-%2/scalable/apps/%3.svg").arg(dir, suffix, names[i]);
+                glyphs[i]->setPixmap(QIcon(path).pixmap(QSize(36, 36), glyphs[i]->devicePixelRatioF()));
             }
         };
-        for (auto *select : {theme,mode,style})
-            connect(select,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,refresh);
+        for (auto *select : {theme, mode, style})
+            connect(select, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refresh);
         refresh();
         box->addWidget(strip);
         auto *match = new QCheckBox(QStringLiteral("배경화면도 테마에 맞추기"));
         box->addWidget(match);
-        box->addWidget(note(QStringLiteral("고정 앱과 패널 배치는 유지됩니다.")));
+        box->addWidget(note(QStringLiteral("고정 앱과 패널 배치는 현재 설정을 유지합니다."), Tokens::caption));
         auto *actions = new QHBoxLayout;
         auto *undo = new Button(QStringLiteral("직전 적용 취소"), Variant::Secondary, QStringLiteral("refresh"));
         auto *commit = new Button(QStringLiteral("한 번에 적용"), Variant::Primary, QStringLiteral("check"));
         actions->addWidget(undo);
         actions->addStretch();
+        auto *cancel = new Button(QStringLiteral("닫기"), Variant::Secondary);
+        actions->addWidget(cancel);
         actions->addWidget(commit);
         box->addLayout(actions);
         connect(commit,&QPushButton::clicked,&dialog,&QDialog::accept);
+        connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
         connect(undo,&QPushButton::clicked,&dialog,[&dialog]{dialog.done(2);});
         const int result=dialog.exec();
         if (changing) return;
@@ -1878,20 +1934,14 @@ class Control final : public QMainWindow {
             setEnabled(false);
             asyncCommand("kokage-azure",{"restore","--studio-only"},[this](bool ok, QString output) {
                 setEnabled(true);
-                if (ok) {
-                    const auto v=azureVariant();
-                    modeChoice->setCurrentIndex(v=="dark"?1:0);
-                    for (auto *tile : std::as_const(familyTiles)) tile->setMode(v);
-                    updateCurrentTheme(azureFamily(),v);
-                    syncWallpaperChoice();
-                }
+                if (ok) syncThemeControls();
                 showMessage(ok?Tone::Success:Tone::Warning,ok?QStringLiteral("복원했습니다. 다시 로그인하세요"):QStringLiteral("이전 설정을 복원할 수 없습니다"),output.trimmed().right(180));
             });
         } else if (result==QDialog::Accepted) {
             const auto v=mode->currentData().toString();
             modeChoice->setCurrentIndex(mode->currentIndex());
             for (auto *tile : std::as_const(familyTiles)) tile->setMode(v);
-            applyTheme(theme->currentData().toString(),v,match->isChecked()?"auto":"keep",{},style->currentData().toString());
+            applyTheme(theme->currentData().toString(),v,match->isChecked() ? QStringLiteral("auto") : QStringLiteral("preserve"),{},style->currentData().toString());
         }
     }
 
@@ -1905,6 +1955,9 @@ class Control final : public QMainWindow {
         theme->addTrailing(modeChoice);
         currentTheme = note({}, Tokens::body);
         theme->body()->addWidget(currentTheme);
+        studioAction = new Button(QStringLiteral("Studio 꾸미기"), Variant::Primary, QStringLiteral("palette"));
+        connect(studioAction,&QPushButton::clicked,this,[this]{studioOptions();});
+        theme->body()->addWidget(studioAction,0,Qt::AlignLeft);
         auto *featured = new FlowRow(238);
         auto *grid = new FlowRow(212);
         QStringList seen{QStringLiteral("lumen"), QStringLiteral("shizuku")};
@@ -1952,12 +2005,9 @@ class Control final : public QMainWindow {
         connect(restore, &QPushButton::clicked, this, [this] {
             modeChoice->setCurrentIndex(0);
             for (auto *tile : std::as_const(familyTiles)) tile->setMode(QStringLiteral("light"));
-            applyTheme("azure", "light", "auto", {}, "classic");
+            applyTheme("azure", "light", "auto");
         });
         auto *actions = new QHBoxLayout;
-        studioAction = new Button(QStringLiteral("Studio 꾸미기"), Variant::Primary, QStringLiteral("palette"));
-        connect(studioAction,&QPushButton::clicked,this,[this]{studioOptions();});
-        theme->body()->addWidget(studioAction,0,Qt::AlignLeft);
         actions->addWidget(restore);
         actions->addWidget(dockAction);
         actions->addStretch();
@@ -2175,10 +2225,7 @@ protected:
         QMainWindow::changeEvent(event);
         // Top-level windows do not always receive ApplicationPaletteChange; the
         // Kokage style also sends ThemeChange after a live theme switch.
-        if (event->type() == QEvent::ApplicationPaletteChange && centralWidget()) {
-            applyAppearance(*this);
-            update();
-        }
+        if (event->type() == QEvent::ApplicationPaletteChange && centralWidget()) refreshAppearance();
     }
     void closeEvent(QCloseEvent *event) override {
         if (changing > 0) {
@@ -2191,10 +2238,7 @@ protected:
 
 public:
     bool event(QEvent *event) override {
-        if (event->type() == QEvent::ThemeChange && centralWidget()) {
-            applyAppearance(*this);
-            update();
-        }
+        if (event->type() == QEvent::ThemeChange && centralWidget()) refreshAppearance();
         return QMainWindow::event(event);
     }
     explicit Control(const QString &initial, const QString &fixtureDir, bool preview) : fixtures(fixtureDir), sandbox(preview || !fixtureDir.isEmpty()) {
@@ -2218,7 +2262,6 @@ public:
         navScroll->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
         navScroll->setFixedWidth(nav->width() + navScroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent));
         navScroll->viewport()->setAutoFillBackground(false);
-        navScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;}"));
         outer->addWidget(navScroll);
         auto *right = new QVBoxLayout;
         right->setContentsMargins(0, 0, 0, 0);

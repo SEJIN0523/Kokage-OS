@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 import sys
-from preview import Q, G, W, HOME, SHARE, color_set, preferences, style, label
+from preview import Q, G, W, HOME, SHARE, azure, color_set, preferences, style, label
 
 Qt=Q.Qt
 Model = getattr(G,'QFileSystemModel',None) or W.QFileSystemModel
@@ -431,7 +431,7 @@ class Browser(W.QWidget):
         state=preferences()
         f=state.get('theme','lumen')
         mode=state.get('variant','light')
-        if f not in ('lumen','shizuku'):
+        if f not in azure.FAMILIES:
             f='lumen'
         if mode not in ('light','dark'):
             mode='light'
@@ -464,6 +464,11 @@ class Browser(W.QWidget):
             item=self.places.item(i)
             item.setIcon(glyph(item.data(257),c['text']))
         folder=SHARE/f'icons/Kokage-{f.title()}-{mode.title()}/scalable/places/folder.svg'
+        selected = state.get('studio')
+        if selected in ('line', 'ink', 'pearl'):
+            themed = SHARE / f'icons/Kokage-Studio-{selected}-{mode.title()}/scalable/places/folder.svg'
+            if themed.is_file():
+                folder = themed
         self.model.folder=G.QIcon(str(folder))
         self.tabs.update()
         for i in range(self.tabs.count()):

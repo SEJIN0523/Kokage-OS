@@ -53,7 +53,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: kokage-build-${{ github.sha }}
-          path: artifacts/ui-polish/package/kokage-desktop_1.0.14+studio.1_amd64.deb
+          path: artifacts/ui-polish/package/kokage-desktop_1.0.15_amd64.deb
           retention-days: 3
           if-no-files-found: error
       - name: Preserve original captures and diagnostics

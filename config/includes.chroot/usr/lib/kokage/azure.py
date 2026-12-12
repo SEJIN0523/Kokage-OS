@@ -2,11 +2,13 @@
 """Apply static upstream LXQt/Openbox/GTK settings; no resident theme engine."""
 import argparse
 import configparser
+from contextlib import contextmanager
+import fcntl
+import io
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -16,15 +18,18 @@ SHARE = Path('/usr/share/kokage/azure')
 
 def atomic(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', newline='\n', delete=False) as stream:
-        stream.write(content)
-        temporary = Path(stream.name)
-    os.chmod(temporary, 0o600)
-    temporary.replace(path)
+    stream = tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', newline='\n', delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(content)
+        os.chmod(temporary, 0o600)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def ini(path, updates):
-    import io
     config = configparser.ConfigParser(interpolation=None, strict=False)
     config.optionxform = str
     if path.exists():
@@ -255,7 +260,8 @@ def wallpaper_plan(home, family, variant, policy, defaults):
         settings.read(conf, encoding='utf-8')
     current = settings.get('Desktop', 'Wallpaper', fallback='')
     mode = settings.get('Desktop', 'WallpaperMode', fallback='zoom')
-    if policy is None:
+    preserve = policy == 'preserve'
+    if policy is None or preserve:
         policy = state.get('wallpaper_policy', 'auto')
         old = state.get('wallpaper_applied')
         stock = {f'/usr/share/backgrounds/kokage/{x}-{v}.png' for x in FAMILIES for v in ('dark', 'light')}
@@ -263,7 +269,7 @@ def wallpaper_plan(home, family, variant, policy, defaults):
         if (current and ((old and current != old) or (not old and current not in stock))) or (
                 settings.has_option('Desktop', 'WallpaperMode') and mode != state.get('wallpaper_mode', 'zoom')):
             policy = 'keep'
-    if policy == 'keep':
+    if policy == 'keep' or (preserve and current):
         return policy, current, mode
     if policy not in ('auto', *WALLS):
         raise ValueError('Unknown wallpaper policy')
@@ -345,6 +351,66 @@ def join_panel(path, previous):
     return {name:dict(config[name]) for name in config.sections()}
 
 
+STUDIO_STYLES = ('classic', 'line', 'ink', 'pearl')
+MANAGED_SETTINGS = {
+    'lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
+    'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini',
+    'kokage/azure.json', 'featherpad/fp.conf', 'kokage/xft-dpi', 'lxqt/session.conf',
+    'kdeglobals', 'kwinrc', 'breezerc', 'kwriterc', 'fcitx5/conf/classicui.conf',
+    'lxqt/notifications.conf',
+}
+
+
+def check_path(home, path):
+    relative = path.relative_to(home)
+    if '..' in relative.parts or any(parent.is_symlink()
+            for parent in (path, *path.parents) if parent != home and parent.is_relative_to(home)):
+        raise ValueError(f'설정 또는 백업 경로를 확인하세요: {relative}')
+
+
+def write_snapshot(path, data):
+    if data is None:
+        path.unlink(missing_ok=True)
+    else:
+        atomic(path, data.decode('utf-8'))
+
+
+@contextmanager
+def change_settings(home, paths, defaults=False, studio=None):
+    for path in paths:
+        if not defaults:
+            check_path(home, path)
+            if path.exists() and not path.is_file():
+                raise ValueError(f'설정 파일 유형을 확인하세요: {path.name}')
+    if defaults:
+        yield
+        return
+    backup = home / '.local/state/kokage/azure-backup' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
+    check_path(home, backup)
+    backup.mkdir(parents=True, mode=0o700)
+    original = {path: path.read_bytes() if path.exists() else None for path in paths}
+    manifest = {}
+    for index, (path, data) in enumerate(original.items()):
+        manifest[str(path.relative_to(home))] = str(index) if data is not None else None
+        if data is not None:
+            write_snapshot(backup / str(index), data)
+    # Publish only complete, recoverable snapshots.
+    try:
+        yield
+        for index, path in enumerate(paths):
+            if path.exists():
+                write_snapshot(backup / (str(index)+'.applied'), path.read_bytes())
+        if studio is not None:
+            atomic(backup / 'studio-applied', studio)
+        atomic(backup / 'manifest.json', json.dumps(manifest))
+    except Exception:
+        for path, data in original.items():
+            if (path.read_bytes() if path.exists() else None) != data:
+                write_snapshot(path, data)
+        atomic(backup / 'failed.json', json.dumps(manifest))
+        raise
+
+
 def apply(variant, home, defaults=False, scale=None, backend=None, family=None, wallpaper_policy=None, dock=False, preview=False, studio=None):
     if scale in (1.25, 1.5, 1.75) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
         raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
@@ -392,16 +458,32 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
     mono_font = tokens['type']['mono']['family'] if kwin else 'JetBrains Mono'
     icons = name if kwin else 'Kokage-Azure'
     selected = studio if studio is not None else stored.get('studio', 'classic')
-    if selected not in ('classic','line','ink','pearl'):
+    if selected not in STUDIO_STYLES:
         raise ValueError('알 수 없는 Studio 아이콘입니다.')
     if kwin and selected != 'classic':
         root = SHARE.parent.parent / 'icons'
         icons = f'{name}-{selected}'
         shared = root / f'Kokage-Studio-{selected}-{variant.title()}'
-        if not (root/icons/'index.theme').is_file() or not (shared/'scalable/apps/camera-photo.svg').is_file():
-            raise FileNotFoundError('Studio 아이콘 패키지가 없습니다.')
-    if kwin:
+        required = ('apps/system-file-manager', 'apps/web-browser', 'apps/utilities-terminal',
+                    'apps/preferences-system', 'apps/camera-photo', 'apps/accessories-text-editor',
+                    'places/folder', 'actions/edit-find')
+        if not (root/icons/'index.theme').is_file() or any(
+                not (shared / f'scalable/{asset}.svg').is_file() for asset in required):
+            raise FileNotFoundError('Studio 아이콘 패키지가 완전하지 않습니다.')
+    if kwin and studio is not None:
         stored['studio'] = selected
+        stored['studio_choice'] = selected
+    config = home / '.config'
+    if (kwin and studio is not None and not defaults and not explicit_scale and layout is None
+            and wallpaper_policy == 'preserve' and stored.get('theme') == family and stored.get('variant') == variant):
+        lxqt, kde, gtk = (config / name for name in ('lxqt/lxqt.conf', 'kdeglobals', 'gtk-3.0/settings.ini'))
+        with change_settings(home, [lxqt, kde, gtk, marker], studio=studio):
+            ini(lxqt, {'General': {'icon_theme': icons}})
+            ini(kde, {'Icons': {'Theme': icons}})
+            ini(gtk, {'Settings': {'gtk-icon-theme-name': icons}})
+            atomic(marker, json.dumps({**stored, 'wallpaper_policy': policy, 'wallpaper_applied': wallpaper,
+                                      'wallpaper_mode': wall_mode}))
+        return
     if kwin:
         colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
         # Desktop icon labels sit on the wallpaper: strong contrast plus a real shadow.
@@ -409,7 +491,6 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
                        desktop_shadow='#000000' if variant == 'dark' else '#FFFFFF')
     else:
         palette = json.loads((SHARE / 'palettes.json').read_bytes())[variant]
-    config = home / '.config'
     files = [config / path for path in ('lxqt/lxqt.conf', 'lxqt/panel.conf', 'openbox/rc.xml',
                                         'pcmanfm-qt/lxqt/settings.conf', 'gtk-3.0/settings.ini', 'qterminal.org/qterminal.ini', 'kokage/azure.json',
                                         'featherpad/fp.conf')]
@@ -431,23 +512,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
         namespace = 'http://openbox.org/3.4/rc'
         if tree.getroot().find(f'{{{namespace}}}theme') is None:
             raise RuntimeError('Openbox theme section missing; no settings changed')
-    backup = None
-    if not defaults:
-        # Reject non-regular configuration targets before the first write.
-        for path in active_files:
-            if path.is_symlink() or (path.exists() and not path.is_file()):
-                raise ValueError(f'설정 파일 유형을 확인하세요: {path.name}')
-        backup = home / '.local/state/kokage/azure-backup' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
-        backup.mkdir(parents=True, mode=0o700)
-        manifest = {}
-        for index, path in enumerate(active_files):
-            relative = str(path.relative_to(home))
-            manifest[relative] = str(index) if path.exists() else None
-            if path.exists():
-                shutil.copyfile(path, backup / str(index))
-                os.chmod(backup / str(index), 0o600)
-        atomic(backup / 'manifest.json', json.dumps(manifest))
-    try:
+    with change_settings(home, active_files, defaults, studio):
         palette_values = {'window_color': palette['window'], 'base_color': palette['surface'],
                           'window_text_color': palette['text'], 'text_color': palette['text'],
                           'highlight_color': palette['selection'], 'highlighted_text_color': palette['text'],
@@ -571,23 +636,6 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
             'prior_panel': old_layout,
             'wallpaper_policy': policy, 'wallpaper_applied': wallpaper, 'wallpaper_mode': wall_mode,
             'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
-        if backup:
-            if studio is not None:
-                atomic(backup/'studio-applied', selected)
-            # Preserve applied snapshots so restore can detect later manual edits.
-            for index, path in enumerate(active_files):
-                if path.exists():
-                    shutil.copyfile(path, backup / (str(index)+'.applied'))
-    except Exception:
-        if backup:
-            for relative, saved in manifest.items():
-                path = home / relative
-                if saved is None:
-                    path.unlink(missing_ok=True)
-                else:
-                    atomic(path, (backup / saved).read_bytes().decode('utf-8'))
-            (backup / 'manifest.json').rename(backup / 'failed.json')
-        raise
     if not defaults and os.environ.get('DISPLAY'):
         live = []
         if kwin:
@@ -604,7 +652,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
                 live.append(['fcitx5-remote', '-r'])
         for command in (*live, ['dbus-send','--session','--type=method_call','--dest=org.kde.KWin','/KWin','org.kde.KWin.reconfigure'] if kwin else ['openbox', '--reconfigure'],
                         ['pcmanfm-qt', '--profile=lxqt', '--set-wallpaper', wallpaper, '--wallpaper-mode=zoom']):
-            if command[0] == 'pcmanfm-qt' and policy == 'keep':
+            if command[0] == 'pcmanfm-qt' and (policy == 'keep' or wallpaper_policy == 'preserve'):
                 continue
             try:
                 subprocess.run(command, timeout=5, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -613,43 +661,59 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
 
 
 def restore(home, studio_only=False):
-    backups = sorted((home / '.local/state/kokage/azure-backup').glob('*/manifest.json'))
-    if not backups:
+    from system_profiles import preference_bytes, restore_bytes
+
+    backups = home / '.local/state/kokage/azure-backup'
+    check_path(home, backups)
+    manifests = sorted(backups.glob('*/manifest.json'))
+    if not manifests:
         raise RuntimeError('복구할 백업이 없습니다.')
-    backup = backups[-1].parent
-    if studio_only and not (backup/'studio-applied').is_file():
+    manifest_path = manifests[-1]
+    backup = manifest_path.parent
+    check_path(home, manifest_path)
+    studio_record = backup / 'studio-applied'
+    check_path(home, studio_record)
+    if studio_only and not studio_record.is_file():
         raise RuntimeError('마지막 설정 변경이 Studio 적용이 아니어서 복원하지 않았습니다.')
-    manifest = json.loads(backups[-1].read_text(encoding='utf-8'))
-    # Check every file before mutating any file.
-    for index, relative in enumerate(manifest):
+    manifest = json.loads(manifest_path.read_bytes())
+    allowed = {f'.config/{name}' for name in MANAGED_SETTINGS}
+    if not isinstance(manifest, dict) or not manifest or not manifest.keys() <= allowed:
+        raise ValueError('복구 백업의 대상 목록이 올바르지 않습니다.')
+    changes = {}
+    for index, (relative, saved) in enumerate(manifest.items()):
         current = home / relative
-        from system_profiles import kwin_runtime
         snapshot = backup / (str(index)+'.applied')
-        if not snapshot.exists() and not current.exists() and manifest[relative] is None:
+        check_path(home, current)
+        check_path(home, snapshot)
+        if saved not in (None, str(index)):
+            raise ValueError('복구 백업의 파일 이름이 올바르지 않습니다.')
+        if not snapshot.exists() and not current.exists() and saved is None:
             continue
-        if not current.is_file() or current.is_symlink() or not snapshot.is_file():
-            raise RuntimeError('설정 파일이 변경되었습니다. 백업을 확인하세요.')
-        expected=snapshot.read_bytes()
-        actual=current.read_bytes() if current.exists() else None
-        same=(kwin_runtime(actual)[0]==kwin_runtime(expected)[0]) if current.name=='kwinrc' else actual==expected
-        if not current.exists() or not same:
-            raise RuntimeError('적용 후 수정된 설정이 있습니다. 백업을 확인해 수동 복구하세요.')
-    for relative, saved in manifest.items():
-        current = home / relative
-        if saved is None:
-            if not current.exists():
-                continue
-            from system_profiles import restore_bytes
-            retained=restore_bytes('kwinrc',None,current.read_bytes()) if current.name=='kwinrc' else None
-            if retained:atomic(current,retained.decode('utf-8'))
-            else:current.unlink()
-        else:
-            data=(backup / saved).read_bytes()
-            if current.name=='kwinrc':
-                from system_profiles import restore_bytes
-                data=restore_bytes('kwinrc',data,current.read_bytes())
-            atomic(current, data.decode('utf-8'))
-    backups[-1].rename(backup / 'restored.json')
+        if not current.is_file() or not snapshot.is_file():
+            raise RuntimeError(f'설정 파일이 변경되었습니다: {current.name}')
+        expected, actual = snapshot.read_bytes(), current.read_bytes()
+        if preference_bytes(current.name, actual) != preference_bytes(current.name, expected):
+            raise RuntimeError(f'적용 후 수정된 설정이 있어 복원하지 않았습니다: {current.name}')
+        old = None
+        if saved is not None:
+            original = backup / saved
+            check_path(home, original)
+            old = original.read_bytes()
+        restored = restore_bytes(current.name, old, actual)
+        if restored is not None:
+            restored.decode('utf-8')
+        changes[current] = (actual, restored)
+    written = []
+    try:
+        for current, (actual, restored) in changes.items():
+            if actual != restored:
+                write_snapshot(current, restored)
+                written.append(current)
+        manifest_path.rename(backup / 'restored.json')
+    except Exception:
+        for current in reversed(written):
+            write_snapshot(current, changes[current][0])
+        raise
     print('이전 설정 복구 완료. 로그아웃 후 다시 로그인하세요.')
 
 
@@ -657,7 +721,7 @@ def main():
     parser = argparse.ArgumentParser(description='Kokage Azure Light/Dark 정적 테마 전환')
     parser.add_argument('variant', choices=('light', 'dark', 'restore'))
     parser.add_argument('--scale', type=float, choices=(1, 1.25, 1.5, 1.75, 2), help='전체 적용은 재로그인; 기존 LXQt DPI 설정과 중복 적용하지 마세요')
-    parser.add_argument('--wallpaper', choices=('auto', 'keep', *WALLS), help='테마 배경 연결 또는 고정')
+    parser.add_argument('--wallpaper', choices=('auto', 'keep', 'preserve', *WALLS), help='테마 배경 연결 또는 고정')
     parser.add_argument('--dock', choices=('on','off'), help='하단 독 분리 또는 복원 (다시 로그인)')
     parser.add_argument('--theme', choices=tuple(FAMILIES), help='테마 패밀리 (생략하면 지금 테마 유지)')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
@@ -669,11 +733,22 @@ def main():
     if args.install_defaults and os.geteuid() != 0:
         parser.error('builder defaults require root')
     home = Path('/etc/skel') if args.install_defaults else Path.home()
-    if args.variant == 'restore':
-        restore(home, args.studio_only)
-    else:
-        apply(args.variant, home, args.install_defaults, args.scale, family=args.theme, wallpaper_policy=args.wallpaper, dock=args.dock, studio=args.studio)
-        print('적용했습니다. 열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.')
+    if args.install_defaults:
+        if args.variant == 'restore':
+            parser.error('builder defaults have no user backup')
+        apply(args.variant, home, True, args.scale, family=args.theme, wallpaper_policy=args.wallpaper,
+              dock=args.dock, studio=args.studio)
+        return
+    lock = home / '.local/state/kokage/appearance.lock'
+    check_path(home, lock)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600), 'r+') as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        if args.variant == 'restore':
+            restore(home, args.studio_only)
+        else:
+            apply(args.variant, home, args.install_defaults, args.scale, family=args.theme, wallpaper_policy=args.wallpaper, dock=args.dock, studio=args.studio)
+            print('적용했습니다. 열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.')
 
 
 if __name__ == '__main__':

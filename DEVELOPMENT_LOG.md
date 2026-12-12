@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-13 · Studio B2 Ink 통합
+
+Ink를 선택 기록이 없는 프로필에 추천한다. 아이콘만 적용할 때 배경과 패널 파일을 건드리지 않으며, 보존 적용은 배경 연동 상태도 유지한다. 후속 변경 충돌이나 누락된 자산을 감지하면 기존 설정을 보존한다. 승인된 SVG 도형으로 Qt 크기·배율 조합 1,296개를 대조했다. 설치 VM에서 GUI 적용과 취소, Shizuku·Lumen 라이트와 다크 전환, 기존 패널 복원을 확인했다.
+
+Debian 13 빌더에서 Studio 기반 아티팩트의 패키지 페이로드에 새 네이티브 바이너리와 수정된 설정 파일을 반영했다. [기반 Studio CI](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
+
+`kokage-desktop_1.0.15_amd64.deb` · SHA-256 `6dfb262310a971908a0ab0c419dbe61ac4c4bd84ea1faa6df6a931a6cf3f6f1e`
+
 ## 2026-12-13 · Studio 단색 아이콘 시험판
 
 소스 `86976fce6a82`. B1 Line, B2 Ink, C Cut은 공통 48단위 벡터를 사용한다. 다크는 흰색, 라이트는 남색으로 만든다. 16종 앱 심벌, 폴더와 파일 작업 심벌에 적용했다. 공용 브라우저 심벌은 나침반이다. Firefox, 배포판 시작 로고와 별도 트레이 자산은 교체하지 않았다. 9종 테마의 기존 아이콘을 상속하고, 설정 기록과 LXQt·KDE·GTK 및 Qt의 테마 감시를 연결했다. 별도 데몬이 없다. [Debian 13 실행 결과](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
