@@ -359,3 +359,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 추가: 대표 Sakura Light/Dark 전환, 커스텀 팔레트가 기존 watcher에 의해 덮어써지지 않는 fixture 검사. 반복 검사는20회 전환=10왕복으로 계수를 명확히 했다.
 - 48959251756에서 창활성/focus를 확인해도Ctrl+End는 이동하지 않았다. Qt6.8.2 공식 qabstractscrollarea.cpp1194~1260은 PageUp/PageDown/방향키만 처리하고 다른키는무시함을 확인했다. 필수요건은키보드하단접근이므로 지원키PageDown으로실제범위하단도달을 계속검사한다. 이전실패/원인과테스트가정을보존하며제품에임의단축키를추가하지않는다.
 - 대표앱QTerminal stderr에서 ForegroundIntense/BackgroundIntense 누락 및blackfallback을확인했다. 원본디자인값은바꾸지않고canonical stage-design.py에서각기존normal역할색을intense역할에도명시한다. 후보패키지diff허용범위에해당Kokage terminal리소스만추가하고값동일성검사를넣었다. QA에는실제제품의Qt 한국어번역패키지도추가한다.
+- 48959787775/9a88c94: 실제 Debian1x/2x에서20회테마전환/새다크프로세스/Sakura/파일무결성/충돌취소/두기본앱/설정PageDown하단·마우스휠 검사 PASS. 후보패키지 빌드/업그레이드 후 표준설치경로 fixture프로브가134로종료하여전체FAIL, 로그파일을job에도노출하도록보강한다. 설치·복구완료로보고하지않는다.
+- 배경ROI 외 실제한글행의전경픽셀과4.5대비 검사를추가했다. 안티앨리어싱허용32/255,아이콘영역제외,최소8텍스트픽셀을명시한다. 실제PCManFM의Kokage액션단일등록으로스타일적용도단언한다. 이추가검사결과는후속실행으로확정한다.

@@ -70,7 +70,7 @@ void startObserver() {
                 QJsonObject row{{"class",w->metaObject()->className()},{"name",w->objectName()},
                     {"geometry",SurfaceCheck::rect(w->geometry())},{"window_geometry",SurfaceCheck::rect(QRect(w->mapTo(w->window(),QPoint()),w->size()))},
                     {"palette",SurfaceCheck::palette(w->palette())},{"explicit_palette",w->testAttribute(Qt::WA_SetPalette)},
-                    {"style",w->style()->metaObject()->className()},{"stylesheet",w->styleSheet()}};
+                    {"style",w->style()->metaObject()->className()},{"style_object",w->style()->objectName()},{"stylesheet",w->styleSheet()}};
                 if(auto *view=qobject_cast<QAbstractItemView *>(w)) {
                     row["rows"]=view->model()?view->model()->rowCount(view->rootIndex()):-1;
                     QJsonArray selected;
@@ -81,6 +81,11 @@ void startObserver() {
                         row["surface_kind"]=header?"header-sunken":"file-base";
                         const QPoint point(view->viewport()->width()-30,header?view->viewport()->height()/2:view->viewport()->height()-30);
                         row["surface"]=SurfaceCheck::sample(view->viewport(),point,QColor::fromRgba(header?colors->surfaceSunken:colors->surface));
+                        if(!header && view->model()->rowCount(view->rootIndex())>0) {
+                            auto textArea=view->visualRect(view->model()->index(0,0,view->rootIndex()));
+                            textArea.adjust(qMax(32,view->iconSize().width()+12),0,-4,0);
+                            row["text"]=SurfaceCheck::ink(view->viewport(),textArea,QColor::fromRgba(colors->surface),QColor::fromRgba(colors->text));
+                        }
                     }
                 }
                 if(auto *edit=qobject_cast<QLineEdit *>(w))row["text"]=edit->text();

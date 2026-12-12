@@ -81,6 +81,7 @@ int main(int argc, char **argv) {
                 QPalette palette=app.palette();
                 if (dark) KokageUi::Tokens::darkPalette(palette); else KokageUi::Tokens::lightPalette(palette);
                 app.setPalette(palette); app.processEvents();
+                QApplication::setActiveWindow(&window);
                 view->setCurrentIndex(model.index(1,0));
                 QJsonObject row{{"mode",dark?"dark":"light"},{"qt",qVersion()},{"qpa",QGuiApplication::platformName()},
                     {"logical_screen",SurfaceCheck::rect(window.screen()->geometry())},
@@ -93,7 +94,11 @@ int main(int argc, char **argv) {
                 checks.append(SurfaceCheck::sample(path,QPoint(path->width()-22,path->height()/2),QColor::fromRgba(colors.surface)));
                 checks.append(SurfaceCheck::sample(toolbar,QPoint(3,3),QColor::fromRgba(colors.bar)));
                 for (const auto &check:checks) if(!check.toObject()["pass"].toBool()) surfacesPass=false;
-                row["surfaces"]=checks;surfaces.append(row);
+                row["surfaces"]=checks;
+                const auto textArea=view->visualRect(model.index(0,0)).adjusted(24,0,-4,0);
+                row["text"]=SurfaceCheck::ink(view->viewport(),textArea,QColor::fromRgba(colors.surface),QColor::fromRgba(colors.text));
+                if(!row["text"].toObject()["pass"].toBool())surfacesPass=false;
+                surfaces.append(row);
                 if (!window.grab().save(QString("artifacts/ui-polish/files-fixture-%1-%2x.png").arg(dark?"dark":"light").arg(window.devicePixelRatioF()))) {app.exit(5);return;}
             }
             // Existing watcher must never replace a custom user's palette.

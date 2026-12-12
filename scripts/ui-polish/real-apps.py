@@ -108,6 +108,7 @@ try:
         data=wait(lambda:(d if d.get('theme_family')==family and d.get('theme_variant')==mode else None) if (d:=files.snapshot(label+'-wait')) else None)
         data=files.snapshot(label)
         assert data['theme_recognized'],'actual process is not on Kokage palette'
+        assert sum(a['name']=='kokageStorageOverview' for a in data['actions'])==1,'native Kokage adapter absent or duplicated'
         window=next(w for w in data['windows'] if w['class'].endswith('MainWindow'))
         assert window['available'][2:]==[1440,900],window
         assert window['dpr']==SCALE,window
@@ -115,6 +116,8 @@ try:
         checks=[w['surface'] for w in data['widgets'] if 'surface' in w]
         assert checks,'actual file viewport ROI missing'
         assert all(c['pass'] for c in checks),checks
+        text=[w['text'] for w in data['widgets'] if isinstance(w.get('text'),dict)]
+        assert text and all(t['pass'] for t in text),text
         return data
     # Native detailed view; record action names to avoid translating UI text.
     first=files.snapshot('actions')
