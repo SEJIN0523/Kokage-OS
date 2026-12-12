@@ -27,6 +27,7 @@ jobs:
           persist-credentials: false
       - name: Validate source and generated tokens
         run: |
+          python3 -m py_compile scripts/ui-polish/*.py tools/collections/*.py
           python3 scripts/check-source.py
           python3 scripts/generate-themes.py --check
           python3 scripts/generate-ui-header.py --check

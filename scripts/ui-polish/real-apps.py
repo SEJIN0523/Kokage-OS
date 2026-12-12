@@ -55,8 +55,7 @@ def navigate(path):
 def theme(mode, family='azure', initial=False):
     if initial:
         # Existing applier, startup-default path avoids spawning another file manager.
-        run(['python3','-c',"import sys;sys.path.insert(0,'/usr/lib/kokage');import azure;from pathlib import Path
-from PIL import Image;azure.apply(sys.argv[1],Path.home(),defaults=True,backend='kwin',family=sys.argv[2])",mode,family])
+        run(['python3','-c',"import sys;sys.path.insert(0,'/usr/lib/kokage');import azure;from pathlib import Path;azure.apply(sys.argv[1],Path.home(),defaults=True,backend='kwin',family=sys.argv[2])",mode,family])
     else:run(['kokage-azure',mode,'--theme',family])
 
 class App:
