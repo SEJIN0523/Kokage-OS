@@ -58,6 +58,18 @@ with TemporaryDirectory() as td:
         assert ini(panel)['panel1']['panelSize']=='38' and ini(panel)['panel2']['panelSize']=='62'
         assert ini(panel)['quicklaunch'][r'apps\1\desktop']=='my.desktop'
         assert ini(panel)['extra']['item']=='ok'
+        dock=ini(panel)['panel2']
+        assert dock['width-percent']=='true' and dock['width']=='40' and dock['alignment']=='0'
+        if n==0:
+            # Check migration eligibility without changing the rollback chain.
+            old={'width':'1','width-percent':'false','alignment':'Center'}
+            azure.ini(panel,{'panel2':old})
+            assert azure.repair_studio_dock(panel,None) is None
+            assert azure.repair_studio_dock(panel,state()['prior_panel']) is not None
+            azure.ini(panel,{'panel2':dict(old,width='560')})
+            assert azure.repair_studio_dock(panel,state()['prior_panel']) is None
+            azure.ini(panel,{'panel2':azure.DOCK_GEOMETRY})
+        assert azure.repair_studio_dock(panel,state()['prior_panel']) is None
     apply('lumen','light',dock='off',wallpaper_policy='shizuku-dark')
     assert 'panel2' not in ini(panel) and ini(panel)['panel1']['plugins']==azure.TOP_BAR_PLUGINS
     assert ini(panel)['panel1']['panelSize']=='34' and ini(panel)['taskbar']['buttonStyle']=='Text'
@@ -91,4 +103,13 @@ with TemporaryDirectory() as td:
     for _ in range(23):
         azure.restore(home)
     assert snapshot()==before
+    apply('lumen','light',dock='on')
+    azure.ini(panel,{'panel2':old})
+    apply('shizuku','dark')
+    assert ini(panel)['panel2']['width']=='40' and ini(panel)['panel2']['width-percent']=='true'
+    azure.ini(panel,{'panel2':dict(old,width='560')})
+    apply('lumen','dark')
+    assert ini(panel)['panel2']['width']=='560' and ini(panel)['panel2']['width-percent']=='false'
+    apply('lumen','dark',dock='off')
+    assert 'panel2' not in ini(panel) and ini(panel)['panel1']['plugins']==azure.TOP_BAR_PLUGINS
     print('PASS',namespace,'20 switches, panel, pinned wallpaper, external edits, write failure, full rollback')

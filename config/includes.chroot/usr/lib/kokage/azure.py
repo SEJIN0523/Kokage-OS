@@ -276,6 +276,28 @@ def wallpaper_plan(home, family, variant, policy, defaults):
     return policy, '/usr/share/' + target, 'zoom'
 
 
+# LXQt 2.1 treats a positive width with width-percent=false as logical
+# pixels, not a content-size hint. AlignmentCenter is the integer 0.
+DOCK_GEOMETRY = {'width':40, 'width-percent':'true', 'alignment':0}
+
+
+def repair_studio_dock(path, previous):
+    """Repair only the original Studio split, never an arbitrary second bar."""
+    if not previous or not path.is_file():
+        return None
+    panel = configparser.ConfigParser(interpolation=None, strict=False)
+    panel.read(path, encoding='utf-8')
+    def value(section,key):
+        return panel.get(section,key,fallback='').replace(' ','').lower()
+    original = {'plugins':'quicklaunch,taskbar', 'width':'1', 'width-percent':'false',
+                'position':'bottom','panelsize':'62','iconsize':'26'}
+    if value('General','panels') != 'panel1,panel2' or value('panel2','alignment') not in ('center','0'):
+        return None
+    if all(value('panel2',key)==expected for key,expected in original.items()):
+        return {'panel2':dict(DOCK_GEOMETRY)}
+    return None
+
+
 def split_panel(config):
     """Explicit opt-in. Retain all user and plugin settings, including pinned order."""
     panel = configparser.ConfigParser(interpolation=None, strict=False)
@@ -296,8 +318,8 @@ def split_panel(config):
                                       ('taskbar', ['buttonStyle','buttonWidth']))}
     return {'General': {'panels':'panel1,panel2'},
             'panel1': {'plugins':top, 'position':'Top', 'panelSize':38, 'iconSize':18},
-            'panel2': {'plugins':'quicklaunch,taskbar', 'position':'Bottom', 'alignment':'Center',
-                          'panelSize':62, 'iconSize':26, 'width':1, 'width-percent':'false',
+            'panel2': {'plugins':'quicklaunch,taskbar', 'position':'Bottom', **DOCK_GEOMETRY,
+                          'panelSize':62, 'iconSize':26,
                           'desktop':0, 'reserve-space':'true', 'lineCount':1},
             'taskbar': {'buttonStyle':'Icon', 'buttonWidth':48}}, previous
 
@@ -360,6 +382,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
             old_layout = None
         else:
             layout, old_layout = split_panel(panel_path)
+    elif kwin and not defaults:
+        layout = repair_studio_dock(panel_path,old_layout)
     title = FAMILIES[family]
     name = f'Kokage-{title}-' + variant.title()
     official = SHARE.parent / 'design/kokage-tokens.json'

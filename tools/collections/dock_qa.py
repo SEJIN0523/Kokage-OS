@@ -1,0 +1,127 @@
+"""Run in a disposable Xvfb session. No interaction with a logged-in user's desktop."""
+import configparser
+import json
+import os
+from pathlib import Path
+import re
+import subprocess as sp
+import sys
+import tempfile
+import time
+
+if os.geteuid()==0 or os.environ.get('KOKAGE_DOCK_TEST')!='isolated-xvfb' or not Path('/.dockerenv').exists():
+    sys.exit('Isolated CI only')
+dpr=int(sys.argv[1])
+out=Path(sys.argv[2]).resolve()
+out.mkdir(parents=True,exist_ok=True)
+test=tempfile.TemporaryDirectory()
+home=Path(test.name)
+(home/'run').mkdir(mode=0o700)
+os.environ.update(HOME=str(home),XDG_CONFIG_HOME=str(home/'.config'),XDG_RUNTIME_DIR=str(home/'run'),
+                  XDG_DATA_HOME=str(home/'.local/share'),XDG_CACHE_HOME=str(home/'.cache'),
+                  QT_SCALE_FACTOR='1',QT_QPA_PLATFORM='xcb')
+from PyQt6.QtGui import QGuiApplication,QImage,QColor
+from PIL import Image
+app=QGuiApplication([])
+screen=app.primaryScreen()
+W,H=1440*dpr,900*dpr
+assert (screen.size().width(),screen.size().height())==(W,H)
+sys.path.insert(0,'/usr/lib/kokage')
+import azure
+panel=home/'.config/lxqt/panel.conf'
+clicked=home/'clicked'
+launch=home/'.local/share/applications/dock-qa.desktop'
+launch.parent.mkdir(parents=True,exist_ok=True)
+icon=home/'dock-qa.png'
+im=QImage(64,64,QImage.Format.Format_RGB32)
+im.fill(QColor('#e616c2'))
+assert im.save(str(icon))
+launch.write_text(f'[Desktop Entry]\nType=Application\nName=Dock QA\nIcon={icon}\nExec=/usr/bin/touch {clicked}\nTerminal=false\n')
+launch.chmod(0o755)
+bar='quicklaunch,taskbar,worldclock'
+azure.ini(panel,{'General':{'panels':'panel1'},'panel1':{'width':100,'width-percent':'true',
+    'position':'Top','alignment':0,'panelSize':34,'iconSize':18,'plugins':bar,'reserve-space':'true'},
+    'worldclock':{'type':'worldclock'},'quicklaunch':{'type':'quicklaunch','alignment':'Left',
+    r'apps\size':1,r'apps\1\desktop':str(launch)},
+    'taskbar':{'type':'taskbar','buttonStyle':'Text','buttonWidth':76}})
+def switch(dock):
+    display=os.environ.pop('DISPLAY')
+    try:
+        azure.apply('light',home,scale=dpr,backend='kwin',family='lumen',dock=dock)
+    finally:
+        os.environ['DISPLAY']=display
+
+def windows():
+    result=[]
+    for line in sp.check_output(['xwininfo','-root','-tree'],text=True).splitlines():
+        if 'LXQt Panel' not in line and '"lxqt-panel"' not in line:
+            continue
+        match=re.search(r'(\d+)x(\d+)[+-]\d+[+-]\d+\s+([+-]\d+)([+-]\d+)',line)
+        if match:
+            w,h,x,y=map(int,match.groups())
+            if h>=25*dpr and (abs(y)<4 or abs(H-y-h)<4):
+                result.append([x,y,w,h])
+    return sorted(result,key=lambda r:r[1])
+
+def stop(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try: proc.wait(timeout=5)
+        except sp.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+report={'scale':dpr,'physical':[W,H],'panel_version':sp.check_output(['dpkg-query','-W','lxqt-panel'],text=True).strip()}
+log=(out/'panel.log').open('w')
+wm=sp.Popen(['openbox'],stdout=log,stderr=log)
+try:
+    time.sleep(.6)
+    for mode in ('on','off'):
+        switch(mode)
+        env=os.environ|{'QT_SCALE_FACTOR':str(dpr),'QT_QPA_PLATFORMTHEME':'lxqt',
+                        'QT_STYLE_OVERRIDE':'Kokage','KOKAGE_LXQT_KWIN':'1','XDG_CURRENT_DESKTOP':'LXQt'}
+        proc=sp.Popen(['lxqt-panel'],env=env,stdout=log,stderr=log)
+        try:
+            time.sleep(2.5)
+            assert proc.poll() is None,proc.returncode
+            rects=windows()
+            report[mode]=rects
+            print(mode,rects,flush=True)
+            (out/(mode+'.tree')).write_bytes(sp.check_output(['xwininfo','-root','-tree']))
+            (out/(mode+'.conf')).write_bytes(panel.read_bytes())
+            assert screen.grabWindow(0).save(str(out/(mode+'.png')))
+            top=[r for r in rects if r[1]==0 and r[2]>=W-4]
+            assert top,rects
+            bottom=[r for r in rects if r[1]>H//2]
+            if mode=='on':
+                assert len(bottom)==1,rects
+                x,y,w,h=bottom[0]
+                assert abs(w-576*dpr)<=2 and abs(2*x+w-W)<=4 and abs(h-62*dpr)<=2,rects
+                assert abs(top[0][3]-38*dpr)<=2
+                with Image.open(out/'on.png') as picture:
+                    part=picture.convert('RGB').crop((x,y,x+w,y+h))
+                    marks=[(i%w,i//w) for i,(r,g,b) in enumerate(part.getdata()) if r>185 and g<80 and b>150]
+                assert len(marks)>40*dpr*dpr,'No visible Quick Launch icon'
+                cx=x+sum(v[0] for v in marks)//len(marks)
+                cy=y+sum(v[1] for v in marks)//len(marks)
+                assert not clicked.exists()
+                sp.run(['xdotool','mousemove','--sync',str(cx),str(cy),'click','1'],check=True,timeout=5)
+                for _ in range(30):
+                    if clicked.exists(): break
+                    time.sleep(.1)
+                assert clicked.is_file(),'Launcher click was not delivered'
+                report['click']=[cx,cy]
+            else:
+                assert not bottom and abs(top[0][3]-34*dpr)<=2,rects
+                cfg=configparser.ConfigParser(interpolation=None)
+                cfg.read(panel)
+                assert 'panel2' not in cfg and cfg['panel1']['plugins'].replace(' ','')==bar
+                assert cfg['quicklaunch'][r'apps\1\desktop']==str(launch)
+        finally:
+            stop(proc)
+    report['status']='PASS'
+finally:
+    stop(wm)
+    log.close()
+    (out/'result.json').write_text(json.dumps(report,indent=2))
+    print(report,flush=True)

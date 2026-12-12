@@ -77,7 +77,7 @@ with TemporaryDirectory() as td:
     control=pkg/'DEBIAN/control'
     control.parent.mkdir()
     control.write_text('''Package: kokage-collections-preview
-Version: 0.1.0~preview2
+Version: 0.1.0~preview3
 Architecture: all
 Maintainer: Kokage local preview <noreply@localhost>
 Depends: kokage-desktop (>= 1.0.11), python3, python3-pyqt6, libqt6svg6, qt6-svg-plugins, pcmanfm-qt
