@@ -61,7 +61,10 @@ void startObserver() {
             const auto appPalette=QApplication::palette();
             const auto windowColor=appPalette.color(QPalette::Window);
             const KokageUi::Tokens::Colors *colors=nullptr;
-            for(const auto &theme:KokageUi::Tokens::themes)if(QRgb(theme.colors->window)==windowColor.rgba())colors=theme.colors;
+            QString family,variant;
+            for(const auto &theme:KokageUi::Tokens::themes)if(QRgb(theme.colors->window)==windowColor.rgba()) {
+                colors=theme.colors;family=QLatin1String(theme.family);variant=QLatin1String(theme.variant);
+            }
             for(auto *w:QApplication::allWidgets()) {
                 if(!w->isVisible())continue;
                 QJsonObject row{{"class",w->metaObject()->className()},{"name",w->objectName()},
@@ -95,7 +98,7 @@ void startObserver() {
                 auto *screen=w->screen();
                 const QString file=QString("%1/%2-window-%3.png").arg(folder).arg(id).arg(windows.size());
                 w->grab().save(file);
-                windows.append(QJsonObject{{"title",w->windowTitle()},{"class",w->metaObject()->className()},
+                windows.append(QJsonObject{{"native_id",QString::number(w->winId())},{"title",w->windowTitle()},{"class",w->metaObject()->className()},
                     {"file",QFileInfo(file).fileName()},{"geometry",SurfaceCheck::rect(w->geometry())},
                     {"frame_geometry",SurfaceCheck::rect(w->frameGeometry())},{"dpr",w->devicePixelRatioF()},
                     {"screen",SurfaceCheck::rect(screen->geometry())},{"available",SurfaceCheck::rect(screen->availableGeometry())},
@@ -103,8 +106,8 @@ void startObserver() {
                 for(auto *a:w->findChildren<QAction *>())actions.append(QJsonObject{{"name",a->objectName()},{"text",a->text()},{"enabled",a->isEnabled()},{"checked",a->isChecked()}});
             }
             QJsonObject reply{{"id",id},{"qt",qVersion()},{"qpa",QGuiApplication::platformName()},
-                {"app",QCoreApplication::applicationName()},{"app_palette",SurfaceCheck::palette(appPalette)},
-                {"theme_recognized",colors!=nullptr},{"windows",windows},{"widgets",widgets},{"actions",actions}};
+                {"active_window",QApplication::activeWindow()?QString::number(QApplication::activeWindow()->winId()):QString()},{"app",QCoreApplication::applicationName()},{"app_palette",SurfaceCheck::palette(appPalette)},
+                {"theme_recognized",colors!=nullptr},{"theme_family",family},{"theme_variant",variant},{"windows",windows},{"widgets",widgets},{"actions",actions}};
             QFile response(folder+QString("/response-%1.json").arg(id));
             if(response.open(QIODevice::WriteOnly))response.write(QJsonDocument(reply).toJson());
         });

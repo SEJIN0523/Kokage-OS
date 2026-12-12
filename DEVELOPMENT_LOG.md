@@ -355,3 +355,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 실제 앱의1x/2x 시험에도 동일1440×900 논리 작업영역 및960×640 client area 단언을 추가했다. 각 PNG/상태JSON을 찾는 인덱스를 생성하며 Control Center의 sample-data 범위를 명시한다. 원본 이미지를 보정하지 않는다.
 - 48958455072/4eaabdc: Debian13実앱1x/2x 테마/파일바이트/충돌취소 및 두 Qt앱 실행·캡처 PASS. 로컬후보1.0.11+pr23.4eaabdc4bd4d 빌드/설치/복구/프로필바이트·표준설치플러그인ROI PASS. 5회교차측정에서 Control85.09→85.74ms/PSS40585→40879KiB, PCManFM215.08→217.92ms/PSS41210→39836KiB. 전체세션/전력 추론 없음.
 - 실제클라이언트960×640 단언/캡처 인덱스와 설정700×520 시스템페이지의 Ctrl+End/마우스휠 접근검사를 후속후보에 추가했다. 기존토큰/버전/맥북정책은 그대로다. 새 캡처 다운로드는 productionresultssa10.blob.core.windows.net 정책으로 차단되어 직접 시각검토는 아직 BLOCKED.
+- 48958958711은 명시적960×640 실제앱/파일 검사를 진행했지만 Control Center 키보드스크롤 assertion에서 실패했다. 여러 앱을 닫은 뒤 새 창을 명시적으로 활성화하지 않은 테스트였으므로 우선 원인 분리: native window ID/active window/focus를 기록하고 X11 windowactivate 후 키 입력을 보낸다. 제품 스크롤 결함으로 단정하거나 검사를 제거하지 않는다.
+- 추가: 대표 Sakura Light/Dark 전환, 커스텀 팔레트가 기존 watcher에 의해 덮어써지지 않는 fixture 검사. 반복 검사는20회 전환=10왕복으로 계수를 명확히 했다.

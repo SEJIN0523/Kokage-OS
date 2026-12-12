@@ -64,7 +64,9 @@ class App:
         env=os.environ|{'LD_PRELOAD':'/tmp/kokage-inspect.so','KOKAGE_QA_DIR':str(self.folder)}
         self.log=(self.folder/'process.log').open('wb')
         self.proc=subprocess.Popen(args,env=env,stdout=self.log,stderr=subprocess.STDOUT);PROCESSES.append(self.proc)
-        wait(lambda:self.snapshot('startup').get('windows'))
+        state=wait(lambda:(data if data.get('windows') else None) if (data:=self.snapshot('startup')) else None)
+        main=next((w for w in state['windows'] if w['class'].endswith('MainWindow')),state['windows'][0])
+        run(['xdotool','windowactivate','--sync',main['native_id']])
         if name.startswith('pcmanfm'):
             self.serial+=1
             request=self.folder/'request.tmp';request.write_text(json.dumps({'id':self.serial,'command':'resize','width':960,'height':640}));request.replace(self.folder/'request.json')
@@ -102,9 +104,8 @@ try:
     (dataset/'공백 이름').mkdir()
     (dataset/'long 한국어 파일 이름.txt').write_text('long')
     files=App('pcmanfm',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
-    def check_scene(mode,label):
-        expected={'light':'#f4f8fd','dark':'#0c1222'}[mode]
-        data=wait(lambda:(d if d['app_palette']['0']['10']==expected else None) if (d:=files.snapshot(label+'-wait')) else None)
+    def check_scene(mode,label,family='azure'):
+        data=wait(lambda:(d if d.get('theme_family')==family and d.get('theme_variant')==mode else None) if (d:=files.snapshot(label+'-wait')) else None)
         data=files.snapshot(label)
         assert data['theme_recognized'],'actual process is not on Kokage palette'
         window=next(w for w in data['windows'] if w['class'].endswith('MainWindow'))
@@ -124,11 +125,11 @@ try:
     key('Menu');files.snapshot('T19-dark-context-menu');key('Escape')
     key('ctrl+t');navigate(dataset/'공백 이름');files.snapshot('T12-dark-new-tab')
     key('ctrl+w')
-    for i in range(10):
+    for i in range(20):
         mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
     theme('light');check_scene('light','T12-light-restored')
-    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'scope':'existing real PCManFM process and new tab'}
-    print('QA_STAGE real PCManFM theme ROI and 10 transitions PASS',flush=True)
+    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20,'scope':'existing real PCManFM process and new tab'}
+    print('QA_STAGE real PCManFM theme ROI and 20 transitions PASS',flush=True)
     # Existing native file engine, temporary paths only; verify bytes at every step.
     target=HOME/'복사 대상';target.mkdir();moved=HOME/'이동 대상';moved.mkdir()
     single=HOME/'단일 원본';single.mkdir();(single/original.name).write_bytes(original.read_bytes())
@@ -153,10 +154,14 @@ try:
     files.snapshot('T17-conflict');key('Escape');assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
     RESULT['checks']['T16-file-copy-move-rename']={'status':'PASS','sha256':digest}
     RESULT['checks']['T17-conflict-cancel']={'status':'PASS'}
-    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10}
+    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20}
     theme('dark');files.close()
     files=App('pcmanfm-dark-start',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
     check_scene('dark','T12-fresh-dark-process');theme('light');check_scene('light','T12-new-process-light')
+    theme('dark','sakura');check_scene('dark','T23-sakura-dark','sakura')
+    theme('light','sakura');check_scene('light','T23-sakura-light','sakura')
+    theme('light','azure');check_scene('light','T23-azure-restored')
+    RESULT['checks']['T23-other-family']={'status':'PASS','family':'sakura','scope':'one representative alternate family, not every family/app'}
     # Two actual Qt6 consumers, separately labelled from synthetic fixtures.
     for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
         app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
@@ -165,7 +170,7 @@ try:
     bottom=control.snapshot('T09-keyboard-end')
     def body_bars(data):
         return [w for w in data['widgets'] if w['class']=='QScrollBar' and w.get('orientation')==2 and w.get('maximum',0)>0 and w.get('owner_scroll')!='kokageNavigationScroll']
-    bars=body_bars(bottom);assert bars and all(b['value']==b['maximum'] for b in bars),bars
+    bars=body_bars(bottom);assert bars and all(b['value']==b['maximum'] for b in bars),{'bars':bars,'active':bottom.get('active_window'),'focus':[w for w in bottom['widgets'] if w.get('has_focus')]}
     run(['xdotool','click','4']);time.sleep(.2)
     up=body_bars(control.snapshot('T09-mouse-wheel-up'))
     assert up and any(b['value']<b['maximum'] for b in up),up

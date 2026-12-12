@@ -16,6 +16,7 @@
 #include <QDebug>
 #include "tokens.h"
 #include "surface-check.h"
+#include "livetheme.h"
 #include <QJsonDocument>
 #include <QFile>
 #include <QScreen>
@@ -95,6 +96,14 @@ int main(int argc, char **argv) {
                 row["surfaces"]=checks;surfaces.append(row);
                 if (!window.grab().save(QString("artifacts/ui-polish/files-fixture-%1-%2x.png").arg(dark?"dark":"light").arg(window.devicePixelRatioF()))) {app.exit(5);return;}
             }
+            // Existing watcher must never replace a custom user's palette.
+            QPalette personal=app.palette();personal.setColor(QPalette::Window,QColor("#2d2436"));personal.setColor(QPalette::Base,QColor("#332b3a"));
+            app.setPalette(personal);app.processEvents();
+            const auto customBefore=app.palette();KokageLiveTheme::apply({"azure","dark"});
+            if(app.palette()!=customBefore) {qCritical("FAIL: custom palette overwritten");app.exit(12);return;}
+            auto custom=SurfaceCheck::sample(view->viewport(),{view->viewport()->width()-30,view->viewport()->height()-30},personal.color(QPalette::Base));
+            if(!custom["pass"].toBool()){qCritical("FAIL: custom surface stale");app.exit(13);return;}
+            surfaces.append(QJsonObject{{"mode","custom"},{"surfaces",QJsonArray{custom}}});
             const QString label=qEnvironmentVariable("KOKAGE_QA_LABEL","candidate");
             QFile report(QString("artifacts/ui-polish/fixture-%1-%2x.json").arg(label).arg(window.devicePixelRatioF()));
             if(!report.open(QIODevice::WriteOnly)) {app.exit(6);return;}
