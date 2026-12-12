@@ -19,7 +19,7 @@ def apply(config, variant, defaults, share, ini, typography, family='Azure', sca
     title=f'{ui_font},{title_pt},-1,5,63,0,0,0,0,0'
     values.setdefault('WM', {}).update({'activeFont':title,'inactiveFont':title})
     ini(config/'kdeglobals',values)
-    # Design titlebar: app menu icon left, title left-aligned, minimise /
+    # Design titlebar: app menu icon left, title centred, minimise /
     # maximise / close right, normal-size buttons (36 px bar at 1x). No pin button.
     # Breeze: Debian 13's KWin 6.3 ships no Aurorae engine (only org.kde.breeze is
     # installed), so themed soft-square buttons need a Kokage decoration plugin later.
@@ -33,7 +33,7 @@ def apply(config, variant, defaults, share, ini, typography, family='Azure', sca
     # Earlier Kokage defaults (very large buttons with a centred title, then
     # small buttons) migrate to the design values; any other choice is kept.
     previous=dict(breeze['Windeco']) if breeze.has_section('Windeco') else {}
-    earlier=(previous.get('ButtonSize'),previous.get('TitleAlignment')) in (('4','2'),('1','0'))
+    earlier=(previous.get('ButtonSize'),previous.get('TitleAlignment')) in (('4','2'),('1','0')) or (previous.get('ButtonSize')=='2' and previous.get('TitleAlignment')=='0' and previous.get('DrawTitleBarSeparator')=='true')
     if defaults or not (config/'breezerc').exists() or earlier:
         ini(config/'breezerc',{'Common':{'ShadowSize':'0','ShadowStrength':'110','OutlineCloseButton':'false'},
-            'Windeco':{'ButtonSize':'2','TitleAlignment':'0','DrawTitleBarSeparator':'true'}})
+            'Windeco':{'ButtonSize':'2','TitleAlignment':'2','DrawTitleBarSeparator':'false'}})

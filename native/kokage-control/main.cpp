@@ -207,7 +207,11 @@ public:
         setAttribute(Qt::WA_Hover);
         setCursor(Qt::PointingHandCursor);
         setFocusPolicy(Qt::StrongFocus);
-        setFixedSize(212, 178);
+        if (family_=="lumen" || family_=="shizuku") {
+            setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+            setMinimumWidth(196);
+            setFixedHeight(217);
+        } else setFixedSize(212,178);
         setFont(roleFont(font(), Tokens::label));
         setMode(QStringLiteral("light"));
     }
@@ -241,7 +245,7 @@ protected:
         const auto &c = colors(this);
         const auto &t = *theme_->colors;
         const bool selected = isChecked();
-        const QRectF preview(1, 1, width() - 2, 120);
+        const QRectF preview(1,1,width()-2,wallpaper_.isNull() ? 120 : 159);
         painter.setPen(QPen(rgb(selected ? c.accent : underMouse() ? c.strokeStrong : c.border), selected ? 2 : 1));
         if (!wallpaper_.isNull()) {
             painter.save();
@@ -249,12 +253,32 @@ protected:
             shape.addRoundedRect(preview, 10, 10);
             painter.setClipPath(shape);
             painter.setRenderHint(QPainter::SmoothPixmapTransform);
-            painter.drawPixmap(preview, wallpaper_, QRectF(0, 11, 420, 240));
+            QSizeF crop=preview.size();
+            crop.scale(QSizeF(wallpaper_.size()),Qt::KeepAspectRatio);
+            QRectF source(QPointF(0,0),crop);
+            source.moveCenter(QRectF(wallpaper_.rect()).center());
+            painter.drawPixmap(preview,wallpaper_,source);
             painter.restore();
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(preview, 10, 10);
         } else {
             paintSample(painter, preview, t);
+        }
+        if (!wallpaper_.isNull()) {
+            painter.setFont(roleFont(font(),Tokens::subtitle));
+            painter.setPen(rgb(c.text));
+            painter.drawText(QRectF(5,166,width()-44,22),Qt::AlignVCenter|Qt::AlignLeft,text());
+            painter.setFont(roleFont(font(),Tokens::small));
+            painter.setPen(rgb(c.textSub));
+            painter.drawText(QRectF(5,190,width()-16,22),Qt::AlignLeft|Qt::AlignVCenter,
+                painter.fontMetrics().elidedText(toolTip(),Qt::ElideRight,width()-16));
+            if (selected) {
+                painter.setPen(Qt::NoPen);painter.setBrush(rgb(c.accent));
+                painter.drawEllipse(QPointF(width()-15,179),10,10);
+                paintIcon(painter,QStringLiteral("check"),QRectF(width()-22,172,14,14),rgb(c.onAccent));
+            }
+            if (keyboardFocus(this)) paintFocusRing(painter,preview,10,rgb(c.focus));
+            return;
         }
         // Name, summary and the radio mark.
         painter.setPen(QPen(rgb(selected ? c.accent : c.strokeStrong), 1.5));
@@ -1778,12 +1802,13 @@ class Control final : public QMainWindow {
         auto *page = addPage("appearance", "palette", "개인화", "개인화", QStringLiteral("테마 · 밝기 · 작업 표시줄 · 글꼴"));
         const QString family = azureFamily();
         const QString variant = azureVariant();
-        auto *theme = new Card(QStringLiteral("테마"), QStringLiteral("누르면 바로 적용됩니다 · 바꾸기 전 설정은 자동으로 백업합니다"));
+        auto *theme = new Card(QStringLiteral("테마"), QStringLiteral("선택하면 바로 적용되며 이전 설정은 자동 저장됩니다"));
         modeChoice = new Segmented({QStringLiteral("라이트"), QStringLiteral("다크")});
         modeChoice->setCurrentIndex(variant == QLatin1String("dark") ? 1 : 0);
         theme->addTrailing(modeChoice);
         currentTheme = note({}, Tokens::body);
         theme->body()->addWidget(currentTheme);
+        auto *featured = new FlowRow(238);
         auto *grid = new FlowRow(212);
         QStringList seen{QStringLiteral("lumen"), QStringLiteral("shizuku")};
         for (const auto &entry : Tokens::themes) {
@@ -1796,7 +1821,8 @@ class Control final : public QMainWindow {
             tile->setMode(variant);
             tile->setChecked(id == family);
             familyTiles.append(tile);
-            grid->addWidget(tile);
+            if (id=="lumen" || id=="shizuku") featured->addWidget(tile);
+            else grid->addWidget(tile);
             connect(tile, &QAbstractButton::clicked, this, [this, id] { applyTheme(id, modeChoice->currentIndex() == 1 ? "dark" : "light"); });
         }
         wallpaperChoice = new QComboBox;
@@ -1815,8 +1841,8 @@ class Control final : public QMainWindow {
         wallRow->addWidget(note(QStringLiteral("배경화면"), Tokens::body));
         wallRow->addStretch();
         wallRow->addWidget(wallpaperChoice);
+        theme->body()->addWidget(featured);
         theme->body()->addLayout(wallRow);
-        theme->body()->addWidget(grid);
         auto *restore = new Button(QStringLiteral("기본 테마로 (Azure 라이트)"), Variant::Secondary, QStringLiteral("refresh"));
         resetTheme = restore;
         dockAction = new Button(QStringLiteral("하단 독 분리"), Variant::Secondary, QStringLiteral("display"));
@@ -1836,9 +1862,17 @@ class Control final : public QMainWindow {
         actions->addWidget(dockAction);
         actions->addStretch();
         theme->body()->addLayout(actions);
-        theme->body()->addWidget(note(QStringLiteral("바뀌는 곳: 배경화면 · 작업 표시줄 · 시작 메뉴 · 창 제목줄 · 아이콘 · 설정 · 파일 · 기본 앱 · 알림 · 입력기 · 잠금 화면. "
-                                                     "로그인 화면은 모든 사용자가 함께 쓰는 시스템 화면이라 Azure 다크로 유지합니다. "
-                                                     "열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.")));
+        auto *all=new Button(QStringLiteral("다른 테마 보기"),Variant::Secondary,QStringLiteral("chevron-down"));
+        grid->hide();
+        connect(all,&QPushButton::clicked,this,[grid,all]{
+            bool expand=grid->isHidden();
+            grid->setVisible(expand);
+            all->setText(expand ? QStringLiteral("다른 테마 접기") : QStringLiteral("다른 테마 보기"));
+            all->setIconName(expand ? QStringLiteral("chevron-up") : QStringLiteral("chevron-down"));
+        });
+        theme->body()->addWidget(all,0,Qt::AlignLeft);
+        theme->body()->addWidget(grid);
+        theme->body()->addWidget(note(QStringLiteral("패널 배치는 다시 로그인하면 적용됩니다. 배경을 함께 바꾸려면 ‘테마에 맞추기’를 선택하세요.")));
         modeChoice->onChanged = [this](int index) {
             const QString mode = index == 1 ? QStringLiteral("dark") : QStringLiteral("light");
             for (auto *tile : std::as_const(familyTiles)) tile->setMode(mode);

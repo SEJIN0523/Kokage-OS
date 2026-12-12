@@ -54,12 +54,12 @@ def greeter_css(c):
     return f"""
 /* Kokage login card */
 #panel_window {{ background-color: {c['bar']}; color: {c['text']}; border-bottom: 1px solid {c['border']}; }}
-#panel_window menubar > menuitem {{ padding: 4px 8px; border-radius: 6px; }}
+#panel_window menubar > menuitem {{ padding: 7px 10px; border-radius: 8px; }}
 #panel_window menubar > menuitem:hover {{ background-color: {c['rowHover']}; }}
-#login_window {{ background-color: {c['surface']}; color: {c['text']}; border: 1px solid {c['border']}; border-radius: 16px; padding: 24px 28px; box-shadow: none; }}
+#login_window {{ background-color: {c['surface']}; color: {c['text']}; border: 1px solid {c['border']}; border-radius: 20px; padding: 32px 34px; box-shadow: none; }}
 #content_frame, #buttonbox_frame, #user_image_border {{ background: transparent; border: 0; box-shadow: none; padding: 0; }}
 #login_window label {{ color: {c['textSub']}; }}
-#login_window entry {{ min-width: 280px; min-height: 26px; padding: 6px 12px; margin: 4px 0; border-radius: 8px; border: 1px solid {c['strokeStrong']}; background-color: {c['surface']}; color: {c['text']}; box-shadow: none; }}
+#login_window entry {{ min-width: 292px; min-height: 30px; padding: 6px 12px; margin: 4px 0; border-radius: 8px; border: 1px solid {c['strokeStrong']}; background-color: {c['surface']}; color: {c['text']}; box-shadow: none; }}
 #login_window entry:focus {{ border: 2px solid {c['focus']}; padding: 5px 11px; }}
 #login_window combobox button {{ min-height: 20px; padding: 6px 10px; border-radius: 8px; border: 1px solid {c['strokeStrong']}; background-image: none; background-color: {c['controlBg']}; color: {c['text']}; }}
 #login_button {{ background-image: none; background-color: {c['accent']}; color: {c['onAccent']}; border: 0; border-radius: 8px; min-height: 28px; padding: 6px 22px; font-weight: 600; box-shadow: none; }}
@@ -230,6 +230,105 @@ def collection_icons(root, fid, data):
         (out / (name + ".svg")).write_text(image, encoding="utf-8")
 
 
+def studio_surfaces(share, themes):
+    """One set of native surfaces for every palette, including the original Azure."""
+    for family in themes["families"]:
+        for mode,variant in family["variants"].items():
+            c=variant["colors"]
+            name=f"Kokage-{FAMILY_TITLES[family['id']]}-{mode.title()}"
+            lx=share/'lxqt/themes'/name.lower()
+            css=share/'themes'/name/'gtk-3.0/gtk.css'
+            if not lx.is_dir() or not css.is_file():
+                continue
+            # Deliberately omit tool-button backgrounds: the Qt style paints running
+            # and active applications and switches between text and icon layouts.
+            panel=lx/'lxqt-panel.qss'
+            with panel.open('a',encoding='utf-8') as f:
+                f.write("""
+/* Studio shell */
+LXQtPanel #BackgroundWidget {background:%(bar)s;border-top:1px solid %(border)s;}
+LXQtPanel[position="Top"] #BackgroundWidget {border:0;border-bottom:1px solid %(line)s;}
+LXQtPanel[position="Bottom"] #BackgroundWidget {background:%(surface)s;border:1px solid %(border)s;border-radius:16px;}
+#WorldClockContent {background:%(selection)s;color:%(text)s;border-radius:9px;padding:0 10px;margin:4px 5px;font-weight:600;}
+#TopLevelFancyMenu {background:%(surface)s;border-radius:16px;border:1px solid %(border)s;padding:10px;}
+#TopLevelFancyMenu QLineEdit {background:%(window)s;color:%(text)s;border:1px solid %(line)s;border-radius:11px;min-height:25px;margin:5px 6px 10px 6px;padding:7px 13px;}
+#TopLevelFancyMenu QLineEdit:focus {border:1px solid %(focus)s;background:%(surface)s;}
+#TopLevelFancyMenu #AppView {border:0;background:%(surface)s;padding:3px;}
+#TopLevelFancyMenu #CategoryView {background:%(window)s;border:0;border-radius:12px;padding:5px;}
+#TopLevelFancyMenu #AppView::item, #TopLevelFancyMenu #CategoryView::item {min-height:32px;border-radius:9px;padding:4px 10px;margin:1px 2px;color:%(text)s;}
+#TopLevelFancyMenu #AppView::item:selected, #TopLevelFancyMenu #CategoryView::item:selected {background:%(selection)s;color:%(text)s;font-weight:600;}
+#TopLevelFancyMenu QToolButton:hover {background:%(rowHover)s;border-radius:9px;}
+QMenu {padding:7px;border-radius:12px;}
+QMenu::item {padding:9px 22px 9px 12px;border-radius:8px;}
+QToolTip {border-radius:9px;padding:6px 10px;}
+""" % c)
+            (lx/'lxqt-notificationd.qss').write_text("""
+Notification {background:%(surface)s;border:1px solid %(border)s;border-radius:15px;padding:9px;}
+Notification QLabel {color:%(text)s;}
+#summaryLabel {color:%(text)s;font-weight:600;font-size:15px;padding:2px 0;}
+#bodyLabel {color:%(textSub)s;padding:3px 0 5px 0;}
+#appLabel {color:%(accent)s;font-weight:600;font-size:12px;}
+Notification QPushButton {color:%(text)s;background:%(window)s;border:1px solid %(line)s;border-radius:9px;padding:6px 14px;}
+Notification QPushButton:hover, #closeButton:hover {background:%(selection)s;}
+#closeButton {border:none;background:transparent;padding:4px;}
+""" % c,encoding='utf-8')
+            with css.open('a',encoding='utf-8') as f:
+                f.write("""
+/* Shared desktop controls, keeping the toolkit's focus and disabled states. */
+window.background headerbar {background-image:none;background-color:%(bar)s;color:%(text)s;border-bottom:1px solid %(line)s;padding:5px 8px;}
+window.background toolbar {background-color:%(bar)s;padding:4px;}
+window.background button,window.background entry {border-radius:9px;}
+window.background button.suggested-action {background-image:none;background-color:%(accent)s;color:%(onAccent)s;}
+window.background .sidebar {background-color:%(window)s;color:%(text)s;padding:6px;}
+window.background .sidebar row {border-radius:8px;padding:6px;}
+window.background .sidebar row:selected {background-color:%(selection)s;color:%(text)s;}
+window.background menu {border-radius:12px;padding:6px;}
+window.background menuitem {padding:7px 12px;border-radius:7px;}
+window.background menuitem:hover {background-color:%(selection)s;color:%(text)s;}
+""" % c)
+            studio_icons(share/'icons'/name,c,variant.get('folders'))
+
+
+def studio_icons(root,c,folder):
+    # Optically sized glyphs remain distinct at 18 px. Vendor icons stay intact.
+    app_shapes=[
+        (('system-file-manager','pcmanfm-qt'), '#4586ce', 'M4 17V7Q4 6 5 6H10L12 8H19Q20 8 20 9V17Q20 18 19 18H5Q4 18 4 17ZM5 10H19'),
+        (('utilities-terminal','qterminal'), '#293953', 'M6 8L10 12L6 16M12 16H18'),
+        (('preferences-system','preferences-desktop'), '#596b87', 'M5 8H8M12 8H19M5 16H12M16 16H19M8 8A2 2 0 1 1 12 8A2 2 0 1 1 8 8M12 16A2 2 0 1 1 16 16A2 2 0 1 1 12 16'),
+        (('image-viewer','lximage-qt'), '#487f88', 'M5 16L9 11L12 14L15 10L19 16ZM8 7A1 1 0 1 1 10 7A1 1 0 1 1 8 7'),
+        (('accessories-text-editor','featherpad','kokage-notes'), '#ab7849', 'M7 7H17M7 12H17M7 17H13'),
+        (('utilities-system-monitor','qps'), '#496fa8', 'M4 13H8L11 6L14 18L16 13H20'),
+        (('system-software-update',), '#5566ac', 'M12 5V15M8 11L12 15L16 11M6 16V19H18V16')]
+    for names,tint,path in app_shapes:
+        svg=(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">'
+             f'<rect x="1" y="1" width="22" height="22" rx="6" fill="{tint}"/>'
+             f'<path d="{path}" stroke="white" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>\n')
+        for size in ('24x24','scalable'):
+            for name in names:
+                target=root/size/'apps'/(name+'.svg')
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_text(svg,encoding='utf-8')
+    back,top,bottom=folder or (c['accent'],c['accentDeco'],c['accent'])
+    badges={'folder':'','folder-blue':'','inode-directory':'','folder-open':'',
+        'folder-desktop':'M38 46H62V61H38ZM50 61V67M43 67H57',
+        'folder-download':'M50 44V62M42 54L50 62L58 54M39 67H61',
+        'folder-documents':'M41 44H55L60 49V68H41ZM46 55H55M46 61H53',
+        'folder-pictures':'M37 47H63V66H37ZM38 63L46 55L51 59L56 53L62 60',
+        'folder-music':'M45 60V48L59 45V57M45 60A4 4 0 1 1 37 60A4 4 0 1 1 45 60M59 57A4 4 0 1 1 51 57A4 4 0 1 1 59 57',
+        'folder-videos':'M42 45L61 56L42 67Z'}
+    for name,badge in badges.items():
+        for size in ('16x16','scalable'):
+            mark=f'<path d="{badge}" fill="none" stroke="{back}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' if badge and size=='scalable' else ''
+            svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
+                 f'<defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>'
+                 f'<path fill="{back}" d="M3 23Q3 14 12 14H35C43 14 42 22 51 22H88Q97 22 97 31V75Q97 85 87 85H13Q3 85 3 75Z"/>'
+                 f'<rect x="7" y="27" width="86" height="40" rx="5" fill="#f9fbff"/>'
+                 f'<rect x="3" y="31" width="94" height="54" rx="9" fill="url(#face)"/>{mark}</svg>\n')
+            target=root/size/'places'/(name+'.svg')
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text(svg,encoding='utf-8')
+
+
 def install_families(root, tokens):
     """Every theme family beyond Azure, derived from the Azure assets by
     recolouring (scripts/generate-themes.py owns the colours). Icon themes
@@ -335,6 +434,8 @@ def install_families(root, tokens):
                 settings[role + "Intense"] = {"Color": settings[role]["Color"]}
         with terminal.open("w", encoding="utf-8") as stream:
             settings.write(stream, space_around_delimiters=False)
+
+    studio_surfaces(share, themes)
 
 
 if __name__ == "__main__":

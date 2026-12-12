@@ -514,7 +514,7 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
             ini(files[3], {'Window': {'ShowMenuBar':'false','AlwaysShowTabs':'false','ShowTabClose':'true','PathBarButtons':'true','LastWindowWidth':960,'LastWindowHeight':600,'SplitterPos':200,
                                       'SidePaneMode':'places'},
                            # Columns as designed: name, type, size, modified (hide created/deleted/owner/group).
-                           'FolderView': {'Mode':'detailed','BigIconSize':48,'SmallIconSize':20,'SidePaneIconSize':20,'HiddenColumns':'4, 5, 6, 7'},
+                           'FolderView': {'Mode':'detailed','BigIconSize':72,'SmallIconSize':24,'SidePaneIconSize':20,'HiddenColumns':'4, 5, 6, 7'},
                            'System': {'SuCommand':'', **({'Terminal': 'qterminal', 'Archiver': 'lxqt-archiver'} if defaults else {})},
                            'Behavior': {'UseTrash':'true','ConfirmDelete':'true','SingleClick':'false'},
                            'Volume': {'AutoRun':'false'},

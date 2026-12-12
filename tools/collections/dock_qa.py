@@ -119,6 +119,50 @@ try:
                 assert cfg['quicklaunch'][r'apps\1\desktop']==str(launch)
         finally:
             stop(proc)
+    # Keep the synthetic click proof separate from human-facing desktop captures.
+    # Start the real shell and file manager on a clean home, never the invoking user's.
+    import shutil
+    launch.unlink()
+    folder=home/'사진'
+    folder.mkdir()
+    for subdir in ('배경화면','스크린샷','카메라'):
+        (folder/subdir).mkdir()
+    for src,dest in [('lumen-light','실버'),('shizuku-light','펄'),('shizuku-dark','사파이어'),('lumen-dark','미드나이트')]:
+        shutil.copyfile('/usr/share/backgrounds/kokage/'+src+'.png',folder/(dest+'.png'))
+    desktop_cfg=home/'.config/pcmanfm-qt/lxqt/settings.conf'
+    family,mode=('shizuku','dark') if dpr==1 else ('lumen','light')
+    panel.unlink(missing_ok=True)
+    display=os.environ.pop('DISPLAY')
+    try:
+        azure.apply(mode,home,scale=dpr,backend='kwin',family=family,defaults=True)
+        azure.apply(mode,home,scale=dpr,backend='kwin',family=family,dock='on')
+    finally:
+        os.environ['DISPLAY']=display
+    azure.ini(desktop_cfg,{'FolderView':{'Mode':'detailed','SmallIconSize':24}})
+    env.update(LANG='ko_KR.UTF-8',LC_ALL='ko_KR.UTF-8',XDG_MENU_PREFIX='lxqt-')
+    def start(*args):
+        return sp.Popen(args,env=env,stdout=log,stderr=log)
+    def capture(tag):
+        time.sleep(1.3)
+        assert screen.grabWindow(0).save(str(out/(tag+'.png')))
+    pc=start('pcmanfm-qt','--profile=lxqt','--desktop')
+    time.sleep(1)
+    shell=start('lxqt-panel')
+    try:
+        time.sleep(1.5)
+        capture('desktop')
+        sp.run(['xdotool','mousemove',str(18*dpr),str(18*dpr),'click','1'],check=True,timeout=4)
+        capture('launcher')
+        sp.run(['xdotool','key','Escape'],check=True,timeout=4)
+        win=start('pcmanfm-qt','--profile=lxqt','--new-window',str(folder))
+        time.sleep(1.2)
+        capture('files')
+        sp.run(['xdotool','key','ctrl+1'],check=True,timeout=4)
+        capture('icons')
+        stop(win)
+    finally:
+        stop(shell)
+        stop(pc)
     report['status']='PASS'
 finally:
     stop(wm)

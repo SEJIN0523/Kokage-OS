@@ -18,7 +18,7 @@ install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-l
 for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
     install -m0644 "$scheme" "$work/includes/usr/share/qtermwidget6/color-schemes/$(basename "$scheme")"
 done
-version=1.0.12
+version=1.0.13
 install -m0644 config/includes.chroot/usr/share/kokage/{release,changelog}.json "$work/includes/usr/share/kokage/"
 install -D -m0644 config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf "$work/includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf"
 bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/package
@@ -46,7 +46,7 @@ allowed |= terminal_names | reviewed | {
     'usr/share/kokage/changelog.json','usr/lib/kokage-collections/files.py',
     'usr/lib/kokage-collections/preview.py','usr/bin/kokage-files-preview',
     'usr/share/applications/kokage-files-preview.desktop'}
-assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']=='1.0.12'
+assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']=='1.0.13'
 assert set(diff)<=allowed,diff
 import configparser
 for name in terminal_names:
@@ -90,6 +90,10 @@ PYPROFILE
 before=$(find /home/qa/.config -type f -exec sha256sum {} + | sort)
 real_profiles_before=$(profile_fingerprint)
 printf '%s\n' "$real_profiles_before" > artifacts/ui-polish/package/profiles-before.json
+previous=artifacts/stable-archive/apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.12_amd64.deb
+echo "fa158eb3331a69a3779b9985e3dacb87f6f710cfac2cd4b9df2d304343ddf94c  $previous" | sha256sum -c -
+apt-get install --yes --no-install-recommends "$(realpath "$previous")"
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.12 ]]
 apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = "$version" ]]
 [[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
@@ -120,6 +124,9 @@ if [[ ${KOKAGE_COLLECTIONS_QA:-0} = 1 ]]; then
         python3 tools/collections/check_gui.py / artifacts/ui-polish/package/installed
 fi
 # Explicit downgrade only in this disposable container; never on an owner device.
+apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$previous")"
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.12 ]]
+test -x /usr/bin/kokage-files-preview
 apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$base")"
 test ! -e /usr/bin/kokage-files-preview
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.11 ]]

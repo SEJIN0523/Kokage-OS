@@ -21,6 +21,10 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QToolBar>
+#include <QMainWindow>
+#include <QSplitter>
+#include <QHBoxLayout>
+#include <QResizeEvent>
 #include <QMenu>
 #include <QProcess>
 #include <QAction>
@@ -35,6 +39,7 @@
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QLineEdit>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QHeaderView>
@@ -59,6 +64,97 @@ static QStyle *kokageBaseStyle() {
     QStyle *style=QStyleFactory::create(legacyNative()?"Breeze":"Fusion");
     return style?style:QStyleFactory::create("Fusion");
 }
+// Native actions remain owned by the file manager. No selection, history,
+// clipboard, mounting or file operations are implemented by the style.
+class FolderHeading final : public QWidget {
+    QLabel *brand, *title;
+    QList<QToolButton *> tools;
+    void arrange() {
+        const int size=width();
+        brand->setVisible(size>=720);
+        for (auto *button:tools)
+            button->setToolButtonStyle(size>=820 ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+        const auto folder=window()->windowTitle();
+        title->setText(title->fontMetrics().elidedText(folder,Qt::ElideMiddle,qMax(30,title->width()-4)));
+        title->setAccessibleName(folder);
+    }
+    void ink() {
+        const auto &c=KokageUi::colorsFor(palette());
+        for (auto *button:tools)
+            button->setIcon(KokageUi::icon(button->property("glyph").toString(),KokageUi::rgb(c.iconBase)));
+        auto pal=brand->palette();
+        pal.setColor(QPalette::WindowText,KokageUi::rgb(c.accent));
+        brand->setPalette(pal);
+    }
+public:
+    explicit FolderHeading(QMainWindow *win,QWidget *parent):QWidget(parent) {
+        auto *line=new QHBoxLayout(this);
+        line->setContentsMargins(16,7,14,7);
+        line->setSpacing(9);
+        brand=new QLabel(QStringLiteral("파일"),this);
+        brand->setFont(KokageUi::roleFont(font(),KokageUi::Tokens::title));
+        brand->setMargin(0);
+        brand->setIndent(34);
+        auto alignPane=[this,win]{
+            auto *pane=win->findChild<QWidget *>("sidePane");
+            brand->setFixedWidth(pane && pane->isVisible() ? qBound(120,pane->width(),300) : 136);
+        };
+        alignPane();
+        if (auto *split=win->findChild<QSplitter *>("splitter"))
+            connect(split,&QSplitter::splitterMoved,this,alignPane);
+        line->addWidget(brand);
+        title=new QLabel(this);
+        title->setTextFormat(Qt::PlainText);
+        title->setFont(KokageUi::roleFont(font(),KokageUi::Tokens::title));
+        title->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        line->addWidget(title,1);
+        auto action=[this,line,win](const char *id,const char *glyph,const QString &label){
+            auto *original=win->findChild<QAction *>(QString::fromLatin1(id));
+            if (!original) return;
+            auto *b=new QToolButton(this);
+            b->setAutoRaise(true);
+            b->setProperty("glyph",QString::fromLatin1(glyph));
+            b->setText(label);
+            b->setIconSize(QSize(18,18));
+            b->setAccessibleName(label);
+            b->setMinimumHeight(34);
+            b->setFocusPolicy(Qt::StrongFocus);
+            auto sync=[original,b,label]{
+                b->setEnabled(original->isEnabled());
+                b->setVisible(original->isVisible());
+                b->setCheckable(original->isCheckable());
+                b->setChecked(original->isChecked());
+                b->setToolTip(label+"  "+original->shortcut().toString(QKeySequence::NativeText));
+            };
+            connect(original,&QAction::changed,b,sync);
+            connect(original,&QObject::destroyed,b,&QWidget::hide);
+            connect(b,&QToolButton::clicked,original,&QAction::trigger);
+            tools.append(b);
+            line->addWidget(b);
+            sync();
+        };
+        action("actionNewFolder","folder",QStringLiteral("새 폴더"));
+        action("actionNewTab","plus",QStringLiteral("새 탭"));
+        action("actionFindFiles","search",QStringLiteral("검색"));
+        action("actionSplitView","columns",QStringLiteral("분할"));
+        connect(win,&QWidget::windowTitleChanged,this,[this]{arrange();});
+        setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
+        ink();
+        QTimer::singleShot(0,this,[this,alignPane]{alignPane();arrange();});
+    }
+    void resizeEvent(QResizeEvent *) override {arrange();}
+    void changeEvent(QEvent *ev) override {
+        QWidget::changeEvent(ev);
+        if (ev->type()==QEvent::PaletteChange || ev->type()==QEvent::ApplicationPaletteChange) ink();
+    }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        const auto &c=KokageUi::colorsFor(palette());
+        if (brand->isVisible())
+            KokageUi::paintIcon(p,QStringLiteral("folder"),QRectF(18,height()/2.-11,22,22),KokageUi::rgb(c.accent));
+    }
+};
+
 class KokageStyle final : public QProxyStyle {
     bool nativeWidgets=legacyNative();
 public:
@@ -97,6 +193,16 @@ public:
         connect(computer,&QAction::triggered,bar,[]{QProcess::startDetached("kokage-control",{"--page","storage"});});
         bar->insertAction(go,computer);bar->setIconSize(QSize(20,20));
         bar->setContentsMargins(6,6,6,6);
+        if (auto *main=qobject_cast<QMainWindow *>(window); main && !nativeWidgets
+            && !main->findChild<QToolBar *>("kokageFolderTools")) {
+            auto *tools=new QToolBar(QStringLiteral("폴더 작업"),main);
+            tools->setObjectName(QStringLiteral("kokageFolderTools"));
+            tools->setMovable(false);
+            tools->setFloatable(false);
+            main->addToolBarBreak(Qt::TopToolBarArea);
+            main->addToolBar(Qt::TopToolBarArea,tools);
+            tools->addWidget(new FolderHeading(main,tools));
+        }
         for(auto *a:bar->actions()) {
             if(a->objectName()=="actionGo")bar->removeAction(a);
         }
@@ -172,6 +278,8 @@ public:
         for (auto *view : pane->findChildren<QAbstractItemView *>()) {
             if (!view->inherits("Fm::PlacesView") || !KokageUi::themeFor(view->palette())) continue;
             if (view->testAttribute(Qt::WA_SetPalette)) view->setPalette(QPalette());
+            view->viewport()->setBackgroundRole(QPalette::Window);
+            view->setIconSize(QSize(20,20));
             view->viewport()->update();
         }
     }
@@ -293,7 +401,27 @@ public:
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }
-        if (w->inherits("Fm::SidePane")) w->installEventFilter(this);
+        if (w->inherits("Fm::SidePane")) {
+            w->installEventFilter(this);
+            if (w->layout()) {
+                w->layout()->setContentsMargins(9,8,9,6);
+                w->layout()->setSpacing(8);
+            }
+        }
+        if (w->inherits("Fm::FolderViewTreeView")) {
+            auto *tree=qobject_cast<QTreeView *>(w);
+            if (tree) {
+                tree->setFrameShape(QFrame::NoFrame);
+                tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+                tree->setAlternatingRowColors(false);
+                if (tree->iconSize().width()<24) tree->setIconSize(QSize(24,24));
+            }
+        }
+        if (auto *dialog=qobject_cast<QDialog *>(w); dialog && dialog->layout() &&
+            (w->inherits("Fm::RenameDialog") || w->inherits("QMessageBox") || w->inherits("QFileDialog"))) {
+            dialog->layout()->setContentsMargins(22,20,22,18);
+            dialog->layout()->setSpacing(14);
+        }
         if (w->inherits("Fm::RenameDialog")) polishFileConflict(w);
         if (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
@@ -363,13 +491,13 @@ public:
         case PM_SliderLength: case PM_SliderControlThickness: return 18;
         case PM_IndicatorWidth: case PM_IndicatorHeight: case PM_ExclusiveIndicatorWidth: case PM_ExclusiveIndicatorHeight: return 18;
         case PM_CheckBoxLabelSpacing: case PM_RadioButtonLabelSpacing: return 8;
-        case PM_MenuHMargin: case PM_MenuVMargin: return 4;
+        case PM_MenuHMargin: case PM_MenuVMargin: return 7;
         case PM_MenuPanelWidth: return 1;
         case PM_SmallIconSize: case PM_ButtonIconSize: return KokageUi::Tokens::iconInline;
         case PM_ToolBarIconSize: return KokageUi::Tokens::iconToolbar;
         case PM_ToolBarItemSpacing: return widget && widget->property("kokageFilesReady").toBool() ? 6 : 4;
         case PM_ToolBarFrameWidth: return 0;
-        case PM_TabBarTabHSpace: return 24;
+        case PM_TabBarTabHSpace: return 32;
         case PM_TabBarTabVSpace: return 14;
         case PM_TabBarBaseOverlap: return 0;
         case PM_TabCloseIndicatorWidth: case PM_TabCloseIndicatorHeight: return 20;
@@ -399,10 +527,10 @@ public:
         case CT_MenuItem:
             if(const auto *item=qstyleoption_cast<const QStyleOptionMenuItem *>(opt)) {
                 if(item->menuItemType==QStyleOptionMenuItem::Separator)size.setHeight(item->text.isEmpty()?9:28);
-                else {size.setHeight(qMax(size.height(),34));size.setWidth(size.width()+16);}
+                else {size.setHeight(qMax(size.height(),38));size.setWidth(size.width()+22);}
             }
             break;
-        case CT_TabBarTab: size.setHeight(qMax(size.height(),40)); break;
+        case CT_TabBarTab: size.setHeight(qMax(size.height(),44)); break;
         case CT_ToolButton:
             if (const auto kind = panelKind(widget); kind != NotPanel) {
                 const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
@@ -431,9 +559,13 @@ public:
         case CT_ItemViewItem:
             // Give detailed file lists and navigation trees a slightly clearer
             // rhythm; large icons, custom delegates and other list sizes remain intact.
-            size.setHeight(qMax(size.height(), qobject_cast<const QTreeView *>(widget) ? 32 : 28));
+            if (widget && widget->inherits("Fm::PlacesView"))
+                size.setHeight(qMax(size.height(),40));
+            else if (widget && widget->inherits("Fm::FolderViewTreeView"))
+                size.setHeight(qMax(size.height(),44));
+            else size.setHeight(qMax(size.height(), qobject_cast<const QTreeView *>(widget) ? 34 : 30));
             break;
-        case CT_HeaderSection: size.setHeight(qMax(size.height(),36)); break;
+        case CT_HeaderSection: size.setHeight(qMax(size.height(),40)); break;
         default: break;
         }
         return size;
@@ -627,10 +759,10 @@ public:
         p->setFont(font);
         const QFontMetricsF fm(font);
         qreal x = cell.left() + 8;
-        const bool icon = tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull() && !task
-                          && !KokageTaskbar::isLauncher(widget);
+        const bool icon = !tb->icon.isNull() && ((!task && !launcher && tb->toolButtonStyle != Qt::ToolButtonTextOnly)
+                        || ((task || launcher) && cell.width()>=70 && fm.horizontalAdvance(panelLabel(tb,widget))<=cell.width()-37));
         if (icon) {
-            const int side = qMax(14, qRound(fm.height() * 1.05));
+            const int side = qBound(14, qRound(fm.height() * 1.05),18);
             const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
             const QPixmap pm = tb->icon.pixmap(QSize(side, side), ratio);
             p->drawPixmap(QRectF(x, cell.center().y() - side / 2.0, side, side), pm, QRectF(pm.rect()));
@@ -679,7 +811,7 @@ public:
         else if (state & KokageUi::Paint::Hover) p->setBrush(rgb(c.rowHover));
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
-        const int budget = qMax(16, qMin(tb->iconSize.height(), int(cell.height()) - 8));
+        const int budget = qMax(16, qMin(kind==PanelApp && cell.height()>=44 ? 32 : tb->iconSize.height(), int(cell.height()) - 8));
         // The start mark is drawn at the full app-icon size (24/28 looked undersized on the laptop).
         const bool start = widget->objectName() == QLatin1String("FancyMenu") || widget->objectName() == QLatin1String("MainMenu");
         const int side = kind == PanelApp ? budget : qMax(16, qRound(budget * 20.0 / 28.0));
@@ -689,7 +821,7 @@ public:
         const QPointF at(cell.center().x() - side / 2.0, cell.center().y() - side / 2.0 - (running ? 1 : 0));
         p->drawPixmap(QRectF(at, QSizeF(side, side)), pixmap, QRectF(pixmap.rect()));
         if (running) {
-            const qreal width = active ? 16 : 6;
+            const qreal width = active ? 20 : 5;
             p->setBrush(rgb(active ? c.accentDeco : c.textSub));
             p->drawRoundedRect(QRectF(cell.center().x() - width / 2, cell.bottom() - 3, width, 3), 1.5, 1.5);
         }
@@ -842,6 +974,8 @@ public:
                 }
                 if (selected) {
                     p->setPen(Qt::NoPen);
+                    p->setBrush(rgb(c.selection));
+                    p->drawRoundedRect(r.adjusted(3,5,-3,-5),9,9);
                     p->setBrush(rgb(c.accentDeco));
                     switch (tab->shape) {
                     case QTabBar::RoundedSouth: case QTabBar::TriangularSouth: p->drawRoundedRect(QRectF(r.left() + 8, r.top(), r.width() - 16, 2), 1, 1); break;
@@ -898,7 +1032,7 @@ public:
             p->fillRect(opt->rect, opt->palette.window());
             return;
         case CE_ToolBar:
-            p->fillRect(opt->rect, rgb(c.bar));
+            p->fillRect(opt->rect, rgb(widget && widget->objectName()=="kokageFolderTools" ? c.surface : c.bar));
             if (opt->state & State_Horizontal)
                 p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
             return;
@@ -917,13 +1051,21 @@ public:
         case CE_HeaderLabel:
             if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt)) {
                 QStyleOptionHeader copy = *header;
-                copy.palette.setColor(QPalette::ButtonText, rgb(c.text));
+                copy.palette.setColor(QPalette::ButtonText, rgb(c.textSub));
                 return QProxyStyle::drawControl(element, &copy, p, widget);
             }
             break;
         case CE_ItemViewItem:
             if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(opt)) {
                 QStyleOptionViewItem copy = *item;
+                if (widget && widget->inherits("Fm::FolderViewTreeView")) {
+                    copy.rect.adjust(7,0,-4,0);
+                    if (item->index.column()>0 && !(item->state & State_Selected))
+                        copy.palette.setColor(QPalette::Text,rgb(c.textSub));
+                } else if (widget && widget->inherits("Fm::PlacesView")) {
+                    copy.rect.adjust(6,0,-3,0);
+                    if (item->state & State_Selected) copy.font.setWeight(QFont::DemiBold);
+                }
                 readableSelection(copy);
                 return QProxyStyle::drawControl(element, &copy, p, widget);
             }
@@ -971,6 +1113,22 @@ public:
         case PE_FrameMenu:
             return;
         case PE_PanelButtonTool: {
+            if (widget && widget->inherits("Fm::PathButton") && !(state & KokageUi::Paint::Focus)) {
+                p->save();
+                p->setRenderHint(QPainter::Antialiasing);
+                p->setPen(Qt::NoPen);
+                if (opt->state & (State_On|State_MouseOver|State_Sunken)) {
+                    p->setBrush(rgb(opt->state & State_On ? c.selection : c.rowHover));
+                    p->drawRoundedRect(QRectF(opt->rect).adjusted(1,0,-1,0),8,8);
+                } else {
+                    const auto r=opt->rect;
+                    p->setPen(QPen(rgb(c.strokeStrong),1.25));
+                    const QPointF m(r.right()-3,r.center().y());
+                    p->drawLine(m-QPointF(2.5,3),m);p->drawLine(m,m+QPointF(-2.5,3));
+                }
+                p->restore();
+                return;
+            }
             if ((opt->state & State_AutoRaise) && !(state & (KokageUi::Paint::Hover | KokageUi::Paint::Pressed | KokageUi::Paint::Checked))) {
                 if (state & KokageUi::Paint::Focus) KokageUi::Paint::focusRing(*p, opt->rect, KokageUi::Tokens::radiusControl, c);
                 return;
@@ -1043,6 +1201,11 @@ public:
         case PE_PanelItemViewRow: {
             const bool selected = opt->state & State_Selected;
             const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
+            if (widget && widget->inherits("Fm::PlacesView")) {
+                if (pe==PE_PanelItemViewRow && (selected || hover))
+                    KokageUi::Paint::row(*p,QRectF(opt->rect).adjusted(1,2,-1,-2),selected,hover,true,c);
+                return;
+            }
             if (pe == PE_PanelItemViewRow) {
                 if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(opt); item && (item->features & QStyleOptionViewItem::Alternate) && !selected)
                     p->fillRect(opt->rect, rgb(c.surfaceSunken));

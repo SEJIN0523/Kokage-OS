@@ -121,6 +121,7 @@ try:
         assert window['available'][2:]==[1440,900],window
         assert window['dpr']==SCALE,window
         assert window['geometry'][2:]==[960,640],window
+        assert any(w.get('name')=='kokageFolderTools' or w.get('object_name')=='kokageFolderTools' for w in data['widgets']), 'Folder actions not visible'
         # Check actual painted labels. The sidebar is outside the file ROI.
         places=next(w for w in data['widgets'] if w['class']=='Fm::PlacesView')
         assert places['palette']['0']['6']==data['app_palette']['0']['6'],places['palette']

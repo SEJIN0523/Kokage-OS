@@ -5,6 +5,21 @@ import shutil
 import sys
 
 def assets(share):
+    # The shell and file manager are shared by all 9 families. Limit changes
+    # to these exact products of the design staging script.
+    for title in ('Azure','Sakura','Forest','Mist','Sunset','Mono','Heritage','Lumen','Shizuku'):
+        for mode in ('Light','Dark'):
+            name=f'Kokage-{title}-{mode}'
+            for qss in ('lxqt-panel.qss','lxqt-notificationd.qss'):
+                yield share/'lxqt/themes'/name.lower()/qss
+            yield share/'themes'/name/'gtk-3.0/gtk.css'
+            for size,kind in [('24x24','apps'),('scalable','apps'),('16x16','places'),('scalable','places')]:
+                for asset in (share/'icons'/name/size/kind).glob('*.svg'):
+                    if asset.stem in ('system-file-manager','pcmanfm-qt','utilities-terminal','qterminal','preferences-system',
+                       'preferences-desktop','image-viewer','lximage-qt','accessories-text-editor','featherpad','kokage-notes',
+                       'utilities-system-monitor','qps','system-software-update','folder','folder-blue','inode-directory',
+                       'folder-open','folder-desktop','folder-download','folder-documents','folder-pictures','folder-music','folder-videos'):
+                        yield asset
     for title in ('Lumen','Shizuku'):
         for mode in ('Light','Dark'):
             name=f'Kokage-{title}-{mode}'
@@ -25,7 +40,8 @@ if __name__=='__main__':
     stage,includes,manifest=map(Path,sys.argv[1:])
     share=stage/'usr/share'
     files={Path('usr/share')/p.relative_to(share):p for p in assets(share)}
-    files[Path('usr/lib/kokage/azure.py')]=Path('config/includes.chroot/usr/lib/kokage/azure.py')
+    for module in ('azure.py','azure_kwin.py','lock-screen.py'):
+        files[Path('usr/lib/kokage')/module]=Path('config/includes.chroot/usr/lib/kokage')/module
     files[Path('usr/share/kokage/design/kokage-themes.json')]=Path('design/tokens/kokage-themes.json')
     for rel,src in files.items():
         dst=includes/rel

@@ -312,13 +312,14 @@ void control(QPainter &p, const QRectF &r, Fill fill, unsigned state, const Colo
     case Fill::Danger: bg = rgb(disabled ? c.border : (down || hover) ? c.dangerHover : c.dangerFill); break;
     case Fill::Secondary:
         bg = rgb(down ? c.controlPressed : hover ? c.controlHover : c.controlBg);
-        border = rgb(disabled ? c.line : c.border);
+        border = rgb(disabled ? c.line : hover ? c.strokeStrong : c.border);
         break;
     case Fill::Subtle:
         if (down) bg = rgb(c.controlPressed);
         else if (hover) bg = rgb(c.controlHover);
         break;
     }
+    radius=qMin(r.height()/2.,radius+2.);
     fillRounded(p, r, radius, bg, border);
     if (state & Focus) paintFocusRing(p, r, radius, rgb(c.focus));
 }
@@ -326,7 +327,8 @@ void control(QPainter &p, const QRectF &r, Fill fill, unsigned state, const Colo
 void field(QPainter &p, const QRectF &r, unsigned state, const Colors &c, double radius) {
     const bool flat = state & (Disabled | ReadOnly);
     QColor border = rgb(flat ? c.line : (state & Error) ? c.danger : (state & Focus) ? c.focus : (state & Hover) ? c.textSub : c.strokeStrong);
-    fillRounded(p, r, radius, rgb(flat ? c.surfaceSunken : c.surface), border);
+    radius=qMin(r.height()/2.,radius+2.);
+    fillRounded(p,r,radius,rgb((state & Focus) && !flat ? c.surface : c.surfaceSunken),border);
     if ((state & Focus) && !flat) paintFocusRing(p, r, radius, rgb((state & Error) ? c.danger : c.focus));
 }
 
@@ -656,12 +658,12 @@ protected:
         QPainter painter(this);
         const auto &c = colors(this);
         const bool selected = isChecked();
-        if (selected) fillRounded(painter, rect(), Tokens::radiusMenuItem, rgb(c.surface), rgb(c.strokeStrong));
+        if (selected) fillRounded(painter, rect(), Tokens::radiusControl, rgb(c.accent));
         else if (hovered(this)) fillRounded(painter, rect(), Tokens::radiusMenuItem, rgb(c.rowHover));
         QFont labelFont = font();
         labelFont.setWeight(selected ? QFont::DemiBold : QFont::Medium);
         painter.setFont(labelFont);
-        painter.setPen(rgb(!isEnabled() ? c.disabled : selected ? c.text : c.textSub));
+        painter.setPen(rgb(!isEnabled() ? c.disabled : selected ? c.onAccent : c.textSub));
         painter.drawText(rect(), Qt::AlignCenter, text());
         if (keyboardFocus(this)) paintFocusRing(painter, rect(), Tokens::radiusMenuItem, rgb(c.focus));
     }
@@ -874,7 +876,9 @@ void Tabs::setCurrentIndex(int index) {
 
 void Tabs::paintEvent(QPaintEvent *) {
     QPainter painter(this);
-    painter.fillRect(QRectF(0, height() - 1, width(), 1), rgb(colors(this).line));
+    const auto &c=colors(this);
+    painter.fillRect(QRectF(0,height()-1,width(),1),rgb(c.line));
+    fillRounded(painter,QRectF(0,height()-3,32,3),1.5,rgb(c.accentDeco));
 }
 
 // ---------------------------------------------------------------- progress
@@ -1020,7 +1024,7 @@ void InfoBar::paintEvent(QPaintEvent *) {
 // ---------------------------------------------------------------- card
 Card::Card(const QString &title, const QString &subtitle, QWidget *parent) : QFrame(parent) {
     outer_ = new QVBoxLayout(this);
-    outer_->setContentsMargins(Tokens::cardPadding, Tokens::cardPadding, Tokens::cardPadding, Tokens::cardPadding);
+    outer_->setContentsMargins(20,18,20,18);
     outer_->setSpacing(14);
     if (!title.isEmpty()) {
         header_ = new QHBoxLayout;
@@ -1065,7 +1069,7 @@ void Card::paintEvent(QPaintEvent *) {
         fillRounded(painter, rect(), Tokens::radiusControl, rgb(c.surfaceSunken));
         return;
     }
-    fillRounded(painter, rect(), Tokens::radiusCard, rgb(c.surface), rgb(selected_ ? c.accent : c.border), selected_ ? 1.5 : 1);
+    fillRounded(painter, rect(), Tokens::radiusCard+3, rgb(c.surface), rgb(selected_ ? c.accent : c.line), selected_ ? 1.5 : 1);
 }
 
 SettingRow::SettingRow(const QString &title, const QString &description, QWidget *control, QWidget *parent) : QWidget(parent) {
@@ -1420,13 +1424,11 @@ protected:
         const bool selected = isChecked();
         const bool hover = hovered(this);
         if (selected) {
-            fillRounded(painter, rect(), Tokens::radiusControl, rgb(c.selection));
-            fillRounded(painter, QRectF(0, 8, Tokens::lineAccentBar, height() - 16), 1.5, rgb(c.accentDeco));
+            fillRounded(painter, rect(), 10, rgb(c.selection));
         } else if (hover) fillRounded(painter, rect(), Tokens::radiusControl, rgb(c.rowHover));
         const bool compact = owner_->compact();
-        // Kokage 1.0.4 layout: the sidebar is words only (icons only in compact mode).
-        if (compact) {
-            const double iconX = (width() - Tokens::sidebarIcon) / 2.0;
+        {
+            const double iconX = compact ? (width() - Tokens::sidebarIcon) / 2.0 : 12.;
             paintIcon(painter, icon_, QRectF(iconX, (height() - Tokens::sidebarIcon) / 2.0, Tokens::sidebarIcon, Tokens::sidebarIcon),
                       rgb(selected ? c.iconAccent : c.iconBase));
         }
@@ -1450,7 +1452,7 @@ protected:
                 painter.restore();
                 right -= tagWidth + 8;
             }
-            const QRectF box(16, 0, qMax(0, right - 16), height());
+            const QRectF box(44, 0, qMax(0, right - 44), height());
             painter.drawText(box, Qt::AlignVCenter | Qt::AlignLeft,
                              QFontMetrics(labelFont).elidedText(text(), Qt::ElideRight, int(box.width())));
         } else if (!badge.isEmpty()) {
@@ -1482,8 +1484,18 @@ void NavSidebar::setHeading(const QString &title, const QString &subtitle) {
         delete heading_;
     }
     heading_ = new QWidget(this);
-    auto *column = new QVBoxLayout(heading_);
-    column->setContentsMargins(12, 6, 8, 16);
+    auto *top = new QHBoxLayout(heading_);
+    top->setContentsMargins(10,6,6,12);
+    top->setSpacing(11);
+    auto *logo=new QLabel(heading_);
+    const QIcon mark(QStringLiteral("/usr/share/kokage/azure/app-tile.svg"));
+    if (!mark.isNull()) {
+        logo->setPixmap(mark.pixmap(QSize(34,34),devicePixelRatioF()));
+        top->addWidget(logo);
+    }
+    auto *column = new QVBoxLayout;
+    top->addLayout(column,1);
+    column->setContentsMargins(0,0,0,0);
     column->setSpacing(3);
     column->addWidget(inkLabel(title, Tokens::title, ToneLabel::Ink::Text));
     if (!subtitle.isEmpty()) column->addWidget(inkLabel(subtitle, Tokens::small, ToneLabel::Ink::Sub));
@@ -1561,8 +1573,10 @@ QSize NavSidebar::sizeHint() const { return {compact_ ? Tokens::sidebarCollapsed
 void NavSidebar::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     const auto &c = colors(this);
-    painter.fillRect(rect(), rgb(c.bar));
-    painter.fillRect(QRectF(width() - 1, 0, 1, height()), rgb(c.border));
+    QLinearGradient wash(0,0,0,qMax(160,height()));
+    wash.setColorAt(0,rgb(c.bar));wash.setColorAt(1,rgb(c.surface));
+    painter.fillRect(rect(),wash);
+    painter.fillRect(QRectF(width()-1,0,1,height()),rgb(c.line));
 }
 
 Page::Page(QWidget *parent) : QScrollArea(parent) {

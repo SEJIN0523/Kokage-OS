@@ -6,7 +6,10 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev qt6-svg-plugins libxcb1-dev \
     xvfb xauth openbox xdotool x11-utils dbus-x11 lxqt-panel lxqt-qtplugin \
-    breeze-icon-theme python3-pil python3-pyqt6 fonts-noto-cjk
+    breeze-icon-theme python3-pil python3-pyqt6 fonts-noto-cjk locales \
+    pcmanfm-qt pcmanfm-qt-l10n libfm-qt-l10n lxqt-panel-l10n qterminal qt6-translations-l10n
+sed -i 's/^# ko_KR.UTF-8/ko_KR.UTF-8/' /etc/locale.gen
+locale-gen
 bash scripts/build-native-style.sh native/kokage-style
 install -D native/kokage-style/libkokage.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so
 mkdir -p /tmp/dock-stage
