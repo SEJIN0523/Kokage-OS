@@ -2,6 +2,9 @@
 // Never installed in a product package. Reads requests only under a test HOME.
 #include <QApplication>
 #include <QMainWindow>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QCursor>
 #include <QTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -32,6 +35,13 @@ void startObserver() {
             if(!request.open(QIODevice::ReadOnly))return;
             const auto input=QJsonDocument::fromJson(request.readAll()).object();request.close();request.remove();
             const auto id=input["id"].toInt();
+            if(input["command"]=="focus-scroll") {
+                for(auto *w:QApplication::allWidgets())if(auto *area=qobject_cast<QScrollArea *>(w)) {
+                    if(area->isVisible() && area->objectName()!="kokageNavigationScroll" && area->viewport()->width()>300) {
+                        area->setFocus();QCursor::setPos(area->viewport()->mapToGlobal(QPoint(3,area->viewport()->height()/2)));break;
+                    }
+                }
+            }
             if(input["command"]=="resize") {
                 for(auto *w:QApplication::topLevelWidgets()) if(w->isVisible() && qobject_cast<QMainWindow *>(w)) {
                     w->showNormal();w->resize(input["width"].toInt(),input["height"].toInt());break;
@@ -75,6 +85,11 @@ void startObserver() {
                     QJsonArray names;for(int i=0;i<tabs->count();++i)names.append(tabs->tabText(i));
                     row["tabs"]=names;row["current_tab"]=tabs->currentIndex();
                 }
+                if(auto *bar=qobject_cast<QScrollBar *>(w)) {
+                    row["minimum"]=bar->minimum();row["maximum"]=bar->maximum();row["value"]=bar->value();row["orientation"]=int(bar->orientation());
+                    for(auto *parent=bar->parentWidget();parent;parent=parent->parentWidget())if(qobject_cast<QAbstractScrollArea *>(parent)){row["owner_scroll"]=parent->objectName();break;}
+                }
+                row["has_focus"]=w->hasFocus();row["visible_region_empty"]=w->visibleRegion().isEmpty();
                 widgets.append(row);
                 if(!w->isWindow())continue;
                 auto *screen=w->screen();

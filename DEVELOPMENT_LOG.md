@@ -353,3 +353,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 같은 Debian SDK의 이전 패키지/후보 native를5회 교차 실행해 창 표시/PSS 표본을 보존하는 측정을 추가했다. 전체세션/에너지와 구분한다.
 - 48958195775 실제 테마 검사 PASS 후 복사 결과 대기 FAIL: 테스트 navigate()가 경로를 CLIPBOARD에 넣어 파일 URI clipboard를 덮어쓴 것이 원인이다. 파일 엔진을 바꾸지 않고 주소 입력을 Qt IME commit event로 전달해 native 경로편집/Enter는 유지하며 clipboard를 보존한다. 한글 입력 이벤트와 실제 Fcitx 세션 검증은 구분한다.
 - 실제 앱의1x/2x 시험에도 동일1440×900 논리 작업영역 및960×640 client area 단언을 추가했다. 각 PNG/상태JSON을 찾는 인덱스를 생성하며 Control Center의 sample-data 범위를 명시한다. 원본 이미지를 보정하지 않는다.
+- 48958455072/4eaabdc: Debian13実앱1x/2x 테마/파일바이트/충돌취소 및 두 Qt앱 실행·캡처 PASS. 로컬후보1.0.11+pr23.4eaabdc4bd4d 빌드/설치/복구/프로필바이트·표준설치플러그인ROI PASS. 5회교차측정에서 Control85.09→85.74ms/PSS40585→40879KiB, PCManFM215.08→217.92ms/PSS41210→39836KiB. 전체세션/전력 추론 없음.
+- 실제클라이언트960×640 단언/캡처 인덱스와 설정700×520 시스템페이지의 Ctrl+End/마우스휠 접근검사를 후속후보에 추가했다. 기존토큰/버전/맥북정책은 그대로다. 새 캡처 다운로드는 productionresultssa10.blob.core.windows.net 정책으로 차단되어 직접 시각검토는 아직 BLOCKED.

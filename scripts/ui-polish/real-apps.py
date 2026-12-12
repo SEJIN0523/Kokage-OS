@@ -83,6 +83,10 @@ class App:
         self.serial+=1
         (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'input','value':value}))
         wait(lambda:(self.folder/f'response-{self.serial}.json').exists())
+    def focus_scroll(self):
+        self.serial+=1
+        request=self.folder/'request.tmp';request.write_text(json.dumps({'id':self.serial,'command':'focus-scroll'}));request.replace(self.folder/'request.json')
+        wait(lambda:(self.folder/f'response-{self.serial}.json').exists())
     def action(self,name):
         self.serial+=1
         (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'action','name':name}))
@@ -157,7 +161,15 @@ try:
     for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
         app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
     control=App('control',['kokage-control','--sample-data',str(ROOT/'design/screens/control-center/sample-data'),'--size','700x520'])
-    control.snapshot('T09-small');key('Tab');key('End');control.snapshot('T09-keyboard-end')
+    control.snapshot('T09-small');control.focus_scroll();key('ctrl+End')
+    bottom=control.snapshot('T09-keyboard-end')
+    def body_bars(data):
+        return [w for w in data['widgets'] if w['class']=='QScrollBar' and w.get('orientation')==2 and w.get('maximum',0)>0 and w.get('owner_scroll')!='kokageNavigationScroll']
+    bars=body_bars(bottom);assert bars and all(b['value']==b['maximum'] for b in bars),bars
+    run(['xdotool','click','4']);time.sleep(.2)
+    up=body_bars(control.snapshot('T09-mouse-wheel-up'))
+    assert up and any(b['value']<b['maximum'] for b in up),up
+    RESULT['checks']['T09-system-page-scroll']={'status':'PASS','scope':'actual Control Center sample-data system page at700x520; keyboard bottom and real mouse wheel'}
     RESULT['checks']['basic-qt-app-launch']={'status':'PASS','apps':['qterminal','lximage-qt'],'limit':'launch and snapshots, not full functional verification'}
     RESULT['status']='PASS'
 except Exception as error:
