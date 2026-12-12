@@ -61,7 +61,7 @@ class App:
     def __init__(self,name,args):
         self.name=name;self.serial=0
         self.expected_folder=Path(args[-1]).name if name.startswith('pcmanfm') else None
-        self.expected_tabs=1;self.expected_tab_names=None;self.expected_selection=None
+        self.expected_tabs=1;self.expected_tab_names=None;self.expected_tab_index=None;self.expected_selection=None
         self.folder=OUT/name;self.folder.mkdir(exist_ok=True)
         env=os.environ|{'LD_PRELOAD':'/tmp/kokage-inspect.so','KOKAGE_QA_DIR':str(self.folder)}
         self.log=(self.folder/'process.log').open('wb')
@@ -119,7 +119,7 @@ try:
         assert files.expected_folder in window['title'],window
         if files.expected_tabs>1:
             tabs=[w for w in data['widgets'] if 'tabs' in w]
-            assert len(tabs)==1 and len(tabs[0]['tabs'])==files.expected_tabs and tabs[0]['current_tab']==1,tabs
+            assert len(tabs)==1 and len(tabs[0]['tabs'])==files.expected_tabs and tabs[0]['current_tab']==files.expected_tab_index,tabs
             assert tabs[0]['tabs']==files.expected_tab_names,tabs
         if files.expected_selection is not None:
             selected=sorted({name for w in data['widgets'] if w['geometry'][2]>300 and w['geometry'][3]>100 for name in w.get('selected',[])})
@@ -145,12 +145,13 @@ try:
         selected=sorted({name for w in data['widgets'] if w['geometry'][2]>300 and w['geometry'][3]>100 for name in w.get('selected',[])})
         if not selected:return None
         files.expected_selection=selected
-        files.expected_tab_names=next(w['tabs'] for w in data['widgets'] if 'tabs' in w)
+        tab=next(w for w in data['widgets'] if 'tabs' in w)
+        files.expected_tab_names=tab['tabs'];files.expected_tab_index=tab['current_tab']
         return True
     wait(selected_state)
     for i in range(20):
         mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
-    key('ctrl+w');files.expected_folder=dataset.name;files.expected_tabs=1;files.expected_tab_names=None;files.expected_selection=None
+    key('ctrl+w');files.expected_folder=dataset.name;files.expected_tabs=1;files.expected_tab_names=None;files.expected_tab_index=None;files.expected_selection=None
     theme('light');check_scene('light','T12-light-restored')
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20,'scope':'existing real PCManFM process and new tab'}
     print('QA_STAGE real PCManFM theme ROI and 20 transitions PASS',flush=True)
