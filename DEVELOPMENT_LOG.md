@@ -347,3 +347,4 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - Debian 검사48957163759는 제품 컴파일/Qt6.8.2 kit PASS 후 QA staging 디렉터리에 kwin-session marker가 없어 준비 단계에서 종료됐다. 실제 앱 검사는 미실행. 기존 builder처럼 includes를 먼저 stage에 복사하도록 수정했다.
 - QA staging 해소 후48957342375: 실제 앱 시작 전 SHA 기록에 필요한 git 패키지 누락으로 종료. 빌더 의존성에 추가하고 실패 시 manifest/프로세스 진단을 job log에도 남기도록 수정했다. 아직 실제 앱 PASS를 주장하지 않는다.
 - 48957538927는 QA 사용자와 checkout 소유권 차이로 Git이 provenance 읽기를 거부했다. 전역 safe.directory를 바꾸지 않고 Actions의 검증된 GITHUB_SHA를 QA에 전달하여 해결했다. 테스트 프로필의 SHA 기록은 이 입력을 사용한다.
+- 실제 PCManFM 실행48957754873: Light 목록 ROI는25/25일치. QHeaderView도 QAbstractItemView이므로 헤더를 목록 Base로 검사해 오탐했다. 헤더는 기존 painter의 surfaceSunken, 목록은 surface로 분류하고 둘 다 계속 검사한다(허용 오차/표본 수 변경 없음). 실제 Dark/파일 동작은 이 실행에서 미실행이다.

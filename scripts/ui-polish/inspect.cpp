@@ -10,6 +10,7 @@
 #include <QScreen>
 #include <QAbstractItemView>
 #include <QTreeView>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QTabBar>
 #include <QAction>
@@ -51,8 +52,12 @@ void startObserver() {
                     QJsonArray selected;
                     if(view->selectionModel())for(const auto &index:view->selectionModel()->selectedRows())selected.append(index.data().toString());
                     row["selected"]=selected;
-                    if(colors && view->viewport()->width()>300 && view->model() && view->model()->rowCount(view->rootIndex())<6)
-                        row["surface"]=SurfaceCheck::sample(view->viewport(),{view->viewport()->width()-30,view->viewport()->height()-30},QColor::fromRgba(colors->surface));
+                    if(colors && view->viewport()->width()>300 && view->model() && view->model()->rowCount(view->rootIndex())<6) {
+                        const bool header=qobject_cast<QHeaderView *>(view);
+                        row["surface_kind"]=header?"header-sunken":"file-base";
+                        const QPoint point(view->viewport()->width()-30,header?view->viewport()->height()/2:view->viewport()->height()-30);
+                        row["surface"]=SurfaceCheck::sample(view->viewport(),point,QColor::fromRgba(header?colors->surfaceSunken:colors->surface));
+                    }
                 }
                 if(auto *edit=qobject_cast<QLineEdit *>(w))row["text"]=edit->text();
                 if(auto *tabs=qobject_cast<QTabBar *>(w)) {
