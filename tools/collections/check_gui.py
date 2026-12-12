@@ -67,6 +67,13 @@ for family in ['lumen','shizuku']:
   assert len(positions)==3 and min(positions)>0
   print('PASS 3 visible folder icons',flush=True)
   assert browser.grab().save(f'{family}-{mode}-files.png')
+  assert browser.count.text()=='7개 항목'
+  assert all(browser.model.isDir(t.proxy.mapToSource(t.proxy.index(i,0,t.grid.rootIndex()))) for i in range(3))
+  assert all(not b.icon().isNull() for b in browser.buttons.values())
+  browser.edit_path()
+  assert browser.location.selectedText()==str(store)
+  browser.location.returnPressed.emit()
+  assert browser.address.currentIndex()==0 and browser.tab().path==store
   browser.search.setText('사파이어')
   wait(150)
   print('filtered',t.proxy.rowCount(t.grid.rootIndex()), t.grid.rootIndex().isValid(),flush=True)
@@ -84,6 +91,7 @@ for family in ['lumen','shizuku']:
   assert browser.tab().path==store
   browser.close_tab(1)
   assert browser.tab()==t and browser.listed.isChecked()
+  wait(70)
   assert browser.grab().save(f'{family}-{mode}-detail.png')
   browser.add()
   browser.tab().visit(store/'카메라')

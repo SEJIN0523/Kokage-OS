@@ -7,12 +7,14 @@ try:
     from PyQt6 import QtCore as Q, QtGui as G, QtWidgets as W
 except ImportError:
     from PyQt5 import QtCore as Q, QtGui as G, QtWidgets as W
-import azure
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = ROOT / 'share'
-azure.SHARE = SHARE / 'kokage-collections/azure'
-THEMES = json.loads((SHARE/'kokage-collections/design/kokage-themes.json').read_bytes())
+namespace='kokage-collections' if Path(__file__).with_name('azure.py').is_file() else 'kokage'
+sys.path.insert(0,str(ROOT/'lib'/namespace))
+import azure
+azure.SHARE = SHARE / namespace / 'azure'
+THEMES = json.loads((SHARE/namespace/'design/kokage-themes.json').read_bytes())
 HOME = Path.home()
 
 
@@ -25,7 +27,7 @@ def color_set(family, mode):
     return next(e for e in THEMES['families'] if e['id']==family)['variants'][mode]['colors']
 
 
-def style(widget, family, mode):
+def style(widget, family, mode, extra=''):
     c=color_set(family, mode)
     widget.setStyleSheet("""
     QWidget {background:%(surface)s;color:%(text)s;font-family:'Pretendard Variable','Noto Sans CJK KR';font-size:15px}
@@ -47,7 +49,7 @@ def style(widget, family, mode):
     QTabBar::tab {padding:8px 14px;color:%(textSub)s}
     QTabBar::tab:selected {color:%(text)s;border-bottom:2px solid %(focus)s}
     QSplitter::handle {background:%(line)s}
-    """ % c)
+    """ % c + extra)
 
 
 def label(text, name=''):

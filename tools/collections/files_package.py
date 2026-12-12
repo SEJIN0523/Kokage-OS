@@ -1,34 +1,30 @@
-"""Build a Files-only companion for the exact integrated test candidate."""
+"""Stage the Files viewer inside kokage-desktop, without a second theme engine."""
 from pathlib import Path
 import shutil
-import subprocess
 import sys
-import tempfile
 
-desktop=Path(sys.argv[1]).resolve()
-out=desktop.parent
-version=subprocess.check_output(['dpkg-deb','-f',str(desktop),'Version'],text=True).strip()
-assert version.startswith('1.0.11+studio.')
-preview=next((out.parent/'collections').glob('kokage-collections-preview_*.deb'))
-with tempfile.TemporaryDirectory() as td:
-    trial=Path(td)/'trial'
-    pkg=Path(td)/'files'
-    subprocess.run(['dpkg-deb','-x',str(preview),str(trial)],check=True)
-    for rel in ('usr/lib/kokage-collections','usr/share/kokage-collections',
-                'usr/bin/kokage-files-preview','usr/share/applications/kokage-files-preview.desktop'):
-        src=trial/rel
-        dst=pkg/rel
-        dst.parent.mkdir(parents=True,exist_ok=True)
-        (shutil.copytree if src.is_dir() else shutil.copy2)(src,dst)
-    (pkg/'DEBIAN').mkdir()
-    (pkg/'DEBIAN/control').write_text(f"""Package: kokage-files-preview
-Version: {version}
-Architecture: all
-Maintainer: Kokage local preview <noreply@localhost>
-Depends: kokage-desktop (= {version}), python3-pyqt6, libqt6svg6, qt6-svg-plugins, pcmanfm-qt
-Conflicts: kokage-collections-preview
-Section: x11
-Priority: optional
-Description: Optional read-only Kokage Files for the matching Studio candidate
+def install(root):
+    here = Path(__file__).resolve().parent
+    dest = root / 'usr/lib/kokage-collections'
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ('files.py', 'preview.py'):
+        shutil.copyfile(here / name, dest / name)
+    launcher = root / 'usr/bin/kokage-files-preview'
+    launcher.parent.mkdir(parents=True, exist_ok=True)
+    launcher.write_text('#!/bin/sh\nexec /usr/bin/python3 -E -s /usr/lib/kokage-collections/files.py "$@"\n')
+    launcher.chmod(0o755)
+    desktop = root / 'usr/share/applications/kokage-files-preview.desktop'
+    desktop.parent.mkdir(parents=True, exist_ok=True)
+    desktop.write_text("""[Desktop Entry]
+Type=Application
+Name=Kokage Files
+Name[ko]=Kokage 파일 미리보기
+Comment[ko]=폴더와 사진을 살펴보고 파일 관리자에서 작업합니다
+Exec=kokage-files-preview
+Icon=system-file-manager
+Categories=Utility;Viewer;
+Terminal=false
 """)
-    subprocess.run(['dpkg-deb','--root-owner-group','--build',str(pkg),str(out)],check=True)
+
+if __name__ == '__main__':
+    install(Path(sys.argv[1]))

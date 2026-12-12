@@ -19,6 +19,7 @@ stage=$(mktemp -d /tmp/kokage-package.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/DEBIAN" "$out"
 
+python3 "$(dirname "$0")/../tools/collections/files_package.py" "$includes"
 count=0
 while IFS= read -r -d '' file; do
     rel=${file#"$includes"/}
@@ -74,7 +75,9 @@ Version: $version
 Architecture: amd64
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
 Installed-Size: $size
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
 Section: x11
 Priority: optional
 Homepage: https://github.com/SEJIN0523/Kokage-OS
