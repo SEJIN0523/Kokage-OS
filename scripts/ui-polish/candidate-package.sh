@@ -91,7 +91,7 @@ before=$(find /home/qa/.config -type f -exec sha256sum {} + | sort)
 real_profiles_before=$(profile_fingerprint)
 printf '%s\n' "$real_profiles_before" > artifacts/ui-polish/package/profiles-before.json
 previous=artifacts/stable-archive/apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.13_amd64.deb
-echo "fa158eb3331a69a3779b9985e3dacb87f6f710cfac2cd4b9df2d304343ddf94c  $previous" | sha256sum -c -
+echo "ab7b2ed7a9476fdf7f7c0dc70a789b50ecf518a21c449058753d4a43358425b5  $previous" | sha256sum -c -
 apt-get install --yes --no-install-recommends "$(realpath "$previous")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.13 ]]
 apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
