@@ -2,6 +2,8 @@
 # Native KDE editor; handles BOM encodings without a privately maintained fork.
 # Debian kwrite depends on kate's common components; expose one editor launcher.
 kwrite
+# KWrite loads this Qt 6 icon engine to use the desktop icon theme.
+libkf6iconthemes-bin
 lximage-qt
 qpdfview
 lxqt-archiver

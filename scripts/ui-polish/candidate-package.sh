@@ -56,7 +56,7 @@ for name in terminal_names:
 Path('artifacts/ui-polish/package/content-diff.json').write_text(json.dumps({'changed':diff,'allowed':sorted(allowed)},indent=2))
 PY
 # A local candidate install/rollback test, NOT a signed public APT publication.
-apt-get install --yes --no-install-recommends pkexec lxqt-policykit breeze-cursor-theme
+apt-get install --yes --no-install-recommends pkexec lxqt-policykit breeze-cursor-theme libkf6iconthemes-bin
 apt-get install --yes --no-install-recommends "$(realpath "$base")"
 mkdir -p artifacts/ui-polish/before
 chown qa:qa artifacts/ui-polish/before

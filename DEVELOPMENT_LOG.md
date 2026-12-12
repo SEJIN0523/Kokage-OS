@@ -4,9 +4,9 @@
 
 Ink를 선택 기록이 없는 프로필에 추천한다. 아이콘만 적용할 때 배경과 패널 파일을 건드리지 않으며, 보존 적용은 배경 연동 상태도 유지한다. 후속 변경 충돌이나 누락된 자산을 감지하면 기존 설정을 보존한다. 승인된 SVG 도형으로 Qt 크기·배율 조합 1,296개를 대조했다. 설치 VM에서 GUI 적용과 취소, Shizuku·Lumen 라이트와 다크 전환, 기존 패널 복원을 확인했다.
 
-Debian 13 빌더에서 Studio 기반 아티팩트의 패키지 페이로드에 새 네이티브 바이너리와 수정된 설정 파일을 반영했다. [기반 Studio CI](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
+Debian 13 빌더에서 Studio 기반 아티팩트의 패키지 페이로드에 새 네이티브 바이너리와 수정된 설정 파일을 반영했다. Debian의 `libkf6iconthemes-bin`도 의존성에 지정해 KWrite가 다크에서 기존 Breeze 대체 아이콘 대신 선택한 Ink를 표시한다. [기반 Studio CI](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
 
-`kokage-desktop_1.0.15_amd64.deb` · SHA-256 `6dfb262310a971908a0ab0c419dbe61ac4c4bd84ea1faa6df6a931a6cf3f6f1e`
+`kokage-desktop_1.0.15_amd64.deb` · SHA-256 `eadd9f6a0e8aa6f9cba35a00c12186a1d0aeb5480d7f26479135969d80f40725`
 
 ## 2026-12-13 · Studio 단색 아이콘 시험판
 
