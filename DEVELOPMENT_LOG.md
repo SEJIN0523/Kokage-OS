@@ -352,3 +352,4 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - PhaseE 독립 준비: 기존1.0.11 아티팩트48899493535를 다운로드하고 원본패키지에 두 native ELF와 후보메타데이터만 overlay하는 후보 빌드/내용diff/격리 local설치·복구 검사를 추가했다. 공식 버전/서명APT/실기기는 변경하지 않는다. 실제앱 두 DPR 검사를 통과한 경우에만 실행된다. 현재 미실행.
 - 같은 Debian SDK의 이전 패키지/후보 native를5회 교차 실행해 창 표시/PSS 표본을 보존하는 측정을 추가했다. 전체세션/에너지와 구분한다.
 - 48958195775 실제 테마 검사 PASS 후 복사 결과 대기 FAIL: 테스트 navigate()가 경로를 CLIPBOARD에 넣어 파일 URI clipboard를 덮어쓴 것이 원인이다. 파일 엔진을 바꾸지 않고 주소 입력을 Qt IME commit event로 전달해 native 경로편집/Enter는 유지하며 clipboard를 보존한다. 한글 입력 이벤트와 실제 Fcitx 세션 검증은 구분한다.
+- 실제 앱의1x/2x 시험에도 동일1440×900 논리 작업영역 및960×640 client area 단언을 추가했다. 각 PNG/상태JSON을 찾는 인덱스를 생성하며 Control Center의 sample-data 범위를 명시한다. 원본 이미지를 보정하지 않는다.

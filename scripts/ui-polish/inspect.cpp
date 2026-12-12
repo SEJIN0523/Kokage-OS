@@ -1,6 +1,7 @@
 // Test-only LD_PRELOAD observer for unmodified Qt6 applications in isolated CI.
 // Never installed in a product package. Reads requests only under a test HOME.
 #include <QApplication>
+#include <QMainWindow>
 #include <QTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -31,6 +32,11 @@ void startObserver() {
             if(!request.open(QIODevice::ReadOnly))return;
             const auto input=QJsonDocument::fromJson(request.readAll()).object();request.close();request.remove();
             const auto id=input["id"].toInt();
+            if(input["command"]=="resize") {
+                for(auto *w:QApplication::topLevelWidgets()) if(w->isVisible() && qobject_cast<QMainWindow *>(w)) {
+                    w->showNormal();w->resize(input["width"].toInt(),input["height"].toInt());break;
+                }
+            }
             if(input["command"]=="input") {
                 QInputMethodEvent event;event.setCommitString(input["value"].toString());
                 if(auto *focus=QApplication::focusWidget()) QApplication::sendEvent(focus,&event);

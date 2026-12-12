@@ -65,6 +65,10 @@ class App:
         self.log=(self.folder/'process.log').open('wb')
         self.proc=subprocess.Popen(args,env=env,stdout=self.log,stderr=subprocess.STDOUT);PROCESSES.append(self.proc)
         wait(lambda:self.snapshot('startup').get('windows'))
+        if name.startswith('pcmanfm'):
+            self.serial+=1
+            request=self.folder/'request.tmp';request.write_text(json.dumps({'id':self.serial,'command':'resize','width':960,'height':640}));request.replace(self.folder/'request.json')
+            wait(lambda:(self.folder/f'response-{self.serial}.json').exists())
     def snapshot(self,label):
         self.serial+=1
         request={'id':self.serial,'command':'snapshot'}
@@ -102,6 +106,7 @@ try:
         window=next(w for w in data['windows'] if w['class'].endswith('MainWindow'))
         assert window['available'][2:]==[1440,900],window
         assert window['dpr']==SCALE,window
+        assert window['geometry'][2:]==[960,640],window
         checks=[w['surface'] for w in data['widgets'] if 'surface' in w]
         assert checks,'actual file viewport ROI missing'
         assert all(c['pass'] for c in checks),checks
@@ -159,7 +164,13 @@ except Exception as error:
     RESULT['status']='FAIL';RESULT['error']=str(error);RESULT['traceback']=traceback.format_exc()
     raise
 finally:
+    RESULT['sample_modes']={'control':'actual app, sample-data UI; no system setting writes'}
     (OUT/'manifest.json').write_text(json.dumps(RESULT,ensure_ascii=False,indent=2))
+    index=['# Original captures — '+RESULT['environment'], '', 'Candidate: '+RESULT['git_sha'], '']
+    for capture in RESULT['captures']:
+        for window in capture['windows']:
+            index.append(f"- {capture['app']} / {capture['label']}: [{window['class']}]({capture['app']}/{window['file']}) — DPR {window['dpr']}, client {window['geometry']}, available {window['available']}")
+    (OUT/'comparison-index.md').write_text('\n'.join(index)+'\n')
     print(json.dumps({k:v for k,v in RESULT.items() if k!='captures'},ensure_ascii=False),flush=True)
     if RESULT.get('status')=='FAIL':
         for log in OUT.rglob('process.log'):print(log.name,log.read_text(errors='replace')[-2000:],flush=True)
