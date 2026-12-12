@@ -48,7 +48,8 @@ def paste(value):
     subprocess.run(['xclip','-selection','clipboard','-i'],input=str(value).encode(),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5,check=True);key('ctrl+v')
 
 def navigate(path):
-    key('ctrl+l');paste(path);key('Return')
+    key('ctrl+l');key('ctrl+a');files.input(str(path));key('Return')
+    wait(lambda:any(Path(path).name in w['title'] for w in files.snapshot('navigation-wait')['windows']))
 
 def theme(mode, family='azure', initial=False):
     if initial:
@@ -74,6 +75,10 @@ class App:
         (self.folder/f'{label}.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
         RESULT['captures'].append({'app':self.name,'label':label,'qt':data['qt'],'qpa':data['qpa'],'windows':data['windows']})
         return data
+    def input(self,value):
+        self.serial+=1
+        (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'input','value':value}))
+        wait(lambda:(self.folder/f'response-{self.serial}.json').exists())
     def action(self,name):
         self.serial+=1
         (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'action','name':name}))

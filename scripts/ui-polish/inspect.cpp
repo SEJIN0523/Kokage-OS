@@ -12,6 +12,7 @@
 #include <QTreeView>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QInputMethodEvent>
 #include <QTabBar>
 #include <QAction>
 #include <QToolBar>
@@ -30,6 +31,10 @@ void startObserver() {
             if(!request.open(QIODevice::ReadOnly))return;
             const auto input=QJsonDocument::fromJson(request.readAll()).object();request.close();request.remove();
             const auto id=input["id"].toInt();
+            if(input["command"]=="input") {
+                QInputMethodEvent event;event.setCommitString(input["value"].toString());
+                if(auto *focus=QApplication::focusWidget()) QApplication::sendEvent(focus,&event);
+            }
             if(input["command"]=="action") {
                 const auto name=input["name"].toString();
                 for(auto *w:QApplication::topLevelWidgets()) if(auto *a=w->findChild<QAction *>(name)) {
