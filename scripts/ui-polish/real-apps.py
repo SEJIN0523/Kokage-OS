@@ -145,6 +145,9 @@ except Exception as error:
     raise
 finally:
     (OUT/'manifest.json').write_text(json.dumps(RESULT,ensure_ascii=False,indent=2))
+    print(json.dumps({k:v for k,v in RESULT.items() if k!='captures'},ensure_ascii=False),flush=True)
+    if RESULT.get('status')=='FAIL':
+        for log in OUT.rglob('process.log'):print(log.name,log.read_text(errors='replace')[-2000:],flush=True)
     for proc in reversed(PROCESSES):
         if proc.poll() is None:
             proc.terminate()
