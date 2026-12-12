@@ -15,6 +15,11 @@
 #include <QTimer>
 #include <QDebug>
 #include "tokens.h"
+#include "surface-check.h"
+#include <QJsonDocument>
+#include <QFile>
+#include <QScreen>
+#include <QHeaderView>
 
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
@@ -66,13 +71,32 @@ int main(int argc, char **argv) {
             toolbar->hide();toolbar->show();app.processEvents();
             if (sheet!=window.styleSheet() || toolbar->actions().count(storage)!=1) {app.exit(4);return;}
             QDir().mkpath("artifacts/ui-polish");
+            bool surfacesPass=true;
+            QJsonArray surfaces;
             for (bool dark: {false,true}) {
                 QPalette palette=app.palette();
                 if (dark) KokageUi::Tokens::darkPalette(palette); else KokageUi::Tokens::lightPalette(palette);
                 app.setPalette(palette); app.processEvents();
                 view->setCurrentIndex(model.index(1,0));
+                QJsonObject row{{"mode",dark?"dark":"light"},{"qt",qVersion()},{"qpa",QGuiApplication::platformName()},
+                    {"logical_screen",SurfaceCheck::rect(window.screen()->geometry())},
+                    {"available_geometry",SurfaceCheck::rect(window.screen()->availableGeometry())},
+                    {"client_geometry",SurfaceCheck::rect(window.geometry())},{"dpr",window.devicePixelRatioF()},
+                    {"application_palette",SurfaceCheck::palette(app.palette())}};
+                QJsonArray checks;
+                const auto &colors=dark?KokageUi::Tokens::darkColors:KokageUi::Tokens::lightColors;
+                checks.append(SurfaceCheck::sample(view->viewport(),QPoint(view->viewport()->width()-30,view->viewport()->height()-30),QColor::fromRgba(colors.surface)));
+                checks.append(SurfaceCheck::sample(path,QPoint(path->width()-22,path->height()/2),QColor::fromRgba(colors.surface)));
+                checks.append(SurfaceCheck::sample(toolbar,QPoint(3,3),app.palette().color(QPalette::Window)));
+                for (const auto &check:checks) if(!check.toObject()["pass"].toBool()) surfacesPass=false;
+                row["surfaces"]=checks;surfaces.append(row);
                 if (!window.grab().save(QString("artifacts/ui-polish/files-fixture-%1-%2x.png").arg(dark?"dark":"light").arg(window.devicePixelRatioF()))) {app.exit(5);return;}
             }
+            const QString label=qEnvironmentVariable("KOKAGE_QA_LABEL","candidate");
+            QFile report(QString("artifacts/ui-polish/fixture-%1-%2x.json").arg(label).arg(window.devicePixelRatioF()));
+            if(!report.open(QIODevice::WriteOnly)) {app.exit(6);return;}
+            report.write(QJsonDocument(surfaces).toJson());report.close();
+            if (!surfacesPass) {qCritical("FAIL: rendered surfaces disagree with theme roles; see fixture JSON");app.exit(10);return;}
             qInfo("PASS: Files chrome, Korean names, action/selection preservation, repeat-show and live palette");
             app.quit();
         }
