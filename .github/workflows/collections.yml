@@ -1,7 +1,7 @@
 name: Lumen and Shizuku QA
 on:
   push:
-    branches: [feat/lumen-studio]
+    branches: [feat/lumen-studio, release/studio-ink-1.0.15]
   workflow_dispatch:
 permissions:
   contents: read

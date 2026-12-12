@@ -9,7 +9,7 @@ name: Kokage APT repository
 # release branch (a workflow only on a feature branch cannot be dispatched), or manually.
 on:
   push:
-    branches: [feat/v1-system, feat/firefox-layout, fix/top-bar-migration]
+    branches: [feat/v1-system, feat/firefox-layout, fix/top-bar-migration, release/studio-ink-1.0.15]
     paths: [.ci/apt-repo-request.json]
   workflow_dispatch:
     inputs:
