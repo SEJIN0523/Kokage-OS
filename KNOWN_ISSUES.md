@@ -142,3 +142,8 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - Firefox 제목 줄 기본값(browser.tabs.inTitlebar): VM에서 미적용, 실기기 NOT TESTED.
 - 상단 바 배터리 글자, 이름 바꾸기 설정: 실기기 NOT TESTED.
 - 설치기: root 암호를 정하면 사용자 계정이 sudo 그룹에 들어가지 않음(다음 ISO에서 수정 필요).
+
+
+## 2026-12-12 UI 개선 후보
+- BLOCKED: Actions 48914405051은 전체 PASS이나 `gh run download`와 `gh run view --log`의 결과 저장 서버 연결이 HTTP 403. 필요한 도메인은 `productionresultssa3.blob.core.windows.net`, `results-receiver.actions.githubusercontent.com`. 기존 restricted 정책/패키지 프리셋은 유지하고 두 도메인 추가 초안을 저장했다. 환경 설정 검토·저장·게시 후 새 연결로 재검증해야 한다. 토큰이나 서명 URL은 기록하지 않는다.
+- 직접 화면 검토/맥북 적용/패키지 업데이트는 미완료. 자동 캡처 성공을 최종 디자인 승인으로 간주하지 않는다.

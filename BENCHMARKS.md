@@ -291,3 +291,8 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 |uefi|1105.30|1093.10|-12.20|-1.50|28→27|
 
 같은 선행 앱/해상도/배율/자원에서10초 안정화+5×1초 표본, worker/ps 자체 제외. gmenu PSS약30MiB를 순절감량으로 계산하지 않았다. 실제 미사용 중계기1개 종료/복귀와 사용자 PSS 감소는 관측했지만 총 RAM 변화는 작고 실기기 에너지 효과는 NOT TESTED다. 현재 기본 메모리 비용의 큰 부분은 Plasma Shell/KWin/공통 Qt 세션 기능이다. 강제 삭제하지 않았다. 패키지 분석에서 Qt WebEngine core181.8MiB 및 data/bin은 plasma-nm의 필수 의존성이므로 네트워크 UI 유지를 위해 보존했다. Baloo/PackageKit은 필수 라이브러리/QML이며 별도 인덱서/패키지 관리 데몬은 없다. 폭넓은 펌웨어를 크기만으로 제거하지 않았다.
+
+
+## 2026-12-12 UI 개선 후보
+- [실행 48914405051](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48914405051), 소스1d05c34: Ubuntu24.04/Xvfb에서 수정 전0be095c 및 후보 설정 앱의 창 표시시간/PSS 비교 단계 PASS. 상세 로그 다운로드가 차단돼 실제 표본값은 미전사이며 성능 향상 또는 회귀 없음으로 결론내리지 않는다.
+- Qt Files fixture의 Light/Dark 1x/2x 캡처와 설정 화면 3개 창 크기 캡처 단계 PASS. 이는 실제 파일 관리자 I/O나 전체 OS 자원·전력 벤치마크가 아니다. ISO/설치 크기·유휴 CPU/RAM·서비스·실기기 전력은 이 후보에서 NOT TESTED.
