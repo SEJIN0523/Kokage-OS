@@ -173,20 +173,51 @@ try:
     files.snapshot('T16-rename')
     key('Menu');files.snapshot('T19-context-menu');key('Escape')
     key('alt+Return');files.snapshot('T19-properties');key('Escape')
-    # An existing destination with differing contents: Escape must preserve both.
+    # Only these temporary fixtures may be overwritten by the test.
     wait(lambda:select(renamed));navigate(single);key('ctrl+v');conflict=single/renamed.name;wait(conflict.exists)
-    conflict.write_text('KEEP ORIGINAL');navigate(moved);wait(lambda:select(renamed));navigate(single);key('ctrl+v')
-    def rename_dialog():
-        data = files.snapshot('T17-conflict')
-        return next((window for window in data['windows'] if window['class'] == 'Fm::RenameDialog'), None)
+    conflict.write_text('KEEP ORIGINAL')
 
-    dialog = wait(rename_dialog)
+    def open_conflict(label):
+        navigate(moved)
+        wait(lambda: select(renamed))
+        navigate(single)
+        key('ctrl+v')
+
+        def active_dialog():
+            data = files.snapshot(label)
+            return next((window for window in data['windows']
+                         if window['class'] == 'Fm::RenameDialog'
+                         and window['native_id'] == data['active_window']), None)
+
+        return wait(active_dialog)
+
+    def dialog_closed():
+        return not any(window['class'] == 'Fm::RenameDialog' for window in files.snapshot('T17-closed')['windows'])
+
+    def preserves_both():
+        assert conflict.read_text() == 'KEEP ORIGINAL'
+        assert hashlib.sha256(renamed.read_bytes()).hexdigest() == digest
+
+    dialog = open_conflict('T17-conflict')
     # libfm-qt supplies the dialog separately from PCManFM's own translations.
     assert dialog['title'] == '덮어쓸 파일 확인', dialog
     key('Escape')
-    assert conflict.read_text() == 'KEEP ORIGINAL' and renamed.exists()
+    wait(dialog_closed)
+    preserves_both()
+    open_conflict('T17-return-default');key('Return');wait(dialog_closed);preserves_both()
+    open_conflict('T17-return-restored-name')
+    key('ctrl+a');paste('다른 이름.txt');key('ctrl+a');paste(renamed.name);key('Return')
+    wait(dialog_closed);preserves_both()
+    open_conflict('T17-rename-default');key('ctrl+a');paste('다른 이름.txt');key('Return')
+    copied_as = single/'다른 이름.txt'
+    wait(copied_as.exists);preserves_both()
+    assert hashlib.sha256(copied_as.read_bytes()).hexdigest() == digest
+    open_conflict('T17-explicit-overwrite');key('alt+o')
+    wait(lambda: hashlib.sha256(conflict.read_bytes()).hexdigest() == digest)
+    assert renamed.exists()
     RESULT['checks']['T16-file-copy-move-rename']={'status':'PASS','sha256':digest}
     RESULT['checks']['T17-conflict-cancel']={'status':'PASS'}
+    RESULT['checks']['T17-conflict-keyboard']={'status':'PASS','scope':'Enter cancels unchanged name, renames edited name; explicit overwrite works'}
     RESULT['checks']['T24-conflict-korean-title']={'status':'PASS','title':dialog['title']}
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20}
     theme('dark');files.close()

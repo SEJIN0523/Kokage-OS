@@ -35,6 +35,8 @@
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QLineEdit>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QHeaderView>
 #include <QCalendarWidget>
 #include <QStatusBar>
@@ -142,6 +144,23 @@ public:
         QPainterPath path;
         path.addRoundedRect(QRectF(w->rect()),12,12);
         w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    }
+    void polishFileConflict(QWidget *dialog) {
+        auto *box = dialog->findChild<QDialogButtonBox *>(QStringLiteral("buttonBox"));
+        auto *name = dialog->findChild<QLineEdit *>(QStringLiteral("fileName"));
+        if (!box || !name) return;
+        auto *overwrite = box->button(QDialogButtonBox::Ok);
+        auto *cancel = box->button(QDialogButtonBox::Cancel);
+        if (!overwrite || !cancel) return;
+
+        // libfm-qt uses Ok for Overwrite and enables it again if the name is restored.
+        // Keep Enter safe in the filename field and leave the native Rename default
+        // active when the name changes. An explicitly focused Overwrite still works.
+        const auto preferCancel = [overwrite, cancel] {
+            if (overwrite->isEnabled() && !overwrite->hasFocus()) cancel->setDefault(true);
+        };
+        preferCancel();
+        connect(name, &QLineEdit::textChanged, this, preferCancel);
     }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
@@ -255,6 +274,7 @@ public:
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }
+        if (w->inherits("Fm::RenameDialog")) polishFileConflict(w);
         if (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
@@ -287,6 +307,9 @@ public:
     void polish(QPalette &palette) override { QProxyStyle::polish(palette); }
     void unpolish(QWidget *w) override {
         w->removeEventFilter(this);
+        if (w->inherits("Fm::RenameDialog")) {
+            if (auto *name = w->findChild<QLineEdit *>(QStringLiteral("fileName"))) name->disconnect(this);
+        }
         if (w->objectName()=="TopLevelFancyMenu") w->clearMask();
         QProxyStyle::unpolish(w);
     }
