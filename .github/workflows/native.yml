@@ -54,7 +54,7 @@ jobs:
           baseline="$RUNNER_TEMP/control-before"
           mkdir -p "$baseline" "$RUNNER_TEMP/share/kokage/design"
           cp design/tokens/kokage-tokens.json "$RUNNER_TEMP/share/kokage/design/"
-          git archive 703b815d597234d9efdd2b421e0bf0388305ff81 native/kokage-ui native/kokage-control scripts/build-control.sh | tar -x -C "$baseline"
+          git archive 0be095c43f5c15585ffc5bc59e9115c44c3f668b native/kokage-ui native/kokage-control scripts/build-control.sh | tar -x -C "$baseline"
           bash "$baseline/scripts/build-control.sh" "$baseline/native/kokage-control"
           export XDG_DATA_DIRS="$RUNNER_TEMP/share:/usr/local/share:/usr/share"
           xvfb-run -a -s '-screen 0 1280x800x24' python3 - "$baseline/native/kokage-control/kokage-control" native/kokage-control/kokage-control <<'PY'
@@ -96,7 +96,8 @@ jobs:
               test "$(find "$RUNNER_TEMP/captures/$theme-$size" -name '*.png' | wc -l)" -ge 12
             done
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: control-center-captures
           path: |
