@@ -98,15 +98,11 @@ public:
         for(auto *a:bar->actions()) {
             if(a->objectName()=="actionGo")bar->removeAction(a);
         }
-        // Scoped spacing only. All file views, shortcuts and I/O stay native.
-        window->setStyleSheet(window->styleSheet()+QStringLiteral(
-            "QToolBar#toolBar { spacing:6px; padding:6px; background:palette(window); border:0; border-bottom:1px solid palette(mid); }"
-            "QToolBar#toolBar QToolButton { padding:5px; min-width:24px; min-height:24px; }"
-            "QToolBar#toolBar QLineEdit { padding:5px 10px; min-height:24px; }"
-            "QTabBar::tab { padding:8px 14px; min-width:64px; }"
-            "QTreeView { padding:4px; }"
-            "QStatusBar { padding:3px 8px; min-height:24px; border-top:1px solid palette(mid); background:palette(window); }"
-            "QStatusBar::item { border:0; }"));
+        // Keep the native style in charge of palette inheritance. A window-wide
+        // stylesheet captured Fusion's initial light palette in QStyleSheetStyle;
+        // QApplication::setPalette then left the folder viewport and path stale.
+        // Geometry is configured natively, without replacing user stylesheets.
+        if (auto *status=window->findChild<QStatusBar *>()) status->setContentsMargins(8,3,8,3);
         // Keep native tab navigation, close buttons, editable paths and file delegates.
         // Palette references follow live light/dark changes without another stylesheet.
         for (auto *tabs:window->findChildren<QTabBar *>()) {
@@ -328,7 +324,7 @@ public:
         case PM_MenuPanelWidth: return 1;
         case PM_SmallIconSize: case PM_ButtonIconSize: return KokageUi::Tokens::iconInline;
         case PM_ToolBarIconSize: return KokageUi::Tokens::iconToolbar;
-        case PM_ToolBarItemSpacing: return 4;
+        case PM_ToolBarItemSpacing: return widget && widget->property("kokageFilesReady").toBool() ? 6 : 4;
         case PM_ToolBarFrameWidth: return 0;
         case PM_TabBarTabHSpace: return 24;
         case PM_TabBarTabVSpace: return 14;

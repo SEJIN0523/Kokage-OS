@@ -71,6 +71,9 @@ int main(int argc, char **argv) {
             toolbar->hide();toolbar->show();app.processEvents();
             if (sheet!=window.styleSheet() || toolbar->actions().count(storage)!=1) {app.exit(4);return;}
             QDir().mkpath("artifacts/ui-polish");
+            if (window.size()!=QSize(960,640) || window.screen()->availableGeometry().size()!=QSize(1440,900)) {
+                qCritical("FAIL: logical geometry differs from 960x640 in a 1440x900 work area");app.exit(11);return;
+            }
             bool surfacesPass=true;
             QJsonArray surfaces;
             for (bool dark: {false,true}) {
@@ -87,7 +90,7 @@ int main(int argc, char **argv) {
                 const auto &colors=dark?KokageUi::Tokens::darkColors:KokageUi::Tokens::lightColors;
                 checks.append(SurfaceCheck::sample(view->viewport(),QPoint(view->viewport()->width()-30,view->viewport()->height()-30),QColor::fromRgba(colors.surface)));
                 checks.append(SurfaceCheck::sample(path,QPoint(path->width()-22,path->height()/2),QColor::fromRgba(colors.surface)));
-                checks.append(SurfaceCheck::sample(toolbar,QPoint(3,3),app.palette().color(QPalette::Window)));
+                checks.append(SurfaceCheck::sample(toolbar,QPoint(3,3),QColor::fromRgba(colors.bar)));
                 for (const auto &check:checks) if(!check.toObject()["pass"].toBool()) surfacesPass=false;
                 row["surfaces"]=checks;surfaces.append(row);
                 if (!window.grab().save(QString("artifacts/ui-polish/files-fixture-%1-%2x.png").arg(dark?"dark":"light").arg(window.devicePixelRatioF()))) {app.exit(5);return;}

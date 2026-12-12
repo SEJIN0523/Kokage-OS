@@ -341,3 +341,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 첨부 지시서 수신. PR23 base0be095c/head e511b0f 및 draft/미배포 상태 재확인. docs/UI_POLISH_BASELINE_KO.md에 원본/생성경로·watcher·실제 앱 검증 계획을 고정했다.
 - 기존 자동검사가 놓친 렌더 결함을 우선 실패시키고 실제 Debian PCManFM 및 동일 논리 HiDPI로 검증한다. 새 버전/정책/디자인 원본은 변경하지 않는다.
 - PhaseB 검사 선행: viewport 빈영역/경로 입력/toolbar 여백의 geometry/DPR 기반5×5 ROI를 실제 토큰과 비교하고 역할별 팔레트를 JSON으로 기록한다. RGB 채널4/255 허용,25표본중24일치. 기존 코드에 먼저 실행하여 알려진 실패를 탐지하는지 확인한다(수정 전 기대 FAIL).
+- 修正前 검증48956816815(5b9e771): 강화 ROI 검사 exit10 FAIL. 앱 Window/Base는 다크 #0c1222/#131b2f인데 viewport/입력은 #ffffff, toolbar는 #efefef 및 고정 밝은 하위 팔레트였다.
+- Files 전체 QSS를 제거하고 기존 QProxyStyle/네이티브 geometry로 대체했다. 사용자 stylesheet는 덮어쓰지 않는다. 같은1440×900 논리 작업영역의 Xvfb1x/2x 및960×640창을 검사하도록 수정했다. 수정 후 판정은 후속 실행 근거로 기록한다.
