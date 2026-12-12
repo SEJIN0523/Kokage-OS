@@ -1,11 +1,11 @@
 # Kokage GUI Polish — Phase A/B 및 부분 후보 검증
 
-상태: **BLOCKED — 새 실제 앱 캡처의 직접 시각 검토 대기**. 전체 작업의 CODE COMPLETE / VISUAL VERIFIED / CANDIDATE VERIFIED 또는 RELEASED를 선언하지 않는다.
+상태 **로컬 설치 VM 부분 검증 완료**. 최신 캡처 접근 차단 해소와 직접 시각 검토를 확인했다. 전체 디자인 승인과 공개 배포 판정은 오너 검토가 필요하다.
 
 - PR: [#23](https://github.com/SEJIN0523/Kokage-OS/pull/23), open/draft.
 - Base SHA / 공통 조상: `0be095c43f5c15585ffc5bc59e9115c44c3f668b` (`feat/macbook-low-heat-1.0.11`).
-- Candidate SHA: `934adb374317f8bf046dc658eb6f73782bf60ff5`. 후행 문서 커밋은 이 코드 검증 SHA와 구분한다.
-- 최종 대상 실행: [48962858879](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48962858879). `PASS, 2026-12-12 19:23:18~19:26:55 KST (UTC 10:23:18~10:26:55)`.
+- 클라우드 검증 후보 SHA: `934adb374317f8bf046dc658eb6f73782bf60ff5`. 후행 문서 커밋은 이 코드 검증 SHA와 구분한다.
+- 클라우드 실행: [48962858879](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48962858879). `PASS, 2026-12-12 19:23:18~19:26:55 KST (UTC 10:23:18~10:26:55)`.
 - 수행 환경: 공개 GitHub 표준 Ubuntu24.04 러너. Ubuntu/Qt6.4.2 네이티브 검사와 Debian13 컨테이너/Qt6.8.2/Xvfb/Openbox 실제 앱 검사를 구분했다. 전체 Kokage 설치 VM 또는 맥북 결과가 아니다.
 - Debian 실제 앱: PCManFM-Qt2.1.0-2, QTerminal2.1.0-1, LXImage-Qt2.1.1-1. 상세 설치 버전은 `debian/packages.tsv`.
 - 배포 상태: **미병합 / 미배포**. main, 공개 APT/Release, 공식 버전, 오너의 맥북은 변경하지 않았다.
@@ -53,13 +53,13 @@ PASS는 아래에 명시한 하위 범위에만 해당한다. 미실행 기능�
 |T02|fixture|공통 UI Kit 기존/반응형 회귀 PASS|
 |T03|fixture|액션/모델/선택 모드/단축키/탭 닫기/중복 삽입 보존 PASS|
 |T04|수정 전 fixture|강화 배경 검사가 알려진 실패를 탐지함. 원본 실행은 FAIL(exit10), 탐지 검증은 PASS|
-|T05|fixture + 실제 앱|배경·전경/텍스트·기대 대비 자동 렌더 PASS. 사람의 직접 신규 캡처 검토는 BLOCKED|
+|T05|fixture + 실제 앱|배경·전경/텍스트·기대 대비 자동 렌더 PASS. 기존 최신 캡처와 로컬 설치 세션에서 대표 장면 직접 검토|
 |T06|Xvfb1x/2x|동등 논리 작업영역/client 크기 PASS. fractional/실기기는 NOT TESTED|
 |T07|fixture + PCManFM|반복 show/hide/중복 및20회 테마 전환 상태 보존 PASS(두 DPR; 자동 상태 비교)|
 |T08|실제 Control Center, sample-data|실제 프로세스 실행/기존13페이지·상태 캡처/샘플 격리 검사는 PASS 이력. 실제 설정 backend 쓰기/모든 페이지 조작은 NOT TESTED|
 |T09|Control Center700×520|시스템 페이지 키보드 하단·휠 PASS. 모든 페이지/모든 초점 대상은 NOT TESTED|
 |T10|실제 PCManFM|Light 자동 배경/텍스트/스타일 PASS|
-|T11|실제 PCManFM|Dark 자동 배경/텍스트/스타일 PASS. 직접 시각 검토는 BLOCKED|
+|T11|실제 PCManFM|Dark 자동 배경/텍스트/스타일 PASS. 대표 장면 직접 검토 완료|
 |T12|실제 PCManFM|열린 창/새 탭/새 다크 프로세스/반대 테마 복귀 PASS|
 |T13|sidebar/북마크|실제 앱 화면에 sidebar 포함. 북마크 추가/제거/재실행 의미 검증 NOT TESTED|
 |T14|테스트 볼륨|NOT TESTED — VM 장치 검증 미실행|
@@ -115,12 +115,22 @@ Debian13/Xvfb/Openbox 동일 job에서 각 앱/variant당5회, 순서를 교차�
 - `before/1x`, `before/2x`: 실제 원본 패키지 PCManFM. baseline용 manifest가 folder Base 관측을 담으며 이전 header 디자인 차이는 후보의 회귀로 간주하지 않는다.
 - `debian/1x`, `debian/2x`: 실제 후보 PCManFM/대표 앱/Control Center. `comparison-index.md`에서 mode/label별 원본 PNG를 찾는다. `T10-light`, `T11-dark`, `T12-fresh-dark-process`, `T19-dark-context-menu`, `T09-keyboard-end`가 핵심이다. Control Center는 sample-data이며 실제 시스템 설정 성공 증거가 아니다.
 - `fixture-*.json` / `files-fixture-*`: 모의 창 부록. 실제 앱/VM과 구분한다.
-- 클라우드의 캡처 다운로드가 새 GitHub blob 서버 정책으로 차단됨(이번 실행의 실제 host: productionresultssa6.blob.core.windows.net; gh run download exit1). 로그/API 조회와 캡처 파일 다운로드 성공은 서로 다르다. 캡처를 실제로 읽지 못했으므로 정성 점수·최종 디자인 승인 및 VISUAL VERIFIED는 보류한다. 수동ZIP 첨부 또는 해당 실행의 필요한 도메인 허용 뒤 원본 크기로 검토해야 한다. 인증/네트워크 우회는 하지 않는다.
+- 인수인계 전에는 클라우드의 캡처 다운로드가 새 GitHub blob 서버 정책으로 차단됨(이번 실행의 실제 host: productionresultssa6.blob.core.windows.net; gh run download exit1). 로그/API 조회와 캡처 파일 다운로드 성공은 서로 다르다. 캡처를 실제로 읽지 못했으므로 정성 점수·최종 디자인 승인 및 VISUAL VERIFIED는 보류한다. 수동ZIP 첨부 또는 해당 실행의 필요한 도메인 허용 뒤 원본 크기로 검토해야 한다. 인증/네트워크 우회는 하지 않는다.
+
+## 설치 VM 및 로컬 SDK 추가 검증
+
+- 검증 소스 `293f5d27ba259f364214bdd1ff83d301f34ed7ce`. GitHub에서 받은 1.0.11 ISO와 QA ZIP, 기준선 빌드 ZIP의 SHA-256을 재검증했다. 이전 캡처의 대표 장면을 직접 보고 원본 Dark 잔존과 후보 개선을 확인했다. 과거 클라우드 차단은 이 로컬 검증에서 해소됐다.
+- Windows 11의 QEMU/WHPX에서 4 vCPU, 8 GiB RAM, 64 GiB 가상 디스크를 사용했다. `0be095c43f5c15585ffc5bc59e9115c44c3f668b` ISO를 설치하고 LightDM 로그인, LXQt/KWin X11, 잠금과 정상 인증 복귀를 확인했다. 1920×1080 @ 1×와 3840×2160 @ 2×에서 패널 예약 높이 34px와 68px를 실측했다. 양쪽 논리 작업영역은 1920×1046이다. 1.0.11에서 Dark 진입 시 목록은 흰색을 유지했고 Light 복귀 시 어두운 목록·도구 모음이 남았다. 후보에서 열린 탭과 양방향 색상 갱신을 직접 확인했다.
+- 설치된 이전 후보에서 파일명 입력칸에 포커스가 있는 채 Enter를 누르면 기존 테스트 파일을 덮어쓰는 것을 재현했다. 새 후보는 같은 이름에서 취소가 기본이며 명시적으로 선택한 덮어쓰기와 편집한 이름으로 복사하는 동작을 유지한다. SDK 1×/2×와 설치 VM에서 실제 파일 바이트를 비교했다. SDK에 `libfm-qt-l10n`을 포함해 설치 ISO와 같은 한국어 충돌 대화상자를 검사한다.
+- 기존 후보로 실제 설정 기본 12페이지 표시, 탐색기에서 가상 USB 마운트 및 안전한 마운트 해제, Fcitx5 한글 엔진의 QTerminal 입력을 확인했다. LXImage의 빈 캔버스와 로드한 이미지 주변 흰색은 앱이 저장하는 창 모드 배경 기본값이다. 일부 파일 종류 표기는 영문으로 표시된다.
+- 같은 고정 Debian13 이미지에서 소스·생성 파일 검사, 네이티브 빌드·UI 검사, 1×/2× 실제 앱과 설치·복구, 원본·후보의 설정 모든 캡처 화면을 실행했다. 13개 화면과 세 창 크기, 두 테마로 총 156장이다. 설정의 실제 백엔드 쓰기는 별도 범위다.
+- 새 검토용 패키지 `1.0.11+pr23.293f5d27ba25` SHA-256 `beefecf3bf3f32d1e58c2d6c2c49009c0002f5c3ca2f4c64e90fde9d1e60b468`. 1.0.11로 복구한 VM에 설치하고 로그아웃 상태의 QA 사용자 설정 파일 지문과 표준 경로 Qt 플러그인 로드를 대조했다.
+- 별도 컨테이너에서 기존 `update-e2e.sh`의 일회용 키로 테스트 저장소를 검증했다. 1.0.11에서 시험판 1.0.12로 업데이트 후 복구했고 변경된 서명 인덱스를 거부했다. 실제 설치 세션의 업데이트 GUI와 관리자 인증, 실제 맥북 측정은 검증 범위에서 남아 있다.
 
 ## 게이트와 다음 통합 순서
 
-A는 기준선/구조/격리/근거를 고정했다. B의 코드/자동 렌더·실제 앱 하위 검사는 통과한 범위만 표시하며 직접 시각 확인은 BLOCKED다. C/D의 전수 메뉴/대화상자/큰 목록/전체 세션/접근성 및 E의 설치 VM/서명 업데이트는 미완료다. 따라서 현재는 중간 검토 후보이며 ready-for-release가 아니다.
+기준선·자동 렌더·실제 앱 근거와 대표 시각 검토를 위에 기록했다. 설치 VM과 서명 시험 저장소는 확인한 범위의 결과를 적용한다. 전체 접근성, 설정 변경 전수, 업데이트 GUI 인증 및 실제 맥북 검증은 남아 있다. 오너 검토 전까지 PR의 상태는 draft다.
 
-먼저 원본 PNG를 직접 검토해 열린 시각 결함을 분류하고 수정한다. 이후 미실행 T13~T32를 기존 Kokage VM/서명된 격리 테스트 경로에서 수행한다. 실제 맥북 적용은 오너가 승인한 후보·시점에만 기존 업데이트 경로로 하며 실제 파일 대신 임시 데이터로 테마/탐색/입력/Retina/일상 앱을 확인한다. 현재 오너 기기에 실행할 설치 명령을 제시하지 않는다.
+로컬 검증 뒤에는 북마크 조작, 휴지통·복원, 큰 목록 및 설정 변경 전수, 설치 세션의 서명 업데이트 UI 인증을 이어서 확인한다. 실제 맥북 적용은 오너가 승인한 후보·시점에만 기존 업데이트 경로로 하며 실제 파일 대신 임시 데이터로 테마/탐색/입력/Retina/일상 앱을 확인한다. 현재 오너 기기에 실행할 설치 명령을 제시하지 않는다.
 
 PR23 base를 바꾸지 않았다. 통합 시에는 맥북1.0.11 의존 브랜치의 upstream 여부를 검토하고, 오너 승인 아래 base를 먼저 통합한 뒤 PR23를 검토해야 한다. 최종 통합 SHA로 회귀를 다시 수행하며 main 병합/공식 버전/공개 APT는 별도 승인 전 진행하지 않는다.

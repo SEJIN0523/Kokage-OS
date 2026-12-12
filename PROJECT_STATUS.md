@@ -1,15 +1,9 @@
-## 2026-12-12 UI 개선 — 현재 작업
+## 2026-12-12 PR #23 로컬 GUI 검증
 
-## 2026-12-12 GUI Polish Rev.1 — 최신 판정
-
-**BLOCKED: 새 실제 앱 PNG의 직접 시각 검토 대기.** 아래 과거 기록보다 이 판정이 현재 상태다. 전체 CODE COMPLETE/VISUAL VERIFIED/CANDIDATE VERIFIED/RELEASED는 아니다.
-
-- 기준 `0be095c43f5c15585ffc5bc59e9115c44c3f668b`, 검증 코드 `934adb374317f8bf046dc658eb6f73782bf60ff5`, [draft PR23](https://github.com/SEJIN0523/Kokage-OS/pull/23). 후행 문서 커밋과 코드 검증 SHA를 구분한다.
-- 구현: Files 전체 창 QSS의 초기 팔레트 고정 제거, 기존 네이티브 스타일/액션 보존. QTermWidget intense 역할 누락은 기존 색 재사용으로 보완. 원본 디자인/맥북 저발열/브라우저/보안 정책 유지.
-- [Debian13 실제 앱·패키지 검사48962858879](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48962858879) PASS. 실제 PCManFM Light/Dark/20회 전환의 탭·경로·선택 유지, 동등 논리1x/2x, 복사·이동·한글 이름·충돌취소, 작은 설정 창 하단 접근을 검사했다. QTerminal/LXImage는 실행·캡처 범위다.
-- 원본1.0.11과 후보 local 설치·복구, 표준 설치 경로 Qt 플러그인, before/after 실제 시험 프로필4개 지문 보존 PASS. 서명 APT/업데이트 GUI/전체 Kokage VM/맥북 결과는 아니다.
-- 최신 캡처 ZIP 23,839,454bytes의 저장 host `productionresultssa6.blob.core.windows.net`에서 다운로드 차단. 로그/API는 정상. 원본 ZIP 첨부 또는 해당 host 허용 뒤 직접 검토가 필요하다. 이전82장 검토는 역사적 실패 근거로 보존한다.
-- T01~T32 상세 한계·패키지·성능·다음 게이트: [UI_POLISH_REPORT_KO.md](docs/UI_POLISH_REPORT_KO.md). C/D 전수 기능과 E 설치 VM/서명 경로는 미완료. main 병합/공개 배포/공식 버전 변경/오너 기기 적용 없음.
+- `feat/desktop-ui-polish`의 검증 소스 `293f5d27ba25`. GitHub 원본 아티팩트를 받아 해시를 대조하고, 원래 접근이 막혔던 최신 캡처를 직접 확인했다.
+- 실제 1.0.11 설치 VM에서 탐색기 테마 결함을 재현하고 후보의 Light/Dark 복귀와 1×/2× 논리 작업영역을 비교했다. 충돌 입력칸에서 Enter가 덮어쓰기하던 동작을 수정하고, 취소·이름 변경·명시적 덮어쓰기를 SDK와 설치 VM에서 확인했다.
+- 로컬 네이티브 검사와 Debian 실제 앱/후보 패키지 검증, 별도 컨테이너의 시험 서명 APT 업데이트와 복구 테스트를 통과했다. 로컬 설치 및 남은 검증 범위는 [GUI 검증 보고서](docs/UI_POLISH_REPORT_KO.md)에 기록했다.
+- PR #23은 `feat/macbook-low-heat-1.0.11` 대상으로 draft 상태다. 공개 배포와 맥북 적용은 오너 승인 범위다.
 
 
 - 기준: 맥북 1.0.11 소스 `0be095c`, 브랜치 `feat/desktop-ui-polish`, [PR #23](https://github.com/SEJIN0523/Kokage-OS/pull/23).
