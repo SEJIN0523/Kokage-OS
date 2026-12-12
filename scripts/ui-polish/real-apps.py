@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from PIL import Image
 import subprocess
 import tempfile
 import time
@@ -54,7 +55,8 @@ def navigate(path):
 def theme(mode, family='azure', initial=False):
     if initial:
         # Existing applier, startup-default path avoids spawning another file manager.
-        run(['python3','-c',"import sys;sys.path.insert(0,'/usr/lib/kokage');import azure;from pathlib import Path;azure.apply(sys.argv[1],Path.home(),defaults=True,backend='kwin',family=sys.argv[2])",mode,family])
+        run(['python3','-c',"import sys;sys.path.insert(0,'/usr/lib/kokage');import azure;from pathlib import Path
+from PIL import Image;azure.apply(sys.argv[1],Path.home(),defaults=True,backend='kwin',family=sys.argv[2])",mode,family])
     else:run(['kokage-azure',mode,'--theme',family])
 
 class App:
@@ -110,6 +112,8 @@ try:
     (dataset/'long 한국어 파일 이름.txt').write_text('long')
     files=App('pcmanfm',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
     def check_scene(mode,label,family='azure'):
+        # Gate only on the application. Do not hide a stale sidebar by
+        # waiting separately for the labels to catch up to the new palette.
         data=wait(lambda:(d if d.get('theme_family')==family and d.get('theme_variant')==mode else None) if (d:=files.snapshot(label+'-wait')) else None)
         data=files.snapshot(label)
         assert data['theme_recognized'],'actual process is not on Kokage palette'
@@ -118,6 +122,18 @@ try:
         assert window['available'][2:]==[1440,900],window
         assert window['dpr']==SCALE,window
         assert window['geometry'][2:]==[960,640],window
+        # Check actual painted labels. The sidebar is outside the file ROI.
+        places=next(w for w in data['widgets'] if w['class']=='Fm::PlacesView')
+        assert places['palette']['0']['6']==data['app_palette']['0']['6'],places['palette']
+        right=min(185,places['geometry'][2]-10)
+        with Image.open(files.folder/window['file']) as frame:
+            assert frame.size==(960*SCALE,640*SCALE)
+            crop=frame.crop(tuple(v*SCALE for v in (34,110,right,300))).convert('RGB')
+            rgb=bytes.fromhex(data['app_palette']['0']['6'][1:])
+            pixels=sum(n for n,px in crop.getcolors(crop.width*crop.height)
+                       if max(abs(a-b) for a,b in zip(px,rgb))<=52)
+            assert pixels>=40*SCALE*SCALE,(label,'places text not visible',pixels)
+            RESULT.setdefault('places_ink_pixels',{})[label]=pixels
         assert files.expected_folder in window['title'],window
         if files.expected_tabs>1:
             tabs=[w for w in data['widgets'] if 'tabs' in w]

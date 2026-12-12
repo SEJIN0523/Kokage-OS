@@ -162,8 +162,27 @@ public:
         preferCancel();
         connect(name, &QLineEdit::textChanged, this, preferCancel);
     }
+    // libfm-qt sets an explicit palette on PlacesView. LXQt can update its
+    // parent before the file watcher sees the marker, including cases where
+    // the application's palette already matches and the watcher has no work.
+    static void syncPlaces(QWidget *pane) {
+        if (!pane || !pane->inherits("Fm::SidePane")) return;
+        const auto palette = pane->palette();
+        if (!KokageUi::themeFor(palette)) return;
+        for (auto *view : pane->findChildren<QAbstractItemView *>()) {
+            if (!view->inherits("Fm::PlacesView") || !KokageUi::themeFor(view->palette())) continue;
+            if (view->testAttribute(Qt::WA_SetPalette)) view->setPalette(QPalette());
+            view->viewport()->update();
+        }
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if (w && w->inherits("Fm::SidePane") &&
+            (event->type() == QEvent::PaletteChange || event->type() == QEvent::Show ||
+             event->type() == QEvent::ThemeChange)) {
+            syncPlaces(w);
+            QTimer::singleShot(0, w, [w] { syncPlaces(w); });
+        }
         if(w && w->objectName()=="LeaveDialog" && (event->type()==QEvent::Show || event->type()==QEvent::Resize))
             leaveDialog(w);
         if(w && w->objectName()=="toolBar" && event->type()==QEvent::Show)
@@ -274,6 +293,7 @@ public:
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }
+        if (w->inherits("Fm::SidePane")) w->installEventFilter(this);
         if (w->inherits("Fm::RenameDialog")) polishFileConflict(w);
         if (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
