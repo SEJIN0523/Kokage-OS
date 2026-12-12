@@ -155,7 +155,21 @@ try:
     azure.PINNED_TOP=('kokage-files','qterminal','kokage-computer','kokage-notes')
     display=os.environ.pop('DISPLAY')
     try:
-        azure.apply(mode,home,scale=dpr,backend='kwin',family=family,defaults=True)
+        from PyQt6.QtGui import QIcon
+        for style in ('line','pearl','ink'):
+            azure.apply(mode,home,scale=dpr,backend='kwin',family=family,defaults=True,studio=style)
+            name='Kokage-'+family.title()+'-'+mode.title()+'-'+style
+            QIcon.setThemeName(name)
+            direct=Path('/usr/share/icons')/('Kokage-Studio-'+style+'-'+mode.title())/'scalable'
+            for section, ids in [('apps','system-file-manager utilities-terminal preferences-system camera-photo computer web-browser'),
+                                 ('places','folder folder-download'), ('actions','go-previous edit-find')]:
+                for item in ids.split():
+                    for size in (24*dpr,48*dpr):
+                        img=QIcon.fromTheme(item).pixmap(size,size).toImage()
+                        original=QIcon(str(direct/section/(item+'.svg'))).pixmap(size,size).toImage()
+                        assert not original.isNull() and img==original,(name,item,size)
+            assert not QIcon.fromTheme('user-home').isNull(), name
+        report['studio']=['line','pearl','ink']
     finally:
         os.environ['DISPLAY']=display
     azure.ini(desktop_cfg,{'FolderView':{'Mode':'detailed','SmallIconSize':24}})

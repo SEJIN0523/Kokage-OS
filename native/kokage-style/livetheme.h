@@ -25,7 +25,7 @@ inline QString markerDirectory() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kokage");
 }
 
-struct Choice { QString family, variant; };
+struct Choice { QString family, variant; QString studio{}; };
 
 // {"variant":"light|dark","theme":"azure|sakura|…"} written by kokage-azure.
 inline Choice recorded() {
@@ -34,6 +34,8 @@ inline Choice recorded() {
     const auto object = QJsonDocument::fromJson(file.readAll()).object();
     Choice choice{object.value(QStringLiteral("theme")).toString(QStringLiteral("azure")), object.value(QStringLiteral("variant")).toString()};
     if (choice.variant != QLatin1String("light") && choice.variant != QLatin1String("dark")) return {};
+    const auto style = object.value(QStringLiteral("studio")).toString();
+    if (style == "line" || style == "ink" || style == "pearl") choice.studio = style;
     return choice;
 }
 
@@ -56,7 +58,12 @@ inline QString iconTheme(const Choice &choice) {
     if (!family.isEmpty()) family[0] = family[0].toUpper();
     QString variant = choice.variant;
     variant[0] = variant[0].toUpper();
-    const QString name = QStringLiteral("Kokage-%1-%2").arg(family, variant);
+    QString name = QStringLiteral("Kokage-%1-%2").arg(family, variant);
+    if (!choice.studio.isEmpty()) {
+        const QString enhanced = name + QLatin1Char('-') + choice.studio;
+        for (const auto &path : QIcon::themeSearchPaths())
+            if (QFile::exists(path + QLatin1Char('/') + enhanced + QStringLiteral("/index.theme"))) return enhanced;
+    }
     for (const auto &path : QIcon::themeSearchPaths())
         if (QFile::exists(path + QLatin1Char('/') + name + QStringLiteral("/index.theme"))) return name;
     return QStringLiteral("Kokage-Azure-") + variant;

@@ -5,6 +5,13 @@ import shutil
 import sys
 
 def assets(share):
+    for title in ('Azure','Sakura','Forest','Mist','Sunset','Mono','Heritage','Lumen','Shizuku','Studio'):
+        for mode in ('Light','Dark'):
+            for style in ('line','ink','pearl'):
+                name=f'Kokage-{title}-{mode}-{style}' if title!='Studio' else f'Kokage-Studio-{style}-{mode}'
+                root=share/'icons'/name
+                yield root/'index.theme'
+                yield from (root/'scalable').glob('*/*.svg')
     # The shell and file manager are shared by all 9 families. Limit changes
     # to these exact products of the design staging script.
     for title in ('Azure','Sakura','Forest','Mist','Sunset','Mono','Heritage','Lumen','Shizuku'):

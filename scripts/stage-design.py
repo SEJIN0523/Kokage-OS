@@ -76,6 +76,8 @@ def greeter_css(c):
 def install(root):
     install_foundation(root)
     apply_studio(root)
+    import runpy
+    runpy.run_path(str(ROOT/'scripts/studio_glyphs.py'))['build'](root/'usr/share/icons', FAMILY_TITLES.values())
 
 
 def apply_studio(root):

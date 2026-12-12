@@ -43,6 +43,26 @@ with TemporaryDirectory() as td:
     azure.ini(term,{'General':{'colorScheme':'MyOwn'}})
     azure.atomic(marker,json.dumps({'scale':2,'theme':'azure','variant':'light','unrelated':42}))
     before=snapshot()
+    if not preview:
+        for style in ('ink','line','pearl'):
+            apply('shizuku','dark',studio=style,wallpaper_policy='keep')
+            expected='Kokage-Shizuku-Dark-'+style
+            assert ini(config/'lxqt/lxqt.conf')['General']['icon_theme']==expected
+            assert ini(config/'gtk-3.0/settings.ini')['Settings']['gtk-icon-theme-name']==expected
+            assert ini(config/'kdeglobals')['Icons']['Theme']==expected
+            assert ini(files)['Desktop']['Wallpaper']=='/custom/나의 배경.png'
+            assert panel.read_bytes()==before[panel]
+            apply('lumen','light')
+            assert ini(config/'lxqt/lxqt.conf')['General']['icon_theme']=='Kokage-Lumen-Light-'+style
+            try:
+                azure.restore(home,studio_only=True)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError('unrelated change must not be undone')
+            azure.restore(home)
+            azure.restore(home,studio_only=True)
+            assert snapshot()==before
     for n in range(20):
         f=('lumen','shizuku')[n//2%2]
         m=('dark','light')[n%2]

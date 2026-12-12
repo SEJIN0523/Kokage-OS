@@ -18,7 +18,7 @@ install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-l
 for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
     install -m0644 "$scheme" "$work/includes/usr/share/qtermwidget6/color-schemes/$(basename "$scheme")"
 done
-version=1.0.14
+version=1.0.14+studio.1
 install -m0644 config/includes.chroot/usr/share/kokage/{release,changelog}.json "$work/includes/usr/share/kokage/"
 install -D -m0644 config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf "$work/includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf"
 bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/package
@@ -46,7 +46,7 @@ allowed |= terminal_names | reviewed | {
     'usr/share/kokage/changelog.json','usr/lib/kokage-collections/files.py',
     'usr/lib/kokage-collections/preview.py','usr/bin/kokage-files-preview',
     'usr/share/applications/kokage-files-preview.desktop'}
-assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']=='1.0.14'
+assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']=='1.0.14+studio.1'
 assert set(diff)<=allowed,diff
 import configparser
 for name in terminal_names:
@@ -90,10 +90,10 @@ PYPROFILE
 before=$(find /home/qa/.config -type f -exec sha256sum {} + | sort)
 real_profiles_before=$(profile_fingerprint)
 printf '%s\n' "$real_profiles_before" > artifacts/ui-polish/package/profiles-before.json
-previous=artifacts/stable-archive/apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.13_amd64.deb
-echo "ab7b2ed7a9476fdf7f7c0dc70a789b50ecf518a21c449058753d4a43358425b5  $previous" | sha256sum -c -
+previous=artifacts/stable-archive/apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.14_amd64.deb
+echo "38f825c783852cec8821ee893b6d24c63065f7c0d058d4cb69d0c46d8063f08f  $previous" | sha256sum -c -
 apt-get install --yes --no-install-recommends "$(realpath "$previous")"
-[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.13 ]]
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.14 ]]
 apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = "$version" ]]
 [[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
@@ -125,7 +125,7 @@ if [[ ${KOKAGE_COLLECTIONS_QA:-0} = 1 ]]; then
 fi
 # Explicit downgrade only in this disposable container; never on an owner device.
 apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$previous")"
-[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.13 ]]
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.14 ]]
 test -x /usr/bin/kokage-files-preview
 apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$base")"
 test ! -e /usr/bin/kokage-files-preview

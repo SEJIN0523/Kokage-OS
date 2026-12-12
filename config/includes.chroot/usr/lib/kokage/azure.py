@@ -345,7 +345,7 @@ def join_panel(path, previous):
     return {name:dict(config[name]) for name in config.sections()}
 
 
-def apply(variant, home, defaults=False, scale=None, backend=None, family=None, wallpaper_policy=None, dock=False, preview=False):
+def apply(variant, home, defaults=False, scale=None, backend=None, family=None, wallpaper_policy=None, dock=False, preview=False, studio=None):
     if scale in (1.25, 1.5, 1.75) and not (backend == 'kwin' or (backend is None and (SHARE.parent/'kwin-session').exists())):
         raise ValueError('분수 배율은 LXQt + KWin 세션에서 지원합니다.')
     if backend=='plasma' or (backend is None and (SHARE.parent/'plasma-session').exists()):
@@ -391,6 +391,17 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
     ui_font = tokens['type']['ui']['family'] if kwin else 'Pretendard Variable'
     mono_font = tokens['type']['mono']['family'] if kwin else 'JetBrains Mono'
     icons = name if kwin else 'Kokage-Azure'
+    selected = studio if studio is not None else stored.get('studio', 'classic')
+    if selected not in ('classic','line','ink','pearl'):
+        raise ValueError('알 수 없는 Studio 아이콘입니다.')
+    if kwin and selected != 'classic':
+        root = SHARE.parent.parent / 'icons'
+        icons = f'{name}-{selected}'
+        shared = root / f'Kokage-Studio-{selected}-{variant.title()}'
+        if not (root/icons/'index.theme').is_file() or not (shared/'scalable/apps/camera-photo.svg').is_file():
+            raise FileNotFoundError('Studio 아이콘 패키지가 없습니다.')
+    if kwin:
+        stored['studio'] = selected
     if kwin:
         colors = family_colors(family, variant) if family != 'azure' else tokens['themes']['azure'][variant]
         # Desktop icon labels sit on the wallpaper: strong contrast plus a real shadow.
@@ -548,6 +559,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
             if theme_settings is not None:
                 atomic(classicui, theme_settings)
             apply_kwin(config, variant, defaults, SHARE, ini, tokens['type'], title, session_scale(scale, explicit_scale))
+            if selected != 'classic':
+                ini(config / 'kdeglobals', {'Icons': {'Theme': icons}})
             # Kokage 노트(KWrite) editor colours follow the Azure variant.
             ini(config / 'kwriterc', {'KTextEditor Renderer': {'Auto Color Theme Selection': 'false',
                                                                'Color Theme': f'Kokage {title} ' + variant.title()},
@@ -559,6 +572,8 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
             'wallpaper_policy': policy, 'wallpaper_applied': wallpaper, 'wallpaper_mode': wall_mode,
             'engine': 'LXQt/KWin/Breeze/GTK3; no theme daemon' if kwin else 'LXQt Fusion/Openbox/GTK3; no daemon'}))
         if backup:
+            if studio is not None:
+                atomic(backup/'studio-applied', selected)
             # Preserve applied snapshots so restore can detect later manual edits.
             for index, path in enumerate(active_files):
                 if path.exists():
@@ -597,11 +612,13 @@ def apply(variant, home, defaults=False, scale=None, backend=None, family=None, 
                 print('일부 구성요소는 다음 로그인에 적용됩니다.')
 
 
-def restore(home):
+def restore(home, studio_only=False):
     backups = sorted((home / '.local/state/kokage/azure-backup').glob('*/manifest.json'))
     if not backups:
         raise RuntimeError('복구할 백업이 없습니다.')
     backup = backups[-1].parent
+    if studio_only and not (backup/'studio-applied').is_file():
+        raise RuntimeError('마지막 설정 변경이 Studio 적용이 아니어서 복원하지 않았습니다.')
     manifest = json.loads(backups[-1].read_text(encoding='utf-8'))
     # Check every file before mutating any file.
     for index, relative in enumerate(manifest):
@@ -644,6 +661,8 @@ def main():
     parser.add_argument('--dock', choices=('on','off'), help='하단 독 분리 또는 복원 (다시 로그인)')
     parser.add_argument('--theme', choices=tuple(FAMILIES), help='테마 패밀리 (생략하면 지금 테마 유지)')
     parser.add_argument('--install-defaults', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--studio', choices=('classic','line','ink','pearl'))
+    parser.add_argument('--studio-only', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.scale is not None and args.scale.is_integer():
         args.scale = int(args.scale)
@@ -651,9 +670,9 @@ def main():
         parser.error('builder defaults require root')
     home = Path('/etc/skel') if args.install_defaults else Path.home()
     if args.variant == 'restore':
-        restore(home)
+        restore(home, args.studio_only)
     else:
-        apply(args.variant, home, args.install_defaults, args.scale, family=args.theme, wallpaper_policy=args.wallpaper, dock=args.dock)
+        apply(args.variant, home, args.install_defaults, args.scale, family=args.theme, wallpaper_policy=args.wallpaper, dock=args.dock, studio=args.studio)
         print('적용했습니다. 열린 Kokage·LXQt 앱은 바로 바뀌고, Firefox 같은 GTK 앱과 터미널 글자 색은 다시 열면 바뀝니다.')
 
 
