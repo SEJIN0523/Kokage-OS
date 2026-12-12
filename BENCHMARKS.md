@@ -1,5 +1,9 @@
 # Benchmarks
 
+## 1.0.x UI 기초 정비 후보 (2026-12-12)
+
+신규 상주 서비스 도입 없음(소스 기준). 동일 조건 전후 유휴 PSS/RAM/CPU/서비스/앱 시간 및 실기기 전력은 NOT TESTED. 두 GUI 해상도·배율이 서로 다르므로 성능 우열의 근거로 비교하지 않는다. [네이티브 UI 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48902028452) 및 [실제 VM GUI 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48902028453) PASS는 UI/기능 검증 결과이다.
+
 ## 1.0.10 키보드 개선
 
 새 상주 프로세스 없음. 기능키 복원은 사용자가 선택한 경우 부팅 시 일회성, Command 매핑 복원은 해당 계정 로그인 시 일회성. [BIOS 다크 1× VM](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48894069126) 설치 후 유휴 RAM(MemTotal−MemAvailable) 617.87 MiB, PSS 485.38 MiB, 평균 CPU 0.167%, 시스템/사용자 서비스 14/7. Live RAM 668.03 MiB, PSS 482.55 MiB, 평균 CPU 0.084%, 서비스 14/8. 서로 다른 실행과 직접 전후 비교하지 않으며 물리 맥북 전력·성능은 NOT TESTED.

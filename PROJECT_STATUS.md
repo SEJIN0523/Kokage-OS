@@ -1,5 +1,9 @@
 # Project status
 
+## 1.0.x UI 품질 개선 후보 — 1.1 Gekihen 보류 (2026-12-12)
+
+사용자 실제 화면 리뷰에서 현재 변경을 기초 정비로 판단하여 1.0.x 패치 후보로 재분류했다. 기준선 1.0.10 및 기존 자산/설정 유지. [네이티브 48902028452](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48902028452) PASS, [실제 LXQt+KWin VM GUI 48902028453](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48902028453) 라이트 100%/다크 175% PASS. 설정 레이아웃, 파일 상세 목록, 상단 바의 현 선택 가독성 개선 IMPLEMENTED. 설치/APT 업데이트·실기기 NOT TESTED. 디자인 승인 아님. 공개 배포 없음. 향후 독립 개선 백로그와 검증은 `docs/GEKIHEN_PLAN_KO.md`에 기록한다.
+
 ## 1.0.10 키보드 개선 — 서명 APT 게시 완료 (2026-12-12)
 
 1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. [빌드 및 BIOS 설치 회귀](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48894069126) PASS — 오래된 완료 마커가 남은 계정에서 Alt+F4 창 닫기·바탕화면 종료 창, Win+I 정상. [서명 APT 게시](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48898561284) PASS, 실제 배포 주소 Candidate 1.0.10 확인. APT e2e는 1.0.10→시험용 1.0.11→되돌리기 검증. 패키지 SHA-256 `c34fcf9e33490ba1cc7957d8365052b1817808f24ee8c51dfa07166657439362`. 새 정식 설정의 MacBook 물리 재부팅 및 입력 속도 검증은 NOT TESTED; UEFI 회귀는 이번 실행 범위 외.
