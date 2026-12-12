@@ -54,6 +54,15 @@ PY
 # A local candidate install/rollback test, NOT a signed public APT publication.
 apt-get install --yes --no-install-recommends pkexec lxqt-policykit breeze-cursor-theme
 apt-get install --yes --no-install-recommends "$(realpath "$base")"
+mkdir -p artifacts/ui-polish/before
+chown qa:qa artifacts/ui-polish/before
+for scale in 1 2; do
+    pixels=1440x900;server=148
+    if [ "$scale" = 2 ]; then pixels=2880x1800;server=149; fi
+    test ! -e "/tmp/.X${server}-lock"
+    runuser -u qa -- env QT_SCALE_FACTOR="$scale" QT_STYLE_OVERRIDE=Kokage QT_QPA_PLATFORMTHEME=lxqt KOKAGE_LXQT_KWIN=1 LANG=ko_KR.UTF-8 \
+        xvfb-run -n "$server" -s "-screen 0 ${pixels}x24" dbus-run-session -- python3 scripts/ui-polish/baseline-scenes.py
+done
 mkdir -p /home/qa/.config/kokage /home/qa/.config/gtk-3.0
 printf 'qa bookmark fixture\n' > /home/qa/.config/gtk-3.0/bookmarks
 printf 'qa personal preferences\n' > /home/qa/.config/kokage/personal-test
@@ -61,8 +70,10 @@ profile_fingerprint() {
     python3 - <<'PYPROFILE'
 from pathlib import Path
 import hashlib,json
-profiles=sorted(Path('/tmp').glob('kokage-ui-profile-*'))
-assert len(profiles)==2, 'expected real 1x and2x QA profiles'
+after_profiles=sorted(Path('/tmp').glob('kokage-ui-profile-*'))
+before_profiles=sorted(Path('/tmp').glob('kokage-ui-before-*'))
+assert len(after_profiles)==2 and len(before_profiles)==2, 'expected real baseline and candidate profiles at both DPRs'
+profiles=before_profiles+after_profiles
 files={}
 for i,profile in enumerate(profiles):
     for path in profile.rglob('*'):
