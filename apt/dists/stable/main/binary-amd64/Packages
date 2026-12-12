@@ -84,21 +84,22 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
 
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.9
+Version: 1.0.14
 Priority: optional
 Section: x11
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44152
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.9_amd64.deb
-Size: 9758892
-MD5sum: 36f17ae4ef106d8daa41610922a7cc31
-SHA1: aee8ac4ac0cf3bb05891673e7f3b9b9ed1c4f7f8
-SHA256: 0f6f5c6ec8d668a15dffbd6dcdc74e85de87abf793dd630555d83146b3af9791
-SHA512: cfb7611b532b9ca802651179e0bb5149484ec06a08c0ebb59fa59a69fe78268dde19cee0bc9511a29e46964f83025018608d93642bcef84a825cf1e361308c2a
+Installed-Size: 65724
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.14_amd64.deb
+Size: 21931152
+MD5sum: 940450f722b382c00b3c1184caa42f12
+SHA1: 904da52c2968d012eb736861ea8d9acedfdb1d0b
+SHA256: 38f825c783852cec8821ee893b6d24c63065f7c0d058d4cb69d0c46d8063f08f
+SHA512: 48a48c32b906845a59d87ac0705c19ca26a33f189616b35eebe2c10117ce5948b1c216809e8dd262fd67fcfad5b942fc8bb4cde7983a95b2706accbb0801177f
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
- - Print 캡처 · Win+I 설정 · Windows 키 메뉴 · Alt+F4가 업데이트한 계정에서 여전히 안 되던 문제 수정 (설치 후 로그아웃 → 다시 로그인)
- - 상단 바 배터리 글자를 가운데 정렬 · 시계와 같은 굵기로
- - 상단 바 날짜를 누르면 나오는 달력 새 디자인: 칸 줄 없이 깔끔하게, 오늘은 강조색, 토요일 파랑 · 일요일 빨강, 월·연도 단추 정리
+ - 상단 작업 표시줄에 고정한 앱과 실행 중인 앱은 이름만 표시합니다. 하단 독의 아이콘은 유지됩니다.
+ - 날짜와 시간 뒤의 강조색을 없애 상단 바와 같은 배경으로 표시합니다.
 
