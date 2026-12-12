@@ -147,3 +147,5 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 ## 2026-12-12 UI 개선 후보
 - BLOCKED: Actions 48914405051은 전체 PASS이나 `gh run download`와 `gh run view --log`의 결과 저장 서버 연결이 HTTP 403. 필요한 도메인은 `productionresultssa3.blob.core.windows.net`, `results-receiver.actions.githubusercontent.com`. 기존 restricted 정책/패키지 프리셋은 유지하고 두 도메인 추가 초안을 저장했다. 환경 설정 검토·저장·게시 후 새 연결로 재검증해야 한다. 토큰이나 서명 URL은 기록하지 않는다.
 - 직접 화면 검토/맥북 적용/패키지 업데이트는 미완료. 자동 캡처 성공을 최종 디자인 승인으로 간주하지 않는다.
+
+- 후속 캡처 검토: 사용자 첨부로 직접 이미지 검토 완료. Files 다크 fixture에서 밝은 목록/입력창이 남는 시각 FAIL을 확인했다. 제품 결함 여부/원인은 실제 PCManFM에서 추가 재현해야 한다. 1x/2x 논리 작업영역이 달라 HiDPI 동일 조건 비교는 NOT TESTED. 자동 테스트의 팔레트/렌더 결과 단언 부족 및 실제 앱 캡처 부재를 기록했다. 상세: docs/UI_CAPTURE_REVIEW_KO.md.

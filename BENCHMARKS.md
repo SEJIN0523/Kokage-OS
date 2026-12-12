@@ -296,3 +296,5 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 ## 2026-12-12 UI 개선 후보
 - [실행 48914405051](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48914405051), 소스1d05c34: Ubuntu24.04/Xvfb에서 수정 전0be095c 및 후보 설정 앱의 창 표시시간/PSS 비교 단계 PASS. 상세 로그 다운로드가 차단돼 실제 표본값은 미전사이며 성능 향상 또는 회귀 없음으로 결론내리지 않는다.
 - Qt Files fixture의 Light/Dark 1x/2x 캡처와 설정 화면 3개 창 크기 캡처 단계 PASS. 이는 실제 파일 관리자 I/O나 전체 OS 자원·전력 벤치마크가 아니다. ISO/설치 크기·유휴 CPU/RAM·서비스·실기기 전력은 이 후보에서 NOT TESTED.
+
+- 캡처 검토 정정: PNG 생성 단계 PASS와 시각 테마 검증을 분리한다. Files 다크 fixture는 FAIL이고 1x776×640/2x752×680으로 논리 작업영역이 달라 동일 조건 HiDPI 비교로 사용할 수 없다. 성능 표본값 및 실기기 전력 측정은 추가되지 않았다.
