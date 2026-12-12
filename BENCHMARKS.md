@@ -1,5 +1,14 @@
 # Benchmarks
 
+## 2026-12-13 · 1.0.13
+
+[Debian 13 · Xvfb/Openbox](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49005624920). 각 칸은 표본 수 / 창 표시 시간 중앙값(ms) / 앱 PSS 중앙값(MiB) 순서다. 성능 비교 기준은 CI의 1.0.11이며 실제 업그레이드 경로는 1.0.12 → 1.0.13이다. 전체 시스템 유휴 성능, ISO 크기, MacBook 소비전력은 미측정이다.
+
+| 앱 | 1.0.11 | 1.0.13 |
+|---|---|---|
+| control | 5 / 109.4 / 39.8 | 5 / 117.5 / 41.7 |
+| pcmanfm | 5 / 918.2 / 40.6 | 5 / 916.5 / 42.3 |
+
 ## 2026-12-13 · 1.0.12
 
 [Debian 13 컨테이너 측정](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49001367802). 각 칸은 표본 수 / 창 표시 시간 중앙값(ms) / 앱 PSS 중앙값(MiB)이다. 실제 MacBook의 유휴 세션 전체 메모리는 측정하지 않았다.

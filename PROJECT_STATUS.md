@@ -1,3 +1,7 @@
+## 2026-12-13 · Kokage 1.0.13
+
+기본 파일 관리자와 데스크톱 공통 화면에 디자인을 적용했다. [사용법과 범위](docs/COLLECTIONS_PREVIEW_KO.md) · [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49005624920) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49006334193). 상단 패널과 사용자 배경을 그대로 유지한다. 다음 작업은 설치된 KWin 세션에서 창 제목줄, 독의 전환과 추가 모니터 배치를 확인하는 것이다. main과 PR #23은 변경하지 않았다.
+
 ## 2026-12-13 · 1.0.12 데스크톱 업데이트
 
 [설정과 파일 사용법](docs/COLLECTIONS_PREVIEW_KO.md) · [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49001367802) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49002141383). 1.0.11의 저발열 프로필과 기존 파일 연결을 유지한다. 다음 단계는 MacBook에서 사용자가 선택한 테마와 패널의 실제 사용성 확인이다. PR #23과 main은 변경하지 않았다.
