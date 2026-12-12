@@ -35,3 +35,9 @@ for scale in 1 2; do
         xvfb-run -a -s "-screen 0 ${pixels}x24" dbus-run-session -- python3 scripts/ui-polish/real-apps.py --scale "$scale"
 done
 dpkg-query -W > artifacts/ui-polish/debian/packages.tsv
+
+# Reached only after both actual-app/DPR sessions completed successfully.
+bash scripts/ui-polish/candidate-package.sh
+chown -R qa:qa artifacts/ui-polish/package
+runuser -u qa -- env QT_QPA_PLATFORM=xcb LANG=ko_KR.UTF-8 \
+    xvfb-run -a -s '-screen 0 1440x900x24' dbus-run-session -- python3 scripts/ui-polish/performance.py

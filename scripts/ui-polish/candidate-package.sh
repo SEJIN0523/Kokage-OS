@@ -1,0 +1,67 @@
+#!/bin/bash
+# Run only inside the disposable Debian13 Actions container after real-app checks.
+set -euo pipefail
+mapfile -t bases < <(find artifacts/baseline-build -name 'kokage-desktop_*.deb' -type f)
+[[ ${#bases[@]} = 1 ]]
+base=${bases[0]}
+[[ $(dpkg-deb -f "$base" Package) = kokage-desktop && $(dpkg-deb -f "$base" Version) = 1.0.11 ]]
+[[ $(dpkg-deb -f "$base" Architecture) = amd64 ]]
+work=$(mktemp -d /tmp/kokage-candidate.XXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/includes" artifacts/ui-polish/package
+dpkg-deb -x "$base" "$work/includes"
+# Preserve the complete tested package; overlay only the reviewed native changes.
+install -m0755 native/kokage-control/kokage-control "$work/includes/usr/bin/kokage-control"
+install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so"
+version="1.0.11+pr23.$(git -c safe.directory=/work rev-parse --short=12 HEAD)"
+python3 - "$work/includes/usr/share/kokage/release.json" "$version" <<'PY'
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);d=json.loads(p.read_text());d.update(version=sys.argv[2],channel='PR23 검토용 미배포 후보');p.write_text(json.dumps(d,ensure_ascii=False)+'\n')
+PY
+install -D -m0644 config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf "$work/includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf"
+bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/package
+candidate="artifacts/ui-polish/package/kokage-desktop_${version}_amd64.deb"
+dpkg-deb -x "$base" "$work/before"
+dpkg-deb -x "$candidate" "$work/after"
+python3 - "$work/before" "$work/after" <<'PY'
+from pathlib import Path
+import sys,json,hashlib
+before,after=map(Path,sys.argv[1:])
+def manifest(root):
+    out={}
+    for p in root.rglob('*'):
+        if p.is_symlink():out[str(p.relative_to(root))]=('symlink',str(p.readlink()))
+        elif p.is_file():out[str(p.relative_to(root))]=('file',hashlib.sha256(p.read_bytes()).hexdigest(),p.stat().st_mode&0o777)
+    return out
+b,a=manifest(before),manifest(after)
+diff=sorted(p for p in b.keys()|a.keys() if b.get(p)!=a.get(p))
+allowed={'usr/bin/kokage-control','usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so','usr/share/kokage/release.json'}
+assert set(diff)<=allowed,diff
+Path('artifacts/ui-polish/package/content-diff.json').write_text(json.dumps({'changed':diff,'allowed':sorted(allowed)},indent=2))
+PY
+# A local candidate install/rollback test, NOT a signed public APT publication.
+apt-get install --yes --no-install-recommends pkexec lxqt-policykit breeze-cursor-theme
+apt-get install --yes --no-install-recommends "$(realpath "$base")"
+mkdir -p /home/qa/.config/kokage /home/qa/.config/gtk-3.0
+printf 'qa bookmark fixture\n' > /home/qa/.config/gtk-3.0/bookmarks
+printf 'qa personal preferences\n' > /home/qa/.config/kokage/personal-test
+before=$(find /home/qa/.config -type f -exec sha256sum {} + | sort)
+apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = "$version" ]]
+[[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
+QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Kokage timeout 5 /usr/bin/kokage-control --help
+# Validate the installed package's standard Qt plugin path, with no developer override.
+read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+g++ -O2 -std=c++17 -fPIC -I native/kokage-ui native/kokage-style/check.cpp -o "$work/check-installed-style" "${flags[@]}"
+HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" KOKAGE_QA_LABEL=installed QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1 \
+    xvfb-run -a -s '-screen 0 1440x900x24' "$work/check-installed-style" > artifacts/ui-polish/package/plugin-load.log 2>&1
+grep -q '/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so' artifacts/ui-polish/package/plugin-load.log
+# Explicit downgrade only in this disposable container; never on an owner device.
+apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$base")"
+[[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.11 ]]
+[[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
+(cd artifacts/ui-polish/package && sha256sum ./*.deb > SHA256SUMS)
+printf '%s\n' 'PASS: Debian local package upgrade/rollback; test profile bytes preserved.' \
+    'NOT TESTED: signed APT transport, update UI, full installed VM, MacBook.' > artifacts/ui-polish/package/update-report.txt
+cat artifacts/ui-polish/package/content-diff.json artifacts/ui-polish/package/update-report.txt

@@ -349,3 +349,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 48957538927는 QA 사용자와 checkout 소유권 차이로 Git이 provenance 읽기를 거부했다. 전역 safe.directory를 바꾸지 않고 Actions의 검증된 GITHUB_SHA를 QA에 전달하여 해결했다. 테스트 프로필의 SHA 기록은 이 입력을 사용한다.
 - 실제 PCManFM 실행48957754873: Light 목록 ROI는25/25일치. QHeaderView도 QAbstractItemView이므로 헤더를 목록 Base로 검사해 오탐했다. 헤더는 기존 painter의 surfaceSunken, 목록은 surface로 분류하고 둘 다 계속 검사한다(허용 오차/표본 수 변경 없음). 실제 Dark/파일 동작은 이 실행에서 미실행이다.
 - 48957951085는 실제 PCManFM Light/Dark 및10회 전환 후 파일 작업의 xclip stdin 단계에서 타임아웃했다. clipboard 소유 데몬이 subprocess capture 파이프를 유지하는 테스트 호출 문제로 확인, 기존 검증기처럼 출력 파이프 없이 호출하도록 수정했다. 통과한 테마 하위 검사 상태를 즉시 기록하고 다크 새 프로세스 시작 검사도 추가한다.
+- PhaseE 독립 준비: 기존1.0.11 아티팩트48899493535를 다운로드하고 원본패키지에 두 native ELF와 후보메타데이터만 overlay하는 후보 빌드/내용diff/격리 local설치·복구 검사를 추가했다. 공식 버전/서명APT/실기기는 변경하지 않는다. 실제앱 두 DPR 검사를 통과한 경우에만 실행된다. 현재 미실행.
+- 같은 Debian SDK의 이전 패키지/후보 native를5회 교차 실행해 창 표시/PSS 표본을 보존하는 측정을 추가했다. 전체세션/에너지와 구분한다.
