@@ -1,0 +1,152 @@
+"""Actual Debian Qt apps, temporary profiles, original screenshots + JSON evidence."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import traceback
+
+ROOT = Path(__file__).resolve().parents[2]
+SCALE = int(argparse.ArgumentParser().parse_known_args()[1][-1])
+OUT = (ROOT / f'artifacts/ui-polish/debian/{SCALE}x').resolve()
+OUT.mkdir(parents=True, exist_ok=True)
+HOME = Path(tempfile.mkdtemp(prefix='kokage-ui-profile-'))
+assert HOME.is_relative_to(Path('/tmp'))
+os.environ.update(HOME=str(HOME), XDG_CONFIG_HOME=str(HOME/'.config'),
+                  XDG_DATA_HOME=str(HOME/'.local/share'), XDG_STATE_HOME=str(HOME/'.local/state'))
+(HOME/'runtime').mkdir(mode=0o700)
+os.environ['XDG_RUNTIME_DIR'] = str(HOME/'runtime')
+RESULT = {'environment':'ENV-DEBIAN; Xvfb/Openbox, not full Kokage VM', 'scale':SCALE,
+          'git_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+          'checks':{},'captures':[], 'not_tested':['real volume hardware','full Kokage VM','MacBook','APT upgrade/rollback','IME/session authentication']}
+PROCESSES=[]
+
+def run(args, **kwargs):
+    return subprocess.run(args,check=True,capture_output=True,timeout=20,**kwargs)
+
+def wait(fn, seconds=12):
+    deadline=time.monotonic()+seconds
+    while time.monotonic()<deadline:
+        try:
+            result=fn()
+            if result:return result
+        except (FileNotFoundError,json.JSONDecodeError):pass
+        time.sleep(.12)
+    raise AssertionError('condition not reached')
+
+def key(value):
+    run(['xdotool','key','--clearmodifiers',value]);time.sleep(.16)
+
+def paste(value):
+    run(['xclip','-selection','clipboard','-i'],input=str(value).encode());key('ctrl+v')
+
+def navigate(path):
+    key('ctrl+l');paste(path);key('Return')
+
+def theme(mode, family='azure', initial=False):
+    if initial:
+        # Existing applier, startup-default path avoids spawning another file manager.
+        run(['python3','-c',"import sys;sys.path.insert(0,'/usr/lib/kokage');import azure;from pathlib import Path;azure.apply(sys.argv[1],Path.home(),defaults=True,backend='kwin',family=sys.argv[2])",mode,family])
+    else:run(['kokage-azure',mode,'--theme',family])
+
+class App:
+    def __init__(self,name,args):
+        self.name=name;self.serial=0
+        self.folder=OUT/name;self.folder.mkdir(exist_ok=True)
+        env=os.environ|{'LD_PRELOAD':'/tmp/kokage-inspect.so','KOKAGE_QA_DIR':str(self.folder)}
+        self.log=(self.folder/'process.log').open('wb')
+        self.proc=subprocess.Popen(args,env=env,stdout=self.log,stderr=subprocess.STDOUT);PROCESSES.append(self.proc)
+        wait(lambda:self.snapshot('startup').get('windows'))
+    def snapshot(self,label):
+        self.serial+=1
+        request={'id':self.serial,'command':'snapshot'}
+        temporary=self.folder/'request.tmp';temporary.write_text(json.dumps(request));temporary.replace(self.folder/'request.json')
+        reply=self.folder/f'response-{self.serial}.json'
+        data=wait(lambda:json.loads(reply.read_text()))
+        data['label']=label
+        (self.folder/f'{label}.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
+        RESULT['captures'].append({'app':self.name,'label':label,'qt':data['qt'],'qpa':data['qpa'],'windows':data['windows']})
+        return data
+    def action(self,name):
+        self.serial+=1
+        (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'action','name':name}))
+        wait(lambda:(self.folder/f'response-{self.serial}.json').exists());time.sleep(.25)
+    def close(self):
+        self.proc.terminate();self.proc.wait(timeout=5)
+
+try:
+    wm=subprocess.Popen(['openbox'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);PROCESSES.append(wm)
+    theme('light',initial=True)
+    dataset=HOME/'문서 QA';dataset.mkdir()
+    original=dataset/'한글 원본.txt';original.write_bytes('Kokage 파일 검증\n'.encode()*100)
+    (dataset/'공백 이름').mkdir()
+    (dataset/'long 한국어 파일 이름.txt').write_text('long')
+    files=App('pcmanfm',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
+    def check_scene(mode,label):
+        expected={'light':'#f4f8fd','dark':'#0c1222'}[mode]
+        data=wait(lambda:(d if d['app_palette']['0']['10']==expected else None) if (d:=files.snapshot(label+'-wait')) else None)
+        data=files.snapshot(label)
+        assert data['theme_recognized'],'actual process is not on Kokage palette'
+        window=next(w for w in data['windows'] if w['class'].endswith('MainWindow'))
+        assert window['available'][2:]==[1440,900],window
+        assert window['dpr']==SCALE,window
+        checks=[w['surface'] for w in data['widgets'] if 'surface' in w]
+        assert checks,'actual file viewport ROI missing'
+        assert all(c['pass'] for c in checks),checks
+        return data
+    # Native detailed view; record action names to avoid translating UI text.
+    first=files.snapshot('actions')
+    available={a['name'] for a in first['actions']}
+    if 'actionDetailedView' in available:files.action('actionDetailedView')
+    check_scene('light','T10-light')
+    theme('dark');check_scene('dark','T11-dark')
+    key('ctrl+t');navigate(dataset/'공백 이름');files.snapshot('T12-dark-new-tab')
+    key('ctrl+w')
+    for i in range(10):
+        mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
+    theme('light');check_scene('light','T12-light-restored')
+    # Existing native file engine, temporary paths only; verify bytes at every step.
+    target=HOME/'복사 대상';target.mkdir();moved=HOME/'이동 대상';moved.mkdir()
+    single=HOME/'단일 원본';single.mkdir();(single/original.name).write_bytes(original.read_bytes())
+    digest=hashlib.sha256(original.read_bytes()).hexdigest()
+    navigate(single)
+    def select(path):
+        key('Home');key('ctrl+a');key('ctrl+c')
+        return path.as_uri() in run(['xclip','-selection','clipboard','-o','-target','text/uri-list'],text=True).stdout
+    wait(lambda:select(single/original.name))
+    navigate(target);key('ctrl+v');copied=target/original.name;wait(copied.exists)
+    assert hashlib.sha256(copied.read_bytes()).hexdigest()==digest and (single/original.name).exists()
+    wait(lambda:select(copied));key('ctrl+x');navigate(moved);key('ctrl+v');dest=moved/original.name
+    wait(lambda:dest.exists() and not copied.exists())
+    wait(lambda:select(dest));key('F2');paste('이름 변경');key('Return');renamed=moved/'이름 변경.txt';wait(renamed.exists)
+    assert hashlib.sha256(renamed.read_bytes()).hexdigest()==digest
+    files.snapshot('T16-rename')
+    key('Menu');files.snapshot('T19-context-menu');key('Escape')
+    key('alt+Return');files.snapshot('T19-properties');key('Escape')
+    # An existing destination with differing contents: Escape must preserve both.
+    wait(lambda:select(renamed));navigate(single);key('ctrl+v');conflict=single/renamed.name;wait(conflict.exists)
+    conflict.write_text('KEEP ORIGINAL');navigate(moved);wait(lambda:select(renamed));navigate(single);key('ctrl+v')
+    files.snapshot('T17-conflict');key('Escape');assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
+    RESULT['checks']['T16-file-copy-move-rename']={'status':'PASS','sha256':digest}
+    RESULT['checks']['T17-conflict-cancel']={'status':'PASS'}
+    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10}
+    # Two actual Qt6 consumers, separately labelled from synthetic fixtures.
+    for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
+        app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
+    control=App('control',['kokage-control','--sample-data',str(ROOT/'design/screens/control-center/sample-data'),'--size','700x520'])
+    control.snapshot('T09-small');key('Tab');key('End');control.snapshot('T09-keyboard-end')
+    RESULT['checks']['basic-qt-app-launch']={'status':'PASS','apps':['qterminal','lximage-qt'],'limit':'launch and snapshots, not full functional verification'}
+    RESULT['status']='PASS'
+except Exception as error:
+    RESULT['status']='FAIL';RESULT['error']=str(error);RESULT['traceback']=traceback.format_exc()
+    raise
+finally:
+    (OUT/'manifest.json').write_text(json.dumps(RESULT,ensure_ascii=False,indent=2))
+    for proc in reversed(PROCESSES):
+        if proc.poll() is None:
+            proc.terminate()
+            try:proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:proc.kill();proc.wait()

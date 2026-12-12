@@ -1,0 +1,35 @@
+#!/bin/bash
+# Disposable Debian13 on a standard Actions Ubuntu runner; no host mounts required here.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install --yes --no-install-recommends g++ pkg-config qt6-base-dev libqt6svg6 libxcb1-dev \
+    xvfb xauth openbox xdotool xclip dbus-x11 lxqt-qtplugin pcmanfm-qt qterminal lximage-qt \
+    breeze-icon-theme fonts-noto-cjk python3-pil python3 ca-certificates locales
+sed -i 's/^# ko_KR.UTF-8/ko_KR.UTF-8/' /etc/locale.gen
+locale-gen
+bash scripts/build-native-style.sh native/kokage-style
+bash scripts/build-control.sh native/kokage-control
+bash scripts/check-native-kit.sh native/kokage-control
+read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+g++ -std=c++17 -O2 -fPIC -shared -I native/kokage-style -I native/kokage-ui \
+    scripts/ui-polish/inspect.cpp -o /tmp/kokage-inspect.so "${flags[@]}"
+mkdir -p /usr/lib/x86_64-linux-gnu/qt6/plugins/styles
+install native/kokage-style/libkokage.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so
+install native/kokage-control/kokage-control /usr/local/bin/kokage-control
+cp -a config/includes.chroot/usr/. /usr/
+python3 scripts/stage-design.py /tmp/qa-stage
+cp -a /tmp/qa-stage/usr/. /usr/
+chmod +x /usr/bin/kokage-* /usr/lib/kokage/azure.py
+useradd --create-home --shell /bin/bash qa
+mkdir -p /run/kokage-ci/denied
+chmod 0700 /run/kokage-ci/denied
+mkdir -p artifacts/ui-polish/debian
+chown -R qa:qa artifacts/ui-polish
+for scale in 1 2; do
+    pixels=1440x900
+    if [ "$scale" = 2 ]; then pixels=2880x1800; fi
+    runuser -u qa -- env QT_SCALE_FACTOR="$scale" QT_STYLE_OVERRIDE=Kokage QT_QPA_PLATFORMTHEME=lxqt KOKAGE_LXQT_KWIN=1 LANG=ko_KR.UTF-8 \
+        xvfb-run -a -s "-screen 0 ${pixels}x24" dbus-run-session -- python3 scripts/ui-polish/real-apps.py --scale "$scale"
+done
+dpkg-query -W > artifacts/ui-polish/debian/packages.tsv

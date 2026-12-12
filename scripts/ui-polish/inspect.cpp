@@ -1,0 +1,84 @@
+// Test-only LD_PRELOAD observer for unmodified Qt6 applications in isolated CI.
+// Never installed in a product package. Reads requests only under a test HOME.
+#include <QApplication>
+#include <QTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QScreen>
+#include <QAbstractItemView>
+#include <QTreeView>
+#include <QLineEdit>
+#include <QTabBar>
+#include <QAction>
+#include <QToolBar>
+#include <QStandardPaths>
+#include <QStyle>
+#include "surface-check.h"
+#include "tokens.h"
+namespace {
+void startObserver() {
+    const QString folder=qEnvironmentVariable("KOKAGE_QA_DIR");
+    if(folder.isEmpty())return;
+    QTimer::singleShot(0,qApp,[folder]{
+        auto *timer=new QTimer(qApp);timer->setInterval(100);
+        QObject::connect(timer,&QTimer::timeout,qApp,[folder]{
+            QFile request(folder+"/request.json");
+            if(!request.open(QIODevice::ReadOnly))return;
+            const auto input=QJsonDocument::fromJson(request.readAll()).object();request.close();request.remove();
+            const auto id=input["id"].toInt();
+            if(input["command"]=="action") {
+                const auto name=input["name"].toString();
+                for(auto *w:QApplication::topLevelWidgets()) if(auto *a=w->findChild<QAction *>(name)) {
+                    QTimer::singleShot(0,a,[a]{a->trigger();}); break;
+                }
+            }
+            QJsonArray widgets,windows,actions;
+            const auto appPalette=QApplication::palette();
+            const auto windowColor=appPalette.color(QPalette::Window);
+            const KokageUi::Tokens::Colors *colors=nullptr;
+            for(const auto &theme:KokageUi::Tokens::themes)if(QRgb(theme.colors->window)==windowColor.rgba())colors=theme.colors;
+            for(auto *w:QApplication::allWidgets()) {
+                if(!w->isVisible())continue;
+                QJsonObject row{{"class",w->metaObject()->className()},{"name",w->objectName()},
+                    {"geometry",SurfaceCheck::rect(w->geometry())},{"window_geometry",SurfaceCheck::rect(QRect(w->mapTo(w->window(),QPoint()),w->size()))},
+                    {"palette",SurfaceCheck::palette(w->palette())},{"explicit_palette",w->testAttribute(Qt::WA_SetPalette)},
+                    {"style",w->style()->metaObject()->className()},{"stylesheet",w->styleSheet()}};
+                if(auto *view=qobject_cast<QAbstractItemView *>(w)) {
+                    row["rows"]=view->model()?view->model()->rowCount(view->rootIndex()):-1;
+                    QJsonArray selected;
+                    if(view->selectionModel())for(const auto &index:view->selectionModel()->selectedRows())selected.append(index.data().toString());
+                    row["selected"]=selected;
+                    if(colors && view->viewport()->width()>300 && view->model() && view->model()->rowCount(view->rootIndex())<6)
+                        row["surface"]=SurfaceCheck::sample(view->viewport(),{view->viewport()->width()-30,view->viewport()->height()-30},QColor::fromRgba(colors->surface));
+                }
+                if(auto *edit=qobject_cast<QLineEdit *>(w))row["text"]=edit->text();
+                if(auto *tabs=qobject_cast<QTabBar *>(w)) {
+                    QJsonArray names;for(int i=0;i<tabs->count();++i)names.append(tabs->tabText(i));
+                    row["tabs"]=names;row["current_tab"]=tabs->currentIndex();
+                }
+                widgets.append(row);
+                if(!w->isWindow())continue;
+                auto *screen=w->screen();
+                const QString file=QString("%1/%2-window-%3.png").arg(folder).arg(id).arg(windows.size());
+                w->grab().save(file);
+                windows.append(QJsonObject{{"title",w->windowTitle()},{"class",w->metaObject()->className()},
+                    {"file",QFileInfo(file).fileName()},{"geometry",SurfaceCheck::rect(w->geometry())},
+                    {"frame_geometry",SurfaceCheck::rect(w->frameGeometry())},{"dpr",w->devicePixelRatioF()},
+                    {"screen",SurfaceCheck::rect(screen->geometry())},{"available",SurfaceCheck::rect(screen->availableGeometry())},
+                    {"png_size",QJsonArray{qRound(w->width()*w->devicePixelRatioF()),qRound(w->height()*w->devicePixelRatioF())}}});
+                for(auto *a:w->findChildren<QAction *>())actions.append(QJsonObject{{"name",a->objectName()},{"text",a->text()},{"enabled",a->isEnabled()},{"checked",a->isChecked()}});
+            }
+            QJsonObject reply{{"id",id},{"qt",qVersion()},{"qpa",QGuiApplication::platformName()},
+                {"app",QCoreApplication::applicationName()},{"app_palette",SurfaceCheck::palette(appPalette)},
+                {"theme_recognized",colors!=nullptr},{"windows",windows},{"widgets",widgets},{"actions",actions}};
+            QFile response(folder+QString("/response-%1.json").arg(id));
+            if(response.open(QIODevice::WriteOnly))response.write(QJsonDocument(reply).toJson());
+        });
+        timer->start();
+    });
+}
+Q_COREAPP_STARTUP_FUNCTION(startObserver)
+}
