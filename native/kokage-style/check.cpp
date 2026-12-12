@@ -1,5 +1,7 @@
 // Native Qt fixture: chrome/layout/action regression, not a file I/O test.
 #include <QApplication>
+#include <QAction>
+#include <QTabBar>
 #include <QMainWindow>
 #include <QStyleFactory>
 #include <QToolBar>
