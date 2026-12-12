@@ -2,7 +2,7 @@ name: Native UI checks
 on:
   push:
     branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final, feat/desktop-ui-polish]
-    paths: [.ci/native-request.json]
+    paths: [.ci/native-request.json, "native/kokage-style/**", "native/kokage-ui/**", "native/kokage-control/**", scripts/check-native-style.sh]
   workflow_dispatch:
 permissions:
   contents: read
