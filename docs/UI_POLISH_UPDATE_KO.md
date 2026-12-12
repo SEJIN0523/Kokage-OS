@@ -24,3 +24,9 @@
 - 실제 설치·APT 업데이트·맥북 시각 검토 및 전력/전체 세션 자원은 별도 검증 전 NOT TESTED.
 
 원본 디자인 디렉터리를 바꾸지 않았으며 공개 APT 배포와 main 병합은 수행하지 않았다.
+
+## Rev.1 후보 패키지 검증
+
+코드934adb374317의 공개 표준 Ubuntu Actions48962858879에서 Debian13 local 후보 `1.0.11+pr23.934adb374317`을 만들었다. 원본1.0.11 설치→후보 설치→명시적1.0.11 복구, 표준 Qt 플러그인 경로, 실제 before/after 시험 프로필4개와 테스트 파일 바이트 보존 PASS다. 원본 payload 변경은 native style/control, 후보 식별과 기존색의 terminal 역할 리소스로 제한했다.
+
+이것은 검토용 local `.deb` 시험이며 서명 APT 전송·업데이트 GUI·전체 설치VM 시험은 NOT TESTED다. 직접 신규 PNG 검토도 BLOCKED라 공식 배포 후보 완료를 선언하지 않는다. 실제 맥북 업데이트에는 후속 게이트와 오너 승인이 필요하다. 패키지/ZIP 링크·SHA·한계는 [전체 보고서](UI_POLISH_REPORT_KO.md)를 따른다.

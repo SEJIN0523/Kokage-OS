@@ -341,7 +341,7 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 첨부 지시서 수신. PR23 base0be095c/head e511b0f 및 draft/미배포 상태 재확인. docs/UI_POLISH_BASELINE_KO.md에 원본/생성경로·watcher·실제 앱 검증 계획을 고정했다.
 - 기존 자동검사가 놓친 렌더 결함을 우선 실패시키고 실제 Debian PCManFM 및 동일 논리 HiDPI로 검증한다. 새 버전/정책/디자인 원본은 변경하지 않는다.
 - PhaseB 검사 선행: viewport 빈영역/경로 입력/toolbar 여백의 geometry/DPR 기반5×5 ROI를 실제 토큰과 비교하고 역할별 팔레트를 JSON으로 기록한다. RGB 채널4/255 허용,25표본중24일치. 기존 코드에 먼저 실행하여 알려진 실패를 탐지하는지 확인한다(수정 전 기대 FAIL).
-- 修正前 검증48956816815(5b9e771): 강화 ROI 검사 exit10 FAIL. 앱 Window/Base는 다크 #0c1222/#131b2f인데 viewport/입력은 #ffffff, toolbar는 #efefef 및 고정 밝은 하위 팔레트였다.
+- 수정 전 검증48956816815(5b9e771): 강화 ROI 검사 exit10 FAIL. 앱 Window/Base는 다크 #0c1222/#131b2f인데 viewport/입력은 #ffffff, toolbar는 #efefef 및 고정 밝은 하위 팔레트였다.
 - Files 전체 QSS를 제거하고 기존 QProxyStyle/네이티브 geometry로 대체했다. 사용자 stylesheet는 덮어쓰지 않는다. 같은1440×900 논리 작업영역의 Xvfb1x/2x 및960×640창을 검사하도록 수정했다. 수정 후 판정은 후속 실행 근거로 기록한다.
 - 실제 Debian13 PCManFM/기본Qt앱 검사를 표준 Ubuntu Actions의 격리 컨테이너에 구성했다. QA 전용 LD_PRELOAD observer는 테스트 빌드에만 존재하며 배포 경로에 포함하지 않는다. 기존 kokage-azure 및 실제 watcher, 테스트 사용자 HOME/XDG, native 키 입력과 파일 바이트 검증을 사용한다.
 - Debian 검사48957163759는 제품 컴파일/Qt6.8.2 kit PASS 후 QA staging 디렉터리에 kwin-session marker가 없어 준비 단계에서 종료됐다. 실제 앱 검사는 미실행. 기존 builder처럼 includes를 먼저 stage에 복사하도록 수정했다.
@@ -353,7 +353,7 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 같은 Debian SDK의 이전 패키지/후보 native를5회 교차 실행해 창 표시/PSS 표본을 보존하는 측정을 추가했다. 전체세션/에너지와 구분한다.
 - 48958195775 실제 테마 검사 PASS 후 복사 결과 대기 FAIL: 테스트 navigate()가 경로를 CLIPBOARD에 넣어 파일 URI clipboard를 덮어쓴 것이 원인이다. 파일 엔진을 바꾸지 않고 주소 입력을 Qt IME commit event로 전달해 native 경로편집/Enter는 유지하며 clipboard를 보존한다. 한글 입력 이벤트와 실제 Fcitx 세션 검증은 구분한다.
 - 실제 앱의1x/2x 시험에도 동일1440×900 논리 작업영역 및960×640 client area 단언을 추가했다. 각 PNG/상태JSON을 찾는 인덱스를 생성하며 Control Center의 sample-data 범위를 명시한다. 원본 이미지를 보정하지 않는다.
-- 48958455072/4eaabdc: Debian13実앱1x/2x 테마/파일바이트/충돌취소 및 두 Qt앱 실행·캡처 PASS. 로컬후보1.0.11+pr23.4eaabdc4bd4d 빌드/설치/복구/프로필바이트·표준설치플러그인ROI PASS. 5회교차측정에서 Control85.09→85.74ms/PSS40585→40879KiB, PCManFM215.08→217.92ms/PSS41210→39836KiB. 전체세션/전력 추론 없음.
+- 48958455072/4eaabdc: Debian13 실제 앱1x/2x 테마/파일바이트/충돌취소 및 두 Qt앱 실행·캡처 PASS. 로컬후보1.0.11+pr23.4eaabdc4bd4d 빌드/설치/복구/프로필바이트·표준설치플러그인ROI PASS. 5회교차측정에서 Control85.09→85.74ms/PSS40585→40879KiB, PCManFM215.08→217.92ms/PSS41210→39836KiB. 전체세션/전력 추론 없음.
 - 실제클라이언트960×640 단언/캡처 인덱스와 설정700×520 시스템페이지의 Ctrl+End/마우스휠 접근검사를 후속후보에 추가했다. 기존토큰/버전/맥북정책은 그대로다. 새 캡처 다운로드는 productionresultssa10.blob.core.windows.net 정책으로 차단되어 직접 시각검토는 아직 BLOCKED.
 - 48958958711은 명시적960×640 실제앱/파일 검사를 진행했지만 Control Center 키보드스크롤 assertion에서 실패했다. 여러 앱을 닫은 뒤 새 창을 명시적으로 활성화하지 않은 테스트였으므로 우선 원인 분리: native window ID/active window/focus를 기록하고 X11 windowactivate 후 키 입력을 보낸다. 제품 스크롤 결함으로 단정하거나 검사를 제거하지 않는다.
 - 추가: 대표 Sakura Light/Dark 전환, 커스텀 팔레트가 기존 watcher에 의해 덮어써지지 않는 fixture 검사. 반복 검사는20회 전환=10왕복으로 계수를 명확히 했다.
@@ -366,3 +366,8 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 최종P0상태보존검사: 서로다른두탭을열고현재탭의한글파일을선택한상태로20회테마전환을수행한다. 탭수/탭이름/현재탭/경로제목/선택행이동일한지각전환에서단언한다. 선택행의텍스트대비는실제selection역할을사용한다. 후속실행전까지미검증이다.
 - 48961871737: 두탭상태검사는새탭index=1을가정했으나실제PCManFM은새탭을앞(index0)에삽입했다. 경로/탭이름은정상이었다. 새탭위치를강제하거나검사를빼지않고전환직전관측한current_tab을기준으로전환후동일성을검사한다. 기본앱의탭정책은변경하지않는다.
 - 48962184256 실제두탭/현재탭/경로/선택행20전환과후보설치·복구프로필검사 PASS. 실제1.0.11 패키지를같은SDK에설치한before캡처도추가해원본/후보PCManFM을동일작업영역에서구분한다. baseline색상관측값은비교용으로그대로기록하며정상으로위장하지않는다. before두프로필과after두프로필의업데이트보존을함께검사한다.
+
+- 48962858879 / 934adb3 최종 자동 검사 PASS(19:23~19:26 KST). 원본1.0.11 PCManFM before1x/2x 캡처와 후보 after1x/2x, 실제 프로필4개를 모두 보존했다. 원본은 초기Light/Dark Base가 맞지만 Light 복귀 snapshot의 #131b2f 잔존을 기록했다. 지속 시간은 미측정이며 후보20회 전환은 모두 PASS.
+- 후보 local 설치/복구·표준 설치플러그인·프로필 지문 PASS. 같은SDK5표본 Control81.39→82.09ms/PSS40594→40820KiB, PCManFM210.07→208.96ms/PSS41286→39929KiB. 전체세션/전력 효과로 해석하지 않는다.
+- 최종 artifact16612136314, ZIP SHA256 f2da47832b299a9620dbdcd86cacc9c66cc8699bca3ff3c6a9aea9a5a490d9f0. 다운로드1회 시도는 새 host productionresultssa6.blob.core.windows.net에서 exit1. 서명URL/토큰 기록 없음. 직접 시각승인은 BLOCKED, 이후 전수기능/설치VM/서명경로는 NOT TESTED로 보고한다.
+- docs/UI_POLISH_REPORT_KO.md에 지시서17절 대응 전후/원인/T01~T32/성능/자료/다음게이트를 정리하고 관련상태 문서를 갱신한다. 미병합/미배포/draft 유지. 문서만 후행할 때 검증한 코드 SHA934adb3와 구분하며 불필요한 Linux 재빌드는 하지 않는다.

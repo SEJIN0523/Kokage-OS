@@ -298,3 +298,18 @@ im-launch 환경 검사와 xdg-user-dirs는 일회성 작업이다. xscreensaver
 - Qt Files fixture의 Light/Dark 1x/2x 캡처와 설정 화면 3개 창 크기 캡처 단계 PASS. 이는 실제 파일 관리자 I/O나 전체 OS 자원·전력 벤치마크가 아니다. ISO/설치 크기·유휴 CPU/RAM·서비스·실기기 전력은 이 후보에서 NOT TESTED.
 
 - 캡처 검토 정정: PNG 생성 단계 PASS와 시각 테마 검증을 분리한다. Files 다크 fixture는 FAIL이고 1x776×640/2x752×680으로 논리 작업영역이 달라 동일 조건 HiDPI 비교로 사용할 수 없다. 성능 표본값 및 실기기 전력 측정은 추가되지 않았다.
+
+## GUI Polish — 같은 Debian SDK의 원본/후보 비교
+
+2026-12-12 run48962858879 / source934adb374317f8bf046dc658eb6f73782bf60ff5. Debian13/Qt6.8.2/Xvfb/Openbox, 각 variant당5개의 새 프로세스 교차 실행, 기본 Qt 팔레트/warm filesystem. 원본1.0.11 패키지와 후보 ELF/style 비교. 창 매핑 시간이며 내용 준비 완료가 아니다. observer 미주입, PSS는 매핑 후1초.
+
+| 지표 | 원본1.0.11 중앙값 | 후보 중앙값 | 차이 | 반복 수 | 해석 |
+|---|---:|---:|---:|---:|---|
+| Control 첫 창 매핑 ms |81.39|82.09|+0.70 (+0.86%)|각5|짧은 SDK 표본|
+| PCManFM 첫 창 매핑 ms |210.07|208.96|-1.11 (-0.53%)|각5|짧은 SDK 표본|
+| Control PSS KiB / MiB |40594 / 39.64|40820 / 39.86|+226KiB / +0.22MiB|각5|창 매핑 뒤1초|
+| PCManFM PSS KiB / MiB |41286 / 40.32|39929 / 38.99|-1357KiB / -1.33MiB|각5|전체 OS 절감량 아님|
+| 전체 세션 PSS / idle CPU / wakeup |NOT TESTED|NOT TESTED|—|0|전체 Kokage 세션 미실행|
+| 전력 / 발열 / 팬 / ISO·설치 크기 |NOT TESTED|NOT TESTED|—|0|이번 UI 후보의 실기기/ISO 측정 없음|
+
+raw `package/performance.csv`, 조건/집계 `package/performance.json`, Actions48962858879 로그. 초기 Ubuntu3표본의 약12% 매핑 지연 경고도 보존하며 SDK가 달라 이번 수치로 동일 조건의 해결률을 계산하지 않는다. 전체세션/전력 효과를 추정하지 않는다. 직접 PNG 검토는 저장 서버 차단으로 아직 BLOCKED다.

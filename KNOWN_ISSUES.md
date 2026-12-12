@@ -149,3 +149,11 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 - 직접 화면 검토/맥북 적용/패키지 업데이트는 미완료. 자동 캡처 성공을 최종 디자인 승인으로 간주하지 않는다.
 
 - 후속 캡처 검토: 사용자 첨부로 직접 이미지 검토 완료. Files 다크 fixture에서 밝은 목록/입력창이 남는 시각 FAIL을 확인했다. 제품 결함 여부/원인은 실제 PCManFM에서 추가 재현해야 한다. 1x/2x 논리 작업영역이 달라 HiDPI 동일 조건 비교는 NOT TESTED. 자동 테스트의 팔레트/렌더 결과 단언 부족 및 실제 앱 캡처 부재를 기록했다. 상세: docs/UI_CAPTURE_REVIEW_KO.md.
+
+## 2026-12-12 GUI Polish Rev.1 — 후속 상태
+
+- 기존 Files 다크 fixture 실패는 전체 창 QSS의 초기 하위 팔레트 고정으로 원인을 분리했다. 수정 전 강화 검사48956816815 FAIL, 수정 후 native48960293979 및 실제Debian48962858879 자동 렌더/텍스트/동일논리1x2x PASS. 예전 실패 기록을 삭제하지 않는다.
+- 실제 원본1.0.11은 Light→Dark→Light 중 복귀 snapshot에서 목록 Base #131b2f를 관측했다(두 DPR). snapshot 시점 이후 지속 시간은 미측정이며 fixture의 초기 다크 실패와 같은 관측으로 혼동하지 않는다. 후보20회 전환 검사는 PASS.
+- BLOCKED: 최종 원본/후보 PNG 직접 검토. 이번 ZIP의 host는 productionresultssa6.blob.core.windows.net이며 기존 ssa3 허용만으로는 부족하다. 다운로드 exit1, 인증/네트워크 우회 및 동일 주소 반복 재시도 없음. ZIP 수동 첨부 또는 이 host 허용이 필요하다.
+- NOT TESTED: 전체 Kokage/KWin·패널·트레이, 북마크/볼륨/휴지통/권한거부/큰목록, 전수 대화상자·접근성, 신규설치/서명 업데이트 GUI/설치VM, 맥북 Retina·Fcitx·유휴CPU·전력. local 패키지 시험의 성공으로 대체하지 않는다.
+- 정식 배포 승인 전 중간 후보/draft 유지. 전체 추적과 정확한 증거: docs/UI_POLISH_REPORT_KO.md.
