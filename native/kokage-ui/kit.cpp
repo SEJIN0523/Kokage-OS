@@ -1020,15 +1020,15 @@ void InfoBar::paintEvent(QPaintEvent *) {
 // ---------------------------------------------------------------- card
 Card::Card(const QString &title, const QString &subtitle, QWidget *parent) : QFrame(parent) {
     outer_ = new QVBoxLayout(this);
-    outer_->setContentsMargins(Tokens::cardPadding, 14, Tokens::cardPadding, Tokens::cardPadding);
-    outer_->setSpacing(12);
+    outer_->setContentsMargins(Tokens::cardPadding, Tokens::cardPadding, Tokens::cardPadding, Tokens::cardPadding);
+    outer_->setSpacing(14);
     if (!title.isEmpty()) {
         header_ = new QHBoxLayout;
         header_->setSpacing(8);
         auto *titles = new QVBoxLayout;
-        titles->setSpacing(2);
-        auto *heading = inkLabel(title, Tokens::subtitle, ToneLabel::Ink::Text);
-        heading->setWordWrap(false);
+        titles->setSpacing(4);
+        auto *heading = inkLabel(title, Tokens::title, ToneLabel::Ink::Text);
+        heading->setWordWrap(true);
         titles->addWidget(heading);
         if (!subtitle.isEmpty()) titles->addWidget(inkLabel(subtitle, Tokens::small, ToneLabel::Ink::Sub));
         header_->addLayout(titles, 1);
@@ -1069,12 +1069,15 @@ void Card::paintEvent(QPaintEvent *) {
 }
 
 SettingRow::SettingRow(const QString &title, const QString &description, QWidget *control, QWidget *parent) : QWidget(parent) {
-    row_ = new QHBoxLayout(this);
-    row_->setContentsMargins(0, 6, 0, 6);
+    row_ = new QBoxLayout(QBoxLayout::LeftToRight, this);
+    // Compact screens may stack the value under its label; the layout's
+    // horizontal minimum must not prevent reaching the responsive breakpoint.
+    row_->setSizeConstraint(QLayout::SetNoConstraint);
+    row_->setContentsMargins(0, 8, 0, 8);
     row_->setSpacing(16);
     auto *column = new QVBoxLayout;
     column->setSpacing(2);
-    title_ = inkLabel(title, Tokens::body, ToneLabel::Ink::Text);
+    title_ = inkLabel(title, Tokens::label, ToneLabel::Ink::Text);
     description_ = inkLabel(description, Tokens::small, ToneLabel::Ink::Sub);
     description_->setVisible(!description.isEmpty());
     column->addStretch();
@@ -1091,15 +1094,38 @@ void SettingRow::setControl(QWidget *control) {
     if (control_) { row_->removeWidget(control_); control_->deleteLater(); }
     control_ = control;
     if (control) {
-        row_->addWidget(control, 0, Qt::AlignVCenter | Qt::AlignRight);
+        row_->addWidget(control, 0, row_->direction() == QBoxLayout::TopToBottom
+                        ? Qt::Alignment(Qt::AlignLeft) : Qt::AlignVCenter | Qt::AlignRight);
         if (control->accessibleName().isEmpty()) control->setAccessibleName(title_->text());
     }
+    updateLayout();
+}
+
+void SettingRow::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+    updateLayout();
+}
+
+void SettingRow::updateLayout() {
+    const int controlWidth = control_ ? qMax(control_->minimumWidth(), control_->minimumSizeHint().width()) : 0;
+    const bool stacked = control_ && width() < qMax(360, controlWidth + 180);
+    const auto direction = stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    if (row_->direction() != direction) {
+        row_->setDirection(direction);
+        row_->setSpacing(stacked ? 8 : 16);
+        if (control_) row_->setAlignment(control_, stacked ? Qt::Alignment(Qt::AlignLeft) : Qt::AlignVCenter | Qt::AlignRight);
+        updateGeometry();
+    }
+    const int normalHeight = description_->isHidden() ? 44 : 56;
+    const int extra = stacked && control_ ? qMax(control_->minimumHeight(), control_->sizeHint().height()) : 0;
+    const int desiredHeight = normalHeight + (stacked ? extra + 8 : 0);
+    if (minimumHeight() != desiredHeight) setMinimumHeight(desiredHeight);
 }
 
 void SettingRow::setDescription(const QString &description) {
     description_->setText(description);
     description_->setVisible(!description.isEmpty());
-    setMinimumHeight(description.isEmpty() ? 44 : 56);
+    updateLayout();
 }
 
 void SettingRow::paintEvent(QPaintEvent *) {
@@ -1321,28 +1347,40 @@ bool ask(QWidget *parent, DialogKind kind, const QString &title, const QString &
 
 PageHeader::PageHeader(const QString &title, const QString &subtitle, QWidget *parent) : QWidget(parent) {
     auto *row = new QHBoxLayout(this);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(12);
+    row->setContentsMargins(0, 0, 0, 12);
+    row->setSpacing(16);
+    auto *titles = new QVBoxLayout;
+    titles->setSpacing(4);
     title_ = inkLabel(title, Tokens::pageTitle, ToneLabel::Ink::Text);
-    title_->setWordWrap(false);
+    title_->setWordWrap(true);
     title_->setAccessibleName(title);
-    subtitle_ = inkLabel(subtitle, Tokens::small, ToneLabel::Ink::Sub);
-    subtitle_->setWordWrap(false);
+    subtitle_ = inkLabel(subtitle, Tokens::body, ToneLabel::Ink::Sub);
+    subtitle_->setWordWrap(true);
     subtitle_->setVisible(!subtitle.isEmpty());
-    row->addWidget(title_, 0, Qt::AlignBaseline);
-    row->addWidget(subtitle_, 1, Qt::AlignBaseline);
+    titles->addWidget(title_);
+    titles->addWidget(subtitle_);
+    row->addLayout(titles, 1);
     actions_ = new QHBoxLayout;
     actions_->setSpacing(8);
+    actions_->setAlignment(Qt::AlignTop);
     row->addLayout(actions_);
-    setMinimumHeight(38);
+    setMinimumHeight(46);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
 }
 
-void PageHeader::addAction(QWidget *widget) { actions_->addWidget(widget, 0, Qt::AlignVCenter); }
+void PageHeader::addAction(QWidget *widget) { actions_->addWidget(widget, 0, Qt::AlignTop); }
 
 void PageHeader::setTitle(const QString &title, const QString &subtitle) {
     title_->setText(title);
+    title_->setAccessibleName(title);
     subtitle_->setText(subtitle);
     subtitle_->setVisible(!subtitle.isEmpty());
+    updateGeometry();
+}
+
+void PageHeader::paintEvent(QPaintEvent *) {
+    QPainter painter(this);
+    painter.fillRect(QRectF(0, height() - 1, width(), 1), rgb(colors(this).line));
 }
 
 class NavItem final : public QAbstractButton {
@@ -1396,7 +1434,8 @@ protected:
             QFont labelFont = font();
             labelFont.setWeight(selected ? QFont::DemiBold : QFont::Medium);
             painter.setFont(labelFont);
-            painter.setPen(rgb((selected || hover) ? c.text : c.textSub));
+            // Page labels are primary information; only section headings are muted.
+            painter.setPen(rgb(c.text));
             int right = width() - 10;
             if (!badge.isEmpty()) {
                 QFont tagFont = roleFont(font(), Tokens::caption);
@@ -1411,7 +1450,7 @@ protected:
                 painter.restore();
                 right -= tagWidth + 8;
             }
-            const QRectF box(14, 0, right - 14, height());
+            const QRectF box(16, 0, qMax(0, right - 16), height());
             painter.drawText(box, Qt::AlignVCenter | Qt::AlignLeft,
                              QFontMetrics(labelFont).elidedText(text(), Qt::ElideRight, int(box.width())));
         } else if (!badge.isEmpty()) {
@@ -1429,12 +1468,27 @@ private:
 
 NavSidebar::NavSidebar(QWidget *parent) : QWidget(parent) {
     layout_ = new QVBoxLayout(this);
-    layout_->setContentsMargins(8, 12, 9, 12);
-    layout_->setSpacing(2);
+    layout_->setContentsMargins(10, 14, 10, 14);
+    layout_->setSpacing(3);
     layout_->addStretch();
     setAccessibleName(tr("설정 페이지"));
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     setFixedWidth(Tokens::sidebarWidth);
+}
+
+void NavSidebar::setHeading(const QString &title, const QString &subtitle) {
+    if (heading_) {
+        layout_->removeWidget(heading_);
+        delete heading_;
+    }
+    heading_ = new QWidget(this);
+    auto *column = new QVBoxLayout(heading_);
+    column->setContentsMargins(12, 6, 8, 16);
+    column->setSpacing(3);
+    column->addWidget(inkLabel(title, Tokens::title, ToneLabel::Ink::Text));
+    if (!subtitle.isEmpty()) column->addWidget(inkLabel(subtitle, Tokens::small, ToneLabel::Ink::Sub));
+    heading_->setVisible(!compact_);
+    layout_->insertWidget(0, heading_);
 }
 
 void NavSidebar::addSection(const QString &title) {
@@ -1492,7 +1546,8 @@ void NavSidebar::setCompact(bool compact) {
     if (compact_ == compact) return;
     compact_ = compact;
     setFixedWidth(compact ? Tokens::sidebarCollapsed : Tokens::sidebarWidth);
-    layout_->setContentsMargins(compact ? 6 : 8, 12, compact ? 7 : 9, 12);
+    layout_->setContentsMargins(compact ? 6 : 10, 14, compact ? 7 : 10, 14);
+    if (heading_) heading_->setVisible(!compact_);
     for (auto *section : std::as_const(sections_)) {
         section->setText(compact ? QString() : section->accessibleName());
         const bool first = section == sections_.first();
@@ -1506,8 +1561,8 @@ QSize NavSidebar::sizeHint() const { return {compact_ ? Tokens::sidebarCollapsed
 void NavSidebar::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     const auto &c = colors(this);
-    painter.fillRect(rect(), rgb(c.window));
-    painter.fillRect(QRectF(width() - 1, 0, 1, height()), rgb(c.line));
+    painter.fillRect(rect(), rgb(c.bar));
+    painter.fillRect(QRectF(width() - 1, 0, 1, height()), rgb(c.border));
 }
 
 Page::Page(QWidget *parent) : QScrollArea(parent) {
@@ -1517,13 +1572,13 @@ Page::Page(QWidget *parent) : QScrollArea(parent) {
     auto *canvas = new QWidget;
     canvas->setObjectName(QStringLiteral("kokagePage"));
     outer_ = new QVBoxLayout(canvas);
-    outer_->setContentsMargins(Tokens::pageMargin, 14, Tokens::pageMargin, Tokens::pageMargin);
-    outer_->setSpacing(16);
+    outer_->setContentsMargins(Tokens::pageMargin, 20, Tokens::pageMargin, Tokens::pageMargin);
+    outer_->setSpacing(18);
     auto *column = new QWidget;
     column->setMaximumWidth(Tokens::contentMaxWidth);
     content_ = new QVBoxLayout(column);
     content_->setContentsMargins(0, 0, 0, 0);
-    content_->setSpacing(16);
+    content_->setSpacing(18);
     outer_->addWidget(column, 0, Qt::AlignLeft);
     column->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setWidget(canvas);
@@ -1531,7 +1586,15 @@ Page::Page(QWidget *parent) : QScrollArea(parent) {
     canvas->setAutoFillBackground(false);
 }
 
-void Page::setHeader(QWidget *header) { outer_->insertWidget(0, header); }
+void Page::setHeader(QWidget *header) { content_->insertWidget(0, header); }
+
+void Page::resizeEvent(QResizeEvent *event) {
+    QScrollArea::resizeEvent(event);
+    const int available = viewport()->width();
+    const int margin = available < 480 ? 12 : available < 700 ? 18 : Tokens::pageMargin;
+    if (outer_->contentsMargins().left() != margin)
+        outer_->setContentsMargins(margin, margin, margin, margin);
+}
 
 void Page::finish() {
     content_->addStretch();

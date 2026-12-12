@@ -35,8 +35,11 @@
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QLineEdit>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QHeaderView>
 #include <QCalendarWidget>
+#include <QStatusBar>
 #include <QTextCharFormat>
 #include "kit.h"
 #include "taskbar.h"
@@ -84,6 +87,7 @@ public:
         auto *window=bar->window();auto *go=window->findChild<QAction *>("actionGo");
         if(!go || !window->findChild<QAction *>("actionComputer"))return;
         bar->setProperty("kokageFilesReady",true);
+        window->setProperty("kokageFilesWindow",true);
         if(auto *root=window->findChild<QAction *>("actionOpenAsRoot"))root->setVisible(false);
         // Native actions/shortcuts survive; file operations stay in libfm-qt.
         for(const auto &name:{"actionThumbnailView","actionCompactView","actionNewTab"})
@@ -96,10 +100,18 @@ public:
         for(auto *a:bar->actions()) {
             if(a->objectName()=="actionGo")bar->removeAction(a);
         }
-        // Scoped spacing only. All file views, shortcuts and I/O stay native.
-        window->setStyleSheet(window->styleSheet()+QStringLiteral(
-            "QToolBar { spacing:4px; padding:4px; } QToolBar QToolButton { padding:5px; }"
-            "QTabBar::tab { padding:7px 12px; } QTreeView { padding:4px; }"));
+        // Keep the native style in charge of palette inheritance. A window-wide
+        // stylesheet captured Fusion's initial light palette in QStyleSheetStyle;
+        // QApplication::setPalette then left the folder viewport and path stale.
+        // Geometry is configured natively, without replacing user stylesheets.
+        if (auto *status=window->findChild<QStatusBar *>()) status->setContentsMargins(8,3,8,3);
+        // Keep native tab navigation, close buttons, editable paths and file delegates.
+        // Palette references follow live light/dark changes without another stylesheet.
+        for (auto *tabs:window->findChildren<QTabBar *>()) {
+            tabs->setExpanding(false);
+            tabs->setElideMode(Qt::ElideMiddle);
+            tabs->setUsesScrollButtons(true);
+        }
         if(!window->isMaximized() && !window->isFullScreen() && window->screen()) {
             const auto room=window->screen()->availableGeometry().adjusted(12,12,-12,-12);
             const int frame=qMax(36,window->frameGeometry().height()-window->height());
@@ -132,6 +144,23 @@ public:
         QPainterPath path;
         path.addRoundedRect(QRectF(w->rect()),12,12);
         w->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    }
+    void polishFileConflict(QWidget *dialog) {
+        auto *box = dialog->findChild<QDialogButtonBox *>(QStringLiteral("buttonBox"));
+        auto *name = dialog->findChild<QLineEdit *>(QStringLiteral("fileName"));
+        if (!box || !name) return;
+        auto *overwrite = box->button(QDialogButtonBox::Ok);
+        auto *cancel = box->button(QDialogButtonBox::Cancel);
+        if (!overwrite || !cancel) return;
+
+        // libfm-qt uses Ok for Overwrite and enables it again if the name is restored.
+        // Keep Enter safe in the filename field and leave the native Rename default
+        // active when the name changes. An explicitly focused Overwrite still works.
+        const auto preferCancel = [overwrite, cancel] {
+            if (overwrite->isEnabled() && !overwrite->hasFocus()) cancel->setDefault(true);
+        };
+        preferCancel();
+        connect(name, &QLineEdit::textChanged, this, preferCancel);
     }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
@@ -245,6 +274,7 @@ public:
             if(w->objectName()=="toolBar")w->installEventFilter(this);
             return;
         }
+        if (w->inherits("Fm::RenameDialog")) polishFileConflict(w);
         if (w->objectName()=="TopLevelFancyMenu" || qobject_cast<QMenu *>(w)) {
             w->installEventFilter(this);
             clipPanel(w);
@@ -277,6 +307,9 @@ public:
     void polish(QPalette &palette) override { QProxyStyle::polish(palette); }
     void unpolish(QWidget *w) override {
         w->removeEventFilter(this);
+        if (w->inherits("Fm::RenameDialog")) {
+            if (auto *name = w->findChild<QLineEdit *>(QStringLiteral("fileName"))) name->disconnect(this);
+        }
         if (w->objectName()=="TopLevelFancyMenu") w->clearMask();
         QProxyStyle::unpolish(w);
     }
@@ -314,7 +347,7 @@ public:
         case PM_MenuPanelWidth: return 1;
         case PM_SmallIconSize: case PM_ButtonIconSize: return KokageUi::Tokens::iconInline;
         case PM_ToolBarIconSize: return KokageUi::Tokens::iconToolbar;
-        case PM_ToolBarItemSpacing: return 4;
+        case PM_ToolBarItemSpacing: return widget && widget->property("kokageFilesReady").toBool() ? 6 : 4;
         case PM_ToolBarFrameWidth: return 0;
         case PM_TabBarTabHSpace: return 24;
         case PM_TabBarTabVSpace: return 14;
@@ -375,8 +408,12 @@ public:
             }
             break;
         case CT_CheckBox: case CT_RadioButton: size.setHeight(qMax(size.height(),24)); break;
-        case CT_ItemViewItem: size.setHeight(qMax(size.height(),28)); break;
-        case CT_HeaderSection: size.setHeight(qMax(size.height(),34)); break;
+        case CT_ItemViewItem:
+            // Give detailed file lists and navigation trees a slightly clearer
+            // rhythm; large icons, custom delegates and other list sizes remain intact.
+            size.setHeight(qMax(size.height(), qobject_cast<const QTreeView *>(widget) ? 32 : 28));
+            break;
+        case CT_HeaderSection: size.setHeight(qMax(size.height(),36)); break;
         default: break;
         }
         return size;
@@ -555,6 +592,7 @@ public:
         p->setRenderHint(QPainter::Antialiasing);
         p->setPen(Qt::NoPen);
         if (state & KokageUi::Paint::Pressed) p->setBrush(rgb(c.selection));
+        else if (active) p->setBrush(rgb((state & KokageUi::Paint::Hover) ? c.selection : c.rowHover));
         else if (state & KokageUi::Paint::Hover) p->setBrush(rgb(c.rowHover));
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
@@ -582,7 +620,7 @@ public:
         const bool centred = !icon && (task || tray || KokageTaskbar::isLauncher(widget));
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
-        p->setPen(rgb(active || (!task && !launcher) ? c.text : c.textSub));
+        p->setPen(rgb(active || !task ? c.text : c.textSub));
         p->drawText(textRect, Qt::AlignVCenter | (centred ? Qt::AlignHCenter : Qt::AlignLeft), label);
         if (active) {
             const qreal w = qMin(fm.horizontalAdvance(label), textRect.width());
@@ -817,23 +855,26 @@ public:
             p->fillRect(opt->rect, opt->palette.window());
             return;
         case CE_ToolBar:
-            p->fillRect(opt->rect, opt->palette.window());
+            p->fillRect(opt->rect, rgb(c.bar));
+            if (opt->state & State_Horizontal)
+                p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
             return;
         case CE_HeaderSection: {
             const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
-            p->fillRect(opt->rect, hover ? rgb(c.rowHover) : opt->palette.base().color());
-            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
-            p->fillRect(QRect(opt->rect.right(), opt->rect.top() + 6, 1, opt->rect.height() - 12), rgb(c.line));
+            p->fillRect(opt->rect, hover ? rgb(c.rowHover) : rgb(c.surfaceSunken));
+            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.border));
+            // Preserve the native resize hit target; only the painted divider is quieter.
+            if (hover) p->fillRect(QRect(opt->rect.right(), opt->rect.top() + 6, 1, qMax(0, opt->rect.height() - 12)), rgb(c.border));
             return;
         }
         case CE_HeaderEmptyArea:
-            p->fillRect(opt->rect, opt->palette.base());
+            p->fillRect(opt->rect, rgb(c.surfaceSunken));
             p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
             return;
         case CE_HeaderLabel:
             if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt)) {
                 QStyleOptionHeader copy = *header;
-                copy.palette.setColor(QPalette::ButtonText, rgb(c.textSub));
+                copy.palette.setColor(QPalette::ButtonText, rgb(c.text));
                 return QProxyStyle::drawControl(element, &copy, p, widget);
             }
             break;

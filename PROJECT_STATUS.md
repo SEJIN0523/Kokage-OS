@@ -1,3 +1,20 @@
+## 2026-12-12 PR #23 설치 VM 최종 검증
+
+- 설치형 Kokage VM에서 업데이트 GUI의 인증 취소·암호 거부·정상 설치·인증 롤백을 확인했다. 실제 즐겨찾기, 휴지통 복원과 5,001개 파일 목록을 검증했다.
+- 같은 VM의 세션 PSS는 433.96 → 432.22 MiB, 게스트 유휴 CPU 중앙값은 0.075 → 0.025%였다. [T01~T32와 측정 조건](docs/UI_POLISH_REPORT_KO.md)
+- 검토용 패키지 소스 `293f5d27ba25`. PR #23은 `feat/macbook-low-heat-1.0.11`을 기준으로 draft다. 병합과 공개 배포는 오너 승인 대기다.
+
+
+- 기준: 맥북 1.0.11 소스 `0be095c`, 브랜치 `feat/desktop-ui-polish`, [PR #23](https://github.com/SEJIN0523/Kokage-OS/pull/23).
+- IMPLEMENTED: 탐색기 전용 도구 모음·경로·탭·상태 표시줄 정돈, 기본 Qt 앱의 목록/헤더·선택 표현, 공통 카드/설정 사이드바·좁은 화면 대응. 기존 디자인 원본·파일 작업 엔진·개인 설정 유지.
+- PASS: [Native UI checks 48914405051](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48914405051), 소스 `1d05c34`. 전체 소스 검사, 네이티브 스타일/설정/도구 컴파일, 공통 키트 회귀, Files Qt fixture Light/Dark 1x/2x, 샘플 모드 시스템 명령 금지, 1.0.11 기준 비용 비교 실행, 설정 페이지 3개 창 크기×Light/Dark 캡처. 3분 32초 종료.
+- 시각 검토 완료: 사용자 첨부 ZIP 82장으로 확인. 설정 화면의 카드/테마/축소 메뉴는 캡처 범위에서 확인했으나 **Files 다크 fixture는 FAIL**(목록·도구 모음이 밝게 남음). 2x fixture의 논리 작업영역도 달라 동일 조건 비교 아님. [검토 기록](docs/UI_CAPTURE_REVIEW_KO.md). 네트워크 다운로드와 비용 수치 전사는 여전히 BLOCKED. 자동 검사 PASS를 다크 시각 PASS로 해석하지 않는다.
+- NOT TESTED: 이 후보의 실제 PCManFM 파일 I/O·새 ISO/설치·APT 버전 간 업데이트·맥북 시각/성능/전력. fixture는 실제 앱/실기기 검증이 아니다.
+- 배포: 기존 `kokage-desktop` 패키지 경로로 전달 가능한 소스. 새 버전 패키지 빌드·업데이트 검증·서명 APT 게시 전이므로 설치한 OS에는 아직 반영되지 않았다. main 병합/공개 Release/실기기 변경 없음.
+- 상세: [업데이트 경로와 검증 구분](docs/UI_POLISH_UPDATE_KO.md).
+
+---
+
 # Project status
 
 ## 1.0.10 키보드 개선 후보 (2026-12-12)

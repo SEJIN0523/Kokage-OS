@@ -1,0 +1,38 @@
+name: Debian GUI polish
+on:
+  push:
+    branches: [feat/desktop-ui-polish]
+    paths: [.ci/ui-polish-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ui-polish-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  real-apps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch immutable 1.0.11 package baseline (no publication)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-build-0be095c43f5c15585ffc5bc59e9115c44c3f668b
+          run-id: 48899493535
+          github-token: ${{ github.token }}
+          path: artifacts/baseline-build
+      - name: Real Debian13 Qt apps in isolated user profiles
+        run: |
+          docker run --name kokage-ui-qa -e KOKAGE_SOURCE_SHA="$GITHUB_SHA" -v "$PWD:/work" -w /work debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 bash scripts/ui-polish/debian-test.sh
+      - name: Preserve original captures and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-polish-debian-${{ github.sha }}
+          path: artifacts/ui-polish/
+          retention-days: 3
+          if-no-files-found: error

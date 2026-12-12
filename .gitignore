@@ -20,3 +20,5 @@ native/kokage-tools/*.o
 native/kokage-tools/*.a
 native/kokage-tools/kokage-capture
 native/kokage-tools/kokage-snap
+
+/native/kokage-style/check-style

@@ -82,6 +82,37 @@ int main(int argc, char **argv) {
     group.addRow(new KokageUi::SettingRow("Resolution", {}, new KokageUi::Switch));
     group.addRow(new KokageUi::SettingRow("Scale", "Applies after login"));
     if (group.accessibleName() != "Display") return 14;
+    // Gekihen: setting rows keep controls within a narrow window, then
+    // return to a horizontal layout when expanded. No duplicate controls.
+    auto *choice = new KokageUi::Button("Apply selection");
+    choice->setFixedWidth(180);
+    KokageUi::SettingRow responsive("Long setting title", "Longer supporting description", choice);
+    responsive.resize(640, 120);
+    responsive.show();
+    app.processEvents();
+    auto *layout = static_cast<QBoxLayout *>(responsive.layout());
+    if (layout->direction() != QBoxLayout::LeftToRight) return 15;
+    responsive.resize(320, 180);
+    app.processEvents();
+    if (layout->direction() != QBoxLayout::TopToBottom || choice->geometry().right() >= responsive.width()) return 16;
+    responsive.resize(640, 140);
+    app.processEvents();
+    if (layout->direction() != QBoxLayout::LeftToRight) return 17;
+    // Wrapped two-line heading retains the same content and action.
+    KokageUi::PageHeader heading("Display preferences", "Resolution, scale, refresh rate and brightness");
+    auto *refresh = new KokageUi::Button("Refresh");
+    heading.addAction(refresh);
+    heading.resize(300, 140);
+    heading.show();
+    app.processEvents();
+    if (refresh->geometry().right() >= heading.width()) return 18;
+    side.setHeading("Kokage", "System settings");
+    side.setCompact(false);
+    side.show();
+    app.processEvents();
+    if (side.width() != KokageUi::Tokens::sidebarWidth || side.currentIndex() != second) return 19;
+    side.setCompact(true);
+    if (side.width() != KokageUi::Tokens::sidebarCollapsed || side.currentIndex() != second) return 20;
     qInfo() << "Qt" << qVersion() << "palettes, navigation, card, icons, kit controls passed";
     return 0;
 }

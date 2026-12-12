@@ -274,6 +274,19 @@ def install_families(root, tokens):
                            f"entry {{ background-color: {colors['field']}; color: {colors['text']}; }}\n"
                            f"selection {{ background-color: {colors['accent']}; color: {colors['onAccent']}; }}\n", encoding="utf-8")
 
+    # QTermWidget6 reads both normal and intense foreground/background roles.
+    # Missing intense roles produced empty-color warnings and black fallbacks.
+    # Reuse the corresponding existing semantic color; do not invent new hues.
+    for terminal in (share / "qtermwidget6/color-schemes").glob("Kokage*.colorscheme"):
+        settings = configparser.ConfigParser()
+        settings.optionxform = str
+        settings.read(terminal, encoding="utf-8")
+        for role in ("Foreground", "Background"):
+            if not settings.has_section(role + "Intense"):
+                settings[role + "Intense"] = {"Color": settings[role]["Color"]}
+        with terminal.open("w", encoding="utf-8") as stream:
+            settings.write(stream, space_around_delimiters=False)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
