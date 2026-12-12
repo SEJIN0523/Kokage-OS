@@ -65,10 +65,19 @@ QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Kokage timeout 5 /usr/bin/kokage-con
 # Validate the installed package's standard Qt plugin path, with no developer override.
 read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
 g++ -O2 -std=c++17 -fPIC -I native/kokage-ui native/kokage-style/check.cpp -o "$work/check-installed-style" "${flags[@]}"
+# Match the actual desktop UID and use a fresh authenticated X server. The
+# previous root/:99 probe failed to connect to X, before loading the style.
+chmod 0711 "$work"
+mkdir -p "$work/home"
+chown qa:qa "$work/home" artifacts/ui-polish/package
+test ! -e /tmp/.X147-lock
 probe_status=0
-HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" KOKAGE_QA_LABEL=installed QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1 \
-    xvfb-run -a -s '-screen 0 1440x900x24' "$work/check-installed-style" > artifacts/ui-polish/package/plugin-load.log 2>&1 || probe_status=$?
+runuser -u qa -- env HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" KOKAGE_QA_LABEL=installed \
+    QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1 LANG=ko_KR.UTF-8 \
+    xvfb-run -n 147 -e artifacts/ui-polish/package/xvfb-server.log -s '-screen 0 1440x900x24' \
+    "$work/check-installed-style" > artifacts/ui-polish/package/plugin-load.log 2>&1 || probe_status=$?
 tail -60 artifacts/ui-polish/package/plugin-load.log
+cat artifacts/ui-polish/package/xvfb-server.log
 if [ "$probe_status" != 0 ]; then exit "$probe_status"; fi
 grep -q '/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so' artifacts/ui-polish/package/plugin-load.log
 # Explicit downgrade only in this disposable container; never on an owner device.

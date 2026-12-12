@@ -361,3 +361,4 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 대표앱QTerminal stderr에서 ForegroundIntense/BackgroundIntense 누락 및blackfallback을확인했다. 원본디자인값은바꾸지않고canonical stage-design.py에서각기존normal역할색을intense역할에도명시한다. 후보패키지diff허용범위에해당Kokage terminal리소스만추가하고값동일성검사를넣었다. QA에는실제제품의Qt 한국어번역패키지도추가한다.
 - 48959787775/9a88c94: 실제 Debian1x/2x에서20회테마전환/새다크프로세스/Sakura/파일무결성/충돌취소/두기본앱/설정PageDown하단·마우스휠 검사 PASS. 후보패키지 빌드/업그레이드 후 표준설치경로 fixture프로브가134로종료하여전체FAIL, 로그파일을job에도노출하도록보강한다. 설치·복구완료로보고하지않는다.
 - 배경ROI 외 실제한글행의전경픽셀과4.5대비 검사를추가했다. 안티앨리어싱허용32/255,아이콘영역제외,최소8텍스트픽셀을명시한다. 실제PCManFM의Kokage액션단일등록으로스타일적용도단언한다. 이추가검사결과는후속실행으로확정한다.
+- 48960294034: 실제앱의텍스트/배경/스타일중복/20전환/두테마계열/파일동작/작은설정접근 검사두DPR PASS. 설치프로브134의로그는libqxcb.so로딩후display:99에연결실패이며스타일로딩이전의QA X접속문제였다. 실제앱과같은비특권qa사용자/존재하는격리HOME/별도인증된Xvfb:147로통일하고X서버로그도보존한다. X인증비활성화나검사생략은하지않는다.
