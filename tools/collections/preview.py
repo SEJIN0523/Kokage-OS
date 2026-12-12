@@ -40,6 +40,8 @@ def style(widget, family, mode):
     QToolButton#tile {padding:8px;font-size:16px}
     QAbstractItemView {border:0;outline:none;selection-background-color:%(selection)s;selection-color:%(text)s}
     QAbstractItemView::item:selected {background:%(selection)s;color:%(text)s;border-radius:7px}
+    QTreeView::item {height:32px;padding:0 4px}
+    QAbstractItemView::item:hover:!selected {background:%(rowHover)s}
     QHeaderView::section {background:%(surface)s;color:%(textSub)s;border:none;padding:6px}
     QTabWidget::pane {border:0}
     QTabBar::tab {padding:8px 14px;color:%(textSub)s}

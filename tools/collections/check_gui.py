@@ -55,6 +55,17 @@ for family in ['lumen','shizuku']:
   t=browser.tab()
   print(family,mode,t.proxy.rowCount(t.grid.rootIndex()),t.path,flush=True)
   assert t.proxy.rowCount(t.grid.rootIndex())==7
+  image=browser.model.folder.pixmap(72,72).toImage()
+  assert not image.isNull() and image.pixelColor(image.width()//2,image.height()//2).alpha()>200, 'folder icon missing'
+  positions=[]
+  for row in range(7):
+   idx=t.proxy.index(row,0,t.grid.rootIndex())
+   if browser.model.isDir(t.proxy.mapToSource(idx)):
+    icon=idx.data(Q.Qt.ItemDataRole.DecorationRole)
+    assert icon and not icon.pixmap(72,72).isNull()
+    positions.append(t.grid.visualRect(idx).width())
+  assert len(positions)==3 and min(positions)>0
+  print('PASS 3 visible folder icons',flush=True)
   assert browser.grab().save(f'{family}-{mode}-files.png')
   browser.search.setText('사파이어')
   wait(150)

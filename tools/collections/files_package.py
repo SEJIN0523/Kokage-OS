@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as td:
 Version: {version}
 Architecture: all
 Maintainer: Kokage local preview <noreply@localhost>
-Depends: kokage-desktop (= {version}), python3-pyqt6, libqt6svg6, pcmanfm-qt
+Depends: kokage-desktop (= {version}), python3-pyqt6, libqt6svg6, qt6-svg-plugins, pcmanfm-qt
 Conflicts: kokage-collections-preview
 Section: x11
 Priority: optional

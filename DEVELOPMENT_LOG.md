@@ -383,3 +383,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 ## 2026-12-12 · Lumen / Shizuku Preview
 
 테마 2종과 배경 4종을 생성기에 연결했다. 개인화의 테마·배경·독 선택, 설정 복구, 별도 읽기 전용 파일 탐색기를 추가했다. 메인과 배포 채널은 유지한다.
+
+fdbbf40의 Debian 컨테이너에서 패키지 설치·복원과 사용자 설정 보존을 확인했다. 최소 설치에서 SVG 폴더가 표시되지 않아 qt6-svg-plugins를 두 미리보기 패키지의 필수 의존성에 포함했다. 도구 및 원복 절차는 docs/COLLECTIONS_PREVIEW_KO.md에 기록했다.

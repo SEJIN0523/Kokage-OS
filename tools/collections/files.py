@@ -113,6 +113,7 @@ class Tab(W.QWidget):
         self.table.setSortingEnabled(True)
         self.table.setIconSize(Q.QSize(26,26))
         self.table.setUniformRowHeights(True)
+        self.table.setIconSize(Q.QSize(20,20))
         self.filter=''
         for v in (self.grid,self.table):
             self.stack.addWidget(v)
@@ -332,7 +333,8 @@ class Browser(W.QWidget):
         t.proxy.setFilterFixedString(s)
         self.preview()
     def stock(self):
-        if not Q.QProcess.startDetached('/usr/bin/kokage-files',[str(self.tab().path)]):
+        result=Q.QProcess.startDetached('/usr/bin/kokage-files',[str(self.tab().path)])
+        if not (result[0] if isinstance(result,tuple) else result):
             self.message.setText('기존 탐색기를 시작할 수 없습니다.')
     def loaded(self,path,width,image):
         if width==480 and self.tab() and self.tab().selected()==Path(path) and self.details.isChecked() and not image.isNull():

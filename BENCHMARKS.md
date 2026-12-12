@@ -344,3 +344,5 @@ raw `package/performance.csv`, 조건/집계 `package/performance.json`, Actions
 ## 2026-12-12 · Lumen / Shizuku Preview
 
 격리된 Qt 5.15.15 호환 경로에서 1148×650 논리 창, 1×와 2× 파일 창의 한글 필터·탭·선택·이미지 미리보기 확인. 정적 설정 20회 전환과 롤백 통과. 유휴 PSS, 시작 지연, 전력, ISO 증감은 미측정이다.
+
+Debian 13 / Qt 6.8.2에서 fdbbf40의 실앱 시험을 완료했다. PCManFM-Qt는 1×와 2× 각각에서 새 테마 20회 전환 시 두 탭, 선택, 화면 영역과 텍스트 검사를 통과했다. 별도 미리보기 창의 폴더 SVG 렌더링 누락을 발견해 플러그인 의존성과 렌더링 회귀 검사를 추가했다. [실험 기록](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48987183223)
