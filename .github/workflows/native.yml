@@ -1,7 +1,7 @@
 name: Native UI checks
 on:
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/claude-gui, feat/gui-v1-final, feat/desktop-ui-polish]
     paths: [.ci/native-request.json]
   workflow_dispatch:
 permissions:
@@ -27,6 +27,7 @@ jobs:
           python3 scripts/generate-ui-header.py --check
           python3 scripts/generate-ui-icons.py --check
           bash scripts/build-native-style.sh native/kokage-style
+          bash scripts/check-native-style.sh
           bash scripts/build-control.sh native/kokage-control
           bash scripts/check-native-kit.sh native/kokage-control
           QT_QPA_PLATFORM=offscreen timeout 2 native/kokage-control/kokage-control --help
@@ -98,5 +99,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: control-center-captures
-          path: ${{ runner.temp }}/captures
+          path: |
+            ${{ runner.temp }}/captures
+            artifacts/ui-polish/
           retention-days: 3

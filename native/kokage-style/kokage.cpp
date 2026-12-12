@@ -37,6 +37,7 @@
 #include <QLineEdit>
 #include <QHeaderView>
 #include <QCalendarWidget>
+#include <QStatusBar>
 #include <QTextCharFormat>
 #include "kit.h"
 #include "taskbar.h"
@@ -84,6 +85,7 @@ public:
         auto *window=bar->window();auto *go=window->findChild<QAction *>("actionGo");
         if(!go || !window->findChild<QAction *>("actionComputer"))return;
         bar->setProperty("kokageFilesReady",true);
+        window->setProperty("kokageFilesWindow",true);
         if(auto *root=window->findChild<QAction *>("actionOpenAsRoot"))root->setVisible(false);
         // Native actions/shortcuts survive; file operations stay in libfm-qt.
         for(const auto &name:{"actionThumbnailView","actionCompactView","actionNewTab"})
@@ -98,8 +100,20 @@ public:
         }
         // Scoped spacing only. All file views, shortcuts and I/O stay native.
         window->setStyleSheet(window->styleSheet()+QStringLiteral(
-            "QToolBar { spacing:6px; padding:5px; } QToolBar QToolButton { padding:5px; }"
-            "QTabBar::tab { padding:7px 12px; } QTreeView { padding:3px; }"));
+            "QToolBar#toolBar { spacing:6px; padding:6px; background:palette(window); border:0; border-bottom:1px solid palette(mid); }"
+            "QToolBar#toolBar QToolButton { padding:5px; min-width:24px; min-height:24px; }"
+            "QToolBar#toolBar QLineEdit { padding:5px 10px; min-height:24px; }"
+            "QTabBar::tab { padding:8px 14px; min-width:64px; }"
+            "QTreeView { padding:4px; }"
+            "QStatusBar { padding:3px 8px; min-height:24px; border-top:1px solid palette(mid); background:palette(window); }"
+            "QStatusBar::item { border:0; }"));
+        // Keep native tab navigation, close buttons, editable paths and file delegates.
+        // Palette references follow live light/dark changes without another stylesheet.
+        for (auto *tabs:window->findChildren<QTabBar *>()) {
+            tabs->setExpanding(false);
+            tabs->setElideMode(Qt::ElideMiddle);
+            tabs->setUsesScrollButtons(true);
+        }
         if(!window->isMaximized() && !window->isFullScreen() && window->screen()) {
             const auto room=window->screen()->availableGeometry().adjusted(12,12,-12,-12);
             const int frame=qMax(36,window->frameGeometry().height()-window->height());
