@@ -328,7 +328,7 @@ void field(QPainter &p, const QRectF &r, unsigned state, const Colors &c, double
     const bool flat = state & (Disabled | ReadOnly);
     QColor border = rgb(flat ? c.line : (state & Error) ? c.danger : (state & Focus) ? c.focus : (state & Hover) ? c.textSub : c.strokeStrong);
     radius=qMin(r.height()/2.,radius+2.);
-    fillRounded(p,r,radius,rgb((state & Focus) && !flat ? c.surface : c.surfaceSunken),border);
+    fillRounded(p,r,radius,rgb(flat ? c.surfaceSunken : c.surface),border);
     if ((state & Focus) && !flat) paintFocusRing(p, r, radius, rgb((state & Error) ? c.danger : c.focus));
 }
 

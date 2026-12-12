@@ -321,7 +321,8 @@ public:
             panel->setProperty("insetPass",panel->property("insetPass").toInt()+1);
             row->setContentsMargins(target,m.top(),m.right(),m.bottom());
             row->activate();
-            panel->clearMask();
+            // Keep the previous mask until the new one is ready. Clearing it
+            // here exposes the full strut when a task group appears.
             QTimer::singleShot(30,panel,[panel]{centerDock(panel);});
             return;
         }
@@ -349,6 +350,15 @@ public:
         if (w && (event->type()==QEvent::Show || event->type()==QEvent::Hide || event->type()==QEvent::Resize
                   || event->type()==QEvent::LayoutRequest || event->type()==QEvent::Move))
             queueDock(w);
+        if (w && (event->type()==QEvent::Show || event->type()==QEvent::Hide)
+            && w->window()->objectName()=="LXQtPanel panel2" && !w->window()->property("dockSettle").toBool()) {
+            auto *panel=w->window();
+            panel->setProperty("dockSettle",true);
+            QTimer::singleShot(400,panel,[panel]{
+                panel->setProperty("dockSettle",false);
+                centerDock(panel);
+            });
+        }
         if (w && w->inherits("Fm::SidePane") &&
             (event->type() == QEvent::PaletteChange || event->type() == QEvent::Show ||
              event->type() == QEvent::ThemeChange)) {

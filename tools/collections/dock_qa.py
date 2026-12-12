@@ -161,7 +161,7 @@ try:
         time.sleep(1.2)
         capture('files')
         # Click PCManFM's own icon-view action on the centred test window.
-        sp.run(['xdotool','mousemove',str((240+164)*dpr),str((159+16)*dpr),'click','1'],check=True,timeout=4)
+        sp.run(['xdotool','mousemove',str((240+164)*dpr),str(145*dpr+15*dpr+(0 if dpr==1 else -10)),'click','1'],check=True,timeout=4)
         capture('icons')
         stop(win)
     finally:
