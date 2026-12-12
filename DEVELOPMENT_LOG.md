@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-13 · Studio 단색 아이콘 시험판
+
+소스 `86976fce6a82`. B1 Line, B2 Ink, C Cut은 공통 48단위 벡터를 사용한다. 다크는 흰색, 라이트는 남색으로 만든다. 16종 앱 심벌, 폴더와 파일 작업 심벌에 적용했다. 공용 브라우저 심벌은 나침반이다. Firefox, 배포판 시작 로고와 별도 트레이 자산은 교체하지 않았다. 9종 테마의 기존 아이콘을 상속하고, 설정 기록과 LXQt·KDE·GTK 및 Qt의 테마 감시를 연결했다. 별도 데몬이 없다. [Debian 13 실행 결과](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
+
+`kokage-desktop_1.0.14+studio.1_amd64.deb` · SHA-256 `44035f18c382e13cdcda9fbf5295a4d03d2246b11cb50d6e00885949734a7e90`
+
 ## 2026-12-13 · Kokage 1.0.14
 
 버전 1.0.13은 글자 폭이 짧은 앱에만 아이콘을 덧그렸고 시계에 선택 배경을 적용했다. `8fb253e990e4`에서는 텍스트 모드의 실행 중인 앱과 고정 앱에 이름만 가운데 정렬하고 시계 배경을 투명하게 설정했다. 시작 로고와 상태 아이콘, 아이콘 전용 독은 기존 렌더링을 사용한다. 1.0.13에서 설치 및 롤백 시 시험 설정 보존을 확인했다. [빌드·LXQt 화면 검사](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49008495185) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49009392211).

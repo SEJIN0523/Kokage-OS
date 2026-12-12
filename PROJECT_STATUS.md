@@ -1,3 +1,7 @@
+## 2026-12-13 · Studio 단색 아이콘 시험판
+
+설정 → 개인화 → Studio 꾸미기에서 현재 테마, Shizuku 또는 Lumen과 모드, 아이콘을 선택해 ‘한 번에 적용’을 누른다. 배경은 체크했을 때만 테마를 따라간다. 직전 Studio 적용 이후 별도 수정이 없으면 ‘직전 적용 취소’로 복원할 수 있다. [Debian 13 실행 결과](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121). 디자인 선택 전 검토용 빌드이며 공식 업데이트는 1.0.14를 유지한다.
+
 ## 2026-12-13 · Kokage 1.0.14
 
 상단 작업 표시줄을 글자 중심으로 복원했다. 설정 → 업데이트 → Kokage 업데이트에서 ‘업데이트 확인’과 ‘1.0.14 설치’를 누르고 설치 후 다시 시작한다. 하단 독, 고정 앱, 사용자 테마와 배경은 유지한다. [빌드·LXQt 화면 검사](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49008495185) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49009392211).
