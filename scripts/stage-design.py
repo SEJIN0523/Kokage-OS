@@ -259,7 +259,7 @@ def studio_surfaces(share, themes):
 LXQtPanel #BackgroundWidget {background:%(bar)s;border-top:1px solid %(border)s;}
 LXQtPanel[position="Top"] #BackgroundWidget {border:0;border-bottom:1px solid %(line)s;}
 LXQtPanel[position="Bottom"] #BackgroundWidget {background:%(surface)s;border:1px solid %(border)s;border-radius:16px;}
-#WorldClockContent {background:%(selection)s;color:%(text)s;border-radius:9px;padding:0 10px;margin:4px 5px;font-weight:600;}
+#WorldClockContent {background:transparent;color:%(text)s;border:0;padding:0 10px;margin:4px 5px;}
 #TopLevelFancyMenu {background:%(surface)s;border-radius:16px;border:1px solid %(border)s;padding:10px;}
 #TopLevelFancyMenu QLineEdit {background:%(window)s;color:%(text)s;border:1px solid %(line)s;border-radius:11px;min-height:25px;margin:5px 6px 10px 6px;padding:7px 13px;}
 #TopLevelFancyMenu QLineEdit:focus {border:1px solid %(focus)s;background:%(surface)s;}

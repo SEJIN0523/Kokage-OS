@@ -841,8 +841,9 @@ public:
         p->setFont(font);
         const QFontMetricsF fm(font);
         qreal x = cell.left() + 8;
-        const bool icon = !tb->icon.isNull() && ((!task && !launcher && tb->toolButtonStyle != Qt::ToolButtonTextOnly)
-                        || ((task || launcher) && cell.width()>=70 && fm.horizontalAdvance(panelLabel(tb,widget))<=cell.width()-37));
+        // In the text bar, pinned and running apps are words at every width.
+        // Icon-only dock buttons take the separate drawPanelButton path.
+        const bool icon = !task && !launcher && tb->toolButtonStyle != Qt::ToolButtonTextOnly && !tb->icon.isNull();
         if (icon) {
             const int side = qBound(14, qRound(fm.height() * 1.05),18);
             const qreal ratio = widget ? widget->devicePixelRatioF() : p->device()->devicePixelRatioF();
@@ -850,8 +851,9 @@ public:
             p->drawPixmap(QRectF(x, cell.center().y() - side / 2.0, side, side), pm, QRectF(pm.rect()));
             x += side + 8;
         }
-        const QRectF textRect(x, cell.top(), cell.right() - 6 - x, cell.height());
-        const bool centred = !icon && (task || tray || KokageTaskbar::isLauncher(widget));
+        const bool centred = !icon && (task || tray || launcher);
+        const QRectF textRect = centred ? cell.adjusted(7, 0, -7, 0)
+                                        : QRectF(x, cell.top(), cell.right() - 6 - x, cell.height());
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
         p->setPen(rgb(active || !task ? c.text : c.textSub));

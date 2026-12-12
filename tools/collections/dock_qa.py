@@ -36,7 +36,7 @@ icon=home/'dock-qa.png'
 im=QImage(64,64,QImage.Format.Format_RGB32)
 im.fill(QColor('#e616c2'))
 assert im.save(str(icon))
-launch.write_text(f'[Desktop Entry]\nType=Application\nName=Dock QA\nIcon={icon}\nExec=/usr/bin/touch {clicked}\nTerminal=false\n')
+launch.write_text(f'[Desktop Entry]\nType=Application\nName=QA\nIcon={icon}\nExec=/usr/bin/touch {clicked}\nTerminal=false\n')
 launch.chmod(0o755)
 bar='quicklaunch,taskbar,worldclock'
 azure.ini(panel,{'General':{'panels':'panel1'},'panel1':{'width':100,'width-percent':'true',
@@ -113,6 +113,24 @@ try:
                 report['click']=[cx,cy]
             else:
                 assert not bottom and abs(top[0][3]-34*dpr)<=2,rects
+                # A short label used to acquire the icon while a longer name did not.
+                with Image.open(out/'off.png') as picture:
+                    rgb=picture.convert('RGB')
+                    left=rgb.crop((0,0,90*dpr,33*dpr))
+                    assert not any(r>185 and g<80 and b>150 for r,g,b in left.getdata()),'Icon beside top label'
+                    assert any(max(pixel)<140 for pixel in left.getdata()),'Missing top label'
+                    bg=rgb.getpixel((W//2,16*dpr))
+                    clock=rgb.crop((W-54*dpr,5*dpr,W-7*dpr,29*dpr))
+                    coverage=sum(pixel==bg for pixel in clock.getdata())/(clock.width*clock.height)
+                    assert .70<coverage<.995,('Clock fill or missing text',coverage)
+                    report['clock_panel_fraction']=round(coverage,3)
+                clicked.unlink()
+                sp.run(['xdotool','mousemove',str(34*dpr),str(16*dpr),'click','1'],check=True,timeout=5)
+                for _ in range(30):
+                    if clicked.exists(): break
+                    time.sleep(.1)
+                assert clicked.is_file(),'Text launcher click was not delivered'
+                report['text_launch']=True
                 cfg=configparser.ConfigParser(interpolation=None)
                 cfg.read(panel)
                 assert 'panel2' not in cfg and cfg['panel1']['plugins'].replace(' ','')==bar
@@ -138,7 +156,6 @@ try:
     display=os.environ.pop('DISPLAY')
     try:
         azure.apply(mode,home,scale=dpr,backend='kwin',family=family,defaults=True)
-        azure.apply(mode,home,scale=dpr,backend='kwin',family=family,dock='on')
     finally:
         os.environ['DISPLAY']=display
     azure.ini(desktop_cfg,{'FolderView':{'Mode':'detailed','SmallIconSize':24}})
@@ -148,6 +165,18 @@ try:
     def capture(tag):
         time.sleep(1.3)
         assert screen.grabWindow(0).save(str(out/(tag+'.png')))
+    top_shell=start('lxqt-panel')
+    try:
+        time.sleep(1.6)
+        capture('top-bar')
+        assert top_shell.poll() is None
+    finally:
+        stop(top_shell)
+    display=os.environ.pop('DISPLAY')
+    try:
+        azure.apply(mode,home,scale=dpr,backend='kwin',family=family,dock='on')
+    finally:
+        os.environ['DISPLAY']=display
     pc=start('pcmanfm-qt','--profile=lxqt','--desktop')
     time.sleep(1)
     shell=start('lxqt-panel')

@@ -154,7 +154,9 @@ with tempfile.TemporaryDirectory() as temporary:
         for mode in ('Light','Dark'):
             name=f'Kokage-{title}-{mode}'
             shell=staged/'lxqt/themes'/name.lower()
-            assert (shell/'lxqt-panel.qss').read_text().count('/* Studio shell */')==1
+            panel_css=(shell/'lxqt-panel.qss').read_text()
+            assert panel_css.count('/* Studio shell */')==1
+            assert '#WorldClockContent {background:transparent;' in panel_css,name
             assert '#summaryLabel' in (shell/'lxqt-notificationd.qss').read_text()
             assert 'window.background .sidebar' in (staged/'themes'/name/'gtk-3.0/gtk.css').read_text()
             for path in (staged/'icons'/name).rglob('*.svg'):
