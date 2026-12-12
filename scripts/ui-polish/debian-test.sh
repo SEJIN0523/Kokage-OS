@@ -4,7 +4,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install --yes --no-install-recommends git g++ pkg-config qt6-base-dev libqt6svg6 libxcb1-dev \
-    xvfb xauth openbox xdotool xclip dbus-x11 lxqt-qtplugin pcmanfm-qt qterminal lximage-qt \
+    xvfb xauth openbox xdotool xclip dbus-x11 lxqt-qtplugin pcmanfm-qt pcmanfm-qt-l10n qterminal qterminal-l10n lximage-qt lximage-qt-l10n qt6-translations-l10n \
     breeze-icon-theme fonts-noto-cjk python3-pil python3 ca-certificates locales
 sed -i 's/^# ko_KR.UTF-8/ko_KR.UTF-8/' /etc/locale.gen
 locale-gen

@@ -10,9 +10,12 @@ work=$(mktemp -d /tmp/kokage-candidate.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/includes" artifacts/ui-polish/package
 dpkg-deb -x "$base" "$work/includes"
-# Preserve the complete tested package; overlay only the reviewed native changes.
+# Preserve the complete tested package; overlay reviewed native and terminal roles.
 install -m0755 native/kokage-control/kokage-control "$work/includes/usr/bin/kokage-control"
 install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so"
+for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
+    install -m0644 "$scheme" "$work/includes/usr/share/qtermwidget6/color-schemes/$(basename "$scheme")"
+done
 version="1.0.11+pr23.$(git -c safe.directory=/work rev-parse --short=12 HEAD)"
 python3 - "$work/includes/usr/share/kokage/release.json" "$version" <<'PY'
 import json,sys
@@ -37,7 +40,15 @@ def manifest(root):
 b,a=manifest(before),manifest(after)
 diff=sorted(p for p in b.keys()|a.keys() if b.get(p)!=a.get(p))
 allowed={'usr/bin/kokage-control','usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so','usr/share/kokage/release.json'}
+terminal_prefix='usr/share/qtermwidget6/color-schemes/'
+terminal_names={str(p.relative_to(after)) for p in (after/terminal_prefix).glob('Kokage*.colorscheme')}
+allowed |= terminal_names
 assert set(diff)<=allowed,diff
+import configparser
+for name in terminal_names:
+    cfg=configparser.ConfigParser();cfg.read(after/name)
+    for role in ['Foreground','Background']:
+        assert cfg[role+'Intense']['Color']==cfg[role]['Color']
 Path('artifacts/ui-polish/package/content-diff.json').write_text(json.dumps({'changed':diff,'allowed':sorted(allowed)},indent=2))
 PY
 # A local candidate install/rollback test, NOT a signed public APT publication.

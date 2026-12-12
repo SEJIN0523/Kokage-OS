@@ -357,3 +357,5 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 실제클라이언트960×640 단언/캡처 인덱스와 설정700×520 시스템페이지의 Ctrl+End/마우스휠 접근검사를 후속후보에 추가했다. 기존토큰/버전/맥북정책은 그대로다. 새 캡처 다운로드는 productionresultssa10.blob.core.windows.net 정책으로 차단되어 직접 시각검토는 아직 BLOCKED.
 - 48958958711은 명시적960×640 실제앱/파일 검사를 진행했지만 Control Center 키보드스크롤 assertion에서 실패했다. 여러 앱을 닫은 뒤 새 창을 명시적으로 활성화하지 않은 테스트였으므로 우선 원인 분리: native window ID/active window/focus를 기록하고 X11 windowactivate 후 키 입력을 보낸다. 제품 스크롤 결함으로 단정하거나 검사를 제거하지 않는다.
 - 추가: 대표 Sakura Light/Dark 전환, 커스텀 팔레트가 기존 watcher에 의해 덮어써지지 않는 fixture 검사. 반복 검사는20회 전환=10왕복으로 계수를 명확히 했다.
+- 48959251756에서 창활성/focus를 확인해도Ctrl+End는 이동하지 않았다. Qt6.8.2 공식 qabstractscrollarea.cpp1194~1260은 PageUp/PageDown/방향키만 처리하고 다른키는무시함을 확인했다. 필수요건은키보드하단접근이므로 지원키PageDown으로실제범위하단도달을 계속검사한다. 이전실패/원인과테스트가정을보존하며제품에임의단축키를추가하지않는다.
+- 대표앱QTerminal stderr에서 ForegroundIntense/BackgroundIntense 누락 및blackfallback을확인했다. 원본디자인값은바꾸지않고canonical stage-design.py에서각기존normal역할색을intense역할에도명시한다. 후보패키지diff허용범위에해당Kokage terminal리소스만추가하고값동일성검사를넣었다. QA에는실제제품의Qt 한국어번역패키지도추가한다.

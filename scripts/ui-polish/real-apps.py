@@ -166,7 +166,9 @@ try:
     for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
         app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
     control=App('control',['kokage-control','--sample-data',str(ROOT/'design/screens/control-center/sample-data'),'--size','700x520'])
-    control.snapshot('T09-small');control.focus_scroll();key('ctrl+End')
+    control.snapshot('T09-small');control.focus_scroll()
+    # Qt6.8 QAbstractScrollArea explicitly handles PageDown, not Ctrl+End.
+    for _ in range(8):key('Next')
     bottom=control.snapshot('T09-keyboard-end')
     def body_bars(data):
         return [w for w in data['widgets'] if w['class']=='QScrollBar' and w.get('orientation')==2 and w.get('maximum',0)>0 and w.get('owner_scroll')!='kokageNavigationScroll']
@@ -174,7 +176,7 @@ try:
     run(['xdotool','click','4']);time.sleep(.2)
     up=body_bars(control.snapshot('T09-mouse-wheel-up'))
     assert up and any(b['value']<b['maximum'] for b in up),up
-    RESULT['checks']['T09-system-page-scroll']={'status':'PASS','scope':'actual Control Center sample-data system page at700x520; keyboard bottom and real mouse wheel'}
+    RESULT['checks']['T09-system-page-scroll']={'status':'PASS','scope':'actual Control Center sample-data system page at700x520; PageDown bottom and real mouse wheel'}
     RESULT['checks']['basic-qt-app-launch']={'status':'PASS','apps':['qterminal','lximage-qt'],'limit':'launch and snapshots, not full functional verification'}
     RESULT['status']='PASS'
 except Exception as error:
