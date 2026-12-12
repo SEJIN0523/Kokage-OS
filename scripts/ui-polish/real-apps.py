@@ -10,8 +10,12 @@ import time
 import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
-SCALE = int(argparse.ArgumentParser().parse_known_args()[1][-1])
-OUT = (ROOT / f'artifacts/ui-polish/debian/{SCALE}x').resolve()
+parser=argparse.ArgumentParser()
+parser.add_argument('--scale',type=int,required=True)
+parser.add_argument('--tag',default='')
+args=parser.parse_args()
+SCALE=args.scale
+OUT = (ROOT / f'artifacts/ui-polish/debian/{args.tag}{SCALE}x').resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 HOME = Path(tempfile.mkdtemp(prefix='kokage-ui-profile-'))
 assert HOME.is_relative_to(Path('/tmp'))
@@ -41,7 +45,7 @@ def key(value):
     run(['xdotool','key','--clearmodifiers',value]);time.sleep(.16)
 
 def paste(value):
-    run(['xclip','-selection','clipboard','-i'],input=str(value).encode());key('ctrl+v')
+    subprocess.run(['xclip','-selection','clipboard','-i'],input=str(value).encode(),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5,check=True);key('ctrl+v')
 
 def navigate(path):
     key('ctrl+l');paste(path);key('Return')
@@ -103,11 +107,14 @@ try:
     if 'actionDetailedView' in available:files.action('actionDetailedView')
     check_scene('light','T10-light')
     theme('dark');check_scene('dark','T11-dark')
+    key('Menu');files.snapshot('T19-dark-context-menu');key('Escape')
     key('ctrl+t');navigate(dataset/'공백 이름');files.snapshot('T12-dark-new-tab')
     key('ctrl+w')
     for i in range(10):
         mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
     theme('light');check_scene('light','T12-light-restored')
+    RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'scope':'existing real PCManFM process and new tab'}
+    print('QA_STAGE real PCManFM theme ROI and 10 transitions PASS',flush=True)
     # Existing native file engine, temporary paths only; verify bytes at every step.
     target=HOME/'복사 대상';target.mkdir();moved=HOME/'이동 대상';moved.mkdir()
     single=HOME/'단일 원본';single.mkdir();(single/original.name).write_bytes(original.read_bytes())
@@ -133,6 +140,9 @@ try:
     RESULT['checks']['T16-file-copy-move-rename']={'status':'PASS','sha256':digest}
     RESULT['checks']['T17-conflict-cancel']={'status':'PASS'}
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10}
+    theme('dark');files.close()
+    files=App('pcmanfm-dark-start',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
+    check_scene('dark','T12-fresh-dark-process');theme('light');check_scene('light','T12-new-process-light')
     # Two actual Qt6 consumers, separately labelled from synthetic fixtures.
     for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
         app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
