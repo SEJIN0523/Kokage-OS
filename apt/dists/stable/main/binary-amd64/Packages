@@ -20,21 +20,23 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
 
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.6
+Version: 1.0.11
 Priority: optional
 Section: x11
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44100
+Installed-Size: 44220
 Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.6_amd64.deb
-Size: 9759780
-MD5sum: abc43f6819cd2b84ac149af05e337e72
-SHA1: 2ba3d1f7f67e0bf7a9b580f4324a5a8d52be7ae7
-SHA256: 4f1f2c5b03d67360433f88553d3a32115cf5d2232e95c82a6d8f7d55e1f66e8a
-SHA512: 7dce08ae600a65b0cce058d591d132f2d3f06f39e7bec5c284d85cf376e60bf6012263a3e0054a06f3ffb44566802bbeb75ee58a1d47cb472d66db4433e001ff
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.11_amd64.deb
+Size: 9755060
+MD5sum: b0c4fe4abee9d555a7a1803cf0679a27
+SHA1: 84193aa30a2aa7c37736455d5da88a22b4a38efd
+SHA256: 3a9970b765c27c1889183ecb5737b8892d209347e781a92f798fe3d2031ef4ad
+SHA512: 8faa5442a587c2df7b4bea34f7d0a6256af32b73d26f7ba4f69f75ca85e11cae9b2cfc89859dab63baf2005b2b9c601c150c319489fba01429de1b29a04d8716
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
- - Kokage OS 1.0.6
+ - Intel MacBook 저발열 프로필: Turbo Boost 비활성화 및 지원되는 Intel P-state 최대 성능 55% 제한
+ - 업데이트 후 지원되는 MacBook에 자동 적용하며 부팅·절전 복귀 후에도 유지
+ - sudo kokage-thermal status|low-heat|balanced로 상태 확인·저발열 적용·기본 성능 복구
 
 Package: kokage-desktop
 Architecture: amd64
