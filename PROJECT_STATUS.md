@@ -1,3 +1,21 @@
+## 2026-12-12 PR #23 로컬 GUI 검증
+
+- `feat/desktop-ui-polish`의 검증 소스 `293f5d27ba25`. GitHub 원본 아티팩트를 받아 해시를 대조하고, 원래 접근이 막혔던 최신 캡처를 직접 확인했다.
+- 실제 1.0.11 설치 VM에서 탐색기 테마 결함을 재현하고 후보의 Light/Dark 복귀와 1×/2× 논리 작업영역을 비교했다. 충돌 입력칸에서 Enter가 덮어쓰기하던 동작을 수정하고, 취소·이름 변경·명시적 덮어쓰기를 SDK와 설치 VM에서 확인했다.
+- 로컬 네이티브 검사와 Debian 실제 앱/후보 패키지 검증, 별도 컨테이너의 시험 서명 APT 업데이트와 복구 테스트를 통과했다. 로컬 설치 및 남은 검증 범위는 [GUI 검증 보고서](docs/UI_POLISH_REPORT_KO.md)에 기록했다.
+- PR #23은 `feat/macbook-low-heat-1.0.11` 대상으로 draft 상태다. 공개 배포와 맥북 적용은 오너 승인 범위다.
+
+
+- 기준: 맥북 1.0.11 소스 `0be095c`, 브랜치 `feat/desktop-ui-polish`, [PR #23](https://github.com/SEJIN0523/Kokage-OS/pull/23).
+- IMPLEMENTED: 탐색기 전용 도구 모음·경로·탭·상태 표시줄 정돈, 기본 Qt 앱의 목록/헤더·선택 표현, 공통 카드/설정 사이드바·좁은 화면 대응. 기존 디자인 원본·파일 작업 엔진·개인 설정 유지.
+- PASS: [Native UI checks 48914405051](https://github.com/SEJIN0523/Kokage-OS/actions/runs/48914405051), 소스 `1d05c34`. 전체 소스 검사, 네이티브 스타일/설정/도구 컴파일, 공통 키트 회귀, Files Qt fixture Light/Dark 1x/2x, 샘플 모드 시스템 명령 금지, 1.0.11 기준 비용 비교 실행, 설정 페이지 3개 창 크기×Light/Dark 캡처. 3분 32초 종료.
+- 시각 검토 완료: 사용자 첨부 ZIP 82장으로 확인. 설정 화면의 카드/테마/축소 메뉴는 캡처 범위에서 확인했으나 **Files 다크 fixture는 FAIL**(목록·도구 모음이 밝게 남음). 2x fixture의 논리 작업영역도 달라 동일 조건 비교 아님. [검토 기록](docs/UI_CAPTURE_REVIEW_KO.md). 네트워크 다운로드와 비용 수치 전사는 여전히 BLOCKED. 자동 검사 PASS를 다크 시각 PASS로 해석하지 않는다.
+- NOT TESTED: 이 후보의 실제 PCManFM 파일 I/O·새 ISO/설치·APT 버전 간 업데이트·맥북 시각/성능/전력. fixture는 실제 앱/실기기 검증이 아니다.
+- 배포: 기존 `kokage-desktop` 패키지 경로로 전달 가능한 소스. 새 버전 패키지 빌드·업데이트 검증·서명 APT 게시 전이므로 설치한 OS에는 아직 반영되지 않았다. main 병합/공개 Release/실기기 변경 없음.
+- 상세: [업데이트 경로와 검증 구분](docs/UI_POLISH_UPDATE_KO.md).
+
+---
+
 # Project status
 
 ## 1.0.10 키보드 개선 후보 (2026-12-12)
