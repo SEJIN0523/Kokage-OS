@@ -57,10 +57,28 @@ apt-get install --yes --no-install-recommends "$(realpath "$base")"
 mkdir -p /home/qa/.config/kokage /home/qa/.config/gtk-3.0
 printf 'qa bookmark fixture\n' > /home/qa/.config/gtk-3.0/bookmarks
 printf 'qa personal preferences\n' > /home/qa/.config/kokage/personal-test
+profile_fingerprint() {
+    python3 - <<'PYPROFILE'
+from pathlib import Path
+import hashlib,json
+profiles=sorted(Path('/tmp').glob('kokage-ui-profile-*'))
+assert len(profiles)==2, 'expected real 1x and2x QA profiles'
+files={}
+for i,profile in enumerate(profiles):
+    for path in profile.rglob('*'):
+        name=f'profile-{i}/'+str(path.relative_to(profile))
+        if path.is_symlink():files[name]={'symlink':str(path.readlink())}
+        elif path.is_file():files[name]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'mode':path.stat().st_mode&0o777}
+print(json.dumps(files,sort_keys=True,ensure_ascii=False))
+PYPROFILE
+}
 before=$(find /home/qa/.config -type f -exec sha256sum {} + | sort)
+real_profiles_before=$(profile_fingerprint)
+printf '%s\n' "$real_profiles_before" > artifacts/ui-polish/package/profiles-before.json
 apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = "$version" ]]
 [[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
+[[ "$real_profiles_before" = "$(profile_fingerprint)" ]]
 QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Kokage timeout 5 /usr/bin/kokage-control --help
 # Validate the installed package's standard Qt plugin path, with no developer override.
 read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
@@ -84,6 +102,7 @@ grep -q '/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so' artifacts/ui
 apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$base")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.11 ]]
 [[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
+[[ "$real_profiles_before" = "$(profile_fingerprint)" ]]
 (cd artifacts/ui-polish/package && sha256sum ./*.deb > SHA256SUMS)
 printf '%s\n' 'PASS: Debian local package upgrade/rollback; test profile bytes preserved.' \
     'NOT TESTED: signed APT transport, update UI, full installed VM, MacBook.' > artifacts/ui-polish/package/update-report.txt
