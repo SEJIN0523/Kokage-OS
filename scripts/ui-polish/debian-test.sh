@@ -18,6 +18,8 @@ mkdir -p /usr/lib/x86_64-linux-gnu/qt6/plugins/styles
 install native/kokage-style/libkokage.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so
 install native/kokage-control/kokage-control /usr/local/bin/kokage-control
 cp -a config/includes.chroot/usr/. /usr/
+mkdir -p /tmp/qa-stage
+cp -a config/includes.chroot/. /tmp/qa-stage/
 python3 scripts/stage-design.py /tmp/qa-stage
 cp -a /tmp/qa-stage/usr/. /usr/
 chmod +x /usr/bin/kokage-* /usr/lib/kokage/azure.py

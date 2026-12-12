@@ -344,3 +344,4 @@ PR #15의 검증 소스 edf1044, 인계 커밋 2db6c2f에서 feat/personal-v1-rc
 - 修正前 검증48956816815(5b9e771): 강화 ROI 검사 exit10 FAIL. 앱 Window/Base는 다크 #0c1222/#131b2f인데 viewport/입력은 #ffffff, toolbar는 #efefef 및 고정 밝은 하위 팔레트였다.
 - Files 전체 QSS를 제거하고 기존 QProxyStyle/네이티브 geometry로 대체했다. 사용자 stylesheet는 덮어쓰지 않는다. 같은1440×900 논리 작업영역의 Xvfb1x/2x 및960×640창을 검사하도록 수정했다. 수정 후 판정은 후속 실행 근거로 기록한다.
 - 실제 Debian13 PCManFM/기본Qt앱 검사를 표준 Ubuntu Actions의 격리 컨테이너에 구성했다. QA 전용 LD_PRELOAD observer는 테스트 빌드에만 존재하며 배포 경로에 포함하지 않는다. 기존 kokage-azure 및 실제 watcher, 테스트 사용자 HOME/XDG, native 키 입력과 파일 바이트 검증을 사용한다.
+- Debian 검사48957163759는 제품 컴파일/Qt6.8.2 kit PASS 후 QA staging 디렉터리에 kwin-session marker가 없어 준비 단계에서 종료됐다. 실제 앱 검사는 미실행. 기존 builder처럼 includes를 먼저 stage에 복사하도록 수정했다.
