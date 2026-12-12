@@ -84,7 +84,9 @@ void startObserver() {
                         if(!header && view->model()->rowCount(view->rootIndex())>0) {
                             auto textArea=view->visualRect(view->model()->index(0,0,view->rootIndex()));
                             textArea.adjust(qMax(32,view->iconSize().width()+12),0,-4,0);
-                            row["text"]=SurfaceCheck::ink(view->viewport(),textArea,QColor::fromRgba(colors->surface),QColor::fromRgba(colors->text));
+                            const auto index=view->model()->index(0,0,view->rootIndex());
+                            const bool selected=view->selectionModel() && view->selectionModel()->isSelected(index);
+                            row["text"]=SurfaceCheck::ink(view->viewport(),textArea,QColor::fromRgba(selected?colors->selection:colors->surface),QColor::fromRgba(colors->text));
                         }
                     }
                 }

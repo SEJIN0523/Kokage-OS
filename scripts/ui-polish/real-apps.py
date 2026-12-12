@@ -60,6 +60,8 @@ def theme(mode, family='azure', initial=False):
 class App:
     def __init__(self,name,args):
         self.name=name;self.serial=0
+        self.expected_folder=Path(args[-1]).name if name.startswith('pcmanfm') else None
+        self.expected_tabs=1;self.expected_tab_names=None;self.expected_selection=None
         self.folder=OUT/name;self.folder.mkdir(exist_ok=True)
         env=os.environ|{'LD_PRELOAD':'/tmp/kokage-inspect.so','KOKAGE_QA_DIR':str(self.folder)}
         self.log=(self.folder/'process.log').open('wb')
@@ -102,6 +104,7 @@ try:
     dataset=HOME/'문서 QA';dataset.mkdir()
     original=dataset/'한글 원본.txt';original.write_bytes('Kokage 파일 검증\n'.encode()*100)
     (dataset/'공백 이름').mkdir()
+    (dataset/'공백 이름'/'한글 테스트.txt').write_text('selection preservation')
     (dataset/'long 한국어 파일 이름.txt').write_text('long')
     files=App('pcmanfm',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
     def check_scene(mode,label,family='azure'):
@@ -113,6 +116,14 @@ try:
         assert window['available'][2:]==[1440,900],window
         assert window['dpr']==SCALE,window
         assert window['geometry'][2:]==[960,640],window
+        assert files.expected_folder in window['title'],window
+        if files.expected_tabs>1:
+            tabs=[w for w in data['widgets'] if 'tabs' in w]
+            assert len(tabs)==1 and len(tabs[0]['tabs'])==files.expected_tabs and tabs[0]['current_tab']==1,tabs
+            assert tabs[0]['tabs']==files.expected_tab_names,tabs
+        if files.expected_selection is not None:
+            selected=sorted({name for w in data['widgets'] if w['geometry'][2]>300 and w['geometry'][3]>100 for name in w.get('selected',[])})
+            assert selected==files.expected_selection,selected
         checks=[w['surface'] for w in data['widgets'] if 'surface' in w]
         assert checks,'actual file viewport ROI missing'
         assert all(c['pass'] for c in checks),checks
@@ -126,10 +137,20 @@ try:
     check_scene('light','T10-light')
     theme('dark');check_scene('dark','T11-dark')
     key('Menu');files.snapshot('T19-dark-context-menu');key('Escape')
-    key('ctrl+t');navigate(dataset/'공백 이름');files.snapshot('T12-dark-new-tab')
-    key('ctrl+w')
+    key('ctrl+t');navigate(dataset/'공백 이름');files.expected_folder='공백 이름'
+    files.expected_tabs=2
+    def selected_state():
+        key('Home');key('ctrl+a')
+        data=files.snapshot('T12-dark-new-tab-selected')
+        selected=sorted({name for w in data['widgets'] if w['geometry'][2]>300 and w['geometry'][3]>100 for name in w.get('selected',[])})
+        if not selected:return None
+        files.expected_selection=selected
+        files.expected_tab_names=next(w['tabs'] for w in data['widgets'] if 'tabs' in w)
+        return True
+    wait(selected_state)
     for i in range(20):
         mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
+    key('ctrl+w');files.expected_folder=dataset.name;files.expected_tabs=1;files.expected_tab_names=None;files.expected_selection=None
     theme('light');check_scene('light','T12-light-restored')
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20,'scope':'existing real PCManFM process and new tab'}
     print('QA_STAGE real PCManFM theme ROI and 20 transitions PASS',flush=True)
