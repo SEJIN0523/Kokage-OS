@@ -133,6 +133,13 @@ try:
                        if max(abs(a-b) for a,b in zip(px,rgb))<=52)
             assert pixels>=40*SCALE*SCALE,(label,'places text not visible',pixels)
             RESULT.setdefault('places_ink_pixels',{})[label]=pixels
+            # Refresh and the two view switches are icon-only in this fixture.
+            for name,rect in [('refresh',(104,3,132,30)),('views',(150,3,212,30))]:
+                icon=frame.crop(tuple(v*SCALE for v in rect)).convert('RGB')
+                ink=sum(n for n,px in icon.getcolors(icon.width*icon.height)
+                        if max(abs(a-b) for a,b in zip(px,rgb))<=72)
+                assert ink>=8*SCALE*SCALE,(label,name,'low contrast toolbar glyphs',ink)
+                RESULT.setdefault('toolbar_ink_pixels',{}).setdefault(label,{})[name]=ink
         assert files.expected_folder in window['title'],window
         if files.expected_tabs>1:
             tabs=[w for w in data['widgets'] if 'tabs' in w]

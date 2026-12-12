@@ -702,6 +702,29 @@ public:
         if (nativeWidgets) return QProxyStyle::drawComplexControl(control, opt, p, widget);
         if (control == CC_ToolButton && drawPanelButton(opt, p, widget)) return;
         const auto &c = tone(opt);
+        // PCManFM keeps themed action icons from the previous palette. Tint
+        // only toolbar glyphs at paint time. Leave actions, shortcuts, state,
+        // layout, user file icons and vendor application logos untouched.
+        if (control == CC_ToolButton && widget && widget->window()->property("kokageFilesWindow").toBool()) {
+            const auto *tb = qstyleoption_cast<const QStyleOptionToolButton *>(opt);
+            const QWidget *bar = widget->parentWidget();
+            while (bar && !qobject_cast<const QToolBar *>(bar)) bar = bar->parentWidget();
+            if (bar && tb && !tb->icon.isNull() && tb->iconSize.isValid() && !tb->iconSize.isEmpty()) {
+                const auto state = (tb->state & State_On) ? QIcon::On : QIcon::Off;
+                QPixmap glyph = tb->icon.pixmap(tb->iconSize, widget->devicePixelRatioF(), QIcon::Normal, state);
+                if (!glyph.isNull() && glyph.hasAlphaChannel()) {
+                    QPainter mask(&glyph);
+                    mask.setCompositionMode(QPainter::CompositionMode_SourceIn);
+                    mask.fillRect(glyph.rect(), rgb(tb->state & State_Enabled ? c.text : c.disabled));
+                    mask.end();
+                    QStyleOptionToolButton copy = *tb;
+                    copy.icon = QIcon(glyph);
+                    copy.icon.addPixmap(glyph, QIcon::Active, state);
+                    copy.icon.addPixmap(glyph, QIcon::Disabled, state);
+                    return QProxyStyle::drawComplexControl(control, &copy, p, widget);
+                }
+            }
+        }
         switch (control) {
         case CC_ScrollBar:
             if (const auto *bar = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
