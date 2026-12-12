@@ -128,7 +128,9 @@ with tempfile.TemporaryDirectory() as temporary:
     fixture=Path(temporary)/'root'
     shutil.copytree(root/'usr/share/kokage/azure',fixture/'usr/share/kokage/azure')
     shutil.copytree(root/'usr/share/lightdm',fixture/'usr/share/lightdm')
-    runpy.run_path(str(root.parents[1]/'scripts/stage-design.py'))['install'](fixture)
+    design=runpy.run_path(str(root.parents[1]/'scripts/stage-design.py'))
+    # Verify the original artwork byte-for-byte before adding the product layer.
+    design['install_foundation'](fixture)
     azure.SHARE=fixture/'usr/share/kokage/azure'
     sources=root.parents[1]
     staged=fixture/'usr/share'
@@ -142,6 +144,29 @@ with tempfile.TemporaryDirectory() as temporary:
                 if source.is_file():assert source.read_bytes()==(installed_dir/source.relative_to(source_dir)).read_bytes()
     assert not list(staged.rglob('openbox-3/themerc'))
     assert (azure.SHARE/'logo.svg').read_bytes()==(sources/'design/logo/kokage-mark-on-dark.svg').read_bytes()
+    original_icons={p:p.read_bytes() for p in (staged/'icons').rglob('*.svg')}
+    design['apply_studio'](fixture)
+    # The product layer must not change the distro logo or third-party assets.
+    for path,content in original_icons.items():
+        if path.stem.startswith(('distributor-logo','start-here','firefox','chromium')):
+            assert path.read_bytes()==content,path
+    for title in design['FAMILY_TITLES'].values():
+        for mode in ('Light','Dark'):
+            name=f'Kokage-{title}-{mode}'
+            shell=staged/'lxqt/themes'/name.lower()
+            assert (shell/'lxqt-panel.qss').read_text().count('/* Studio shell */')==1
+            assert '#summaryLabel' in (shell/'lxqt-notificationd.qss').read_text()
+            assert 'window.background .sidebar' in (staged/'themes'/name/'gtk-3.0/gtk.css').read_text()
+            for path in (staged/'icons'/name).rglob('*.svg'):
+                if path not in original_icons or path.read_bytes()!=original_icons[path]:
+                    tree=ET.parse(path)
+                    for node in tree.iter():
+                        assert node.tag.split('}')[-1] in {'svg','path','rect','defs','linearGradient','stop'},path
+                        assert not any(key.lower().startswith('on') or 'href' in key for key in node.attrib),path
+            assert 'linearGradient' in (staged/'icons'/name/'16x16/places/folder.svg').read_text()
+            assert 'rx="6"' in (staged/'icons'/name/'scalable/apps/system-file-manager.svg').read_text()
+    print('PASS: original artwork preserved and Studio surfaces present in all 18 palettes')
+
 
     home=Path(temporary)/'home';ob=home/'.config/openbox/rc.xml';ob.parent.mkdir(parents=True)
     ob.write_text('<openbox_config xmlns="http://openbox.org/3.4/rc"><theme><name>Original</name></theme></openbox_config>')

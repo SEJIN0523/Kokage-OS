@@ -67,7 +67,7 @@ static QStyle *kokageBaseStyle() {
 // Native actions remain owned by the file manager. No selection, history,
 // clipboard, mounting or file operations are implemented by the style.
 class FolderHeading final : public QWidget {
-    QLabel *brand, *title;
+    QLabel *brand=nullptr, *title=nullptr;
     QList<QToolButton *> tools;
     void arrange() {
         const int size=width();
@@ -145,7 +145,7 @@ public:
     void resizeEvent(QResizeEvent *) override {arrange();}
     void changeEvent(QEvent *ev) override {
         QWidget::changeEvent(ev);
-        if (ev->type()==QEvent::PaletteChange || ev->type()==QEvent::ApplicationPaletteChange) ink();
+        if (brand && (ev->type()==QEvent::PaletteChange || ev->type()==QEvent::ApplicationPaletteChange)) ink();
     }
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
@@ -283,8 +283,72 @@ public:
             view->viewport()->update();
         }
     }
+    // Keep LXQt's original strut and input routing. Size the visible capsule
+    // from the actual running / pinned buttons after the taskbar groups settle.
+    static void centerDock(QWidget *panel) {
+        if (!panel->isVisible() || panel->width()<180 || panel->height()!=62 ||
+            panel->objectName()!=QStringLiteral("LXQtPanel panel2")) return;
+        static const bool studio=[]{
+            QSettings cfg(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)+"/lxqt/panel.conf",QSettings::IniFormat);
+            return cfg.value("panel2/plugins").toStringList().join(",").remove(' ')=="quicklaunch,taskbar"
+                    && cfg.value("panel2/position").toString().compare("Bottom",Qt::CaseInsensitive)==0;
+        }();
+        if (!studio) return;
+        QRect items;
+        int buttonCount=0;
+        for (auto *b:panel->findChildren<QToolButton *>()) {
+            if (!b->isVisibleTo(panel) || b->window()!=panel || b->width()<5) continue;
+            if (!KokageTaskbar::isLauncher(b) && !KokageTaskbar::isTaskButton(b) && !KokageTaskbar::isTaskGroup(b)) continue;
+            items |= QRect(b->mapTo(panel,QPoint()),b->size());
+            ++buttonCount;
+        }
+        auto *back=panel->findChild<QWidget *>("BackgroundWidget");
+        auto *row=back && back->layout() ? back->layout() : panel->layout();
+        if (!row) return;
+        const auto m=row->contentsMargins();
+        if (!panel->property("studioInset").isValid()) panel->setProperty("studioInset",m.left());
+        const int base=panel->property("studioInset").toInt();
+        const int available=panel->width();
+        int target=base;
+        if (!items.isEmpty() && buttonCount*48<available-20 && items.width()<available-20)
+            target=qBound(base,m.left()+(available-items.width())/2-items.left(),available/2);
+        const int shapeKey=buttonCount+available*10000;
+        if (panel->property("dockShapeKey").toInt()!=shapeKey) {
+            panel->setProperty("dockShapeKey",shapeKey);
+            panel->setProperty("insetPass",0);
+        }
+        if (qAbs(target-m.left())>1 && panel->property("insetPass").toInt()<2) {
+            panel->setProperty("insetPass",panel->property("insetPass").toInt()+1);
+            row->setContentsMargins(target,m.top(),m.right(),m.bottom());
+            row->activate();
+            panel->clearMask();
+            QTimer::singleShot(30,panel,[panel]{centerDock(panel);});
+            return;
+        }
+        QRect capsule=panel->rect();
+        if (!items.isEmpty()) {
+            capsule.setLeft(qMax(0,items.left()-10));
+            capsule.setRight(qMin(available-1,items.right()+10));
+        }
+        QPainterPath shape;
+        shape.addRoundedRect(QRectF(capsule),16,16);
+        auto mask=QRegion(shape.toFillPolygon().toPolygon());
+        if (!mask.isEmpty() && mask!=panel->mask()) panel->setMask(mask);
+    }
+    static void queueDock(QWidget *w) {
+        auto *panel=w->window();
+        if (panel->objectName()!="LXQtPanel panel2" || panel->property("dockPending").toBool()) return;
+        panel->setProperty("dockPending",true);
+        QTimer::singleShot(55,panel,[panel] {
+            panel->setProperty("dockPending",false);
+            centerDock(panel);
+        });
+    }
     bool eventFilter(QObject *object,QEvent *event) override {
         auto *w=qobject_cast<QWidget *>(object);
+        if (w && (event->type()==QEvent::Show || event->type()==QEvent::Hide || event->type()==QEvent::Resize
+                  || event->type()==QEvent::LayoutRequest || event->type()==QEvent::Move))
+            queueDock(w);
         if (w && w->inherits("Fm::SidePane") &&
             (event->type() == QEvent::PaletteChange || event->type() == QEvent::Show ||
              event->type() == QEvent::ThemeChange)) {
@@ -314,8 +378,11 @@ public:
                 // Upstream positions from sizeHint before stylesheet size/scale is final.
                 // Anchor the actual popup to the start button on the actual taskbar.
                 QWidget *bar=nullptr;
-                for (auto *top:QApplication::topLevelWidgets())
-                    if (top->objectName().startsWith("LXQtPanel") && top->isVisible()) {bar=top;break;}
+                for (auto *top:QApplication::topLevelWidgets()) {
+                    if (!top->objectName().startsWith("LXQtPanel") || !top->isVisible() || top->screen()!=w->screen()) continue;
+                    if (top->findChild<QWidget *>("FancyMenu") || top->findChild<QWidget *>("MainMenu")) {bar=top;break;}
+                    if (!bar || top->width()>bar->width()) bar=top;
+                }
                 if (!bar) return;
                 const auto screen=w->screen()->availableGeometry().adjusted(8,8,-8,-8);
                 const auto anchor=bar->geometry();
@@ -389,6 +456,11 @@ public:
         // polish(QApplication *) is not called for every way a style is set.
         if (!nativeWidgets) KokageLiveTheme::Watcher::install();
         if (auto *calendar = qobject_cast<QCalendarWidget *>(w)) styleCalendar(calendar);
+        if (w->objectName()=="LXQtPanel panel2" || KokageTaskbar::isLauncher(w)
+            || KokageTaskbar::isTaskGroup(w) || KokageTaskbar::isTaskButton(w)) {
+            w->installEventFilter(this);
+            queueDock(w);
+        }
         if(!nativeWidgets) {
             // Hover feedback for every control the Kokage painters shade.
             if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w)

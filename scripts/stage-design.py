@@ -74,6 +74,16 @@ def greeter_css(c):
 
 
 def install(root):
+    install_foundation(root)
+    apply_studio(root)
+
+
+def apply_studio(root):
+    share = root / 'usr/share'
+    studio_surfaces(share, json.loads((share/'kokage/design/kokage-themes.json').read_bytes()))
+
+
+def install_foundation(root):
     share = root / "usr/share"
     azure = share / "kokage/azure"
     def copy(source, target):
@@ -434,8 +444,6 @@ def install_families(root, tokens):
                 settings[role + "Intense"] = {"Color": settings[role]["Color"]}
         with terminal.open("w", encoding="utf-8") as stream:
             settings.write(stream, space_around_delimiters=False)
-
-    studio_surfaces(share, themes)
 
 
 if __name__ == "__main__":

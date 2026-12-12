@@ -132,6 +132,9 @@ try:
     desktop_cfg=home/'.config/pcmanfm-qt/lxqt/settings.conf'
     family,mode=('shizuku','dark') if dpr==1 else ('lumen','light')
     panel.unlink(missing_ok=True)
+    # Give the shell a representative set of installed app launchers.
+    # Never edit the distribution's pinned application defaults.
+    azure.PINNED_TOP=('kokage-files','qterminal','kokage-computer','kokage-notes')
     display=os.environ.pop('DISPLAY')
     try:
         azure.apply(mode,home,scale=dpr,backend='kwin',family=family,defaults=True)
@@ -157,7 +160,8 @@ try:
         win=start('pcmanfm-qt','--profile=lxqt','--new-window',str(folder))
         time.sleep(1.2)
         capture('files')
-        sp.run(['xdotool','key','ctrl+1'],check=True,timeout=4)
+        # Click PCManFM's own icon-view action on the centred test window.
+        sp.run(['xdotool','mousemove',str((240+164)*dpr),str((159+16)*dpr),'click','1'],check=True,timeout=4)
         capture('icons')
         stop(win)
     finally:
