@@ -358,6 +358,8 @@ MANAGED_SETTINGS = {
     'kokage/azure.json', 'featherpad/fp.conf', 'kokage/xft-dpi', 'lxqt/session.conf',
     'kdeglobals', 'kwinrc', 'breezerc', 'kwriterc', 'fcitx5/conf/classicui.conf',
     'lxqt/notifications.conf',
+    'plasmarc', 'kscreenlockerrc', 'plasma-org.kde.plasma.desktop-appletsrc',
+    'plasma-workspace/env/kokage-scale.sh',
 }
 
 
