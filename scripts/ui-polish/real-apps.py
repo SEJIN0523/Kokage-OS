@@ -85,7 +85,9 @@ class App:
         return data
     def input(self,value):
         self.serial+=1
-        (self.folder/'request.json').write_text(json.dumps({'id':self.serial,'command':'input','value':value}))
+        request = self.folder/'request.tmp'
+        request.write_text(json.dumps({'id':self.serial,'command':'input','value':value}))
+        request.replace(self.folder/'request.json')
         wait(lambda:(self.folder/f'response-{self.serial}.json').exists())
     def focus_scroll(self):
         self.serial+=1
