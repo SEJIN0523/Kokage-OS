@@ -254,10 +254,12 @@ public:
     QLabel *titleLabel() const { return title_; }
 protected:
     void paintEvent(QPaintEvent *) override;
+    void resizeEvent(QResizeEvent *) override;
 private:
+    void updateLayout();
     QLabel *title_;
     QLabel *description_;
-    QHBoxLayout *row_;
+    QBoxLayout *row_;
     QWidget *control_ = nullptr;
     bool divider_ = false;
 };
@@ -321,6 +323,8 @@ public:
     PageHeader(const QString &title, const QString &subtitle = {}, QWidget *parent = nullptr);
     void addAction(QWidget *widget);
     void setTitle(const QString &title, const QString &subtitle = {});
+protected:
+    void paintEvent(QPaintEvent *) override;
 private:
     QLabel *title_;
     QLabel *subtitle_;
@@ -330,6 +334,7 @@ private:
 class NavSidebar : public QWidget {
 public:
     explicit NavSidebar(QWidget *parent = nullptr);
+    void setHeading(const QString &title, const QString &subtitle = {});
     void addSection(const QString &title);
     int addItem(const QString &iconName, const QString &label, const QString &description = {});
     void setBadge(int index, const QString &badge);
@@ -348,6 +353,7 @@ private:
     QVBoxLayout *layout_;
     QList<QAbstractButton *> items_;
     QList<QLabel *> sections_;
+    QWidget *heading_ = nullptr;
     int current_ = -1;
     bool compact_ = false;
     void focusRelative(int from, int delta);
@@ -360,6 +366,8 @@ public:
     QVBoxLayout *content() const { return content_; }
     void setHeader(QWidget *header);
     void finish();
+protected:
+    void resizeEvent(QResizeEvent *) override;
 private:
     QVBoxLayout *outer_;
     QVBoxLayout *content_;

@@ -350,7 +350,8 @@ protected:
 };
 
 class Control final : public QMainWindow {
-    NavSidebar *nav;
+    NavSidebar *nav = nullptr;
+    QScrollArea *navScroll = nullptr;
     QStackedWidget *pages;
     InfoBar *message;
     QWidget *messageHost;
@@ -1942,7 +1943,13 @@ class Control final : public QMainWindow {
 protected:
     void resizeEvent(QResizeEvent *event) override {
         QMainWindow::resizeEvent(event);
-        nav->setCompact(event->size().width() < 760);
+        if (nav && navScroll) {
+            nav->setCompact(event->size().width() < 760);
+            // The scroll container used to keep its initial 224 px width even
+            // after the actual sidebar collapsed to 56 px at HiDPI/narrow sizes.
+            const int width = nav->width() + navScroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+            if (navScroll->width() != width) navScroll->setFixedWidth(width);
+        }
     }
     void changeEvent(QEvent *event) override {
         QMainWindow::changeEvent(event);
@@ -1981,13 +1988,15 @@ public:
         outer->setContentsMargins(0, 0, 0, 0);
         outer->setSpacing(0);
         nav = new NavSidebar;
-        auto *navScroll = new QScrollArea;
+        nav->setHeading(QStringLiteral("Kokage"), QStringLiteral("시스템 설정"));
+        navScroll = new QScrollArea;
+        navScroll->setObjectName(QStringLiteral("kokageNavigationScroll"));
         navScroll->setWidget(nav);
         navScroll->setWidgetResizable(true);
         navScroll->setFrameShape(QFrame::NoFrame);
         navScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         navScroll->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-        navScroll->setFixedWidth(nav->width());
+        navScroll->setFixedWidth(nav->width() + navScroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent));
         navScroll->viewport()->setAutoFillBackground(false);
         navScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;}"));
         outer->addWidget(navScroll);
@@ -2062,6 +2071,14 @@ public:
         nav->setCurrentIndex(index);
         pages->setCurrentIndex(index);
         refresh(id);
+    }
+    bool navigationLayoutCorrect() const {
+        if (!nav || !navScroll) return false;
+        const bool shouldCompact = width() < 760;
+        const int desired = (shouldCompact ? Tokens::sidebarCollapsed : Tokens::sidebarWidth)
+                            + navScroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+        return nav->compact() == shouldCompact && navScroll->width() == desired &&
+               pages->width() >= width() - desired - 2;
     }
     QStringList pageIds() const { return ids; }
     // Presses every enabled button on every page; in sandbox mode none may run.
@@ -2148,6 +2165,12 @@ int main(int argc, char **argv) {
         auto *step = new int(0);
         auto *timer = new QTimer(&app);
         QObject::connect(timer, &QTimer::timeout, &app, [&window, ids, step, dir, timer] {
+            if (!window.navigationLayoutCorrect()) {
+                qCritical("compact navigation container did not match the window width");
+                timer->stop();
+                QApplication::exit(4);
+                return;
+            }
             const int page = *step / 2, tab = *step % 2;
             if (page >= ids.size()) { timer->stop(); QApplication::quit(); return; }
             if (tab == 0) window.showPage(ids[page]);

@@ -98,8 +98,8 @@ public:
         }
         // Scoped spacing only. All file views, shortcuts and I/O stay native.
         window->setStyleSheet(window->styleSheet()+QStringLiteral(
-            "QToolBar { spacing:4px; padding:4px; } QToolBar QToolButton { padding:5px; }"
-            "QTabBar::tab { padding:7px 12px; } QTreeView { padding:4px; }"));
+            "QToolBar { spacing:6px; padding:5px; } QToolBar QToolButton { padding:5px; }"
+            "QTabBar::tab { padding:7px 12px; } QTreeView { padding:3px; }"));
         if(!window->isMaximized() && !window->isFullScreen() && window->screen()) {
             const auto room=window->screen()->availableGeometry().adjusted(12,12,-12,-12);
             const int frame=qMax(36,window->frameGeometry().height()-window->height());
@@ -375,8 +375,12 @@ public:
             }
             break;
         case CT_CheckBox: case CT_RadioButton: size.setHeight(qMax(size.height(),24)); break;
-        case CT_ItemViewItem: size.setHeight(qMax(size.height(),28)); break;
-        case CT_HeaderSection: size.setHeight(qMax(size.height(),34)); break;
+        case CT_ItemViewItem:
+            // Give detailed file lists and navigation trees a slightly clearer
+            // rhythm; large icons, custom delegates and other list sizes remain intact.
+            size.setHeight(qMax(size.height(), qobject_cast<const QTreeView *>(widget) ? 32 : 28));
+            break;
+        case CT_HeaderSection: size.setHeight(qMax(size.height(),36)); break;
         default: break;
         }
         return size;
@@ -555,6 +559,7 @@ public:
         p->setRenderHint(QPainter::Antialiasing);
         p->setPen(Qt::NoPen);
         if (state & KokageUi::Paint::Pressed) p->setBrush(rgb(c.selection));
+        else if (active) p->setBrush(rgb((state & KokageUi::Paint::Hover) ? c.selection : c.rowHover));
         else if (state & KokageUi::Paint::Hover) p->setBrush(rgb(c.rowHover));
         else p->setBrush(Qt::NoBrush);
         p->drawRoundedRect(cell, KokageUi::Tokens::radiusMenuItem, KokageUi::Tokens::radiusMenuItem);
@@ -582,7 +587,7 @@ public:
         const bool centred = !icon && (task || tray || KokageTaskbar::isLauncher(widget));
         const QString text = panelLabel(tb, widget);
         const QString label = fm.elidedText(text, Qt::ElideRight, textRect.width());
-        p->setPen(rgb(active || (!task && !launcher) ? c.text : c.textSub));
+        p->setPen(rgb(active || !task ? c.text : c.textSub));
         p->drawText(textRect, Qt::AlignVCenter | (centred ? Qt::AlignHCenter : Qt::AlignLeft), label);
         if (active) {
             const qreal w = qMin(fm.horizontalAdvance(label), textRect.width());
@@ -817,23 +822,26 @@ public:
             p->fillRect(opt->rect, opt->palette.window());
             return;
         case CE_ToolBar:
-            p->fillRect(opt->rect, opt->palette.window());
+            p->fillRect(opt->rect, rgb(c.bar));
+            if (opt->state & State_Horizontal)
+                p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
             return;
         case CE_HeaderSection: {
             const bool hover = (opt->state & State_MouseOver) && (opt->state & State_Enabled);
-            p->fillRect(opt->rect, hover ? rgb(c.rowHover) : opt->palette.base().color());
-            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
-            p->fillRect(QRect(opt->rect.right(), opt->rect.top() + 6, 1, opt->rect.height() - 12), rgb(c.line));
+            p->fillRect(opt->rect, hover ? rgb(c.rowHover) : rgb(c.surfaceSunken));
+            p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.border));
+            // Preserve the native resize hit target; only the painted divider is quieter.
+            if (hover) p->fillRect(QRect(opt->rect.right(), opt->rect.top() + 6, 1, qMax(0, opt->rect.height() - 12)), rgb(c.border));
             return;
         }
         case CE_HeaderEmptyArea:
-            p->fillRect(opt->rect, opt->palette.base());
+            p->fillRect(opt->rect, rgb(c.surfaceSunken));
             p->fillRect(QRect(opt->rect.left(), opt->rect.bottom(), opt->rect.width(), 1), rgb(c.line));
             return;
         case CE_HeaderLabel:
             if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt)) {
                 QStyleOptionHeader copy = *header;
-                copy.palette.setColor(QPalette::ButtonText, rgb(c.textSub));
+                copy.palette.setColor(QPalette::ButtonText, rgb(c.text));
                 return QProxyStyle::drawControl(element, &copy, p, widget);
             }
             break;
