@@ -18,11 +18,11 @@ install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-l
 for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
     install -m0644 "$scheme" "$work/includes/usr/share/qtermwidget6/color-schemes/$(basename "$scheme")"
 done
-version="1.0.11+pr23.$(git -c safe.directory=/work rev-parse --short=12 HEAD)"
+version="1.0.11+studio.$(git -c safe.directory=/work rev-parse --short=12 HEAD)"
 python3 - "$work/includes/usr/share/kokage/release.json" "$version" <<'PY'
 import json,sys
 from pathlib import Path
-p=Path(sys.argv[1]);d=json.loads(p.read_text());d.update(version=sys.argv[2],channel='PR23 검토용 미배포 후보');p.write_text(json.dumps(d,ensure_ascii=False)+'\n')
+p=Path(sys.argv[1]);d=json.loads(p.read_text());d.update(version=sys.argv[2],channel='Lumen / Shizuku 검토용 미배포 후보');p.write_text(json.dumps(d,ensure_ascii=False)+'\n')
 PY
 install -D -m0644 config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf "$work/includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf"
 bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/package
@@ -113,6 +113,15 @@ tail -60 artifacts/ui-polish/package/plugin-load.log
 cat artifacts/ui-polish/package/xvfb-server.log
 if [ "$probe_status" != 0 ]; then exit "$probe_status"; fi
 grep -q '/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so' artifacts/ui-polish/package/plugin-load.log
+if [[ ${KOKAGE_COLLECTIONS_QA:-0} = 1 ]]; then
+    python3 tools/collections/files_package.py "$candidate"
+    apt-get install --yes --no-install-recommends "$(realpath artifacts/ui-polish/package/kokage-files-preview_*.deb)"
+    test -x /usr/bin/kokage-files-preview
+    test ! -e /usr/bin/kokage-themes-preview
+    runuser -u qa -- env LANG=ko_KR.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
+        python3 tools/collections/check_gui.py / artifacts/ui-polish/package/installed
+    apt-get remove -y kokage-files-preview
+fi
 # Explicit downgrade only in this disposable container; never on an owner device.
 apt-get install --yes --allow-downgrades --no-install-recommends "$(realpath "$base")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = 1.0.11 ]]

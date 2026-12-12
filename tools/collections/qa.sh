@@ -30,4 +30,4 @@ apt-get remove -y kokage-desktop
 # Restore the staged desktop code and artwork for the real-app tests.
 cp -a /tmp/qa-stage/usr/. /usr/
 chmod +x /usr/bin/kokage-* /usr/lib/kokage/azure.py
-install native/kokage-style/libkokage.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so
+install -D native/kokage-style/libkokage.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkokage.so

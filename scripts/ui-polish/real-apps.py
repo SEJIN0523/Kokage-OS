@@ -153,6 +153,16 @@ try:
     wait(selected_state)
     for i in range(20):
         mode='light' if i%2==0 else 'dark';theme(mode);check_scene(mode,f'T07-roundtrip-{i}')
+    # Preserve the existing 20 Azure transitions. Exercise both new palettes
+    # in this same running process with the second tab and selection intact.
+    for i in range(20):
+        family=('lumen','shizuku')[(i//2)%2]
+        mode=('light','dark')[i%2]
+        theme(mode,family)
+        check_scene(mode,f'T33-{i:02}-{family}-{mode}',family)
+    RESULT['checks']['T33-collections']={'status':'PASS','transitions':20,
+        'families':['lumen','shizuku'],'modes':['light','dark'],'tabs':2,'selection':True}
+    print('QA_STAGE Lumen and Shizuku in PCManFM, 20 transitions PASS',flush=True)
     key('ctrl+w');files.expected_folder=dataset.name;files.expected_tabs=1;files.expected_tab_names=None;files.expected_tab_index=None;files.expected_selection=None
     theme('light');check_scene('light','T12-light-restored')
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20,'scope':'existing real PCManFM process and new tab'}
@@ -232,6 +242,14 @@ try:
     # Two actual Qt6 consumers, separately labelled from synthetic fixtures.
     for name,args in [('qterminal',['qterminal']),('lximage',['lximage-qt'])]:
         app=App(name,args);app.snapshot('light');theme('dark');app.snapshot('dark');theme('light');app.close()
+    for family,mode in (('lumen','light'),('shizuku','dark')):
+        theme(mode,family)
+        appearance=App('appearance-'+family,['kokage-control','--sample-data',
+            str(ROOT/'design/screens/control-center/sample-data'),'--page','appearance','--size','1100x760'])
+        snapshot=appearance.snapshot('appearance-'+mode)
+        assert snapshot['theme_recognized'] and snapshot['theme_family']==family and snapshot['theme_variant']==mode
+        appearance.close()
+    theme('light','azure')
     control=App('control',['kokage-control','--sample-data',str(ROOT/'design/screens/control-center/sample-data'),'--size','700x520'])
     control.snapshot('T09-small');control.focus_scroll()
     # Qt6.8 QAbstractScrollArea explicitly handles PageDown, not Ctrl+End.
