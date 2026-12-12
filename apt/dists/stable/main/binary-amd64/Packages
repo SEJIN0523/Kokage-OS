@@ -1,25 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.10
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44196
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.10_amd64.deb
-Size: 9755736
-MD5sum: bd177863452d7f6f1ca291895392a115
-SHA1: 184fec76b473e818336c71cd169a3bda6bf6910e
-SHA256: c34fcf9e33490ba1cc7957d8365052b1817808f24ee8c51dfa07166657439362
-SHA512: 488541a91bfdbfdc37aa3e1f1f76fa498dbfb91db45fea24ad28034f78a5b02cfba3a890181d3babd234819483b57069cc4abb597d28a804f2486197a4d9958d
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 맥북 기능키 모드: F1~F12 우선 · 밝기와 음량 우선 · 자동 (즉시 적용, 재부팅 후 유지)
- - 입력 장치: 오른쪽 Command를 한/영 전용 키로 직접 매핑 (기존 오른쪽 Alt 유지 · 재로그인 복구)
- - Alt+F4 · Print · Win+I 등 기존 계정에서 누락된 단축키를 실제 설정 확인 후 자동 복구 (사용자 지정 유지)
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.11
 Priority: optional
 Section: x11
@@ -102,4 +82,26 @@ Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
  - 상단 작업 표시줄에 고정한 앱과 실행 중인 앱은 이름만 표시합니다. 하단 독의 아이콘은 유지됩니다.
  - 날짜와 시간 뒤의 강조색을 없애 상단 바와 같은 배경으로 표시합니다.
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.15
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 68684
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins, libkf6iconthemes-bin
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.15_amd64.deb
+Size: 21956200
+MD5sum: 634b89067d9c6f93899632657e13470c
+SHA1: 1f9eb8b92e1c85cc4cff444e2bb600e46724270a
+SHA256: 73eebab60f93ce1203a7ab1a6aefe869b76d6839d0ed2ea118e9670dff7f936a
+SHA512: aadc63d8c8785c084367c689ec55d7bd8c187685c3cb7444a6e49ca45fd4deca6566c64a0b27c8a6071282462913c42ebeab0ce3a6c79c6e7042953ca59b05d0
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - Studio에서 Ink를 추천합니다. 처음 적용하기 전까지 현재 테마와 아이콘을 유지합니다.
+ - 아이콘 적용 시 개인 배경, 배경 연동, 고정 앱과 패널 배치를 보존합니다. 직전 변경은 Studio에서 취소할 수 있습니다.
+ - 다크 모드의 노트 파일 대화상자에서 Ink 폴더 아이콘을 올바르게 표시합니다.
 
