@@ -1,3 +1,7 @@
+## 2026-12-13 · 1.0.12 데스크톱 업데이트
+
+[설정과 파일 사용법](docs/COLLECTIONS_PREVIEW_KO.md) · [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49001367802) · [서명 배포](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49002141383). 1.0.11의 저발열 프로필과 기존 파일 연결을 유지한다. 다음 단계는 MacBook에서 사용자가 선택한 테마와 패널의 실제 사용성 확인이다. PR #23과 main은 변경하지 않았다.
+
 ## 2026-12-12 PR #23 설치 VM 최종 검증
 
 - 설치형 Kokage VM에서 업데이트 GUI의 인증 취소·암호 거부·정상 설치·인증 롤백을 확인했다. 실제 즐겨찾기, 휴지통 복원과 5,001개 파일 목록을 검증했다.
