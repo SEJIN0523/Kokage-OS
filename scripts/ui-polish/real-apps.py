@@ -176,9 +176,18 @@ try:
     # An existing destination with differing contents: Escape must preserve both.
     wait(lambda:select(renamed));navigate(single);key('ctrl+v');conflict=single/renamed.name;wait(conflict.exists)
     conflict.write_text('KEEP ORIGINAL');navigate(moved);wait(lambda:select(renamed));navigate(single);key('ctrl+v')
-    files.snapshot('T17-conflict');key('Escape');assert conflict.read_text()=='KEEP ORIGINAL' and renamed.exists()
+    def rename_dialog():
+        data = files.snapshot('T17-conflict')
+        return next((window for window in data['windows'] if window['class'] == 'Fm::RenameDialog'), None)
+
+    dialog = wait(rename_dialog)
+    # libfm-qt supplies the dialog separately from PCManFM's own translations.
+    assert dialog['title'] == '덮어쓸 파일 확인', dialog
+    key('Escape')
+    assert conflict.read_text() == 'KEEP ORIGINAL' and renamed.exists()
     RESULT['checks']['T16-file-copy-move-rename']={'status':'PASS','sha256':digest}
     RESULT['checks']['T17-conflict-cancel']={'status':'PASS'}
+    RESULT['checks']['T24-conflict-korean-title']={'status':'PASS','title':dialog['title']}
     RESULT['checks']['T10-T12-theme']={'status':'PASS','roundtrips':10,'transitions':20}
     theme('dark');files.close()
     files=App('pcmanfm-dark-start',['pcmanfm-qt','--profile=lxqt','--new-window',str(dataset)])
