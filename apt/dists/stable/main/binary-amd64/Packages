@@ -40,22 +40,25 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
 
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.7
+Version: 1.0.12
 Priority: optional
 Section: x11
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 44104
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.7_amd64.deb
-Size: 9762600
-MD5sum: b58e8090ae7a4f710ee88dc4294ea2ae
-SHA1: 973f3f9644dae10f8ff86e8a478f9f067b1eb973
-SHA256: d68ed8c7ad1f2281089a44b8adf21c7dea1fd9a5e754a3f81d8db809c009da62
-SHA512: bd46006b1774c3938f2866d00d7cf7720bb2a5edbce83be49c2b2741cb4acb51b4496e42910cb42f4f846c80c957f3da504c3d910a45fc5461119eba7b18a64e
+Installed-Size: 65612
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.12_amd64.deb
+Size: 21918360
+MD5sum: dfbda43343ed2774f28872e46d1e87f8
+SHA1: b26660f1e9c80766c912fb633d2955d66a4e06a4
+SHA256: fa158eb3331a69a3779b9985e3dacb87f6f710cfac2cd4b9df2d304343ddf94c
+SHA512: f554c69e81bac4c08a03f1412ed28d3226f2d4b266af12cfa9dfb72550622c100fb55eeba154c75545ae160d0a6b9af67e0d37fd2a0c49a3de6ca47d71d6692b
 Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 업데이트: 다시 시작한 뒤에도 '다시 시작하면 적용' 안내가 남아 새 업데이트 설치 단추가 숨던 문제 수정
- - 상단 바: 위치를 옮기거나 항목을 뺀 예전 작업 표시줄도 다음 로그인 때 새 글자 상단 바로 바꿈
+ - 설정 → 개인화에서 Lumen과 Shizuku의 라이트·다크 테마, 배경 4종과 하단 독을 선택할 수 있습니다.
+ - Kokage 파일 미리보기에서 폴더를 탭으로 열고 사진을 빠르게 찾아보세요. 복사와 이동은 파일 관리자 열기로 이어집니다.
+ - 탐색기 다크 전환, 설정과 터미널 색상, 고해상도 독 표시를 개선했습니다. 적용 후 로그아웃하고 다시 로그인하세요.
 
 Package: kokage-desktop
 Architecture: amd64
