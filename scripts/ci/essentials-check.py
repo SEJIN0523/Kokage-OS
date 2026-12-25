@@ -246,7 +246,12 @@ def files():
     # next keystrokes reach the file manager instead of nowhere.
     refocus(window)
     navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
-    scene('files-overwrite-confirmation');key('Return')
+    # Enter cancels by default since the 1.0.11 UI polish (kokage.cpp); overwrite is explicit.
+    scene('files-overwrite-confirmation');key('Return');time.sleep(.5)
+    assert conflict.read_text()=='KEEP ORIGINAL','Enter overwrote a file without an explicit choice'
+    refocus(window)
+    navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
+    scene('files-overwrite-explicit');key('alt+o')
     refocus(window)
     wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
     assert renamed.exists()
