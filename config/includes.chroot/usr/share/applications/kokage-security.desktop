@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Security & Protection
+Name[ko]=보안 및 보호
+Exec=kokage-control --page security
+Icon=preferences-system
+Categories=Settings;Security;
+Terminal=false

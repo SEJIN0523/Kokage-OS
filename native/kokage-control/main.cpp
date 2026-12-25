@@ -9,6 +9,7 @@
 #include <QtWidgets>
 #include "kit.h"
 #include "widgets.h"
+#include "security-page.h"
 #include <pwd.h>
 #include <unistd.h>
 
@@ -400,6 +401,7 @@ class Control final : public QMainWindow {
     NavSidebar *nav = nullptr;
     QScrollArea *navScroll = nullptr;
     QStackedWidget *pages;
+    SecurityPage *securityPage = nullptr;
     InfoBar *message;
     QWidget *messageHost;
     QStringList ids;
@@ -912,6 +914,7 @@ class Control final : public QMainWindow {
             collect(id, collectorFor(id), [this, id](QJsonObject data) { render(id, data); });
         }
         if (id == "updates") countUpdates();
+        if (id == "security" && securityPage) securityPage->refresh();
         if (backendAreas.contains(id) && backendAvailable(id)) {
             auto *area = backendAreas[id];
             if (!area->box->count()) {
@@ -1239,7 +1242,7 @@ class Control final : public QMainWindow {
                 QTimer::singleShot(1500, this, [this] { if (pages->currentIndex() == ids.indexOf("updates")) refreshBackend("updates"); });
             }
             if (state == "failed")
-                card->body()->addWidget(new InfoBar(Tone::Danger, QStringLiteral("업데이트하지 못했습니다 — 시스템은 바뀌지 않았습니다"), k["error"].toString()));
+                card->body()->addWidget(new InfoBar(Tone::Danger, QStringLiteral("업데이트 결과를 확인하세요"), k["error"].toString()));
             if (k["reboot_required"].toBool()) {
                 auto *info = new InfoBar(Tone::Warning, QStringLiteral("다시 시작하면 업데이트가 적용됩니다"), QStringLiteral("열린 문서를 저장한 뒤 다시 시작하세요."));
                 connect(info->addAction(QStringLiteral("다시 시작")), &QPushButton::clicked, this, [this] {
@@ -2196,9 +2199,12 @@ class Control final : public QMainWindow {
         auto *software = new Card(QStringLiteral("Debian 패키지 업데이트"), QStringLiteral("공식 Debian Stable · 보안 저장소"));
         updateCount = text({});
         software->body()->addWidget(updateCount);
-        auto *open = tool(QStringLiteral("소프트웨어 설치 · 보안 업데이트"), "synaptic-pkexec", {}, Variant::Primary, QStringLiteral("download"));
+        auto *open = tool(QStringLiteral("소프트웨어 설치 · 보안 업데이트"), available("kokage-store") ? "kokage-store" : "synaptic-pkexec", {}, Variant::Primary, QStringLiteral("download"));
         auto *row = new QHBoxLayout;
         row->addWidget(open);
+        auto *security = new Button(QStringLiteral("보안 및 보호"), Variant::Secondary);
+        row->addWidget(security);
+        connect(security, &QPushButton::clicked, this, [this] { showPage("security"); });
         row->addStretch();
         software->body()->addLayout(row);
         software->body()->addWidget(note(QStringLiteral("목록을 새로 고친 뒤 변경 내역을 확인해 적용하세요. 관리자 인증은 Polkit가 처리합니다. 설치 중에는 전원을 끄지 마세요.")));
@@ -2296,6 +2302,10 @@ public:
         buildAccounts();
         nav->addSection(QStringLiteral("관리"));
         buildUpdates();
+        auto *security = addPage("security", "shield", "보안 및 보호", "보안 및 보호", {}, nullptr, true);
+        securityPage = new SecurityPage(sandbox);
+        security->content()->addWidget(securityPage);
+        security->finish();
 
         nav->onChanged = [this](int row) {
             pages->setCurrentIndex(row);
@@ -2381,6 +2391,10 @@ public:
 };
 
 int main(int argc, char **argv) {
+    if (geteuid() == 0) {
+        qCritical("Kokage Control Center must run as a regular user.");
+        return 1;
+    }
     QApplication app(argc, argv);
     app.setApplicationName("kokage-control");
     app.setOrganizationName("Kokage");

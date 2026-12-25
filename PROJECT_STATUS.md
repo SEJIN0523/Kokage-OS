@@ -41,6 +41,21 @@
 
 1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. 새 설치본/온라인 업데이트 및 물리 재부팅 검증은 별도 상태로 확인.
 
+## Security Hardening 1.0 통합 후보 (2026-12-08)
+
+`feat/security-hardening-1.0`의 Debian 보안 업데이트, IPv4·IPv6 방화벽, 요청형 ClamAV·무결성 진단과 Control Center 보안 페이지를 구현했습니다. 빌드 커밋 `476f8c2a66150083cc498729f1ad08abac6dde44`, 후보 패키지 `1.0.1+security3`, ISO SHA-256 `eacdb611a0433cff24840dabd3642b63a6c4d6b2cba9c3b79b12d93445b00b87`입니다. `artifacts/security-1.0-candidate/`에 ISO, SHA-256과 검증 기록을 내려받았고 ISO 해시를 확인했습니다. 기존 v1.0.1 검토 ISO는 `artifacts/baseline-v1.0.1/`에 보존했습니다. Actions의 ISO 아티팩트는 2026-12-15 13:31:29 KST까지 보관됩니다. [ISO 빌드·통합 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689393)
+
+| 시험 | 결과 |
+| --- | --- |
+| BIOS 다크 100%, UEFI 라이트 200% | 둘 다 Live, 설치, ISO 없이 부팅, 로그인, 오인증 거부, 잠금·절전, 네트워크·오디오, 앱 기능 13개 및 서명 APT PASS |
+| 설치본 보안 단위 및 AppArmor | 양쪽에서 기본 drop 체인, APT·ClamAV 타이머, Debian 기본 단위의 중복 실행 방지, AppArmor 시험 프로필 로드·차단 PASS |
+| 네트워크 및 자동 업데이트 | IPv4/IPv6 기본 차단·예외·복원 및 타 방화벽 테이블 보존 PASS. 서명 `trixie-security` 전용 실제 자동 적용과 변조 색인 거부 PASS |
+| Debian 공식 ClamAV | 정의 다운로드, EICAR, 정상 파일, 정의 없음·권한 오류, 취소 후 프로세스 미잔존 PASS. 엔진 최신 권장 버전 차이와 약 964 MiB 피크를 기록 |
+| 비공개 Store 연동 | Debian 13 APT·권한·네트워크·잠금 및 공통 APT 정책 거부, Fedora 44 Flatpak PASS. 실제 데스크톱에서 Store의 보안 페이지 이동은 NOT TESTED |
+| 물리 장치·Secure Boot | NOT TESTED |
+
+사용 RAM 증가량 `27.28 MiB`로 목표 20 MiB를 넘겼습니다. Debian 기본 종료 보조 서비스를 유지했습니다. [사용·복구 안내](docs/SECURITY_HARDENING_KO.md) · [자원 실측](BENCHMARKS.md) · [공식 정의 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689569)
+
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 
 전체 검토에서 찾은 결함(업데이트 설치 · 되돌리기 요청이 스스로 막힘, 큰 업데이트 교착, Wi-Fi 실패 프로필, 공유 ESP의 Hiyori, 충전 보호 재적용)을 고치고 `feat/gui-v1-final` 마지막 커밋 5개를 합쳤다. [47957117601](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47957117601): 빌드 PASS, BIOS 1× 전체 PASS, UEFI 2× 파일 시험만 FAIL(재실행 47962059617에서도 파일 시험 FAIL, 나머지 PASS). ISO SHA-256 `ed717dd0a845b9dac91bc01c4356a7902404f3f66a10844cbb0e4d3c4a369c6e`. 실기기 NOT TESTED. 상세: `docs/V1_SYSTEM_PROGRESS.md`.

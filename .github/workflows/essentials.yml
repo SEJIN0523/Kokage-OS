@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout, fix/top-bar-migration, feat/macbook-low-heat-1.0.11]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout, fix/top-bar-migration, feat/macbook-low-heat-1.0.11, feat/security-hardening-1.0, feat/security-merge-1.0.16]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read
@@ -26,6 +26,62 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/check-source.sh
+  security:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install isolated test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends nftables iproute2 clamav qt6-base-dev pkg-config fonts-noto-cjk
+          mkdir -p artifacts/security
+      - name: Exercise IPv4 and IPv6 policy in network namespaces
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci/security-firewall.sh | tee artifacts/security/firewall.log
+      - name: Verify signed Debian security-only APT transactions
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -e KOKAGE_SECURITY_TEST_CONTAINER=1 -v "$PWD:/src:ro" debian:13 \
+            bash /src/scripts/test-automatic-security.sh | tee artifacts/security/apt-security.log
+      - name: Check ClamAV clean file and EICAR test signature
+        if: ${{ !cancelled() }}
+        run: |
+          work=$(mktemp -d)
+          python3 - "$work" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          root.joinpath('clean.txt').write_text('Kokage Security test fixture\n')
+          root.joinpath('eicar.txt').write_bytes(rb'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+          root.joinpath('eicar.hdb').write_text('44d88612fea8a8f36de82e1278abb02f:68:Eicar-Test-Signature\n')
+          PY
+          /usr/bin/time -v clamscan --database="$work/eicar.hdb" "$work/clean.txt" > artifacts/security/clean.log 2>&1
+          code=0
+          /usr/bin/time -v clamscan --database="$work/eicar.hdb" "$work/eicar.txt" > artifacts/security/eicar.log 2>&1 || code=$?
+          test "$code" -eq 1
+          grep -F 'Eicar-Test-Signature' artifacts/security/eicar.log
+          test -f "$work/eicar.txt"
+      - name: Build the actual Qt Widgets settings page and capture it
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/build-control.sh native/kokage-control
+          QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1 timeout 65 native/kokage-control/kokage-control --theme light --capture /tmp/kokage-screens-light
+          QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=2 timeout 65 native/kokage-control/kokage-control --theme dark --capture /tmp/kokage-screens-dark
+          find /tmp/kokage-screens-light -iname '*security*.png' -exec cp '{}' artifacts/security/light-security.png \;
+          find /tmp/kokage-screens-dark -iname '*security*.png' -exec cp '{}' artifacts/security/dark-security.png \;
+          test -s artifacts/security/light-security.png && test -s artifacts/security/dark-security.png
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: security-checks-${{ github.sha }}
+          path: artifacts/security/
+          retention-days: 3
   build:
     needs: source
     if: github.event.repository.fork == false
@@ -136,6 +192,41 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               print(f'run_id={run}\ncommit={commit}\nsha256={sha}', file=out)
           PY
+  security-upgrade:
+    needs: build
+    if: needs.build.outputs.scope != 'visual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kokage-build-${{ needs.build.outputs.commit }}
+          run-id: ${{ needs.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: build
+      - name: Get the published 1.0.15 package
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: acd269428ebdc57b537b23cbcf7dc32c1c7cd672
+          path: published
+          sparse-checkout-cone-mode: false
+          sparse-checkout: apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.15_amd64.deb
+      - name: Upgrade a booted Debian 13 system from 1.0.15 and roll it back
+        run: |
+          mkdir -p debs
+          cp published/apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.15_amd64.deb debs/old.deb
+          cp "$(find build -name 'kokage-desktop_*_amd64.deb' -print -quit)" debs/new.deb
+          bash scripts/ci/security-upgrade.sh debs
+      - name: Online update and rollback through a signed test repository
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p e2e
+          cp "$(find build -name 'kokage-desktop_*_amd64.deb' -print -quit)" e2e/
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/e2e:/in:ro" debian:trixie bash /src/scripts/ci/update-e2e.sh
   regression:
     if: needs.build.outputs.scope == 'all' || needs.build.outputs.scope == 'regression' || needs.build.outputs.scope == 'installed'
     needs: build
@@ -191,6 +282,11 @@ jobs:
           assert required<=result['functional']['checks'].keys(), 'required workflow was silently skipped'
           assert result.get('apt_functional',{}).get('status')=='PASS', 'signed APT install/remove did not pass'
           PY
+      - name: Check booted kernel security evidence
+        if: ${{ !cancelled() }}
+        run: |
+          grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/live
+          grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/installed
       - name: Copy key evidence into the job log (artifacts may be unreachable from review sessions)
         if: always()
         run: |

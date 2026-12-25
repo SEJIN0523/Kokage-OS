@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule ClamAV definition updates
+
+[Timer]
+OnBootSec=12min
+OnCalendar=daily
+RandomizedDelaySec=20min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target
