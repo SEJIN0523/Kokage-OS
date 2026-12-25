@@ -84,6 +84,18 @@ jobs:
           run-id: ${{ needs.check.outputs.run }}
           github-token: ${{ github.token }}
           path: build
+      - name: Refuse a package that silently drops files of the published version
+        run: |
+          base=https://sejin0523.github.io/Kokage-OS/apt
+          latest=$(curl -fsS "$base/dists/stable/main/binary-amd64/Packages" | awk '/^Filename:/{print $2}' | sort -V | tail -1)
+          curl -fsS -o published.deb "$base/$latest"
+          list() { dpkg-deb -c "$1" | awk '$1 !~ /^d/ {print $6}' | sort; }
+          list published.deb > old.txt
+          list build/kokage-desktop_*_amd64.deb > new.txt
+          echo "published $latest: $(wc -l < old.txt) files, candidate: $(wc -l < new.txt) files"
+          echo "added:"; comm -13 old.txt new.txt | head -60
+          comm -23 old.txt new.txt > dropped.txt
+          if [ -s dropped.txt ]; then echo "::error::이전 버전의 파일이 빠졌습니다"; cat dropped.txt; exit 1; fi
       - name: Version-to-version update in a disposable Debian 13 container
         run: |
           mkdir -p debs
