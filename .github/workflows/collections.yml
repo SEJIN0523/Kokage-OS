@@ -31,13 +31,14 @@ jobs:
           python3 scripts/check-source.py
           python3 scripts/generate-themes.py --check
           python3 scripts/generate-ui-header.py --check
-      - name: Fetch immutable 1.0.11 package baseline (no publication)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Get the published 1.0.11 package baseline (the build artifact expires after 3 days)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: kokage-build-0be095c43f5c15585ffc5bc59e9115c44c3f668b
-          run-id: 48899493535
-          github-token: ${{ github.token }}
+          persist-credentials: false
+          ref: acd269428ebdc57b537b23cbcf7dc32c1c7cd672
           path: artifacts/baseline-build
+          sparse-checkout-cone-mode: false
+          sparse-checkout: apt/pool/main/k/kokage-desktop/kokage-desktop_1.0.11_amd64.deb
       - name: Get the published 1.0.14 package for an in-place upgrade
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
