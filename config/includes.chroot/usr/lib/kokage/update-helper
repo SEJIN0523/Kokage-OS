@@ -257,7 +257,9 @@ def job_rollback():
     def report(phase, percent):
         set_state(state="installing", progress={"percent": percent})
 
-    result = apt(["-y", "--no-remove", "--no-download", "--allow-downgrades", "-o", "Dir::Etc::sourcelist=/dev/null",
+    # No --no-download: apt then refuses a local file ("Pathname to install is not absolute").
+    # With no sources configured for this call, nothing can be fetched anyway.
+    result = apt(["-y", "--no-remove", "--allow-downgrades", "-o", "Dir::Etc::sourcelist=/dev/null",
                   "-o", "Dir::Etc::sourceparts=-", *DPKG_KEEP_CONFIG, "install", str(path)], progress=report)
     if result.returncode:
         set_state(state="failed", progress=None, error="이전 버전으로 되돌리지 못했습니다.")

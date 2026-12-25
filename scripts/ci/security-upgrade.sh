@@ -16,9 +16,11 @@ done
 docker exec -i kokage-upgrade bash -euo pipefail <<'IN'
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 fail() { echo "FAIL: $*"; systemctl --no-pager status kokage-firewall.service || true; nft list ruleset || true; exit 1; }
+# Read fully before matching: under pipefail, grep -q closing the pipe early looks like a failure.
+has() { local text; text=$("${@:2}"); grep -q -- "$1" <<< "$text"; }
 version() { dpkg-query -W -f='${Version}' kokage-desktop; }
 secured() {
-    nft list chain inet kokage_host input | grep -q 'policy drop' || fail "firewall policy missing"
+    has 'policy drop' nft list chain inet kokage_host input || fail "firewall policy missing"
     for unit in kokage-firewall.service kokage-signatures.timer; do
         systemctl is-active --quiet "$unit" || fail "$unit not active"
         systemctl is-enabled --quiet "$unit" || fail "$unit not enabled"
@@ -27,7 +29,7 @@ secured() {
     for unit in clamav-freshclam.service nftables.service; do
         [ "$(systemctl is-enabled "$unit" || true)" = masked ] || fail "$unit not masked"
     done
-    apt-config dump | grep -q 'APT::Periodic::Unattended-Upgrade "1"' || fail "security updates off"
+    has 'APT::Periodic::Unattended-Upgrade "1"' apt-config dump || fail "security updates off"
 }
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends /in/old.deb >/dev/null
@@ -42,7 +44,7 @@ nft add table inet user_table
 /usr/lib/kokage/security-firewall edit tcp 22 allow
 apt-get install -y -qq --reinstall --no-install-recommends /in/new.deb >/dev/null
 secured
-nft list chain inet kokage_host input | grep -q 'tcp dport 22 counter.*accept' || fail "user port rule lost"
+has 'tcp dport 22 counter.*accept' nft list chain inet kokage_host input || fail "user port rule lost"
 systemctl disable --now kokage-signatures.timer
 apt-get install -y -qq --reinstall --no-install-recommends /in/new.deb >/dev/null
 if systemctl is-enabled --quiet kokage-signatures.timer; then fail "user choice overwritten"; fi
