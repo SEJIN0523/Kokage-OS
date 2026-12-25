@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-25 · 1.0.16 보안 강화 병합 후보
+
+`feat/security-hardening-1.0`(c6e6463)을 1.0.15(63e34a3)에 병합했다. 브랜치 `feat/security-merge-1.0.16`.
+
+- 설치된 PC에서는 ISO 훅 0470이 실행되지 않는다. `kokage-desktop`에 nftables · unattended-upgrades · apparmor · clamav 의존성을 넣고, 1.0.16 미만에서 올라올 때 postinst가 방화벽과 정의 갱신 타이머를 켠다. 이후 업데이트는 사용자가 끈 항목을 다시 켜지 않는다. 1.0.15 이하로 되돌리거나 제거하면 prerm이 Kokage 테이블과 마스킹만 정리한다.
+- 되돌리기 결함 수정: `--no-download`와 로컬 .deb를 함께 쓰면 apt가 "Pathname to install is not absolute"로 중단했다. 보안 브랜치에서 들어온 문제다.
+- ISO 빌드 결함 수정: 1.0.12부터 패키지 스크립트가 쓰는 `tools/`가 빌드 환경에 없어 ISO를 만들 수 없었다.
+- 시험 정리: 덮어쓰기 대화상자의 기본값(Enter=취소)에 파일 시험을 맞췄고, 만료된 1.0.11 아티팩트 대신 공개 저장소의 패키지를 쓴다. 창 목록을 두 번 조회하던 경합을 없앴다.
+
+[빌드·검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
+
 ## 2026-12-13 · Studio B2 Ink 통합
 
 Ink를 선택 기록이 없는 프로필에 추천한다. 아이콘만 적용할 때 배경과 패널 파일을 건드리지 않으며, 보존 적용은 배경 연동 상태도 유지한다. 후속 변경 충돌이나 누락된 자산을 감지하면 기존 설정을 보존한다. 승인된 SVG 도형으로 Qt 크기·배율 조합 1,296개를 대조했다. 설치 VM에서 GUI 적용과 취소, Shizuku·Lumen 라이트와 다크 전환, 기존 패널 복원을 확인했다.
@@ -41,6 +52,12 @@ cb9ba6f29b47에서 새 파일 갤러리와 트리, 경로 편집, 벡터 도구 
 - 1.0.9에서 양쪽 이전 완료 마커가 남고 Alt+F4가 사라진 실기기 사례: 마커를 백업하고 재로그인해 복구 확인. Xsession 시작 전에 실제 파일을 검증하고 누락된 Kokage 단축키만 되살림. 명시적 비활성/충돌/이전 단축키 유지, 실행 중 데몬 파일 수정 금지.
 - 입력 장치 페이지에 MacBook 감지 기반 기능키 모드와 오른쪽 Command → Hangul 옵션을 추가. 관리자 인증의 고정 값/고정 경로 도우미가 fnmode를 즉시 적용·검증 후 modprobe 파일에 기록하고 일회성 boot unit이 재적용. X11 사용자 설정은 선택한 계정에만 저장하고 기존 Fcitx5 준비 후 기존 세션 복원 과정에서 재적용. 사용자 지정/오른쪽 Alt로 돌아가는 경로 제공. 새 상주 서비스 없음.
 - 단위 fixture: Apple 하드웨어 감지, 저장 실패 롤백, boot/session restore, 기존 사용자 단축키, 누락과 완료 마커가 공존하는 상태. 실기기 임시 명령은 성공했지만 정식 패키지 재부팅은 아직 NOT TESTED.
+
+## Security Hardening 1.0 (2026-12-08)
+
+검토 ISO를 보존하고 기존 v1 시스템 브랜치에서 분기했습니다. Debian 보안 업데이트는 기존 예약·잠금으로 처리하고, nftables는 Kokage의 전용 입력 테이블로 한정했습니다. 일회성 서명 업데이트와 일반 권한 검사를 UI Kit의 새 보안 페이지에 연결했습니다. 기존 온라인 복구는 서명된 색인에서 해시를 얻을 수 있는 Kokage 자체 패키지로 제한했습니다. 초반 두 소스 검사에서는 종전의 Debian 패키지 다운그레이드를 가정한 시험 데이터가 실패했고, 새 복구 정책을 검증하도록 수정했습니다. [구현·복구 안내](docs/SECURITY_HARDENING_KO.md)
+
+Debian ClamAV 패키지가 vendor 데몬 외에 첫 실행용 서비스·타이머도 활성화하는 것을 확인했습니다. 새 ISO에서 겹치는 단위를 마스킹하고 Kokage의 타이머 하나로 구성했습니다. 공식 정의 시험의 격리 컨테이너에는 Python과 Debian CA 인증서를 추가해 동일한 스캐너 경로와 TLS로 검증했습니다. 최종 ISO의 BIOS·UEFI 회귀에서 부팅 보호 단위와 AppArmor 차단을 확인했습니다. 사용 RAM 증가량의 원인은 [벤치마크](BENCHMARKS.md)에 기록했습니다. [최종 ISO 실행](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689393)
 
 ## v1 전체 검토 · 수정 (2026-12-08, `fix/v1-review`, Claude)
 

@@ -1,1 +1,1 @@
-{"scope":"regression","firmware":"both","revision":"1.0.11-macbook-low-heat-r3"}
+{"scope": "installed", "firmware": "bios", "revision": "1.0.16-security-merge-r5", "reuse_run_id": "51751310108", "reuse_commit": "5ba9f8aceb71df6865b5204bc9501abb768b9d1d"}

@@ -1,0 +1,7 @@
+# Debian's on-demand security tools. clamd is optional and is not installed.
+apparmor
+apparmor-utils
+unattended-upgrades
+nftables
+clamav
+clamav-freshclam

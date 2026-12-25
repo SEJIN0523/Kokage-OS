@@ -75,7 +75,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Kokage OS <noreply@users.noreply.github.com>
 Installed-Size: $size
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins, libkf6iconthemes-bin
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins, libkf6iconthemes-bin, apparmor, nftables, unattended-upgrades, clamav, clamav-freshclam
 Breaks: kokage-files-preview, kokage-collections-preview
 Replaces: kokage-files-preview, kokage-collections-preview
 Section: x11
@@ -106,10 +106,49 @@ if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]
         systemctl enable --now kokage-thermal.service ||
             echo "kokage-desktop: MacBook low-heat profile could not be applied. Retry with sudo kokage-thermal apply." >&2
     fi
+    # Security units (1.0.16): the ISO enables them in hook 0470, which never runs on an
+    # installed system. Turn them on once when coming from an older version; later updates
+    # only refresh the rules, so a user's own choice is kept.
+    if [ -z "$2" ] || dpkg --compare-versions "$2" lt 1.0.16; then
+        for unit in clamav-freshclam.service clamav-freshclam-once.service clamav-freshclam-once.timer; do
+            systemctl disable --now "$unit" >/dev/null 2>&1 || true
+            systemctl mask "$unit" >/dev/null 2>&1 || true
+        done
+        # Never stop nftables.service here: its ExecStop flushes every table on the host.
+        if systemctl is-enabled --quiet nftables.service 2>/dev/null; then
+            echo "kokage-desktop: 직접 켠 nftables.service를 유지합니다. 부팅 후 Kokage 방화벽 상태를 확인하세요." >&2
+        else
+            systemctl mask nftables.service >/dev/null 2>&1 || true
+        fi
+        systemctl enable apparmor.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+        systemctl enable --now kokage-signatures.timer >/dev/null || true
+        systemctl enable --now kokage-firewall.service >/dev/null ||
+            echo "kokage-desktop: 방화벽을 켜지 못했습니다. 설정 → 보안 및 보호에서 확인하세요." >&2
+    else
+        systemctl try-restart kokage-firewall.service || true
+    fi
 fi
 exit 0
 EOF
 chmod 0755 "$stage/DEBIAN/postinst"
+# Removing the package, or rolling back to a version without the security units, must not
+# leave an unmanaged firewall table or masked Debian units behind.
+cat > "$stage/DEBIAN/prerm" <<'EOF'
+#!/bin/sh
+set -e
+leaving=false
+case "$1" in
+    remove) leaving=true ;;
+    upgrade) if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.0.16; then leaving=true; fi ;;
+esac
+if [ "$leaving" = true ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+    systemctl disable --now kokage-firewall.service kokage-signatures.timer >/dev/null 2>&1 || true
+    if command -v nft >/dev/null; then nft destroy table inet kokage_host || true; fi
+    systemctl unmask nftables.service clamav-freshclam.service clamav-freshclam-once.service clamav-freshclam-once.timer >/dev/null 2>&1 || true
+fi
+exit 0
+EOF
+chmod 0755 "$stage/DEBIAN/prerm"
 deb="$out/kokage-desktop_${version}_amd64.deb"
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb" >/dev/null
 dpkg-deb --info "$deb" | sed -n '1,12p'

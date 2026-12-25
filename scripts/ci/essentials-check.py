@@ -90,8 +90,11 @@ def mapped(klass):
 def start(command, klass):
     before = mapped(klass)
     subprocess.Popen(command, env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    wait(lambda: mapped(klass) - before, 20)
-    window = next(iter(mapped(klass) - before))
+    # Keep the result of the successful poll: a second search can come back empty when
+    # another window closes meanwhile (see xdo), although the app is on screen.
+    opened = set()
+    wait(lambda: opened.update(mapped(klass) - before) or opened, 20)
+    window = next(iter(opened))
     xdo('windowactivate', '--sync', window)
     wait(lambda:xdo('getactivewindow')==window)
     OPENED.add(window)
@@ -246,7 +249,12 @@ def files():
     # next keystrokes reach the file manager instead of nowhere.
     refocus(window)
     navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
-    scene('files-overwrite-confirmation');key('Return')
+    # Enter cancels by default since the 1.0.11 UI polish (kokage.cpp); overwrite is explicit.
+    scene('files-overwrite-confirmation');key('Return');time.sleep(.5)
+    assert conflict.read_text()=='KEEP ORIGINAL','Enter overwrote a file without an explicit choice'
+    refocus(window)
+    navigate(str(moved));wait(lambda:copy_selected(renamed));navigate(str(source));key('ctrl+v')
+    scene('files-overwrite-explicit');key('alt+o')
     refocus(window)
     wait(lambda:hashlib.sha256(conflict.read_bytes()).hexdigest()==digest)
     assert renamed.exists()

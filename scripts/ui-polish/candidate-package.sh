@@ -18,17 +18,32 @@ install -m0644 native/kokage-style/libkokage.so "$work/includes/usr/lib/x86_64-l
 for scheme in /tmp/qa-stage/usr/share/qtermwidget6/color-schemes/Kokage*.colorscheme; do
     install -m0644 "$scheme" "$work/includes/usr/share/qtermwidget6/color-schemes/$(basename "$scheme")"
 done
-version=1.0.15
+version=$(python3 -c 'import json; print(json.load(open("config/includes.chroot/usr/share/kokage/release.json"))["version"])')
+# 1.0.16 security files, absent from the 1.0.11 base. Same list extends the allow-list below.
+security_payload=(
+    etc/apt/apt.conf.d/20kokage-periodic etc/apt/apt.conf.d/60-kokage-security
+    etc/clamav/kokage-freshclam.conf
+    etc/systemd/system/apt-daily-upgrade.service.d/kokage-battery.conf
+    etc/systemd/system/apt-daily.service.d/kokage-battery.conf
+    usr/bin/kokage-security usr/lib/kokage/security-firewall usr/lib/kokage/security_policy.py
+    usr/lib/kokage/update-helper usr/lib/kokage/update_core.py
+    usr/lib/systemd/system/kokage-firewall.service usr/lib/systemd/system/kokage-signatures.service
+    usr/lib/systemd/system/kokage-signatures.timer usr/share/applications/kokage-security.desktop
+    usr/share/polkit-1/actions/org.kokage.security.policy
+)
+for file in "${security_payload[@]}"; do
+    install -D -m0644 "config/includes.chroot/$file" "$work/includes/$file"
+done
 install -m0644 config/includes.chroot/usr/share/kokage/{release,changelog}.json "$work/includes/usr/share/kokage/"
 install -D -m0644 config/includes.chroot/etc/skel/.config/lxqt/globalkeyshortcuts.conf "$work/includes/etc/skel/.config/lxqt/globalkeyshortcuts.conf"
 bash scripts/build-kokage-package.sh "$work/includes" artifacts/ui-polish/package
 candidate="artifacts/ui-polish/package/kokage-desktop_${version}_amd64.deb"
 dpkg-deb -x "$base" "$work/before"
 dpkg-deb -x "$candidate" "$work/after"
-python3 - "$work/before" "$work/after" "$work/collections.json" <<'PY'
+python3 - "$work/before" "$work/after" "$work/collections.json" "$version" "${security_payload[@]}" <<'PY'
 from pathlib import Path
 import sys,json,hashlib
-before,after,collections=map(Path,sys.argv[1:])
+before,after,collections=map(Path,sys.argv[1:4])
 def manifest(root):
     out={}
     for p in root.rglob('*'):
@@ -42,11 +57,11 @@ terminal_prefix='usr/share/qtermwidget6/color-schemes/'
 terminal_names={str(p.relative_to(after)) for p in (after/terminal_prefix).glob('Kokage*.colorscheme')}
 reviewed=set(json.loads(collections.read_bytes()))
 assert reviewed <= a.keys()
-allowed |= terminal_names | reviewed | {
+allowed |= terminal_names | reviewed | set(sys.argv[5:]) | {
     'usr/share/kokage/changelog.json','usr/lib/kokage-collections/files.py',
     'usr/lib/kokage-collections/preview.py','usr/bin/kokage-files-preview',
     'usr/share/applications/kokage-files-preview.desktop'}
-assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']=='1.0.15'
+assert json.loads((after/'usr/share/kokage/changelog.json').read_bytes())[0]['version']==sys.argv[4]
 assert set(diff)<=allowed,diff
 import configparser
 for name in terminal_names:
@@ -98,7 +113,7 @@ apt-get install --yes --no-install-recommends "$(realpath "$candidate")"
 [[ $(dpkg-query -W -f='${Version}' kokage-desktop) = "$version" ]]
 [[ "$before" = "$(find /home/qa/.config -type f -exec sha256sum {} + | sort)" ]]
 [[ "$real_profiles_before" = "$(profile_fingerprint)" ]]
-QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Kokage timeout 5 /usr/bin/kokage-control --help
+runuser -u qa -- env QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Kokage timeout 5 /usr/bin/kokage-control --help
 # Validate the installed package's standard Qt plugin path, with no developer override.
 read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
 g++ -O2 -std=c++17 -fPIC -I native/kokage-ui native/kokage-style/check.cpp -o "$work/check-installed-style" "${flags[@]}"

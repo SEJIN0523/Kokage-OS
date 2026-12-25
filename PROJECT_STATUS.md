@@ -1,3 +1,11 @@
+## 2026-12-25 · Kokage 1.0.16 보안 강화 병합 후보
+
+- PASS: ISO 빌드, BIOS·UEFI Live와 설치본의 방화벽·AppArmor·보안 업데이트 타이머, 로그인·잠금·절전 복귀. UEFI 2× 설치 회귀 전체. [실행](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
+- PASS: 부팅된 Debian 13 컨테이너에서 1.0.15 → 1.0.16 → 1.0.15 → 1.0.16. 서명 시험 저장소에서 온라인 업데이트와 되돌리기.
+- PASS: BIOS 1× 설치 회귀 13개 기능. 첫 실행에서는 설정 앱 시험의 창 조회 경합으로 1개 항목 FAIL이었고, 시험 수정 후 같은 ISO로 통과했다. [재검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51755931243)
+- NOT TESTED: 실기기(Lenovo · MacBook)의 업데이트, Wi-Fi·테더링·VPN, 배터리 영향, Secure Boot.
+- 서명 APT 게시와 main 병합은 하지 않았다. 사용자 승인 대기.
+
 ## 2026-12-13 · Kokage 1.0.15 Studio Ink 검토 후보
 
 설정 → 개인화 → Studio 꾸미기에서 확정 디자인 Ink를 적용한다. 선택을 저장한 프로필은 그 선택을 다시 연다. 배경 체크를 끄면 현재 이미지와 배경 연동 방식을 유지한다. 설치 VM의 Shizuku 다크 1×와 Lumen 라이트 2×에서 시작 메뉴·기본 탐색기·하단 독을 적용 전후로 비교했다. 이 빌드는 로컬 검토용이다. [기반 Studio CI](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
@@ -40,6 +48,21 @@
 ## 1.0.10 키보드 개선 후보 (2026-12-12)
 
 1.0.9 실기기: 단축키 마커 두 개가 있는데 Alt+F4가 누락됐음. 마커 백업 후 재로그인하여 복구 (PASS), hid_apple fnmode=2 및 오른쪽 Command → Hangul 직접 변환을 사용자가 확인(PASS, 임시 변경). 정식 설정 UI/저장/복구와 누락 단축키 검증을 구현. 단위 fixture와 1.0 계열 단위 회귀 PASS. 새 설치본/온라인 업데이트 및 물리 재부팅 검증은 별도 상태로 확인.
+
+## Security Hardening 1.0 통합 후보 (2026-12-08)
+
+`feat/security-hardening-1.0`의 Debian 보안 업데이트, IPv4·IPv6 방화벽, 요청형 ClamAV·무결성 진단과 Control Center 보안 페이지를 구현했습니다. 빌드 커밋 `476f8c2a66150083cc498729f1ad08abac6dde44`, 후보 패키지 `1.0.1+security3`, ISO SHA-256 `eacdb611a0433cff24840dabd3642b63a6c4d6b2cba9c3b79b12d93445b00b87`입니다. `artifacts/security-1.0-candidate/`에 ISO, SHA-256과 검증 기록을 내려받았고 ISO 해시를 확인했습니다. 기존 v1.0.1 검토 ISO는 `artifacts/baseline-v1.0.1/`에 보존했습니다. Actions의 ISO 아티팩트는 2026-12-15 13:31:29 KST까지 보관됩니다. [ISO 빌드·통합 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689393)
+
+| 시험 | 결과 |
+| --- | --- |
+| BIOS 다크 100%, UEFI 라이트 200% | 둘 다 Live, 설치, ISO 없이 부팅, 로그인, 오인증 거부, 잠금·절전, 네트워크·오디오, 앱 기능 13개 및 서명 APT PASS |
+| 설치본 보안 단위 및 AppArmor | 양쪽에서 기본 drop 체인, APT·ClamAV 타이머, Debian 기본 단위의 중복 실행 방지, AppArmor 시험 프로필 로드·차단 PASS |
+| 네트워크 및 자동 업데이트 | IPv4/IPv6 기본 차단·예외·복원 및 타 방화벽 테이블 보존 PASS. 서명 `trixie-security` 전용 실제 자동 적용과 변조 색인 거부 PASS |
+| Debian 공식 ClamAV | 정의 다운로드, EICAR, 정상 파일, 정의 없음·권한 오류, 취소 후 프로세스 미잔존 PASS. 엔진 최신 권장 버전 차이와 약 964 MiB 피크를 기록 |
+| 비공개 Store 연동 | Debian 13 APT·권한·네트워크·잠금 및 공통 APT 정책 거부, Fedora 44 Flatpak PASS. 실제 데스크톱에서 Store의 보안 페이지 이동은 NOT TESTED |
+| 물리 장치·Secure Boot | NOT TESTED |
+
+사용 RAM 증가량 `27.28 MiB`로 목표 20 MiB를 넘겼습니다. Debian 기본 종료 보조 서비스를 유지했습니다. [사용·복구 안내](docs/SECURITY_HARDENING_KO.md) · [자원 실측](BENCHMARKS.md) · [공식 정의 검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/47985689569)
 
 ## v1.0.1 검토 수정 후보 (2026-12-08, `fix/v1-review` 64f1f09)
 

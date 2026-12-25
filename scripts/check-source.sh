@@ -66,3 +66,4 @@ python3 scripts/test-v1-system.py
 
 # Apple keyboard preferences: boot/session restore, legacy shortcut repair.
 python3 scripts/test-keyboard-settings.py
+python3 scripts/test-security.py
