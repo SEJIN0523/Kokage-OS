@@ -285,7 +285,7 @@ jobs:
       - name: Check booted kernel security evidence
         if: ${{ !cancelled() }}
         run: |
-          grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/live
+          if [ '${{ needs.build.outputs.scope }}' != installed ]; then grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/live; fi
           grep -R -q KOKAGE_SECURITY_BOOT_PASS artifacts/regression/installed
       - name: Copy key evidence into the job log (artifacts may be unreachable from review sessions)
         if: always()

@@ -2,7 +2,7 @@
 
 - PASS: ISO 빌드, BIOS·UEFI Live와 설치본의 방화벽·AppArmor·보안 업데이트 타이머, 로그인·잠금·절전 복귀. UEFI 2× 설치 회귀 전체. [실행](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
 - PASS: 부팅된 Debian 13 컨테이너에서 1.0.15 → 1.0.16 → 1.0.15 → 1.0.16. 서명 시험 저장소에서 온라인 업데이트와 되돌리기.
-- BIOS 1× 설치 회귀는 설정 앱 시험의 창 조회 경합으로 1개 항목 FAIL. 시험 수정 후 같은 ISO로 재검증한다.
+- PASS: BIOS 1× 설치 회귀 13개 기능. 첫 실행에서는 설정 앱 시험의 창 조회 경합으로 1개 항목 FAIL이었고, 시험 수정 후 같은 ISO로 통과했다. [재검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51755931243)
 - NOT TESTED: 실기기(Lenovo · MacBook)의 업데이트, Wi-Fi·테더링·VPN, 배터리 영향, Secure Boot.
 - 서명 APT 게시와 main 병합은 하지 않았다. 사용자 승인 대기.
 
