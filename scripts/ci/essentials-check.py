@@ -90,8 +90,11 @@ def mapped(klass):
 def start(command, klass):
     before = mapped(klass)
     subprocess.Popen(command, env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    wait(lambda: mapped(klass) - before, 20)
-    window = next(iter(mapped(klass) - before))
+    # Keep the result of the successful poll: a second search can come back empty when
+    # another window closes meanwhile (see xdo), although the app is on screen.
+    opened = set()
+    wait(lambda: opened.update(mapped(klass) - before) or opened, 20)
+    window = next(iter(opened))
     xdo('windowactivate', '--sync', window)
     wait(lambda:xdo('getactivewindow')==window)
     OPENED.add(window)

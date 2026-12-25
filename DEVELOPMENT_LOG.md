@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-25 · 1.0.16 보안 강화 병합 후보
+
+`feat/security-hardening-1.0`(c6e6463)을 1.0.15(63e34a3)에 병합했다. 브랜치 `feat/security-merge-1.0.16`.
+
+- 설치된 PC에서는 ISO 훅 0470이 실행되지 않는다. `kokage-desktop`에 nftables · unattended-upgrades · apparmor · clamav 의존성을 넣고, 1.0.16 미만에서 올라올 때 postinst가 방화벽과 정의 갱신 타이머를 켠다. 이후 업데이트는 사용자가 끈 항목을 다시 켜지 않는다. 1.0.15 이하로 되돌리거나 제거하면 prerm이 Kokage 테이블과 마스킹만 정리한다.
+- 되돌리기 결함 수정: `--no-download`와 로컬 .deb를 함께 쓰면 apt가 "Pathname to install is not absolute"로 중단했다. 보안 브랜치에서 들어온 문제다.
+- ISO 빌드 결함 수정: 1.0.12부터 패키지 스크립트가 쓰는 `tools/`가 빌드 환경에 없어 ISO를 만들 수 없었다.
+- 시험 정리: 덮어쓰기 대화상자의 기본값(Enter=취소)에 파일 시험을 맞췄고, 만료된 1.0.11 아티팩트 대신 공개 저장소의 패키지를 쓴다. 창 목록을 두 번 조회하던 경합을 없앴다.
+
+[빌드·검증](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
+
 ## 2026-12-13 · Studio B2 Ink 통합
 
 Ink를 선택 기록이 없는 프로필에 추천한다. 아이콘만 적용할 때 배경과 패널 파일을 건드리지 않으며, 보존 적용은 배경 연동 상태도 유지한다. 후속 변경 충돌이나 누락된 자산을 감지하면 기존 설정을 보존한다. 승인된 SVG 도형으로 Qt 크기·배율 조합 1,296개를 대조했다. 설치 VM에서 GUI 적용과 취소, Shizuku·Lumen 라이트와 다크 전환, 기존 패널 복원을 확인했다.

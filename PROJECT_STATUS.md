@@ -1,3 +1,11 @@
+## 2026-12-25 · Kokage 1.0.16 보안 강화 병합 후보
+
+- PASS: ISO 빌드, BIOS·UEFI Live와 설치본의 방화벽·AppArmor·보안 업데이트 타이머, 로그인·잠금·절전 복귀. UEFI 2× 설치 회귀 전체. [실행](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
+- PASS: 부팅된 Debian 13 컨테이너에서 1.0.15 → 1.0.16 → 1.0.15 → 1.0.16. 서명 시험 저장소에서 온라인 업데이트와 되돌리기.
+- BIOS 1× 설치 회귀는 설정 앱 시험의 창 조회 경합으로 1개 항목 FAIL. 시험 수정 후 같은 ISO로 재검증한다.
+- NOT TESTED: 실기기(Lenovo · MacBook)의 업데이트, Wi-Fi·테더링·VPN, 배터리 영향, Secure Boot.
+- 서명 APT 게시와 main 병합은 하지 않았다. 사용자 승인 대기.
+
 ## 2026-12-13 · Kokage 1.0.15 Studio Ink 검토 후보
 
 설정 → 개인화 → Studio 꾸미기에서 확정 디자인 Ink를 적용한다. 선택을 저장한 프로필은 그 선택을 다시 연다. 배경 체크를 끄면 현재 이미지와 배경 연동 방식을 유지한다. 설치 VM의 Shizuku 다크 1×와 Lumen 라이트 2×에서 시작 메뉴·기본 탐색기·하단 독을 적용 전후로 비교했다. 이 빌드는 로컬 검토용이다. [기반 Studio CI](https://github.com/SEJIN0523/Kokage-OS/actions/runs/49032742121).
