@@ -1,3 +1,10 @@
+## 2026-12-27 · Kokage 1.0.17 배포 완료
+
+- [PR #25](https://github.com/SEJIN0523/Kokage-OS/pull/25) · [빌드](https://github.com/SEJIN0523/Kokage-OS/actions/runs/52025573787) · [서명 및 실서버 확인](https://github.com/SEJIN0523/Kokage-OS/actions/runs/52027792534)
+- PASS. 개인 안정 APT에서 kokage-desktop 1.0.17 설치 후보 확인. 게시된 InRelease 서명, Packages 해시 및 빌드 패키지 SHA-256 일치. 기본 Apple 자동 유지. 설치 후 설정 → 배터리 · 전원 → MacBook 팬 제어에서 선택.
+- PASS. Qt 빌드, 모의 센서 10개 시험, 1.0.15에서 1.0.17로 설치 후 복귀, 서명 시험 저장소에서 모의 후속 버전과 롤백. 이전 1.0.16 파일 누락 없음.
+- NOT TESTED. MacBookPro12,1 실기기 RPM·온도·절전 복귀 및 설치. 이번 빌드에서 전체 BIOS/UEFI VM 회귀는 실행하지 않았다. [검증과 복구](docs/MACBOOK_LOW_HEAT.md).
+
 ## 2026-12-25 · Kokage 1.0.16 보안 강화
 
 - PASS: ISO 빌드, BIOS·UEFI Live와 설치본의 방화벽·AppArmor·보안 업데이트 타이머, 로그인·잠금·절전 복귀. UEFI 2× 설치 회귀 전체. [실행](https://github.com/SEJIN0523/Kokage-OS/actions/runs/51751310108)
@@ -231,6 +238,3 @@ Hiyori는 읽기 전용 참고다. 고정 커밋 db4f726960f0bb6095bb13b74ef757f
 ## 2026-12-13 · VM 후속
 
 사용자 보고에서 기존 1.0.11로 롤백했고 미리보기 패키지도 제거했다. 독 폭 수정 후보는 실험 브랜치에만 적용한다. 실제 LXQt + KWin 설치 VM에서 재시험 전까지 배포를 보류한다.
-
-## 2026-12-27 · 1.0.17 후보
-MacBookPro12,1용 팬 보조와 설정 화면을 추가했다. 기본 Apple 자동, 다른 장치에서는 비활성이다. 로컬 모의 시험 PASS. 서명 배포와 실기기 판정은 별도로 기록한다.
