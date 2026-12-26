@@ -4,31 +4,31 @@ Hash: SHA512
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Fri, 25 Dec 2026 09:10:35 +0000
+Date: Sat, 26 Dec 2026 23:55:43 +0000
 Description: Kokage OS components (Debian 13)
 Label: Kokage OS
 Origin: Kokage OS
 Suite: stable
 MD5Sum:
- bcc757b71e8c4558d61713ad1f93f81f             1498 Release
- dc35817188347301050c29e6ecb3eb3f             6616 main/binary-amd64/Packages
- 5ab62b93f6acbe32f46c51616ec8a45e             2576 main/binary-amd64/Packages.gz
+ 499427c995155265fc2d764bd551e063             1498 Release
+ d46102819ac3f85e93a3c86cc23b6292             6571 main/binary-amd64/Packages
+ 06eca60bb38652c0b27e4e793cdeed4f             2555 main/binary-amd64/Packages.gz
 SHA1:
- be68e5024b002a3170ed685666878ee4d6e3d462             1498 Release
- d6f231d58c208c435caca8ef8cc946084bda5da2             6616 main/binary-amd64/Packages
- 652189ff0638b29c73db0d295af625a902105b81             2576 main/binary-amd64/Packages.gz
+ c39f29acc9d2cca8de4f47e3e04f0da19392fd6a             1498 Release
+ 0e575c2e8ce3ff39b770aca7be47b82a5b1436fc             6571 main/binary-amd64/Packages
+ 9f0116d6f719d1372e1fe3ac6d0095a79f67857c             2555 main/binary-amd64/Packages.gz
 SHA256:
- e6672772a255817800a47481db856026dd1c11b7b7760c302b2ce9cc5bdfa928             1498 Release
- f66eb38118aa1fdd1322edbacffcc6c5678b87298a652fcca2ea820e96ba95d5             6616 main/binary-amd64/Packages
- 9c32866ef981251c1f4dd57aa16682ca70769a6e74470ef7cba271483b67a099             2576 main/binary-amd64/Packages.gz
+ c0b40dd8c95b6270f245ca1c6326e2a82808c419ae25a42984c6cca8b2c931eb             1498 Release
+ 136c6244b12bba7e242d98595276e0c22eebb961c58a11cbc9652dec21423d37             6571 main/binary-amd64/Packages
+ d5948add721bb6eda44db60451b16b5046fb8a104b650f9900d5f356f8f4f53d             2555 main/binary-amd64/Packages.gz
 SHA512:
- c68a3152a1075d9a6099bae09149fb6a2239882c1685e22e1a2b5866b8ed890c22a32d1e544e2ef543c62bad2e72f614f702d01a87963b556c263437eef4cc0d             1498 Release
- 7c5b853676a6318848212fb698ff58e742d72c9b6d635137116fcbbfe6403ac73d4586e6b25fd8143db1e32cc669bdcbad245040e8ae2d8e706e70353c47945e             6616 main/binary-amd64/Packages
- 2ecb476d31a86d6502764c3f4b0da71f48cc52cdd1d0ed7d73dbc707cc2426926b2412b065df254c12f117e364c695b1e9369aaabf65568c47e0b7638882d0ae             2576 main/binary-amd64/Packages.gz
+ 09c77b5d0036a6bcadffc64e7496a7630c0bbf4fa6a9b1a7847b270e32a77e758e18f1bef049cdba3a7a791cd436a640c28b1e731304342ffbaa282fdb84fcbd             1498 Release
+ b020e32e4c615e34a7df0addd94fd987ed0378b9187669164d694137af4a8cfbd976d97a7c41ebfbe8fcca4323beb5a1fc01d0298772571f9b1813f199123a59             6571 main/binary-amd64/Packages
+ bd4bf690ae9ac8adbd1c9529e67c0b160536ba8b74da9ef63b282e31fe20511b2de9b49872402cd4fe3616c348df312e3db0aa2faa016b9d0fd0cec06ad6ceaa             2555 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQRR3bGGpMi4vWQPcMwdRrLi5+X9GwUCay4zCwAKCRAdRrLi5+X9
-G8Z7AP9buCFNsJgA92an6e7T7uYnvi0uTDO3yVuGSz4tNW/CtQEAq1fSpPT5uhwX
-MNwdgwd5LXuq47ZULZyBXQk1X0Qj5wk=
-=5G4s
+iHUEARYKAB0WIQRR3bGGpMi4vWQPcMwdRrLi5+X9GwUCazBT/wAKCRAdRrLi5+X9
+G6oxAP9VHYbF0IWkOSPSi7URdNlxhhd+d8wL5ww/BnE91hB2ZQD+PvUVGs41o5ky
+mmric1rUxThO6SM69ee2D5W4YPanKAM=
+=/h/x
 -----END PGP SIGNATURE-----

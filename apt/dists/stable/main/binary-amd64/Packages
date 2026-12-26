@@ -1,27 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.12
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 65612
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins
-Breaks: kokage-files-preview, kokage-collections-preview
-Replaces: kokage-files-preview, kokage-collections-preview
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.12_amd64.deb
-Size: 21918360
-MD5sum: dfbda43343ed2774f28872e46d1e87f8
-SHA1: b26660f1e9c80766c912fb633d2955d66a4e06a4
-SHA256: fa158eb3331a69a3779b9985e3dacb87f6f710cfac2cd4b9df2d304343ddf94c
-SHA512: f554c69e81bac4c08a03f1412ed28d3226f2d4b266af12cfa9dfb72550622c100fb55eeba154c75545ae160d0a6b9af67e0d37fd2a0c49a3de6ca47d71d6692b
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 설정 → 개인화에서 Lumen과 Shizuku의 라이트·다크 테마, 배경 4종과 하단 독을 선택할 수 있습니다.
- - Kokage 파일 미리보기에서 폴더를 탭으로 열고 사진을 빠르게 찾아보세요. 복사와 이동은 파일 관리자 열기로 이어집니다.
- - 탐색기 다크 전환, 설정과 터미널 색상, 고해상도 독 표시를 개선했습니다. 적용 후 로그아웃하고 다시 로그인하세요.
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.13
 Priority: optional
 Section: x11
@@ -107,4 +85,25 @@ Description: Kokage OS desktop — settings, tools, themes and session scripts
  - Debian 보안 업데이트를 자동으로 설치합니다. 자동으로 다시 시작하지 않습니다.
  - 설정 → 보안 및 보호: 방화벽 포트, 보안 업데이트 상태, 필요할 때 실행하는 악성코드 검사와 시스템 점검
  - 업데이트와 되돌리기에서 서명된 저장소의 파일인지 확인합니다.
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.17
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 68912
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins, libkf6iconthemes-bin, apparmor, nftables, unattended-upgrades, clamav, clamav-freshclam
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.17_amd64.deb
+Size: 21994448
+MD5sum: 154b062a048a801d3ce9ebd5876ea620
+SHA1: c4e547d672bf39711434039d1a3ce92e7fb5b9e7
+SHA256: 94adfd658399f695d239a48bedab213a435c4246aac4833cf7484186c882ef41
+SHA512: 1c1c44b0ab134d1d8e45427bb5cbdbc4cf093db7fcf22b153c96c2254058592ef7dbbcbc87b10a095402952a43c50eeaf4c73fd79d60859a3ad36f31245a2384
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - MacBook Pro 13형 Early 2015 전용 팬 보조 제어를 추가했습니다. 설정 → 배터리 · 전원에서 온도와 팬 회전수를 확인하세요.
+ - 기본값은 Apple 자동입니다. 저소음, 균형, 저발열을 선택하면 최소 회전수만 조정합니다. 실기기 효과는 검증 중입니다.
 
