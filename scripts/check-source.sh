@@ -62,6 +62,7 @@ python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.
 sh -n config/includes.chroot/usr/bin/kokage-update
 sh -n config/includes.chroot/etc/grub.d/35_kokage_other_efi
 shellcheck config/includes.chroot/usr/bin/kokage-update config/includes.chroot/usr/bin/kokage-taskbar config/includes.chroot/usr/bin/kokage-battery config/includes.chroot/etc/grub.d/35_kokage_other_efi
+python3 scripts/test-kokage-fan.py
 python3 scripts/test-v1-system.py
 
 # Apple keyboard preferences: boot/session restore, legacy shortcut repair.

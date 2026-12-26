@@ -1,0 +1,251 @@
+#!/usr/bin/python3 -I
+"""MacBookPro12,1 only. Apple SMC always retains automatic control."""
+import fcntl
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+from threading import Event
+
+SYS = Path('/sys')
+PROFILE = Path('/var/lib/kokage-fan/profile')
+STATE = Path('/run/kokage-fan/floor')
+UNIT = 'kokage-fan.service'
+TEMP = (45, 50, 55, 60, 65, 70, 75, 80, 85, 90)
+CURVES = {
+    'quiet':    (0, 1500, 1700, 2000, 2400, 2900, 3500, 4300, 5400, 6500),
+    'balanced': (1500, 1800, 2000, 2400, 2800, 3400, 4000, 4800, 5500, 6500),
+    'cool':     (1800, 2100, 2400, 2900, 3400, 4000, 4700, 5400, 6000, 6500),
+}
+LABELS = {'auto': 'Apple 자동', 'quiet': '저소음', 'balanced': '균형', 'cool': '저발열'}
+ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
+
+
+def require(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+
+def read(path):
+    return path.read_text(encoding='ascii').strip()
+
+
+def check_model():
+    dmi = SYS / 'class/dmi/id'
+    require(read(dmi / 'sys_vendor') == 'Apple Inc.' and
+            read(dmi / 'product_name') == 'MacBookPro12,1', 'MacBookPro12,1 전용입니다.')
+
+
+def hardware():
+    check_model()
+    fans = list((SYS / 'devices/platform').glob('applesmc*/fan1_min'))
+    require(len(fans) == 1 and not fans[0].with_name('fan2_input').exists(),
+            'applesmc 단일 팬을 확인할 수 없습니다.')
+    return fans[0].parent
+
+
+def temperatures():
+    sensors = []
+    for name in (SYS / 'class/hwmon').glob('hwmon*/name'):
+        if read(name) == 'coretemp':
+            sensors.extend(sorted(name.parent.glob('temp*_input')))
+    require(sensors, 'coretemp 센서를 찾지 못했습니다.')
+    return sensors
+
+
+def sample(sensors):
+    values = [int(read(p)) for p in sensors]
+    require(all(1000 <= t <= 115000 for t in values), 'CPU 온도 값이 잘못됐습니다.')
+    return max(values) / 1000
+
+
+def limits(fan):
+    low, high = [int(read(fan / ('fan1_' + k))) for k in ('min', 'max')]
+    require(1000 <= low <= high and 5000 <= high <= 6500, '팬 범위를 확인하세요.')
+    return low, high
+
+
+def automatic(fan):
+    require(read(fan / 'fan1_manual') == '0', '팬이 다른 수동 제어 모드입니다.')
+
+
+def check_other():
+    for proc in Path('/proc').glob('[0-9]*/comm'):
+        try:
+            name = read(proc)
+        except (OSError, UnicodeError):
+            continue
+        require(name not in ('mbpfan', 'macfanctld', 'fancontrol', 'thinkfan'),
+                '다른 팬 제어 프로그램이 실행 중입니다.')
+
+
+def target(mode, temp, low, high):
+    curve = CURVES[mode]
+    if temp < TEMP[0]:
+        return low
+    if temp >= TEMP[-1]:
+        return high
+    for i, end in enumerate(TEMP[1:]):
+        if temp < end:
+            pos = (temp - TEMP[i]) / (end - TEMP[i])
+            rpm = curve[i] + (curve[i + 1] - curve[i]) * pos
+            return max(low, min(high, round(rpm / 50) * 50))
+
+
+def save(path, value):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(value + '\n', encoding='ascii')
+    tmp.replace(path)
+
+
+def restore():
+    if not STATE.exists():
+        return
+    fan = hardware()
+    original, last, pending = map(int, read(STATE).split())
+    current, high = limits(fan)
+    # If another owner changed the floor, never overwrite their setting.
+    if current in (last, pending) and current != original:
+        automatic(fan)
+        require(1000 <= original <= current <= high, '원래 팬 하한을 확인할 수 없습니다.')
+        (fan / 'fan1_min').write_text(f'{original}\n', encoding='ascii')
+        require(limits(fan)[0] == original, '팬 하한 복구 실패')
+    STATE.unlink()
+
+
+class Controller:
+    def __init__(self, mode):
+        self.mode = mode
+        self.fan = hardware()
+        automatic(self.fan)
+        self.base, self.high = limits(self.fan)
+        self.current = self.base
+        self.sensors = temperatures()
+        self.falling = 0
+        self.slow = 0
+
+    def step(self):
+        automatic(self.fan)
+        require(limits(self.fan) == (self.current, self.high), '외부 팬 설정 변경을 감지했습니다.')
+        rpm = int(read(self.fan / 'fan1_input'))
+        require(0 < rpm < self.high + 1000, '회전수 센서 오류')
+        self.slow = self.slow + 1 if rpm < self.current - 600 else 0
+        require(self.slow < 6, '팬 회전수가 응답하지 않습니다. 냉각 상태를 확인하세요.')
+        temp = sample(self.sensors)
+        goal = target(self.mode, temp, self.base, self.high)
+        # Respond immediately to rising temperatures. Delay and smooth reductions.
+        self.falling = self.falling + 1 if goal < self.current else 0
+        if goal < self.current:
+            if self.falling < 4:
+                return
+            goal = max(goal, self.current - 300)
+        if goal == self.current or (abs(goal - self.current) < 100 and goal not in (self.base, self.high)):
+            return
+        save(STATE, f'{self.base} {self.current} {goal}')
+        automatic(self.fan)
+        require(limits(self.fan) == (self.current, self.high), '외부 변경으로 중단했습니다.')
+        (self.fan / 'fan1_min').write_text(f'{goal}\n', encoding='ascii')
+        require(limits(self.fan)[0] == goal, '팬 하한 적용 실패')
+        self.current = goal
+        save(STATE, f'{self.base} {goal} {goal}')
+
+
+def notify(data):
+    address = os.environ['NOTIFY_SOCKET']
+    if address.startswith('@'):
+        address = '\0' + address[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+        sock.sendto(data, address)
+
+
+def run():
+    stop = Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stop.set())
+    mode = read(PROFILE)
+    require(mode in CURVES and 'NOTIFY_SOCKET' in os.environ, '서비스로 실행하세요.')
+    check_model()
+    check_other()
+    restore()
+    control = Controller(mode)
+    try:
+        control.step()
+        notify(b'READY=1')
+        ticks = 0
+        while not stop.wait(2):
+            ticks += 1
+            if ticks % 5 == 0:
+                check_other()
+            control.step()
+            notify(b'WATCHDOG=1')
+    finally:
+        restore()
+
+
+def systemctl(*args, check=True):
+    return subprocess.run(['/usr/bin/systemctl', *args, UNIT], check=check,
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+
+def configure(mode):
+    check_model()
+    PROFILE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    with (PROFILE.parent / 'lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if mode == 'auto':
+            systemctl('disable', '--now')
+            restore()
+            PROFILE.unlink(missing_ok=True)
+            return
+        check_other()
+        systemctl('stop')
+        restore()
+        try:
+            save(PROFILE, mode)
+            systemctl('start')
+            systemctl('enable')
+        except ERRORS:
+            systemctl('disable', '--now', check=False)
+            PROFILE.unlink(missing_ok=True)
+            raise
+
+
+def status():
+    fan = hardware()
+    low, high = limits(fan)
+    rpm = int(read(fan / 'fan1_input'))
+    mode = read(PROFILE) if PROFILE.exists() else 'auto'
+    active = systemctl('is-active', '--quiet', check=False)
+    state = LABELS.get(mode, '알 수 없음') if active else (
+        'Kokage 꺼짐' if mode == 'auto' else '중단됨 · 설정을 확인하세요')
+    try:
+        cpu = f'{sample(temperatures()):.1f} °C'
+    except ERRORS:
+        cpu = '센서 대기'
+    print(f'{state} · CPU {cpu} · 팬 {rpm} RPM · 하한 {low} / 최대 {high} RPM')
+
+
+def main(args):
+    action = args[0] if len(args) == 1 else ('status' if not args else '')
+    if action == 'status':
+        status()
+        return
+    require(os.geteuid() == 0, '관리자 인증이 필요합니다.')
+    if action in LABELS:
+        configure(action)
+        print(LABELS[action])
+    elif action == 'run':
+        run()
+    elif action == 'restore':
+        restore()
+    else:
+        raise ValueError('kokage-fan {status|auto|quiet|balanced|cool}')
+
+
+if __name__ == '__main__':
+    try:
+        main(sys.argv[1:])
+    except ERRORS as exc:
+        sys.exit(f'Kokage Fan: {exc}')

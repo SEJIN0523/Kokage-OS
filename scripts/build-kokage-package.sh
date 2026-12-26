@@ -106,6 +106,11 @@ if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]
         systemctl enable --now kokage-thermal.service ||
             echo "kokage-desktop: MacBook low-heat profile could not be applied. Retry with sudo kokage-thermal apply." >&2
     fi
+    # Only restart an already selected fan profile. A fresh install keeps Apple automatic.
+    if [ -f /var/lib/kokage-fan/profile ] && systemctl is-enabled --quiet kokage-fan.service; then
+        systemctl restart kokage-fan.service ||
+            echo "kokage-desktop: 팬 설정을 확인하세요. sudo journalctl -u kokage-fan" >&2
+    fi
     # Security units (1.0.16): the ISO enables them in hook 0470, which never runs on an
     # installed system. Turn them on once when coming from an older version; later updates
     # only refresh the rules, so a user's own choice is kept.
@@ -136,6 +141,20 @@ chmod 0755 "$stage/DEBIAN/postinst"
 cat > "$stage/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
+# Stop while the old recovery helper is still on disk. Restore the SMC floor
+# before removal/downgrade. Normal upgrades retain the user's selection.
+if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null &&
+   [ -f /var/lib/kokage-fan/profile ]; then
+    case "$1" in
+        remove|deconfigure) systemctl disable --now kokage-fan.service ;;
+        upgrade)
+            if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.0.17; then
+                systemctl disable --now kokage-fan.service
+            else
+                systemctl stop kokage-fan.service
+            fi ;;
+    esac
+fi
 leaving=false
 case "$1" in
     remove) leaving=true ;;

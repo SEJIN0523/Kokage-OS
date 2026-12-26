@@ -1555,6 +1555,61 @@ class Control final : public QMainWindow {
         addArea("power", page->content());
         addBackendArea("battery", page->content());
         addBackendArea("power", page->content());
+        QFile model("/sys/class/dmi/id/product_name");
+        QFile vendor("/sys/class/dmi/id/sys_vendor");
+        if (!sandbox && model.open(QIODevice::ReadOnly) && vendor.open(QIODevice::ReadOnly) &&
+            model.readAll().trimmed() == "MacBookPro12,1" && vendor.readAll().trimmed() == "Apple Inc.") {
+            auto *fan = new Card(QStringLiteral("MacBook 팬 제어"));
+            auto *status = new QLabel(QStringLiteral("온도와 팬 회전수를 읽는 중…"));
+            status->setWordWrap(true);
+            status->setTextFormat(Qt::PlainText);
+            fan->body()->addWidget(status);
+            fan->body()->addWidget(note(QStringLiteral("Apple 자동 제어를 유지합니다. 보조 모드는 CPU 온도에 따라 최소 회전수만 올립니다. 다른 팬 제어 앱과 함께 사용하지 마세요.")));
+            auto *line = new QHBoxLayout;
+            auto *mode = new QComboBox;
+            mode->setAccessibleName(QStringLiteral("팬 모드"));
+            mode->addItem(QStringLiteral("Apple 자동 · 보조 끄기"), "auto");
+            mode->addItem(QStringLiteral("저소음"), "quiet");
+            mode->addItem(QStringLiteral("균형"), "balanced");
+            mode->addItem(QStringLiteral("저발열"), "cool");
+            mode->setCurrentIndex(-1);
+            mode->setPlaceholderText(QStringLiteral("팬 모드 선택"));
+            auto *apply = new Button(QStringLiteral("적용"), Variant::Primary, QStringLiteral("check"));
+            apply->setEnabled(false);
+            auto *poll = new Button(QStringLiteral("새로 고침"), Variant::Secondary, QStringLiteral("refresh"));
+            line->addWidget(mode, 1);
+            line->addWidget(apply);
+            line->addWidget(poll);
+            fan->body()->addLayout(line);
+            page->content()->addWidget(fan);
+            auto readFan = [this, poll, status] {
+                if (!poll->isEnabled()) return;
+                poll->setEnabled(false);
+                asyncCommand("/usr/sbin/kokage-fan", {"status"}, [poll, status](bool ok, QString out) {
+                    status->setText(ok ? out.trimmed() : QStringLiteral("센서를 읽을 수 없습니다. %1").arg(out.trimmed()));
+                    poll->setEnabled(true);
+                });
+            };
+            connect(poll, &QPushButton::clicked, this, readFan);
+            connect(mode, &QComboBox::currentIndexChanged, this, [apply](int i) { apply->setEnabled(i >= 0); });
+            connect(apply, &QPushButton::clicked, this, [this, mode, apply, readFan] {
+                mode->setEnabled(false);
+                apply->setEnabled(false);
+                asyncCommand("/usr/bin/pkexec", {"/usr/sbin/kokage-fan", mode->currentData().toString()},
+                             [this, mode, apply, readFan](bool ok, QString out) {
+                    mode->setEnabled(true);
+                    apply->setEnabled(true);
+                    showMessage(ok ? Tone::Success : Tone::Danger,
+                                ok ? QStringLiteral("팬 설정을 적용했습니다") : QStringLiteral("팬 설정을 적용하지 못했습니다"),
+                                out.trimmed().left(300));
+                    readFan();
+                });
+            });
+            auto *timer = new QTimer(fan);
+            connect(timer, &QTimer::timeout, fan, [fan, readFan] { if (fan->isVisible()) readFan(); });
+            timer->start(5000);
+            readFan();
+        }
         auto *sleep = new Card(backendAvailable("power") ? QStringLiteral("LXQt 전원 관리") : QStringLiteral("절전 · 잠금"));
         sleep->addRow(fallbackRow("power", QStringLiteral("자동 잠금 · 절전 · 덮개 닫기"), QStringLiteral("화면 끄기 · 절전까지의 시간 · 전원 단추 동작"),
                               "lxqt-config-powermanagement"));
