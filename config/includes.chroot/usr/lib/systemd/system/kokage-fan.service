@@ -1,0 +1,28 @@
+[Unit]
+Description=Kokage adaptive minimum fan speed for MacBookPro12,1
+After=systemd-modules-load.service
+ConditionPathExists=/var/lib/kokage-fan/profile
+
+[Service]
+Type=notify
+RuntimeDirectory=kokage-fan
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStartPre=-/usr/sbin/modprobe applesmc
+ExecStartPre=-/usr/sbin/modprobe coretemp
+ExecStart=/usr/sbin/kokage-fan run
+ExecStopPost=/usr/sbin/kokage-fan restore
+WatchdogSec=20
+TimeoutStartSec=15
+TimeoutStopSec=8
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

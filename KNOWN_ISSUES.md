@@ -199,3 +199,6 @@ Phase 3 VM 검증 PASS: [47602702682](https://github.com/SEJIN0523/Kokage-OS/act
 ## 2026-12-13 · Studio VM
 
 이전 후보에서 2× 독 폭 문제가 재현됐다. 새 후보에서 설치 VM 재확인이 필요하다. WHPX 오류를 동반한 절전 복귀 실패는 별개로 유지한다. 동일 디스크의 일회용 복제본을 이용해 WHPX와 다른 가속 조건을 분리한다. 잠금 인증 성공만으로 절전 복귀를 통과 처리하지 않는다.
+
+## 1.0.17 MacBookPro12,1
+실기기 온도와 회전수, 절전 복귀는 NOT TESTED. 센서 또는 SMC 접근 실패 시 journalctl -u kokage-fan -b와 하한을 확인한다. 타 제어 프로그램과 병행하지 않는다. 상세 검증 및 복구는 docs/MACBOOK_LOW_HEAT.md 참조.

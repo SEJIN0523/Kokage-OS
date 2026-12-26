@@ -436,3 +436,6 @@ fdbbf40의 Debian 컨테이너에서 패키지 설치·복원과 사용자 설�
 ## 2026-12-13 · Studio 독 폭 수정
 
 사용자 설치 VM에서 2× 독이 물리 2px에 머물렀다. LXQt Panel 2.1.4에서 width=1, width-percent=false는 고정 1 논리 픽셀이다. 새 분리 설정은 중앙 정렬, 폭 40%로 지정한다. 원래 도구가 만든 1px 분리 설정만 다음 테마 적용 때 보정한다. 분리·클릭·해제를 실제 lxqt-panel과 임시 실행 항목으로 검사한다. [LXQt 패널 기하 계산](https://github.com/lxqt/lxqt-panel/blob/2.1.4/panel/lxqtpanel.cpp)
+
+## 2026-12-27 · 팬 보조
+팬 수동 고정 대신 기존 SMC 자동 제어의 하한만 선택적으로 올린다. 기존 CPU 제한은 유지한다. 런타임 복구 기록과 ExecStopPost, 절전 후 재시작, 패키지 제거·다운그레이드 처리를 추가했다. Git HTTPS 인증서 오류로 연결된 GitHub API와 원본 blob SHA를 이용했다.

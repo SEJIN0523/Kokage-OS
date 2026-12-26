@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+test -f /var/lib/kokage-fan/profile || exit 0
+case "$1" in
+    pre)
+        if systemctl is-active --quiet kokage-fan.service; then
+            systemctl stop kokage-fan.service
+            touch /run/kokage-fan/resume
+        fi ;;
+    post)
+        if test -f /run/kokage-fan/resume; then
+            rm -f /run/kokage-fan/resume
+            if systemctl is-enabled --quiet kokage-fan.service; then
+                systemctl --no-block start kokage-fan.service
+            fi
+        fi ;;
+esac
