@@ -1,0 +1,74 @@
+name: Archive verified Kokage installation ISO
+on:
+  push:
+    branches: [release/iso-1.0.17-archive]
+    paths: ['.github/workflows/archive-install-iso.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Daily-use Preview integration run ID
+        required: true
+        default: '52025573787'
+      commit:
+        description: Exact source commit (40 hex characters)
+        required: true
+        default: b5edc9ec2cb9e13fb3188b0fbb80998d14688194
+      version:
+        required: true
+        default: '1.0.17'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ inputs.run_id || '52025573787' }}
+      SOURCE_COMMIT: ${{ inputs.commit || 'b5edc9ec2cb9e13fb3188b0fbb80998d14688194' }}
+      VERSION: ${{ inputs.version || '1.0.17' }}
+    steps:
+      - name: Confirm successful build and exact source
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '[.head_sha,.conclusion,.path] | @tsv' > origin.tsv
+          IFS=$'\t' read -r sha status path < origin.tsv
+          [[ "$sha" == "$SOURCE_COMMIT" && "$status" == success && "$path" == .github/workflows/essentials.yml* ]]
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name "kokage-iso-$SOURCE_COMMIT" --dir incoming
+          (cd incoming && sha256sum --check SHA256SUMS)
+          test -s incoming/kokage-amd64.iso
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name "kokage-build-$SOURCE_COMMIT" --dir build
+      - name: Prepare exact ISO and release evidence
+        run: |
+          set -euo pipefail
+          mkdir -p publish
+          iso="kokage-$VERSION-amd64.iso"
+          mv incoming/kokage-amd64.iso "publish/$iso"
+          test "$(stat -c%s "publish/$iso")" -lt 2147483648
+          (cd publish && sha256sum "$iso" > SHA256SUMS)
+          notice="$(find build -name copyright-index.txt -print -quit)"
+          if [[ -n "$notice" ]]; then cp "$notice" publish/copyright-index.txt; fi
+          {
+            echo "Kokage OS $VERSION installation ISO (personal preview)"
+            echo
+            echo "Source commit: $SOURCE_COMMIT"
+            echo "Build: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+            echo "Source and build recipes: https://github.com/$GITHUB_REPOSITORY/tree/$SOURCE_COMMIT"
+            echo "Debian package source: https://sources.debian.org/ and Debian package copyright notices in the installed image."
+            echo
+            echo "Original CI ISO checksum verified; no ISO contents changed. The source build and security upgrade tests passed. This build used build scope; full fresh installer regressions and physical hardware were not re-tested."
+            echo "Download the ISO and SHA256SUMS; verify SHA-256 before copying the ISO directly to Ventoy. Back up the destination disk before installation."
+          } > notes.md
+      - name: Upload preview release without replacing existing assets
+        run: |
+          set -euo pipefail
+          tag="iso-v$VERSION-$SOURCE_RUN"
+          gh release create "$tag" publish/* --repo "$GITHUB_REPOSITORY" --target "$SOURCE_COMMIT" --title "Kokage OS $VERSION — installation ISO" --notes-file notes.md --draft --prerelease
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" -eq "$(find publish -maxdepth 1 -type f | wc -l)"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets
