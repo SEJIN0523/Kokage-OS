@@ -1,5 +1,5 @@
 name: Kokage APT repository
-# Manual only. Takes the kokage-desktop package from a finished ISO build, proves a real
+# Manual or verified release caller. Takes the kokage-desktop package from a finished ISO build, proves a real
 # version-to-version update in a Debian 13 container, then (action=publish) signs and
 # publishes it to the gh-pages branch that GitHub Pages serves.
 #   action=test        update test only (no secrets)
@@ -11,6 +11,22 @@ on:
   push:
     branches: [feat/v1-system, feat/firefox-layout, fix/top-bar-migration, release/studio-ink-1.0.15]
     paths: [.ci/apt-repo-request.json]
+  workflow_call:
+    inputs:
+      action:
+        type: string
+        required: true
+      build_run_id:
+        type: string
+        required: true
+      build_commit:
+        type: string
+        required: true
+    secrets:
+      KOKAGE_APT_PRIVATE_KEY:
+        required: true
+      KOKAGE_APT_PASSPHRASE:
+        required: false
   workflow_dispatch:
     inputs:
       action:

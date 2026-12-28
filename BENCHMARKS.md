@@ -410,3 +410,9 @@ Debian 13 / Qt 6.8.2에서 fdbbf40의 실앱 시험을 완료했다. PCManFM-Qt�
 
 ## 1.0.17 팬 보조
 Debian 13 임시 sysfs 모의 시험 10개 PASS. 팬 보조 서비스 기본 비활성. 설치 용량·ISO·유휴 PSS·전력·팬 소음과 실제 온도는 NOT TESTED.
+
+
+## 2026-12-28 — A1502 Firefox 영상 최적화 (1.0.18)
+- MacBookPro12,1 + 단일 Intel Iris 6100(8086:162b), VA-API H.264 VLD 확인 시에만 지원되지 않는 VP9 MediaSource와 AV1을 기본값으로 제한합니다. 최신 GPU, 다중 GPU, 탐지 실패, H.264 미확인 시 변경하지 않습니다.
+- 잠금 없는 기본값만 사용: 기존 사용자값, 프로필·확장·정책·보안 및 CPU/팬 설정을 수정하지 않습니다. 부팅 시 1회 검사, 지속 프로세스 없음. `/etc/kokage/disable-firefox-video-optimization` 파일로 전체 기능을 끄고 재부팅하거나 Firefox about:config에서 사용자값으로 재정의할 수 있습니다. 패키지 롤백으로 관리 링크도 제거됩니다.
+- Fixture 6개 PASS(로컬 Python 3.12). 실제 하드웨어 디코딩·온도·팬·프레임 손실·ISO/설치 용량 및 유휴 전력 비교는 NOT TESTED; update/CI 상태는 Actions에서 확인해야 합니다. 실기기에서 동일 스트림·해상도·전원 모드의 평균/최대 온도와 프레임 손실을 비교합니다.

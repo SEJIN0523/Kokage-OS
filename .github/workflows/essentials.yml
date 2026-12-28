@@ -9,7 +9,7 @@ on:
       reuse_sha256:
         default: ''
   push:
-    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout, fix/top-bar-migration, feat/macbook-low-heat-1.0.11, feat/security-hardening-1.0, feat/security-merge-1.0.16]
+    branches: [feat/essentials-daily-preview, feat/plasma-product-polish, feat/personal-preview-finish, feat/lxqt-kwin-preview, feat/personal-v1-rc, fix/v1-review, feat/v1-system, feat/v1.0.2-hardware, feat/firefox-layout, fix/top-bar-migration, feat/macbook-low-heat-1.0.11, feat/security-hardening-1.0, feat/security-merge-1.0.16, release/video-1.0.18]
     paths: [.ci/essentials-request.json]
 permissions:
   contents: read
@@ -357,3 +357,18 @@ jobs:
           path: artifacts/visual
           retention-days: 3
 # Candidate 02 includes the required Plymouth label control.
+
+  publish-video-update:
+    needs: [source, security, build, security-upgrade]
+    if: github.ref == 'refs/heads/release/video-1.0.18' && github.event_name == 'push'
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/apt-repo.yml
+    with:
+      action: publish
+      build_run_id: ${{ needs.build.outputs.run_id }}
+      build_commit: ${{ needs.build.outputs.commit }}
+    secrets:
+      KOKAGE_APT_PRIVATE_KEY: ${{ secrets.KOKAGE_APT_PRIVATE_KEY }}
+      KOKAGE_APT_PASSPHRASE: ${{ secrets.KOKAGE_APT_PASSPHRASE }}

@@ -34,7 +34,7 @@ for name in filter(None, tracked):
         text = data.decode()
         for action in re.findall(r"uses:\s*([^\s#]+)", text):
             # Local reusable workflow resolves to the caller's exact commit.
-            if action == './.github/workflows/iso.yml' and (root / '.github/workflows/iso.yml').is_file():
+            if action in {'./.github/workflows/iso.yml', './.github/workflows/apt-repo.yml'} and (root / action).is_file():
                 continue
             if not re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", action):
                 errors.append(f"{name}: action must be pinned to a commit: {action}")

@@ -60,6 +60,12 @@ done < <(find "$stage" -path "$stage/DEBIAN" -prune -o -type f -print0)
 # Remove directories the move left empty (never directories still holding ISO-only files).
 find "$includes" -depth -type d -empty -delete
 
+# Runtime-only Firefox defaults. The service always produces harmless empty defaults
+# on other hardware; the packaged links disappear on downgrade/removal.
+mkdir -p "$stage/usr/lib/firefox-esr/defaults/pref" "$stage/usr/lib/systemd/system/graphical.target.wants"
+ln -s /run/kokage-firefox-video/defaults.js "$stage/usr/lib/firefox-esr/defaults/pref/zz-kokage-firefox-video.js"
+ln -s ../kokage-firefox-video.service "$stage/usr/lib/systemd/system/graphical.target.wants/kokage-firefox-video.service"
+
 changes=$(python3 - "$stage/usr/share/kokage/changelog.json" "$version" <<'PY'
 import json, sys
 entries = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -99,6 +105,7 @@ if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -f /boot/grub/grub.cfg ]
 fi
 if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
     systemctl daemon-reload || true
+    systemctl restart kokage-firefox-video.service || echo "kokage-desktop: Firefox video defaults will be checked again on boot." >&2
     if [ -r /sys/class/dmi/id/sys_vendor ] && [ -r /sys/class/dmi/id/product_name ] &&
        grep -qi '^Apple' /sys/class/dmi/id/sys_vendor &&
        grep -q '^MacBook' /sys/class/dmi/id/product_name &&
@@ -141,6 +148,13 @@ chmod 0755 "$stage/DEBIAN/postinst"
 cat > "$stage/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
+# Stop the transient video default generator before package removal or rollback.
+if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+    case "$1" in
+        remove|deconfigure) systemctl stop kokage-firefox-video.service || true ;;
+        upgrade) if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.0.18; then systemctl stop kokage-firefox-video.service || true; fi ;;
+    esac
+fi
 # Stop while the old recovery helper is still on disk. Restore the SMC floor
 # before removal/downgrade. Normal upgrades retain the user's selection.
 if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v systemctl >/dev/null &&
