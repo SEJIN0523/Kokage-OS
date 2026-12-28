@@ -1,27 +1,5 @@
 Package: kokage-desktop
 Architecture: amd64
-Version: 1.0.13
-Priority: optional
-Section: x11
-Maintainer: Kokage OS <noreply@users.noreply.github.com>
-Installed-Size: 65724
-Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins
-Breaks: kokage-files-preview, kokage-collections-preview
-Replaces: kokage-files-preview, kokage-collections-preview
-Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.13_amd64.deb
-Size: 21932400
-MD5sum: f722b0200d5339d1cf7f046fad58ba53
-SHA1: 4b05ceb122a74686f8f1c49a49a8ddc307fd16ee
-SHA256: ab7b2ed7a9476fdf7f7c0dc70a789b50ecf518a21c449058753d4a43358425b5
-SHA512: 606a75663382351d765951a2b1ecedd57ce263e4dfec40a9b70c6b378ee5355dbb929d29171de48b3bf5b8a02c2a55d7073e94298aed31c05f6e8ff988a136b5
-Homepage: https://github.com/SEJIN0523/Kokage-OS
-Description: Kokage OS desktop — settings, tools, themes and session scripts
- - 기본 파일 관리자에 폴더 작업 도구 모음과 새 목록, 탭, 폴더 아이콘을 적용했습니다.
- - 설정의 탐색 메뉴와 테마 선택 화면을 바꾸고 배경과 패널 설정을 앞쪽으로 옮겼습니다.
- - 전체 테마의 패널과 앱 메뉴, 알림, 공통 창과 버튼, 로그인 및 잠금 화면을 정돈했습니다. 설치 후 다시 로그인하세요.
-
-Package: kokage-desktop
-Architecture: amd64
 Version: 1.0.14
 Priority: optional
 Section: x11
@@ -106,4 +84,25 @@ Homepage: https://github.com/SEJIN0523/Kokage-OS
 Description: Kokage OS desktop — settings, tools, themes and session scripts
  - MacBook Pro 13형 Early 2015 전용 팬 보조 제어를 추가했습니다. 설정 → 배터리 · 전원에서 온도와 팬 회전수를 확인하세요.
  - 기본값은 Apple 자동입니다. 저소음, 균형, 저발열을 선택하면 최소 회전수만 조정합니다. 실기기 효과는 검증 중입니다.
+
+Package: kokage-desktop
+Architecture: amd64
+Version: 1.0.18
+Priority: optional
+Section: x11
+Maintainer: Kokage OS <noreply@users.noreply.github.com>
+Installed-Size: 68924
+Depends: python3, pkexec, lxqt-policykit, apt, breeze-cursor-theme, python3-pyqt6, qt6-svg-plugins, libkf6iconthemes-bin, apparmor, nftables, unattended-upgrades, clamav, clamav-freshclam
+Breaks: kokage-files-preview, kokage-collections-preview
+Replaces: kokage-files-preview, kokage-collections-preview
+Filename: pool/main/k/kokage-desktop/kokage-desktop_1.0.18_amd64.deb
+Size: 21994048
+MD5sum: e0f0bf336e984f2414e151c7a0d48fcf
+SHA1: 03fb091b5559634f3e0b69183c8964843f2a1987
+SHA256: 54bc4061230335dd09429e91fbad381ac31bf91702b50d7b9d8bc520142cc912
+SHA512: a3c55c8426ea6ef0c20d69407be553f56b0815e506efb7265e7fd259cd10c70ab4735ac30a541a9f8d77d6f4d5874cd711cdafca223a739af760f356e53a07ec
+Homepage: https://github.com/SEJIN0523/Kokage-OS
+Description: Kokage OS desktop — settings, tools, themes and session scripts
+ - MacBook Pro 13형 Early 2015(Iris 6100)의 Firefox 영상 저발열 기본 설정을 자동 적용합니다. H.264 하드웨어 디코딩 지원을 확인한 뒤 지원되지 않는 AV1·VP9 MediaSource를 비활성화합니다.
+ - 다른 GPU와 기존 사용자 설정은 유지합니다. 발열 개선 및 실제 재생 가속은 실기기에서 확인이 필요합니다.
 
